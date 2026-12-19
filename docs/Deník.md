@@ -11,3 +11,4 @@ Co je na řadě → [[Plán]]
 - [ ] Den 3: zlato a ukládání (zlato funguje, ukládání čeká na publikování hry)
 - [x] Den 4: menu se třemi tlačítky (Shop, Collection, Battle)
 - [x] Dny 5–8: 10 druhů tvorů, obchod s vajíčky, líheň, tvor na ostrově, výdělek zlata (výdělek offline půjde ověřit až s ukládáním)
+- [x] Dny 9–11: farma (4 pole, 3 plodiny), krmení a levely, sbírka

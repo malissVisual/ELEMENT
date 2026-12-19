@@ -39,6 +39,13 @@ local function usadit(data: Data.DataHrace)
 	data.vyberOd = ted
 end
 
+-- Dalsi systemy (farma) si sem pridaji, co stavi na ostrove
+local stavitele: { (data: Data.DataHrace, ostrov: Ostrovy.Ostrov) -> () } = {}
+
+function Tvorove.pridatStavitele(funkce: (data: Data.DataHrace, ostrov: Ostrovy.Ostrov) -> ())
+	table.insert(stavitele, funkce)
+end
+
 local function poslatStav(hrac: Player)
 	local data = Data.data(hrac)
 	if not data then
@@ -46,11 +53,18 @@ local function poslatStav(hrac: Player)
 	end
 	usadit(data)
 	local lihen = data.lihen
+	local farma = {}
+	for i, pole in data.farma do
+		farma[i] = { plodina = pole.plodina, zbyva = math.max(0, pole.hotovo - os.time()) }
+	end
 	Sit.zprava("Stav"):FireClient(hrac, {
 		tvorove = data.tvorove,
 		lihen = if lihen then { druh = lihen.druh, zbyva = math.max(0, lihen.konec - os.time()) } else nil,
 		nasbirano = data.nasbirano,
 		prijem = prijemZaSekundu(data),
+		jidlo = data.jidlo,
+		farma = farma,
+		objevene = data.objevene,
 	})
 end
 
@@ -165,19 +179,20 @@ local function obnovitOstrov(hrac: Player)
 			postavitTvora(tvor, druh, mistoTvora(ostrov.povrch, poradi), ostrov.obsah)
 		end
 	end
+	for _, funkce in stavitele do
+		funkce(data, ostrov)
+	end
 end
 
-local function obnovit(hrac: Player)
+-- Prekresli ostrov hrace a posle mu novy stav. Volat po kazde zmene dat.
+function Tvorove.obnovit(hrac: Player)
 	obnovitOstrov(hrac)
 	poslatStav(hrac)
 end
+local obnovit = Tvorove.obnovit
 
-------------------------------------------------------------------------
--- Zpravy od hrace (vsechno se kontroluje na serveru)
-------------------------------------------------------------------------
-
--- Vrati data hrace, kdyz smi poslat dalsi zpravu
-local function prijmout(hrac: Player): Data.DataHrace?
+-- Vrati data hrace, kdyz smi poslat dalsi zpravu (ochrana proti zahlceni)
+function Tvorove.prijmout(hrac: Player): Data.DataHrace?
 	local ted = os.clock()
 	local minule = posledniZprava[hrac]
 	if minule and ted - minule < MIN_MEZI_ZPRAVAMI then
@@ -186,6 +201,12 @@ local function prijmout(hrac: Player): Data.DataHrace?
 	posledniZprava[hrac] = ted
 	return Data.data(hrac)
 end
+local prijmout = Tvorove.prijmout
+
+------------------------------------------------------------------------
+-- Zpravy od hrace (vsechno se kontroluje na serveru)
+------------------------------------------------------------------------
+
 
 local function koupitVejce(hrac: Player, idDruhu: unknown)
 	local data = prijmout(hrac)
@@ -217,6 +238,7 @@ local function vylihnout(hrac: Player)
 	usadit(data)
 	table.insert(data.tvorove, { id = data.dalsiId, druh = lihen.druh, level = 1, xp = 0 })
 	data.dalsiId += 1
+	data.objevene[lihen.druh] = true
 	data.lihen = nil
 	Data.zmeneno(hrac)
 	obnovit(hrac)
@@ -236,7 +258,42 @@ local function vybrat(hrac: Player)
 	poslatStav(hrac)
 end
 
+-- Nakrmi tvora: jidlo se zmeni na XP, dost XP zvedne level
+local function nakrmit(hrac: Player, idTvora: unknown)
+	local data = prijmout(hrac)
+	if not data or typeof(idTvora) ~= "number" then
+		return
+	end
+	local tvor: Data.Tvor? = nil
+	for _, t in data.tvorove do
+		if t.id == idTvora then
+			tvor = t
+			break
+		end
+	end
+	if not tvor or tvor.level >= Config.TVOROVE.MAX_LEVEL then
+		return
+	end
+	local davka = math.min(data.jidlo, Config.TVOROVE.JIDLA_NA_KRMENI * tvor.level)
+	if davka <= 0 then
+		return
+	end
+	usadit(data) -- vydelek do ted se pocita jeste se starym levelem
+	data.jidlo -= davka
+	tvor.xp += davka
+	while tvor.level < Config.TVOROVE.MAX_LEVEL and tvor.xp >= Druhy.xpNaDalsi(tvor.level) do
+		tvor.xp -= Druhy.xpNaDalsi(tvor.level)
+		tvor.level += 1
+	end
+	if tvor.level >= Config.TVOROVE.MAX_LEVEL then
+		tvor.xp = 0
+	end
+	Data.zmeneno(hrac)
+	obnovit(hrac)
+end
+
 function Tvorove.start()
+	Sit.zprava("Nakrmit").OnServerEvent:Connect(nakrmit)
 	Sit.zprava("KoupitVejce").OnServerEvent:Connect(koupitVejce)
 	Sit.zprava("Vylihnout").OnServerEvent:Connect(vylihnout)
 	Sit.zprava("Vybrat").OnServerEvent:Connect(vybrat)

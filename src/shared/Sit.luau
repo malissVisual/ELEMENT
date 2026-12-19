@@ -10,6 +10,9 @@ local JMENA = {
 	"KoupitVejce", -- klient -> server: (idDruhu)
 	"Vylihnout", -- klient -> server
 	"Vybrat", -- klient -> server: vybrat nasbirane zlato
+	"Zasadit", -- klient -> server: (cisloPole, idPlodiny)
+	"Sklidit", -- klient -> server: (cisloPole)
+	"Nakrmit", -- klient -> server: (idTvora)
 }
 
 local Sit = {}

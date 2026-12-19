@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.8.0",
+	VERZE = "0.11.0",
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
@@ -10,6 +10,7 @@ local Config = {
 
 	TVOROVE = {
 		MAX_LEVEL = 10,
+		JIDLA_NA_KRMENI = 20, -- kolik jidla (a XP) da jedno nakrmeni
 		MAX_NA_OSTROVE = 12, -- kolik tvoru se vejde do vybehu
 		MAX_HODIN_OFFLINE = 8, -- dele nez tolik hodin se vydelek nehromadi
 	},

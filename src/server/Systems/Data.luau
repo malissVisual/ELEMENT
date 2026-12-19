@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 
 export type Tvor = {
@@ -27,6 +28,12 @@ export type Lihen = {
 	konec: number, -- os.time(), kdy se vejce vylihne
 }
 
+-- Jedno pole na farme. plodina = "" znamena prazdne pole.
+export type Pole = {
+	plodina: string,
+	hotovo: number, -- os.time(), kdy plodina dozraje
+}
+
 export type DataHrace = {
 	verze: number,
 	zlato: number,
@@ -35,6 +42,9 @@ export type DataHrace = {
 	lihen: Lihen?,
 	nasbirano: number, -- zlato od tvoru, ktere ceka na vybrani
 	vyberOd: number, -- os.time(), odkdy se pocita dalsi vydelek
+	jidlo: number,
+	farma: { Pole }, -- vzdy Plodiny.POCET_POLI poli
+	objevene: { [string]: boolean }, -- druhy, ktere hrac uz nekdy mel
 }
 
 type Profil = {
@@ -51,6 +61,14 @@ local uloziste: DataStore? = nil
 local profily: { [Player]: Profil } = {}
 local poNacteni: { (hrac: Player, data: DataHrace) -> () } = {}
 
+local function prazdnaFarma(): { Pole }
+	local farma = {}
+	for i = 1, Plodiny.POCET_POLI do
+		farma[i] = { plodina = "", hotovo = 0 }
+	end
+	return farma
+end
+
 local function noveData(): DataHrace
 	return {
 		verze = 1,
@@ -60,6 +78,9 @@ local function noveData(): DataHrace
 		lihen = nil,
 		nasbirano = 0,
 		vyberOd = os.time(),
+		jidlo = 0,
+		farma = prazdnaFarma(),
+		objevene = {},
 	}
 end
 
@@ -109,6 +130,27 @@ local function opravit(ulozene: any): DataHrace
 		end
 		if typeof(ulozene.nasbirano) == "number" then
 			data.nasbirano = math.max(0, ulozene.nasbirano)
+		end
+		if typeof(ulozene.jidlo) == "number" then
+			data.jidlo = math.max(0, math.floor(ulozene.jidlo))
+		end
+		if typeof(ulozene.farma) == "table" then
+			for i = 1, Plodiny.POCET_POLI do
+				local pole = ulozene.farma[i]
+				if typeof(pole) == "table" and typeof(pole.plodina) == "string" and typeof(pole.hotovo) == "number" and Plodiny.najit(pole.plodina) then
+					data.farma[i] = { plodina = pole.plodina, hotovo = pole.hotovo }
+				end
+			end
+		end
+		if typeof(ulozene.objevene) == "table" then
+			for druh, ano in ulozene.objevene do
+				if typeof(druh) == "string" and ano == true and Druhy.najit(druh) then
+					data.objevene[druh] = true
+				end
+			end
+		end
+		for _, tvor in data.tvorove do
+			data.objevene[tvor.druh] = true
 		end
 		if typeof(ulozene.vyberOd) == "number" then
 			data.vyberOd = math.min(ulozene.vyberOd, os.time())

@@ -5,7 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 
@@ -16,6 +18,9 @@ type Stav = {
 	lihen: { druh: string, zbyva: number }?,
 	nasbirano: number,
 	prijem: number, -- zlato za sekundu
+	jidlo: number,
+	farma: { { plodina: string, zbyva: number } },
+	objevene: { [string]: boolean },
 }
 
 local hrac = Players.LocalPlayer
@@ -28,6 +33,7 @@ local VYPNUTA = Color3.fromRGB(110, 116, 130)
 local stav: Stav? = nil
 local stavPrijat = 0 -- os.clock(), kdy stav prisel
 local obnovovace: { () -> () } = {} -- funkce, ktere prekresli casti HUDu
+local poStavu: { () -> () } = {} -- funkce, ktere se zavolaji, kdyz prijde novy stav
 
 local function zaoblit(prvek: GuiObject, polomer: number)
 	local roh = Instance.new("UICorner")
@@ -123,6 +129,33 @@ local function postavitZlato(gui: ScreenGui)
 	end
 	hrac:GetAttributeChangedSignal("Zlato"):Connect(obnovit)
 	obnovit()
+
+	-- Jidlo
+	local jidlo = Instance.new("Frame")
+	jidlo.Name = "Jidlo"
+	jidlo.Position = UDim2.new(0, 228, 0, 16)
+	jidlo.Size = UDim2.fromOffset(150, 48)
+	jidlo.BackgroundColor3 = TMAVA
+	jidlo.BackgroundTransparency = 0.2
+	jidlo.Parent = gui
+	zaoblit(jidlo, 24)
+	local ikona = Instance.new("Frame")
+	ikona.Position = UDim2.fromOffset(6, 6)
+	ikona.Size = UDim2.fromOffset(36, 36)
+	ikona.BackgroundColor3 = Color3.fromRGB(200, 60, 110)
+	ikona.Parent = jidlo
+	zaoblit(ikona, 18)
+	obrys(ikona, 2)
+	local kolik = text(jidlo, 26, Enum.TextXAlignment.Left)
+	kolik.Position = UDim2.fromOffset(50, 0)
+	kolik.Size = UDim2.new(1, -62, 1, 0)
+	kolik.Text = "0"
+	table.insert(poStavu, function()
+		local s = stav
+		if s then
+			kolik.Text = sCarkami(s.jidlo)
+		end
+	end)
 
 	-- Vyber vydelku od tvoru
 	local vyber = tlacitko(gui, Texty.VYBRAT, ZELENA)
@@ -263,6 +296,227 @@ local function postavitObchod(rodic: Frame)
 	end)
 end
 
+-- Obsah okna Farm: vyber plodiny a 4 pole
+local function postavitFarmu(rodic: Frame)
+	local vybrana = Plodiny.SEZNAM[1]
+	local vyber = Instance.new("Frame")
+	vyber.Size = UDim2.new(1, 0, 0, 56)
+	vyber.BackgroundTransparency = 1
+	vyber.Parent = rodic
+	local radaVyberu = Instance.new("UIListLayout")
+	radaVyberu.FillDirection = Enum.FillDirection.Horizontal
+	radaVyberu.SortOrder = Enum.SortOrder.LayoutOrder
+	radaVyberu.Padding = UDim.new(0, 10)
+	radaVyberu.Parent = vyber
+
+	local tlacitkaPlodin: { [string]: TextButton } = {}
+	for poradi, plodina in Plodiny.SEZNAM do
+		local t = tlacitko(vyber, Texty.plodina(plodina.jmeno, plodina.cena, plodina.cas, plodina.jidlo), SEDA)
+		t.LayoutOrder = poradi
+		t.Size = UDim2.new(1 / #Plodiny.SEZNAM, -7, 1, 0)
+		t.TextSize = 16
+		t.Activated:Connect(function()
+			vybrana = plodina
+		end)
+		tlacitkaPlodin[plodina.id] = t
+	end
+
+	local mrizka = Instance.new("Frame")
+	mrizka.Position = UDim2.fromOffset(0, 68)
+	mrizka.Size = UDim2.new(1, 0, 1, -68)
+	mrizka.BackgroundTransparency = 1
+	mrizka.Parent = rodic
+	local rada = Instance.new("UIListLayout")
+	rada.FillDirection = Enum.FillDirection.Horizontal
+	rada.SortOrder = Enum.SortOrder.LayoutOrder
+	rada.Padding = UDim.new(0, 10)
+	rada.Parent = mrizka
+
+	local pole: { { plod: Frame, popis: TextLabel, akce: TextButton } } = {}
+	for i = 1, Plodiny.POCET_POLI do
+		local karta = Instance.new("Frame")
+		karta.LayoutOrder = i
+		karta.Size = UDim2.new(1 / Plodiny.POCET_POLI, -8, 1, 0)
+		karta.BackgroundColor3 = Color3.fromRGB(110, 76, 48)
+		karta.Parent = mrizka
+		zaoblit(karta, 14)
+
+		local plod = Instance.new("Frame")
+		plod.AnchorPoint = Vector2.new(0.5, 0)
+		plod.Position = UDim2.new(0.5, 0, 0, 24)
+		plod.Size = UDim2.fromOffset(64, 64)
+		plod.Parent = karta
+		zaoblit(plod, 32)
+		obrys(plod, 3)
+
+		local popis = text(karta, 18)
+		popis.Position = UDim2.fromOffset(0, 100)
+		popis.Size = UDim2.new(1, 0, 0, 44)
+
+		local akce = tlacitko(karta, Texty.ZASADIT, ZELENA)
+		akce.AnchorPoint = Vector2.new(0.5, 1)
+		akce.Position = UDim2.new(0.5, 0, 1, -10)
+		akce.Size = UDim2.new(1, -20, 0, 40)
+		akce.Activated:Connect(function()
+			local s = stav
+			local zasazeno = s and s.farma[i]
+			if zasazeno and zasazeno.plodina ~= "" then
+				Sit.zprava("Sklidit"):FireServer(i)
+			else
+				Sit.zprava("Zasadit"):FireServer(i, vybrana.id)
+			end
+		end)
+		pole[i] = { plod = plod, popis = popis, akce = akce }
+	end
+
+	table.insert(obnovovace, function()
+		for id, t in tlacitkaPlodin do
+			t.BackgroundColor3 = if id == vybrana.id then Color3.fromRGB(80, 150, 235) else SEDA
+		end
+		local s = stav
+		if not s then
+			return
+		end
+		local ubehlo = os.clock() - stavPrijat
+		for i, prvky in pole do
+			local zasazeno = s.farma[i]
+			local plodina = zasazeno and Plodiny.najit(zasazeno.plodina)
+			if zasazeno and plodina then
+				local zbyva = math.max(0, math.ceil(zasazeno.zbyva - ubehlo))
+				prvky.plod.Visible = true
+				prvky.plod.BackgroundColor3 = if zbyva > 0 then Color3.fromRGB(90, 160, 70) else plodina.barva
+				prvky.popis.Text = if zbyva > 0 then Texty.roste(plodina.jmeno, zbyva) else Texty.zrale(plodina.jmeno, plodina.jidlo)
+				prvky.akce.Text = Texty.SKLIDIT
+				prvky.akce.Visible = zbyva == 0
+			else
+				prvky.plod.Visible = false
+				prvky.popis.Text = ""
+				prvky.akce.Text = Texty.ZASADIT
+				prvky.akce.Visible = true
+				prvky.akce.BackgroundColor3 = if zlato() >= vybrana.cena then ZELENA else VYPNUTA
+			end
+		end
+	end)
+end
+
+-- Obsah okna Collection: 10 druhu (objevene barevne) a seznam mych tvoru s krmenim
+local function postavitSbirku(rodic: Frame)
+	local druhy = Instance.new("Frame")
+	druhy.Size = UDim2.new(1, 0, 0, 70)
+	druhy.BackgroundColor3 = SEDA
+	druhy.Parent = rodic
+	zaoblit(druhy, 14)
+	local radaDruhu = Instance.new("UIListLayout")
+	radaDruhu.FillDirection = Enum.FillDirection.Horizontal
+	radaDruhu.SortOrder = Enum.SortOrder.LayoutOrder
+	radaDruhu.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	radaDruhu.VerticalAlignment = Enum.VerticalAlignment.Center
+	radaDruhu.Padding = UDim.new(0, 6)
+	radaDruhu.Parent = druhy
+
+	local znacky: { [string]: { kruh: Frame, jmeno: TextLabel, druh: Druhy.Druh } } = {}
+	for poradi, id in Druhy.PORADI do
+		local druh = Druhy.najit(id)
+		if druh then
+			local bunka = Instance.new("Frame")
+			bunka.LayoutOrder = poradi
+			bunka.Size = UDim2.fromOffset(60, 60)
+			bunka.BackgroundTransparency = 1
+			bunka.Parent = druhy
+			local kruh = Instance.new("Frame")
+			kruh.AnchorPoint = Vector2.new(0.5, 0)
+			kruh.Position = UDim2.new(0.5, 0, 0, 2)
+			kruh.Size = UDim2.fromOffset(36, 36)
+			kruh.Parent = bunka
+			zaoblit(kruh, 18)
+			obrys(kruh, 2)
+			local jmeno = text(bunka, 11)
+			jmeno.Position = UDim2.fromOffset(-4, 40)
+			jmeno.Size = UDim2.new(1, 8, 0, 18)
+			znacky[id] = { kruh = kruh, jmeno = jmeno, druh = druh }
+		end
+	end
+
+	local seznam = Instance.new("ScrollingFrame")
+	seznam.Position = UDim2.fromOffset(0, 80)
+	seznam.Size = UDim2.new(1, 0, 1, -80)
+	seznam.BackgroundTransparency = 1
+	seznam.BorderSizePixel = 0
+	seznam.ScrollBarThickness = 6
+	seznam.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	seznam.CanvasSize = UDim2.new()
+	seznam.Parent = rodic
+	local radky = Instance.new("UIListLayout")
+	radky.SortOrder = Enum.SortOrder.LayoutOrder
+	radky.Padding = UDim.new(0, 6)
+	radky.Parent = seznam
+
+	table.insert(poStavu, function()
+		local s = stav
+		if not s then
+			return
+		end
+		for id, znacka in znacky do
+			local mam = s.objevene[id] == true
+			znacka.kruh.BackgroundColor3 = if mam then znacka.druh.barva else Color3.fromRGB(70, 74, 86)
+			znacka.jmeno.Text = if mam then znacka.druh.jmeno else "???"
+		end
+		for _, stary in seznam:GetChildren() do
+			if stary:IsA("Frame") then
+				stary:Destroy()
+			end
+		end
+		for poradi, tvor in s.tvorove do
+			local druh = Druhy.najit(tvor.druh)
+			if druh then
+				local radek = Instance.new("Frame")
+				radek.LayoutOrder = poradi
+				radek.Size = UDim2.new(1, -10, 0, 52)
+				radek.BackgroundColor3 = SEDA
+				radek.Parent = seznam
+				zaoblit(radek, 12)
+				local kruh = Instance.new("Frame")
+				kruh.Position = UDim2.fromOffset(8, 8)
+				kruh.Size = UDim2.fromOffset(36, 36)
+				kruh.BackgroundColor3 = druh.barva
+				kruh.Parent = radek
+				zaoblit(kruh, 18)
+				obrys(kruh, 2)
+				local jmeno = text(radek, 20, Enum.TextXAlignment.Left)
+				jmeno.Position = UDim2.fromOffset(54, 0)
+				jmeno.Size = UDim2.new(0.45, -54, 1, 0)
+				jmeno.Text = Texty.level(druh.jmeno, tvor.level)
+				local info = text(radek, 16, Enum.TextXAlignment.Left)
+				info.Position = UDim2.new(0.45, 0, 0, 0)
+				info.Size = UDim2.new(0.3, 0, 1, 0)
+				info.TextColor3 = Color3.fromRGB(170, 178, 200)
+				local naMaximu = tvor.level >= Config.TVOROVE.MAX_LEVEL
+				info.Text = if naMaximu
+					then Texty.zaMinutu(Druhy.prijem(druh, tvor.level))
+					else `XP {tvor.xp}/{Druhy.xpNaDalsi(tvor.level)} · {Texty.zaMinutu(Druhy.prijem(druh, tvor.level))}`
+				if not naMaximu then
+					local davka = math.min(s.jidlo, Config.TVOROVE.JIDLA_NA_KRMENI * tvor.level)
+					local krmit = tlacitko(radek, Texty.nakrmit(if davka > 0 then davka else Config.TVOROVE.JIDLA_NA_KRMENI * tvor.level), if davka > 0 then ZELENA else VYPNUTA)
+					krmit.AnchorPoint = Vector2.new(1, 0.5)
+					krmit.Position = UDim2.new(1, -8, 0.5, 0)
+					krmit.Size = UDim2.fromOffset(130, 38)
+					krmit.TextSize = 18
+					krmit.Activated:Connect(function()
+						Sit.zprava("Nakrmit"):FireServer(tvor.id)
+					end)
+				else
+					local max = text(radek, 20)
+					max.AnchorPoint = Vector2.new(1, 0.5)
+					max.Position = UDim2.new(1, -8, 0.5, 0)
+					max.Size = UDim2.fromOffset(130, 38)
+					max.TextColor3 = Color3.fromRGB(255, 200, 40)
+					max.Text = Texty.MAX
+				end
+			end
+		end
+	end)
+end
+
 local function postavitMenu(gui: ScreenGui)
 	local okno = Instance.new("Frame")
 	okno.Name = "Okno"
@@ -312,12 +566,14 @@ local function postavitMenu(gui: ScreenGui)
 
 	local zalozky = {
 		{ jmeno = "Obchod", text = Texty.OBCHOD, barva = ZELENA, obsah = novyObsah("Obchod") },
+		{ jmeno = "Farma", text = Texty.FARMA, barva = Color3.fromRGB(200, 150, 60), obsah = novyObsah("Farma") },
 		{ jmeno = "Sbirka", text = Texty.SBIRKA, barva = Color3.fromRGB(80, 150, 235), obsah = novyObsah("Sbirka") },
 		{ jmeno = "Souboj", text = Texty.SOUBOJ, barva = Color3.fromRGB(235, 100, 90), obsah = novyObsah("Souboj") },
 	}
 	postavitObchod(zalozky[1].obsah)
-	brzy(zalozky[2].obsah)
-	brzy(zalozky[3].obsah)
+	postavitFarmu(zalozky[2].obsah)
+	postavitSbirku(zalozky[3].obsah)
+	brzy(zalozky[4].obsah)
 
 	local otevrene: string? = nil
 	local function prepnout(jmeno: string?)
@@ -351,7 +607,7 @@ local function postavitMenu(gui: ScreenGui)
 	lista.Name = "Menu"
 	lista.AnchorPoint = Vector2.new(0.5, 1)
 	lista.Position = UDim2.new(0.5, 0, 1, -16)
-	lista.Size = UDim2.fromOffset(3 * 150 + 2 * 12, 60)
+	lista.Size = UDim2.fromOffset(4 * 150 + 3 * 12, 60)
 	lista.BackgroundTransparency = 1
 	lista.Parent = gui
 	local rada = Instance.new("UIListLayout")
@@ -385,6 +641,9 @@ function Hud.start()
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		stav = novy
 		stavPrijat = os.clock()
+		for _, funkce in poStavu do
+			funkce()
+		end
 	end)
 	Sit.zprava("ChciStav"):FireServer()
 

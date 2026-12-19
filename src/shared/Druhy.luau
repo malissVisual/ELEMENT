@@ -64,4 +64,14 @@ function Druhy.prijem(druh: Druh, level: number): number
 	return math.floor(druh.prijem * (1 + (level - 1) * 0.5))
 end
 
+-- Kolik XP je potreba z daneho levelu na dalsi
+function Druhy.xpNaDalsi(level: number): number
+	return 20 * level * level
+end
+
+-- Sila a zivoty rostou s levelem o 15 % za level
+function Druhy.nasobekLevelu(level: number): number
+	return 1 + (level - 1) * 0.15
+end
+
 return Druhy

@@ -27,10 +27,10 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [x] **Kontrola:** koupím vajíčko, vylíhne se, vydělává
 
 ## Fáze 3: Farma a levely (dny 9–11)
-- [ ] **Den 9:** farma. Zasadím, roste, sklidím jídlo.
-- [ ] **Den 10:** krmení a levely. Jídlo dá XP, level zvýší sílu i výdělek.
-- [ ] **Den 11:** sbírka tvorů (které mám, které mi chybí)
-- [ ] **Kontrola:** pěstuji, krmím, tvor roste
+- [x] **Den 9:** farma. Zasadím, roste, sklidím jídlo.
+- [x] **Den 10:** krmení a levely. Jídlo dá XP, level zvýší sílu i výdělek.
+- [x] **Den 11:** sbírka tvorů (které mám, které mi chybí)
+- [x] **Kontrola:** pěstuji, krmím, tvor roste
 
 ## Fáze 4: Křížení (dny 12–13)
 - [ ] **Den 12:** křížení. Vyberu 2 tvory a líheň dá křížence.
