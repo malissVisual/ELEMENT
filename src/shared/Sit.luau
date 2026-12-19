@@ -17,7 +17,8 @@ local JMENA = {
 	"Cestovat", -- klient -> server: ("pristav" | "domov") nebo ("navsteva", userId hostitele)
 	"Pisen", -- klient -> server: ("hrat" | "pridat" | "kolo") spolecna melodie na mole
 	"Plachta", -- klient -> server: ("vzor" | "cil", klic melodie) vzor na vlajce a pristi cil
-	"Budova", -- klient -> server: ("lihen" | "zahon") postavit budovu na Farmlandu
+	"Budova", -- klient -> server: ("zahon") postavit budovu na Farmlandu
+	"Vylepsit", -- klient -> server: ("hrad" | "hnizdo") vylepseni hradu za gemy
 	"Zasadit", -- klient -> server: (cisloPole, idPlodiny)
 	"Sklidit", -- klient -> server: (cisloPole)
 	"Nakrmit", -- klient -> server: (idTvora)

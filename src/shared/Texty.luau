@@ -41,7 +41,7 @@ local Texty = {
 	RADA_NES_UKLID = "You are carrying your egg! Click the junk around you to clear your land.",
 	RADA_NES_LIHEN = "Land is clear! Open Build and build your Hatchery castle. It is free.",
 	RADA_NES_DONES = "Carry your egg into the Hatchery castle!",
-	RADA_NES_PLNO = "The Hatchery is busy. Hatch the egg inside, then bring yours in.",
+	RADA_NES_PLNO = "All castle nests are busy. Hatch an egg, then bring yours in.",
 	STAVENISTE_LIHNE = "Hatchery goes here\nOpen Build",
 	STAVENISTE_ZAHONU = "Farm plot goes here\nOpen Build",
 	STAVET_LIHEN = "Build Hatchery\nFree",
@@ -198,6 +198,34 @@ local Texty = {
 	RADA_PRISTAV = "Nice win! Sail to the Harbor (top right) and play a song to earn your flag.",
 	PISEN_BEZ_ZAPISU = "The wheel finished your part. Play it yourself to keep the pattern.",
 
+	-- Hrad, hnizda a gemy
+	HRAD = "Castle",
+	hnizdoCislo = function(cislo: number): string
+		return `Nest {cislo}`
+	end,
+	HNIZDO_PRAZDNE = "Empty",
+	HNIZDO_ZAMCENE = "Locked",
+	VYLEPSIT = "Upgrade",
+	VYLEPSENI_MAX = "Max",
+	VIC_HNIZD = "More nests",
+	vicHnizdPopis = function(mam: number, nejvic: number): string
+		return `Hatch more eggs at once.\nNests: {mam}/{nejvic}`
+	end,
+	RYCHLA_HNIZDA = "Faster nests",
+	rychlaHnizdaPopis = function(uroven: number, nejvic: number, procent: number): string
+		return `Eggs hatch faster.\nLevel {uroven}/{nejvic} · {procent}% of the time`
+	end,
+	cenaGemy = function(gemy: number): string
+		return `{gemy} gems`
+	end,
+	GEMY_RADA = "Gems are rare. Win new tower floors, hatch new species and clear whole zones.",
+	balicekGemu = function(gemy: number, robux: number): string
+		return `+{gemy} gems\n{robux} Robux`
+	end,
+	gemyZaVyhru = function(gemy: number): string
+		return `+{gemy} gems`
+	end,
+
 	-- Game passy
 	PASSY = "Passes",
 	PASS_MAM = "Owned",
@@ -206,8 +234,8 @@ local Texty = {
 	PASS_RYCHLE_LIHNUTI_POPIS = "All your eggs hatch twice as fast.",
 	PASS_DVOJITE_JIDLO = "Double Food",
 	PASS_DVOJITE_JIDLO_POPIS = "Every harvest gives twice as much food.",
-	PASS_DRUHA_LIHEN = "Second Hatchery",
-	PASS_DRUHA_LIHEN_POPIS = "Hatch two eggs at the same time.",
+	PASS_DRUHA_LIHEN = "Extra Nest",
+	PASS_DRUHA_LIHEN_POPIS = "One more castle nest: hatch one more egg at the same time.",
 	cenaPassu = function(robux: number): string
 		return `{robux} Robux`
 	end,

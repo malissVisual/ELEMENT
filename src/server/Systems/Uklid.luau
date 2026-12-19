@@ -109,6 +109,9 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, zona: number, kus: n
 	if kdo ~= majitel then
 		Data.pridatZlato(majitel, odmena)
 	end
+	if novy == 0 then
+		Data.pridatGemy(majitel, Config.GEMY.ZA_ZONU) -- cela zona uklizena
+	end
 	oznamit(misto, if novy == 0 then Texty.ZONA_UKLIZENA
 		elseif kdo ~= majitel then Texty.pomohl(kdo.DisplayName, odmena)
 		else Texty.odmena(odmena))

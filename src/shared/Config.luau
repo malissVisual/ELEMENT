@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.27.0",
+	VERZE = "0.28.0",
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
@@ -41,9 +41,35 @@ local Config = {
 	-- Zacatek: novy hrac si u brehu vybere jedno z techto vajec zdarma a donese ho do hradu lihne
 	START = { VEJCE = { "ohnivy", "vodni" } },
 
+	-- Hrad lihne (zadani autora 19. 12.): stoji od zacatku a nahore ma capi hnizdo.
+	-- Dalsi hnizda a rychlejsi lihnuti se kupuji za gemy. Ceny jsou pracovni navrh.
+	HRAD = {
+		CENA_HNIZDA = { 10, 30 }, -- gemy za druhe a treti hnizdo (vic lihnuti naraz)
+		RYCHLOST = { -- vylepseni hnizd popořadě: cena v gemech a nasobek casu lihnuti
+			{ gemy = 5, nasobek = 0.85 },
+			{ gemy = 15, nasobek = 0.7 },
+			{ gemy = 40, nasobek = 0.5 },
+		},
+	},
+
+	-- Gemy: vzacna mena na vylepseni hradu. Ve hre jich je malo, hlavni zdroj maji byt Robuxy.
+	GEMY = {
+		ZA_PATRO = 1, -- za kazde poprve porazene patro veze
+		ZA_BOSSE = 5, -- za prvni vyhru nad bossem
+		ZA_NOVY_DRUH = 1, -- za prvni vylihnuti noveho druhu
+		ZA_ZONU = 1, -- za dokonceny uklid zony
+		-- Developer produkty z Robloxu (Creator Dashboard > Monetization > Developer Products).
+		-- id 0 = balicek se zatim neprodava.
+		BALICKY = {
+			{ id = 0, gemy = 20 },
+			{ id = 0, gemy = 60 },
+			{ id = 0, gemy = 150 },
+		},
+	},
+
 	-- Budovy, ktere si hrac po uklidu prvni zony postavi (zadani autora 19. 12.). Ceny jsou pracovni navrh.
 	BUDOVY = {
-		LIHEN = 0, -- bez lihne nejde koupit prvni vejce, proto je zdarma
+		LIHEN = 0, -- hrad lihne stoji od zacatku (0.28.0), cena se uz nepouziva
 		ZAHONY = { 0, 40, 120, 300 }, -- cena prvniho az ctvrteho zahonu farmy
 	},
 

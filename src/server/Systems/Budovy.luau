@@ -37,7 +37,7 @@ local function postavit(hrac: Player, co: unknown)
 		end
 		-- Hrac bez mazlicka a bez vejce si musi nechat zlato na prvni vejce.
 		-- Neplati pro toho, kdo ma prvni vejce zdarma jeste pred sebou nebo v naruci.
-		if #data.tvorove == 0 and not data.lihen and not data.lihen2 and data.startHotov and data.nese == "" and data.zlato - cena < Druhy.MIN_CENA then
+		if #data.tvorove == 0 and Data.vajec(data) == 0 and data.startHotov and data.nese == "" and data.zlato - cena < Druhy.MIN_CENA then
 			return
 		end
 		if not Data.pridatZlato(hrac, -cena) then

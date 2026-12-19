@@ -32,7 +32,7 @@ local function zasadit(hrac: Player, pole: unknown, idPlodiny: unknown)
 	if not plodina or index > data.zahonu or data.farma[index].plodina ~= "" then
 		return -- zahon jeste nestoji, nebo na nem neco roste
 	end
-	if #data.tvorove == 0 and not data.lihen and data.startHotov and data.nese == "" and data.zlato - plodina.cena < Druhy.MIN_CENA then
+	if #data.tvorove == 0 and Data.vajec(data) == 0 and data.startHotov and data.nese == "" and data.zlato - plodina.cena < Druhy.MIN_CENA then
 		return
 	end
 	if not Data.pridatZlato(hrac, -plodina.cena) then

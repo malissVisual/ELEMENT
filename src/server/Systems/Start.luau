@@ -1,6 +1,6 @@
 --!strict
 -- Zacatek hry (zadani autora 19. 12.): novy hrac si u brehu vybere prvni vejce zdarma,
--- postava ho nese v obou rukou a donese ho do hradu lihne.
+-- postava ho nese v obou rukou a donese ho do hradu lihne, ktery stoji uprostred ostrova.
 -- Kdo vejce nese, je ulozeno v profilu (data.nese), takze o nej hrac neprijde ani po odchodu.
 -- O vyberu, noseni i polozeni rozhoduje server. Stary profil zacatek preskoci.
 local Players = game:GetService("Players")
@@ -23,7 +23,7 @@ local NESENE = "CarriedEgg"
 local MERITKO_V_RUKOU = 0.42
 local MERITKO_NA_STOJANU = 0.6
 local DOSAH_VYBERU = 14 -- studu od stojanu; vyzva sama pusti hrace jen z 10
-local DOSAH_HRADU = Hrad.PUDORYS / 2 + 2.5 -- vodorovne od stredu hradu
+local DOSAH_HRADU = Hrad.PUDORYS / 2 + 4.5 -- staci dojit k hradu z kterekoli strany (roh hradu je 5,7 od stredu)
 
 -- Vejce druhu jako model s jednim korenem. Dily nekoliduji a nic nevazi, aby neprekazely postave.
 local function vejce(druh: Druhy.Druh, misto: CFrame, meritko: number, ukotvit: boolean): (Model, BasePart)
@@ -221,7 +221,7 @@ local function polozit(hrac: Player)
 	local ostrov = Ostrovy.ostrovHrace(hrac)
 	local postava = hrac.Character
 	local koren = postava and postava:FindFirstChild("HumanoidRootPart")
-	if not data or data.nese == "" or not data.lihenStoji or not ostrov or not ostrov.platny then
+	if not data or data.nese == "" or not ostrov or not ostrov.platny then
 		return
 	end
 	if not koren or not koren:IsA("BasePart") then
@@ -232,9 +232,8 @@ local function polozit(hrac: Player)
 		return
 	end
 	local druh = Druhy.najit(data.nese)
-	-- Vejci staci misto, kde se vybeh da teprve postavit (uklizena zona)
-	if not druh or not Tvorove.datVejce(hrac, data, druh, true) then
-		return -- lihen je plna, hrac vejce nese dal
+	if not druh or not Tvorove.datPrvniVejce(hrac, data, druh) then
+		return -- hnizda jsou plna, hrac vejce nese dal
 	end
 	data.nese = ""
 	data.startHotov = true

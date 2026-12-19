@@ -55,26 +55,32 @@ function Tvorove.pridatStavitele(funkce: (data: Data.DataHrace, ostrov: Ostrovy.
 	table.insert(stavitele, funkce)
 end
 
--- Za jak dlouho se vylihne vejce daneho druhu (s passem Rychle lihnuti za polovinu)
-local function casLihnuti(hrac: Player, druh: Druhy.Druh): number
-	return if Passy.ma(hrac, "RYCHLE_LIHNUTI") then math.ceil(druh.casLihnuti / 2) else druh.casLihnuti
+-- Kolik hnizd ma hrac na hrade: jedno od zacatku, dalsi za vylepseni hradu a za pass Druha lihen
+function Tvorove.pocetHnizd(hrac: Player, data: Data.DataHrace): number
+	return math.min(Data.HNIZD, 1 + data.hrad + (if Passy.ma(hrac, "DRUHA_LIHEN") then 1 else 0))
 end
 
--- Cislo volne lihne (1 nebo 2), nebo nil, kdyz jsou plne. Druha lihen je jen s passem.
+-- Za jak dlouho se vylihne vejce daneho druhu. Zrychluje ho uroven hnizd a pass Rychle lihnuti.
+local function casLihnuti(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh): number
+	local uroven = Config.HRAD.RYCHLOST[data.hnizdo]
+	local cas = druh.casLihnuti * (if uroven then uroven.nasobek else 1)
+	if Passy.ma(hrac, "RYCHLE_LIHNUTI") then
+		cas /= 2
+	end
+	return math.max(1, math.ceil(cas))
+end
+
+-- Cislo volneho hnizda, nebo nil, kdyz jsou vsechna plna
 local function volnaLihen(hrac: Player, data: Data.DataHrace): number?
-	if not data.lihenStoji then
-		return nil -- lihen si hrac nejdriv postavi (system Budovy)
-	end
-	if not data.lihen then
-		return 1
-	end
-	if not data.lihen2 and Passy.ma(hrac, "DRUHA_LIHEN") then
-		return 2
+	for n = 1, Tvorove.pocetHnizd(hrac, data) do
+		if not Data.hnizdo(data, n) then
+			return n
+		end
 	end
 	return nil
 end
 
--- Smi hrac dostat dalsi vejce? Kazde vejce potrebuje volnou lihen a vlastni volny vybeh.
+-- Smi hrac dostat dalsi vejce? Kazde vejce potrebuje volne hnizdo a vlastni volny vybeh.
 -- staciTrava = true: staci i misto, kde se vybeh da postavit (odmena z veze).
 function Tvorove.muzeVejce(hrac: Player, data: Data.DataHrace, staciTrava: boolean?): boolean
 	if not volnaLihen(hrac, data) then
@@ -87,23 +93,45 @@ function Tvorove.muzeVejce(hrac: Player, data: Data.DataHrace, staciTrava: boole
 			mist += 1
 		end
 	end
-	local vajec = (if data.lihen then 1 else 0) + (if data.lihen2 then 1 else 0)
-	return mist > vajec
+	return mist > Data.vajec(data)
 end
 
--- Da vejce do volne lihne. Vraci false, kdyz pro nej neni misto.
+local function vlozit(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh, n: number)
+	local cas = casLihnuti(hrac, data, druh)
+	Data.doHnizda(data, n, { druh = druh.id, konec = os.time() + cas, cas = cas })
+end
+
+-- Da vejce do volneho hnizda. Vraci false, kdyz pro nej neni misto.
 function Tvorove.datVejce(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh, staciTrava: boolean?): boolean
 	local cislo = volnaLihen(hrac, data)
 	if not cislo or not Tvorove.muzeVejce(hrac, data, staciTrava) then
 		return false
 	end
-	local vejce: Data.Lihen = { druh = druh.id, konec = os.time() + casLihnuti(hrac, druh) }
-	if cislo == 1 then
-		data.lihen = vejce
-	else
-		data.lihen2 = vejce
-	end
+	vlozit(hrac, data, druh, cislo)
 	return true
+end
+
+-- Prvni vejce zdarma, ktere hrac prinesl v naruci: staci mu volne hnizdo.
+-- Domov pro mazlicka si hrac uklidi a postavi, nez se vejce vylihne.
+function Tvorove.datPrvniVejce(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh): boolean
+	local cislo = volnaLihen(hrac, data)
+	if not cislo then
+		return false
+	end
+	vlozit(hrac, data, druh, cislo)
+	return true
+end
+
+-- Kolik hnizd hrad ukazuje: ta, ktera hrac ma, a k tomu kazde, ve kterem jeste lezi vejce
+-- (treba z doby, kdy sel overit pass)
+local function viditelnychHnizd(hrac: Player, data: Data.DataHrace): number
+	local pocet = Tvorove.pocetHnizd(hrac, data)
+	for n = pocet + 1, Data.HNIZD do
+		if Data.hnizdo(data, n) then
+			pocet = n
+		end
+	end
+	return pocet
 end
 
 local function stavLihne(lihen: Data.Lihen?): { druh: string, zbyva: number }?
@@ -130,6 +158,11 @@ local function poslatStav(hrac: Player)
 		zahonu = data.zahonu,
 		lihen = stavLihne(data.lihen),
 		lihen2 = stavLihne(data.lihen2),
+		lihen3 = stavLihne(data.lihen3),
+		hnizd = viditelnychHnizd(hrac, data),
+		hrad = data.hrad,
+		hnizdo = data.hnizdo,
+		gemy = data.gemy,
 		nasbirano = data.nasbirano,
 		prijem = prijemZaSekundu(data),
 		jidlo = data.jidlo,
@@ -230,34 +263,44 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 	model.Parent = rodic
 end
 
--- Druha lihen stoji vlevo od farmy (mimo vybehy i cestu k mostu)
-local MISTO_DRUHE_LIHNE = CFrame.new(-16, 0, -30)
-
 -- Druh vejce v lihni a podil lihnuti (0 = prave snesene, 1 a vic = hotove)
 local function postupLihne(lihen: Data.Lihen?): (Druhy.Druh?, number)
 	local druh = lihen and Druhy.najit(lihen.druh)
 	if not lihen or not druh then
 		return nil, 0
 	end
-	return druh, 1 - math.max(0, lihen.konec - os.time()) / math.max(1, druh.casLihnuti)
+	return druh, 1 - math.max(0, lihen.konec - os.time()) / math.max(1, lihen.cas or druh.casLihnuti)
 end
 
--- Lihen je hrad (shared/Hrad.luau), druha lihen mensi basta. Stavime ho znovu jen pri zmene vejce,
--- krystaly kolem hnizda obnovuje smycka ve start().
-local function postavitLihen(lihen: Data.Lihen?, povrch: CFrame, jmeno: string, rodic: Instance)
-	local druh, podil = postupLihne(lihen)
-	local stary = rodic:FindFirstChild(jmeno)
+-- Lihen je hrad (shared/Hrad.luau) s jednim az tremi hnizdy. Stavime ho znovu jen tehdy,
+-- kdyz se zmeni pocet hnizd nebo druh vejce v nekterem z nich. Kameny v hnizdech obnovuje smycka ve start().
+local function postavitHrad(hrac: Player, data: Data.DataHrace, povrch: CFrame, rodic: Instance)
+	local pocet = viditelnychHnizd(hrac, data)
+	local druhy: { [number]: Druhy.Druh } = {}
+	local podpis = tostring(pocet)
+	for n = 1, pocet do
+		local druh = postupLihne(Data.hnizdo(data, n))
+		if druh then
+			druhy[n] = druh
+		end
+		podpis ..= "," .. (if druh then druh.id else "")
+	end
+	local stary = rodic:FindFirstChild("Lihen")
 	local model: Model
-	if stary and stary:IsA("Model") and stary:GetAttribute("Druh") == (if druh then druh.id else "") then
+	if stary and stary:IsA("Model") and stary:GetAttribute("Podpis") == podpis then
 		model = stary
 	else
 		if stary then
 			stary:Destroy()
 		end
-		model = Hrad.postavit(povrch, jmeno, druh, jmeno == "Lihen2")
+		model = Hrad.postavit(povrch, "Lihen", pocet, druhy)
+		model:SetAttribute("Podpis", podpis)
 		model.Parent = rodic
 	end
-	Hrad.postup(model, druh, podil)
+	for n = 1, pocet do
+		local druh, podil = postupLihne(Data.hnizdo(data, n))
+		Hrad.postup(model, n, druh, podil)
+	end
 end
 
 -- Znovu postavi vsechno, co ma hrac na ostrove. Potrebuje nactena data i prideleny ostrov.
@@ -269,16 +312,10 @@ local function obnovitOstrov(hrac: Player)
 	end
 	-- Vybehy nemenime pri kazde sklizni. Model prestavime jen po presunu,
 	-- vylihnuti nebo zvyseni levelu. Farma a lihen maji vlastni obnovu.
-	local stoji: { [string]: boolean } = { Lihen = data.lihenStoji, Lihen2 = data.lihen2 ~= nil or (data.lihenStoji and Passy.ma(hrac, "DRUHA_LIHEN")) }
 	for _, prvek in ostrov.obsah:GetChildren() do
-		if prvek.Name == "Farma" or stoji[prvek.Name] == false then prvek:Destroy() end
+		if prvek.Name == "Farma" then prvek:Destroy() end
 	end
-	if stoji.Lihen then
-		postavitLihen(data.lihen, ostrov.povrch, "Lihen", ostrov.obsah)
-	end
-	if stoji.Lihen2 then
-		postavitLihen(data.lihen2, ostrov.povrch * MISTO_DRUHE_LIHNE, "Lihen2", ostrov.obsah)
-	end
+	postavitHrad(hrac, data, ostrov.povrch, ostrov.obsah)
 	for i = 2, #data.pozemky / Pozemky.POCET do
 		if not ostrov.rozsireni:FindFirstChild(Config.OSTROVY[i].jmeno) then
 			Krajina.ostrov(ostrov.povrch, i, false).Parent = ostrov.rozsireni
@@ -360,11 +397,11 @@ local function koupitVejce(hrac: Player, idDruhu: unknown)
 	obnovit(hrac)
 end
 
--- cislo = pozemek, kam mazlicek pujde. ktera = lihen 1 nebo 2.
+-- cislo = pozemek, kam mazlicek pujde. ktera = cislo hnizda (1 az 3, bez udani prvni).
 local function vylihnout(hrac: Player, cislo: unknown, ktera: unknown)
 	local data = prijmout(hrac)
-	local druha = ktera == 2
-	local lihen = data and (if druha then data.lihen2 else data.lihen)
+	local hnizdo = if typeof(ktera) == "number" and ktera % 1 == 0 and ktera >= 1 and ktera <= Data.HNIZD then ktera else 1
+	local lihen = data and Data.hnizdo(data, hnizdo)
 	if not data or not lihen or os.time() < lihen.konec then
 		return
 	end
@@ -376,12 +413,11 @@ local function vylihnout(hrac: Player, cislo: unknown, ktera: unknown)
 	data.pozemky[index] = data.dalsiId
 	table.insert(data.tvorove, { id = data.dalsiId, druh = lihen.druh, level = 1, xp = 0 })
 	data.dalsiId += 1
-	data.objevene[lihen.druh] = true
-	if druha then
-		data.lihen2 = nil
-	else
-		data.lihen = nil
+	if not data.objevene[lihen.druh] then
+		data.objevene[lihen.druh] = true
+		Data.pridatGemy(hrac, Config.GEMY.ZA_NOVY_DRUH) -- novy druh ve sbirce
 	end
+	Data.doHnizda(data, hnizdo, nil)
 	Data.zmeneno(hrac)
 	obnovit(hrac)
 end
@@ -462,6 +498,32 @@ local function krizit(hrac: Player, idA: unknown, idB: unknown)
 	obnovit(hrac)
 end
 
+-- Vylepseni hradu za gemy: "hrad" prida dalsi hnizdo, "hnizdo" zrychli lihnuti ve vsech hnizdech
+local function vylepsit(hrac: Player, co: unknown)
+	local data = prijmout(hrac)
+	if not data then
+		return
+	end
+	if co == "hrad" then
+		local cena = Config.HRAD.CENA_HNIZDA[data.hrad + 1]
+		-- S passem Druha lihen uz dalsi hnizdo nad strop nepridame
+		if not cena or Tvorove.pocetHnizd(hrac, data) >= Data.HNIZD or not Data.pridatGemy(hrac, -cena) then
+			return
+		end
+		data.hrad += 1
+	elseif co == "hnizdo" then
+		local dalsi = Config.HRAD.RYCHLOST[data.hnizdo + 1]
+		if not dalsi or not Data.pridatGemy(hrac, -dalsi.gemy) then
+			return
+		end
+		data.hnizdo += 1
+	else
+		return
+	end
+	Data.zmeneno(hrac)
+	obnovit(hrac)
+end
+
 local function postavit(hrac: Player, cislo: unknown)
 	local data = prijmout(hrac)
 	if not data then return end
@@ -497,7 +559,7 @@ local function odemknout(hrac: Player, cislo: unknown)
 end
 
 function Tvorove.start()
-	-- Krystaly na hradech lihni se rozsveci podle casu; staci jednou za sekundu
+	-- Kameny v hnizdech hradu se rozsveci podle casu; staci jednou za sekundu
 	task.spawn(function()
 		while true do
 			task.wait(1)
@@ -505,16 +567,20 @@ function Tvorove.start()
 				local data = Data.data(hrac)
 				local ostrov = Ostrovy.ostrovHrace(hrac)
 				if data and ostrov and ostrov.platny then
-					for jmeno, lihen in { Lihen = data.lihen, Lihen2 = data.lihen2 } do
-						local model = ostrov.obsah:FindFirstChild(jmeno)
-						if model and model:IsA("Model") then
-							Hrad.postup(model, postupLihne(lihen))
+					local model = ostrov.obsah:FindFirstChild("Lihen")
+					if model and model:IsA("Model") then
+						for n = 1, Data.HNIZD do
+							if model:GetAttribute("Sviti_" .. n) ~= nil then
+								local druh, podil = postupLihne(Data.hnizdo(data, n))
+								Hrad.postup(model, n, druh, podil)
+							end
 						end
 					end
 				end
 			end
 		end
 	end)
+	Sit.zprava("Vylepsit").OnServerEvent:Connect(vylepsit)
 	Sit.zprava("Postavit").OnServerEvent:Connect(postavit)
 	Sit.zprava("Presunout").OnServerEvent:Connect(presunout)
 	Sit.zprava("Odemknout").OnServerEvent:Connect(odemknout)

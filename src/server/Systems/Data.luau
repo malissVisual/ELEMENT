@@ -30,6 +30,7 @@ export type Tvor = {
 export type Lihen = {
 	druh: string,
 	konec: number, -- os.time(), kdy se vejce vylihne
+	cas: number?, -- kolik sekund lihnuti trvalo celkem (pro ukazatel postupu; stare vejce ho nema)
 }
 
 -- Jedno pole na farme. plodina = "" znamena prazdne pole.
@@ -47,10 +48,15 @@ export type DataHrace = {
 	dalsiId: number,
 	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
 	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)
-	lihenStoji: boolean, -- hrac si lihen postavil (stary profil ji ma)
+	lihenStoji: boolean, -- hrad lihne stoji od zacatku (od 0.28.0 vzdy true)
 	zahonu: number, -- kolik zahonu farmy ma postavenych (0 az Plodiny.POCET_POLI)
 	lihen: Lihen?,
-	lihen2: Lihen?, -- druha lihen (pass). Ulozene vejce zustava, i kdyz pass zrovna nejde overit.
+	lihen2: Lihen?, -- druhe hnizdo (pass nebo vylepseni hradu). Ulozene vejce zustava, i kdyz pass zrovna nejde overit.
+	lihen3: Lihen?, -- treti hnizdo
+	hrad: number, -- kolik dalsich hnizd si hrac koupil za gemy (0 az #Config.HRAD.CENA_HNIZDA)
+	hnizdo: number, -- uroven rychlosti hnizd (0 az #Config.HRAD.RYCHLOST)
+	gemy: number, -- vzacna mena na vylepseni hradu
+	nakupy: { string }, -- ID uz zpracovanych nakupu za Robuxy (ochrana proti dvojimu pripsani)
 	nasbirano: number, -- zlato od tvoru, ktere ceka na vybrani
 	vyberOd: number, -- os.time(), odkdy se pocita dalsi vydelek
 	patro: number, -- nejvyssi porazene patro veze (0 = zadne)
@@ -70,6 +76,7 @@ type Profil = {
 }
 
 local JMENO_ULOZISTE = "Hraci_v1"
+local MAX_NAKUPU = 100 -- kolik poslednich ID nakupu si profil pamatuje
 local POKUSU = 4
 
 local Data = {}
@@ -88,6 +95,34 @@ local function prazdnaFarma(): { Pole }
 	return farma
 end
 
+-- Hnizda hradu jsou v profilu pod temito jmeny (prvni dve jsou tam od starsich verzi)
+local HNIZDA = { "lihen", "lihen2", "lihen3" }
+Data.HNIZD = #HNIZDA
+
+-- Vejce v hnizde cislo n (nil = prazdne nebo hnizdo neexistuje)
+function Data.hnizdo(data: DataHrace, n: number): Lihen?
+	local jmeno = HNIZDA[n]
+	return if jmeno then (data :: any)[jmeno] else nil
+end
+
+function Data.doHnizda(data: DataHrace, n: number, vejce: Lihen?)
+	local jmeno = HNIZDA[n]
+	if jmeno then
+		(data :: any)[jmeno] = vejce
+	end
+end
+
+-- Kolik vajec ma hrac prave v hnizdech
+function Data.vajec(data: DataHrace): number
+	local pocet = 0
+	for n = 1, #HNIZDA do
+		if Data.hnizdo(data, n) then
+			pocet += 1
+		end
+	end
+	return pocet
+end
+
 local function noveData(): DataHrace
 	return {
 		verze = 2,
@@ -98,9 +133,13 @@ local function noveData(): DataHrace
 		dalsiId = 1,
 		startHotov = false,
 		nese = "",
-		lihenStoji = false,
+		lihenStoji = true,
 		zahonu = 0,
 		lihen = nil,
+		hrad = 0,
+		hnizdo = 0,
+		gemy = 0,
+		nakupy = {},
 		nasbirano = 0,
 		vyberOd = os.time(),
 		patro = 0,
@@ -159,29 +198,34 @@ local function opravit(ulozene: any): DataHrace
 		data.dalsiId = #data.tvorove + 1
 		data.pozemky = Pozemky.nacist(ulozene.pozemky, id, #data.tvorove)
 		data.zony = Zony.nacist(ulozene.zony, data.pozemky)
-		local l = ulozene.lihen
-		if typeof(l) == "table" and typeof(l.druh) == "string" and typeof(l.konec) == "number" and Druhy.najit(l.druh) then
-			data.lihen = { druh = l.druh, konec = l.konec }
+		for n, jmeno in HNIZDA do
+			local l = ulozene[jmeno]
+			if typeof(l) == "table" and typeof(l.druh) == "string" and typeof(l.konec) == "number" and Druhy.najit(l.druh) then
+				Data.doHnizda(data, n, { druh = l.druh, konec = l.konec, cas = if typeof(l.cas) == "number" and l.cas > 0 then l.cas else nil })
+			end
 		end
-		local l2 = ulozene.lihen2
-		if typeof(l2) == "table" and typeof(l2.druh) == "string" and typeof(l2.konec) == "number" and Druhy.najit(l2.druh) then
-			data.lihen2 = { druh = l2.druh, konec = l2.konec }
+		local hrad, hnizdo, gemy = ulozene.hrad, ulozene.hnizdo, ulozene.gemy
+		data.hrad = if typeof(hrad) == "number" and hrad % 1 == 0 then math.clamp(hrad, 0, #Config.HRAD.CENA_HNIZDA) else 0
+		data.hnizdo = if typeof(hnizdo) == "number" and hnizdo % 1 == 0 then math.clamp(hnizdo, 0, #Config.HRAD.RYCHLOST) else 0
+		data.gemy = if typeof(gemy) == "number" and gemy == gemy then math.max(0, math.floor(gemy)) else 0
+		if typeof(ulozene.nakupy) == "table" then
+			for _, id in ulozene.nakupy do
+				if typeof(id) == "string" and #data.nakupy < MAX_NAKUPU then
+					table.insert(data.nakupy, id)
+				end
+			end
 		end
 		-- Zacatek s prvnim vejcem: profil ulozeny pred nim ho preskoci. Nesene vejce zustava.
 		local nese = ulozene.nese
 		data.nese = if typeof(nese) == "string" and table.find(Config.START.VEJCE, nese) ~= nil then nese else ""
 		data.startHotov = if typeof(ulozene.startHotov) == "boolean" then ulozene.startHotov else true
-		if data.nese == "" and (#data.tvorove > 0 or data.lihen ~= nil or data.lihen2 ~= nil) then
+		if data.nese == "" and (#data.tvorove > 0 or Data.vajec(data) > 0) then
 			data.startHotov = true
 		end
-		-- Budovy: profil ulozeny pred nimi (bez techto poli) ma lihen i vsechny zahony postavene
-		data.lihenStoji = if typeof(ulozene.lihenStoji) == "boolean" then ulozene.lihenStoji else true
-		if #data.tvorove > 0 or data.lihen or data.lihen2 then
-			data.lihenStoji = true
-		end
+		-- Budovy: profil ulozeny pred nimi (bez pole zahonu) ma vsechny zahony postavene. Hrad stoji vzdy.
 		local zahonu = ulozene.zahonu
 		data.zahonu = if typeof(zahonu) == "number" and zahonu % 1 == 0 and zahonu >= 0 and zahonu <= Plodiny.POCET_POLI then zahonu else Plodiny.POCET_POLI
-		if #data.tvorove == 0 and not data.lihen and not data.lihen2 and data.startHotov and data.nese == "" then
+		if #data.tvorove == 0 and Data.vajec(data) == 0 and data.startHotov and data.nese == "" then
 			data.zlato = math.max(data.zlato, Druhy.MIN_CENA)
 		end
 		if typeof(ulozene.nasbirano) == "number" then
@@ -234,6 +278,7 @@ end
 
 local function ukazat(hrac: Player, data: DataHrace)
 	hrac:SetAttribute("Zlato", data.zlato)
+	hrac:SetAttribute("Gemy", data.gemy)
 end
 
 function Data.data(hrac: Player): DataHrace?
@@ -259,6 +304,22 @@ function Data.pridatZlato(hrac: Player, kolik: number): boolean
 		return false
 	end
 	profil.data.zlato = nove
+	profil.zmeneno = true
+	ukazat(hrac, profil.data)
+	return true
+end
+
+-- Prida gemy (zaporne cislo ubere). Vraci false, kdyz data nejsou nactena nebo hrac nema dost.
+function Data.pridatGemy(hrac: Player, kolik: number): boolean
+	local profil = profily[hrac]
+	if not profil or kolik ~= kolik then
+		return false
+	end
+	local nove = profil.data.gemy + math.floor(kolik)
+	if nove < 0 then
+		return false
+	end
+	profil.data.gemy = nove
 	profil.zmeneno = true
 	ukazat(hrac, profil.data)
 	return true
@@ -341,6 +402,35 @@ local function nacist(hrac: Player)
 	ukazat(hrac, data)
 	for _, funkce in poNacteni do
 		task.spawn(funkce, hrac, data)
+	end
+end
+
+-- Ulozi profil hned a pocka na vysledek (nakup za Robuxy se smi potvrdit az po ulozeni).
+-- Vraci true, kdyz je vsechno ulozene. Zkusebni profil a hra bez ukladani se berou jako ulozene.
+function Data.ulozitHned(hrac: Player): boolean
+	local profil = profily[hrac]
+	if not profil then
+		return false
+	end
+	if profil.zkusebni or bezUkladani then
+		return true
+	end
+	while profil.uklada do
+		task.wait(0.1)
+	end
+	if profily[hrac] ~= profil then
+		return false
+	end
+	profil.zmeneno = true
+	ulozit(hrac)
+	return profily[hrac] == profil and not profil.zmeneno
+end
+
+-- Zapise ID zpracovaneho nakupu (pamatujeme si jen posledni)
+function Data.zapsatNakup(data: DataHrace, id: string)
+	table.insert(data.nakupy, id)
+	while #data.nakupy > MAX_NAKUPU do
+		table.remove(data.nakupy, 1)
 	end
 end
 

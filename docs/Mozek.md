@@ -33,6 +33,8 @@ aliases: [Start, Dokončení hry]
 
 **Výtvarná sada** · [[Modely pro Studio|Galerie 63 modelů a snímky ze hry]]. Claude ověřil 36 mazlíčků a sólo melodii v Play na PC. V kódu jsou po tomto testu také čtyři domovy, menší štítky a pozdrav při příchodu. Zkontroluj je při příštím Play. Pro další testy používej dočasný profil, uložení ověř na odděleném testovacím účtu.
 
+**Stav 0.28.0 (Claude, 19. 12.)** · Hrad líhně stojí na Farmlandu od začátku a vejce se líhnou v čapích hnízdech nahoře (`shared/Hrad.luau`). Hnízda jsou až tři: další za gemy (`data.hrad`) nebo za pass Extra Nest. Rychlost líhnutí má tři úrovně za gemy (`data.hnizdo`). Gemy jsou nová vzácná měna (`data.gemy`, zdroje v `Config.GEMY`), okno **Castle** je v `Hud.luau`, nákup za Robuxy v `server/Systems/Nakupy.luau`. V Play ze sestaveného souboru prošel [[Testy#T11 Hrad, hnízda a gemy|T11]] s jedním klientem kromě Robuxů. **Čeká na autora:** vytvořit developer produkty pro balíčky gemů a doplnit id do `Config.GEMY.BALICKY`, potvrdit ceny v gemech. **Další z téhož zadání:** habitaty podle živlu s mincí nad plným habitatem, volné umístění staveb, nepravidelný větší ostrov.
+
 **Stav 0.27.0 (Claude, 19. 12.)** · Nový hráč si u břehu vezme první vejce zdarma, nese ho v rukou a donese do líhně, která je hrad (`server/Systems/Start.luau`, `shared/Hrad.luau`, pole `startHotov` a `nese`). V Play ze sestaveného souboru prošel [[Testy#T10 První vejce a hrad|T10]] s jedním klientem. Zbývá dotyk a uložení na testovacím účtu. **Další zadání autora téhož dne:** habitaty podle živlu pro více mazlíčků s mincí nad plným habitatem, čapí hnízdo na hradě s vylepšeními za gemy a Robuxy, nepravidelný větší ostrov s hradem od začátku a volným umístěním staveb.
 
 **Stav 0.26.0 (Claude, 19. 12.)** · Autor potvrdil návrh budov. Líheň a záhony farmy si hráč staví v **Build** po úklidu první zóny (`server/Systems/Budovy.luau`, ceny v `Config.BUDOVY`, zpráva `Budova`). Profil má nová pole `lihenStoji` a `zahonu`, starý profil má všechno postavené. V Play na PC prošel [[Testy#T9 Budovy na Farmlandu|T9]] s jedním klientem. Zbývá dotyk, uložení na testovacím účtu a zkouška s člověkem. Jedna žádost o záhon při automatickém běhu neprošla a nepodařilo se ji zopakovat.
@@ -73,7 +75,7 @@ Při „pokračuj“ ověř nejprve stav v kódu a poslední záznam v deníku. 
 | Věž a passy | `server/Systems/Souboje.luau` tahy a odměny, `Passy.luau` vlastnictví |
 | Obrazovky | `client/Controllers/Hud.luau` zobrazuje stav. Události jsou v `shared/Sit.luau`, anglické zprávy v `shared/Texty.luau`. |
 
-**Vejce přiděluje jedno místo.** Nákup, křížení i odměna z věže volají `Tvorove.datVejce`, které vybere `data.lihen` nebo `data.lihen2` a spočítá čas líhnutí. Odměně z věže stačí i místo, kde se výběh dá teprve postavit. Vejce uložené v `lihen2` zůstává a jde vylíhnout, i když se vlastnictví passu zrovna nepodaří ověřit.
+**Vejce přiděluje jedno místo.** Nákup, křížení i odměna z věže volají `Tvorove.datVejce`, které vybere první volné hnízdo (`data.lihen`, `lihen2`, `lihen3` přes `Data.hnizdo`) a spočítá čas líhnutí. Odměně z věže stačí i místo, kde se výběh dá teprve postavit. Vejce uložené v `lihen2` zůstává a jde vylíhnout, i když se vlastnictví passu zrovna nepodaří ověřit.
 
 ## Předání další relaci
 

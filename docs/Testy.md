@@ -84,6 +84,19 @@ Zapiš verzi z Output, zařízení a výsledek každého scénáře do deníku. 
 - [ ] Dotyk: výzva **Take** na telefonu.
 - [ ] Profil uložený s vejcem v náručí ho po návratu má znovu v rukou. *(Soubor bez ukládání, ověř na odděleném testovacím účtu.)*
 
+## T11 Hrad, hnízda a gemy
+
+Od 0.28.0. Hrad stojí od začátku, vejce se líhnou v hnízdech nahoře, vylepšení se platí gemy.
+
+1. **Nový hráč:** hrad stojí uprostřed Farmlandu, i když je první zóna neuklizená. V Build není tlačítko na stavbu líhně. Vlevo nahoře je počet gemů 0.
+2. **První vejce:** vezmi vejce ze stojanu a dojdi k hradu z kterékoli strany. Vejce se objeví ve velkém hnízdě na věži, kameny v okraji se postupně rozsvítí, hotové svítí zlatě.
+3. **Okno Castle bez gemů:** hnízdo 1 ukazuje vejce, hnízda 2 a 3 jsou **Locked**, obě tlačítka **Upgrade** jsou šedá. Zpráva `Vylepsit` bez gemů nic nezmění.
+4. **Vylepšení:** s 15 gemy kup **More nests** (10) a **Faster nests** (5). Na přední věžičce přibude malé hnízdo, další vejce se líhne za 85 % času. Gemy klesnou na 0.
+5. **Dvě vejce naráz:** se dvěma volnými domovy kup dvě vejce, každé jde do svého hnízda a každé se líhne zvlášť. Třetí vejce nejde koupit.
+6. **Zdroje gemů:** celá uklizená zóna +1, první vylíhnutí nového druhu +1, poprvé poražené patro +1, boss +5. Opakované patro nic.
+7. **Starý profil:** hráč s vejcem v `lihen2` bez passu ho po návratu vidí v druhém hnízdě a vylíhne ho. Hráč s passem Extra Nest má dvě hnízda bez gemů.
+8. **Robuxy:** po doplnění id developer produktů do `Config.GEMY.BALICKY` se v okně Castle ukážou balíčky s cenou. Nákup připíše gemy jednou, i když Roblox pošle účtenku znovu. Zkoušet jen se souhlasem autora.
+
 ## T7 Před vydáním
 
 - [ ] Nový hráč bez nápovědy od autora postaví domov, vylíhne mazlíčka, sklidí jídlo a najde souboj. Zapiš první místo, kde zaváhal.

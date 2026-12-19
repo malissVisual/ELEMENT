@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Boj = require(ReplicatedStorage.Shared.Boj)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Data = require(script.Parent.Data)
@@ -82,6 +83,10 @@ local function utok(hrac: Player, typ: unknown)
 		zprava.odmena = odmena
 		if poprve then
 			data.patro = souboj.patro
+			-- Gemy jsou vzacne: jen za patro porazene poprve
+			local gemy = if souboj.patro == Boj.POCET_PATER then Config.GEMY.ZA_BOSSE else Config.GEMY.ZA_PATRO
+			Data.pridatGemy(hrac, gemy)
+			zprava.gemy = gemy
 			-- Za kazde treti patro a za bosse vajicko zdarma (kdyz je v lihni misto)
 			if souboj.patro % 3 == 0 or souboj.patro == Boj.POCET_PATER then
 				local zakladni = { "ohnivy", "vodni", "zemni", "vzdusny" }

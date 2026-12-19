@@ -40,7 +40,7 @@ local lihen = 1 -- ze ktere lihne se prave vybira domov
 local mamTvora = false
 local zony: {number} = {}
 local tlacitkaZon: {TextButton} = {}
-local lihenStoji = true -- dokud server neposlal stav, nic k postaveni nenabizime
+local lihenStoji = true -- hrad lihne stoji od zacatku (0.28.0)
 local zahonu = Plodiny.POCET_POLI
 local tlLihen: TextButton
 local tlZahon: TextButton
@@ -233,15 +233,14 @@ function Stavba.otevrit(vejce: boolean, ktera: number?)
 	obnovit()
 end
 
--- vejce a vejce2: je v prvni a ve druhe lihni vejce?
--- stoji a zahony: ma hrac postavenou lihen a kolik zahonu farmy (nil = stary server, vsechno stoji)
-function Stavba.stav(pozemky: {number}, vejce: boolean, tvor: boolean, vejce2: boolean?, noveZony: {number}?, stoji: boolean?, zahony: number?)
+-- vejce[n]: lezi v hnizde n vejce?
+-- zahony: kolik zahonu farmy hrac postavil (nil = stary server, vsechno stoji)
+function Stavba.stav(pozemky: {number}, vejce: {boolean}, tvor: boolean, noveZony: {number}?, zahony: number?)
 	pole = pozemky
 	zony = noveZony or {}
-	lihenStoji = stoji ~= false
 	zahonu = zahony or Plodiny.POCET_POLI
 	mamTvora = tvor
-	local ceka = if lihen == 2 then vejce2 == true else vejce
+	local ceka = vejce[lihen] == true
 	if gui.Enabled and lihnuti and not ceka then
 		zavrit()
 	else
