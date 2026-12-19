@@ -31,9 +31,11 @@ aliases: [Start, Dokončení hry]
 
 ## Teď
 
-**Výtvarná sada** · [[Modely pro Studio|Galerie 59 modelů a náhledy]]. V projektu 0.22.0 jsou zapojené TideKit, HarborKit a FlagKit. V Play ověř čitelnost na plném ostrově, vejce křížence a vlajku na člunu po návratu. Výsledky starší verze nepřebírej pro nové modely.
+**Výtvarná sada** · [[Modely pro Studio|Galerie 63 modelů a snímky ze hry]]. Claude ověřil 36 mazlíčků a sólo melodii v Play na PC. V kódu jsou po tomto testu také čtyři domovy, menší štítky a pozdrav při příchodu. Zkontroluj je při příštím Play. Pro další testy používej dočasný profil, uložení ověř na odděleném testovacím účtu.
 
-**Dokončit ověření verze 0.21.0.** Stavba, líhnutí na zvolené místo, návrat se starým profilem, tři passy, ochrana zlata na čistém profilu, odemčení ostrovů, mosty a celá věž včetně bosse prošly 19. 12. přes Play ve Studiu (viz [[Deník]]). Zbývá dotyk, druhý hráč, plných 36 míst a průchod od úrovně 1 vlastním hraním. Zkušební profil se ve Studiu nastavuje přes `ServerStorage.Test` (popis v `server/Systems/Test.luau`) a neukládá se. Autor chce stavět z nadhledu a chodit po ostrovech vlastní Roblox postavou. První ostrov je odemčený. Další mají jiný vzhled a přidávají pouze místo. Mazlíčky vymyslí později. Rozhodnutí a pracovní hodnoty jsou oddělené v [[Hra#Rozhodnutí autora o ostrovech|zadání]].
+**Stav 0.23.0 (Claude, 19. 12.)** · V Play na PC prošly domovy, pozdrav u plotu, okno Sails (vzor na vlajku a cíl), zvuky podle činností a značky výhody v okně Battle. Výpočet tempa a tabulka proti bossovi jsou v [[Tempo a souboje]]. Zbývá poslech zvuků člověkem, dva klienti, dotyk, průchod od úrovně 1 vlastním hraním a nákupní okno bez passu.
+
+**Dokončit ověření verze 0.21.0.** Stavba, líhnutí na zvolené místo, návrat se starým profilem, tři passy, ochrana zlata na čistém profilu, odemčení ostrovů, mosty a celá věž včetně bosse prošly 19. 12. přes Play ve Studiu (viz [[Deník]]). Zbývá dotyk, druhý hráč a průchod od úrovně 1 vlastním hraním. Zkušební profil se ve Studiu nastavuje přes `ServerStorage.Test` (popis v `server/Systems/Test.luau`) a neukládá se. Autor chce stavět z nadhledu a chodit po ostrovech vlastní Roblox postavou. První ostrov je odemčený. Další mají jiný vzhled a přidávají pouze místo. Mazlíčky vymyslí později. Rozhodnutí a pracovní hodnoty jsou oddělené v [[Hra#Rozhodnutí autora o ostrovech|zadání]].
 
 1. Na čistém testovacím profilu vyzkoušej zbytek [[Testy#T1 Stavba|T1]] a [[Testy#T2 Vejce|T2]]: ochranu zlata na farmě, zrušení volby místa a dotykové ovládání.
 2. Ověř [[Testy#T3 Souostroví|mosty a přesun]] a [[Testy#T5 Návrat do hry|uložení rozložení]]. Zapiš datum, verzi a konkrétní výsledek do [[Deník|deníku]].

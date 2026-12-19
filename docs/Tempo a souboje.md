@@ -48,3 +48,24 @@ Dýně vyhrává časem, cenou i počtem stisků, vyžaduje ale 150 zlatých na 
 Jeden mazlíček na úrovni 1 vydělá 500 zlatých za 16 min 40 s, na úrovni 2 přibližně za 11 min 7 s. Je to izolovaný přepočet od nuly, bez bojů, výdajů a dalších tvorů. Skutečný čas měř zvlášť. U hráče se dvěma domovy může být důvodem k otevření výhled na květy. U jiného hráče chybějící prostor. Oba důvody jsou v pořádku.
 
 Při testu zapiš **kdy měl hráč poprvé 500**, **kdy chtěl druhý ostrov** a **co tam přestěhoval jako první**. Pokud si ho spletl s bonusem k výdělku, oprav nejprve náhled a text ceny.
+
+## Kdo porazí které patro (výpočet 19. 12., pravidla 0.23.0)
+
+Simulace 1 500–4 000 soubojů na buňku, hráč volí lepší útok, soupeř náhodně. V buňce je nejnižší úroveň s výhrou aspoň v 60 % a šance na úrovni 10.
+
+| Mazlíček | 5 | 6 | 7 | 8 | 9 | 10 | Boss |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Cindrake | L4 / 100 % | – / 17 % | – / 0 % | L10 / 88 % | L7 / 100 % | – / 0 % | – / 0 % |
+| Puddlefin | – / 28 % | L5 / 100 % | – / 0 % | – / 10 % | L8 / 100 % | – / 4 % | – / 0 % |
+| Mossback | – / 45 % | L4 / 100 % | L6 / 100 % | L9 / 90 % | – / 0 % | – / 0 % | – / 0 % |
+| Zephyrl | L4 / 100 % | – / 32 % | L6 / 100 % | – / 21 % | – / 0 % | – / 6 % | – / 0 % |
+| Vapurr | L3 | L4 | L9 | L6 | L4 | L7 | – / 16 % |
+| Magmaw | L2 | L3 | L4 | L5 | L5 | L8 | – / 6 % |
+| Voltail | L1 | L7 | L5 | L5 | L6 | L7 | – / 47 % |
+| Bloomtail | L6 | L2 | L5 | L5 | L6 | L7 | L10 / 65 % |
+| Frostnip | L3 | L4 | L5 | L6 | L6 | L8 | – / 49 % |
+| Dunerake | L3 | L3 | L3 | L5 | L10 / 77 % | L7 | L10 / 68 % |
+
+**Co z toho plyne** · Magmaw vypadá nejsilněji a věží projde nejsnáz, ale proti bossovi (také Magmaw) má 6 %. Hráč, který do něj dal všech 5 700 jídla, musí vykrmit druhého křížence (dalších asi 25 minut farmy). Od 0.23.0 to okno Battle ukazuje předem: u Bloomtaila, Dunerakea a Frostnipa svítí „Strong attack“, u Magmawa nic. Při zkoušce s hráčem sleduj, jestli si toho všimne dřív, než dokrmí špatného mazlíčka.
+
+**Čas** · Bezchybný hráč (okamžité klikání, dýně hned jak na ně má, dva kříženci) dojde na 10. patro asi za 18 minut a na úroveň 10 potřebného křížence za dalších 10–25 minut. Skutečný hráč odhadem 1–2 hodiny do bosse. Jde o výpočet, ne měření.

@@ -682,7 +682,11 @@ local function postavitSouboj(rodic: Frame)
 		local souper = Boj.souper(patro)
 		local druhSoupere = Druhy.najit(souper.druh)
 		local nazev = if patro >= Boj.POCET_PATER then Texty.BOSS else Texty.patro(patro)
-		cil.Text = `{nazev}:  {Texty.level(if druhSoupere then druhSoupere.jmeno else "?", souper.level)}  ·  HP {souper.maxZivoty}`
+		local elementySoupere = {}
+		for _, element in if druhSoupere then druhSoupere.elementy else {} do
+			table.insert(elementySoupere, Druhy.JMENA_ELEMENTU[element])
+		end
+		cil.Text = `{nazev}:  {Texty.level(if druhSoupere then druhSoupere.jmeno else "?", souper.level)}  ·  {table.concat(elementySoupere, " + ")}  ·  HP {souper.maxZivoty}`
 		for _, stary in seznam:GetChildren() do
 			if stary:IsA("GuiObject") then
 				stary:Destroy()
@@ -719,7 +723,26 @@ local function postavitSouboj(rodic: Frame)
 				info.Position = UDim2.new(0.45, 0, 0, 0)
 				info.Size = UDim2.new(0.3, 0, 1, 0)
 				info.TextColor3 = Color3.fromRGB(170, 178, 200)
-				info.Text = `HP {ja.maxZivoty} · ATK {ja.sila}`
+				-- Druhy radek: vyhoda a nevyhoda proti dnesnimu souperi (stejny vypocet jako na serveru)
+				local znamky = {}
+				if druhSoupere then
+					local muj = Boj.nasobekElementu(druh.elementy, druhSoupere.elementy)
+					local jeho = Boj.nasobekElementu(druhSoupere.elementy, druh.elementy)
+					if muj > 1 then
+						table.insert(znamky, `<font color="#7CE08A">{Texty.BOJ_SILNY_UTOK}</font>`)
+					elseif muj < 1 then
+						table.insert(znamky, `<font color="#FF8A7A">{Texty.BOJ_SLABY_UTOK}</font>`)
+					end
+					if jeho > 1 then
+						table.insert(znamky, `<font color="#FF8A7A">{Texty.BOJ_DOSTAVA_VIC}</font>`)
+					elseif jeho < 1 then
+						table.insert(znamky, `<font color="#7CE08A">{Texty.BOJ_ODOLAVA}</font>`)
+					end
+				end
+				info.RichText = true
+				info.TextSize = if #znamky > 0 then 14 else 16
+				info.Size = UDim2.new(0.55, -126, 1, 0)
+				info.Text = `HP {ja.maxZivoty} · ATK {ja.sila}` .. (if #znamky > 0 then "\n" .. table.concat(znamky, " · ") else "")
 				local bojovat = tlacitko(radek, Texty.BOJOVAT, Color3.fromRGB(235, 100, 90))
 				bojovat.AnchorPoint = Vector2.new(1, 0.5)
 				bojovat.Position = UDim2.new(1, -8, 0.5, 0)

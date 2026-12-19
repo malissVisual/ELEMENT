@@ -95,6 +95,11 @@ local Texty = {
 	radaSilny = function(souper: string): string
 		return `Tip: {souper} is strong against this pet. Try another one.`
 	end,
+	-- Nahled pred soubojem: co muj mazlicek proti souperi umi
+	BOJ_SILNY_UTOK = "Strong attack",
+	BOJ_SLABY_UTOK = "Weak attack",
+	BOJ_DOSTAVA_VIC = "Takes extra damage",
+	BOJ_ODOLAVA = "Resists",
 	POKRACOVAT = "Continue",
 	ZADNY_TVOR = "Hatch a creature first!",
 	VYBER_BOJOVNIKA = "Choose your fighter",

@@ -13,14 +13,14 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 
 ## Společný svět a vlastní styl
 
-- [x] [[Modely pro Studio|Výtvarná sada]] · Deset mazlíčků, deset vajec, líheň, varhany, člun a 36 složitelných vlajek. Samostatná galerie pro Studio a 23 modelů ve FBX i GLB.
+- [x] [[Modely pro Studio|Výtvarná sada]] · Deset mazlíčků, deset vajec, líheň, varhany, člun, čtyři domovy a 36 složitelných vlajek. Samostatná galerie pro Studio a 23 modelů ve FBX i GLB.
 - [ ] Porovnat siluety z herní kamery na úrovni 1 a 10, otestovat 36 nových modelů pohromadě na telefonu a ověřit viditelnost vzoru vlajky druhého hráče.
 
 Nový směr od autora. Tohle jsou samostatné pokusy pro [[Přístav přílivu|navržený přístav]]. Odškrtávej podle výsledků ve Studiu a pozorování lidí.
 
-- [ ] [[Zkouška společného světa#S1 Setkání|S1]] · Dva hráči se potkají u stejného nástroje, oba rozumějí orientaci a trefí domů.
-- [ ] [[Zkouška společného světa#S2 Odpověď|S2]] · Každý ovlivní výsledek, skladbu lze dohrát i při odchodu partnera.
-- [ ] [[Zkouška společného světa#S3 Důvod k návštěvě|S3]] · Dva vzory, jedna vystavená melodie a návštěva bez zásahu do cizího ostrova.
+- [ ] [[Zkouška společného světa#S1 Setkání|S1]] · Dva hráči se potkají u stejného nástroje, oba rozumějí orientaci a trefí domů. *(19. 12.: s jedním klientem prošla cesta do přístavu a domů, chybí druhý hráč.)*
+- [ ] [[Zkouška společného světa#S2 Odpověď|S2]] · Každý ovlivní výsledek, skladbu lze dohrát i při odchodu partnera. *(19. 12.: sólo s vodním kolem prošlo, hra ve dvou neověřena.)*
+- [ ] [[Zkouška společného světa#S3 Důvod k návštěvě|S3]] · Dva vzory, jedna vystavená melodie a návštěva bez zásahu do cizího ostrova. *(19. 12.: okno Sails umí vybrat vzor a cíl, vlajka stojí doma i u mola. Návštěva cizího ostrova chybí.)*
 - [ ] [[Zkouška společného světa#S4 Má smysl obsah rozšířit?|S4]] · Ověřit dobrovolné opakování, návštěvy a důvod k návratu. Až podle toho zvolit rozsah sbírky.
 
 ## Původní plán

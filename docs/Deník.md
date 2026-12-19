@@ -75,3 +75,13 @@ V kódu je kamera, volba výběhu, líhnutí na vybrané místo, přesun mezi os
 - **Uložení melodie:** vzor Wave–Sun–Star z první zkoušky byl po Stop → Play na skutečném profilu zpět (atribut `Vzor` při startu). Další zkoušky už jen na zkušebním profilu.
 - **Neověřeno:** dva klienti, dotyk, poslech zvuků, průchod od úrovně 1 vlastním hraním.
 - **První další krok:** zvuky hlavních činností (zlato, vylíhnutí, výhra) a odhad času od prvního vejce po bosse výpočtem.
+
+### 0.23.0 · Zvuky, výhody před soubojem, domovy a výpočet tempa · 19. 12. ~12:40 (Claude, Play ve Studiu, zkušební profil)
+
+- **Zvuky (`client/Controllers/Zvuky.luau`):** osm zvuků z knihovny Roblox (Pro Sound Effects a starý klik Roblox). V Play se všechny načetly a spustily se ve správnou chvíli: výběr zlata, stavba výběhu, vylíhnutí, nový level po krmení, sklizeň, prohra ve věži a klik na tlačítko. Výhra se ve zkoušce nepřehrála, protože souboj skončil prohrou. **Nikdo je zatím neslyšel**, hlasitost a vhodnost musí posoudit člověk.
+- **Výhody před soubojem:** okno Battle ukazuje elementy soupeře („Tower Boss: Magmaw Lv.10 · Fire + Earth · HP 427“) a u každého mazlíčka zeleně/červeně „Strong attack“, „Weak attack“, „Takes extra damage“, „Resists“. Počítá se stejnou funkcí jako na serveru. Snímek `docs/Studio-battle.jpg`.
+- **Domovy od Codexu:** deset druhů na ostrově s ozdobenými domovy, žádná ozdoba nezakrývá obličej, pozdrav u plotu dál funguje (skok 0,72, návrat na místo). Snímky `docs/Studio-homes.jpg` a `docs/Studio-homes-top.jpg`.
+- **Výpočet tempa (node, ne Play):** bezchybný hráč s kříženci je na 10. patře asi za 18 minut, skutečný hráč odhadem 2–3× déle. **Boss:** na úrovni 10 ho porazí Dunerake v 68 %, Bloomtail v 65 %, Frostnip v 49 %, Voltail v 47 %, Vapurr v 16 %, Magmaw v 6 %, základní čtyři nikdy. Tabulka je v [[Tempo a souboje]].
+- **Zjištění k rozhodnutí:** zlato po 10. patře nemá kam jít (po čtyřech hodinách simulace přes 130 000, ostrovy stojí 500 a 2 000). Hodnoty jsem neměnil.
+- **Neověřeno:** poslech zvuků, dva klienti, dotyk, průchod vlastním hraním, nákupní okno bez passu.
+- **První další krok:** uložit místo do Robloxu (bez publikace) a projít seznam k vydání v [[Plán]].
