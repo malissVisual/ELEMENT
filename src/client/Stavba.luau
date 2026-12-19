@@ -12,6 +12,7 @@ local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Zony = require(ReplicatedStorage.Shared.Zony)
 
 local Stavba = {}
 local hrac = Players.LocalPlayer
@@ -36,6 +37,12 @@ local body: {TextButton} = {}
 local lihnuti = false
 local lihen = 1 -- ze ktere lihne se prave vybira domov
 local mamTvora = false
+local zony: {number} = {}
+local tlacitkaZon: {TextButton} = {}
+local volnaKamera = false -- kameru prave ovlada hrac (vychozi kamera Robloxu)
+local prvniPohled = false
+local PRVNI_ODDALENI = 38
+local NEJVETSI_ODDALENI = 130
 
 local function domov(): CFrame?
 	local index = hrac:GetAttribute("Ostrov")
@@ -76,6 +83,15 @@ local function indexBodu(i: number): number
 	return (vybrany - 1) * Pozemky.POCET + i
 end
 
+local function indexZony(i: number): number
+	return (vybrany - 1) * Zony.NA_OSTROV + i
+end
+
+-- Stav zony. Dokud server zony neposlal, bereme je jako uklizene.
+local function stavZony(zona: number): number
+	return zony[zona] or 0
+end
+
 local function obnovit()
 	if not gui.Enabled then return end
 	local zaklad = domov()
@@ -108,13 +124,43 @@ local function obnovit()
 	nakup.Active = lzeKoupit
 	nakup.Text = if vybrany > pocet + 1 then Texty.nejdriv(Config.OSTROVY[vybrany - 1].jmeno)
 		elseif not mamTvora then Texty.ZADNY_TVOR else Texty.odemknout(ostrov.cena, zlato)
+	-- Zony vybraneho ostrova: na prodej, k uklizeni, nebo hotove
+	local volnychMist, neuklizeno, naProdej = 0, false, false
+	for i, t in tlacitkaZon do
+		local zona = indexZony(i)
+		local stav = stavZony(zona)
+		t.Visible = not zamceno and stav ~= 0
+		if zamceno or stav == 0 then continue end
+		if stav == -1 then
+			naProdej = true
+			local cena = Zony.cena(zona) or 0
+			local lze = Zony.lzeKoupit(zony, zona)
+			t.Text = if lze then Texty.koupitZonu(cena, zlato) else Texty.ZONA_NEJDRIV
+			t.Active = lze and zlato >= cena
+			t.BackgroundColor3 = if t.Active then list else ink
+			t.BackgroundTransparency = 0.12
+		else
+			neuklizeno = true
+			t.Text = Texty.uklidZonu(Zony.zbyva(stav))
+			t.Active = false
+			t.BackgroundColor3 = ink
+			t.BackgroundTransparency = 0.4
+		end
+	end
+	for i = 1, Pozemky.POCET do
+		local id = indexBodu(i)
+		if pole[id] == -1 and stavZony(Zony.zona(id)) == 0 then volnychMist += 1 end
+	end
 	rada.Text = if zamceno then Texty.ZAMCENO elseif zdroj then Texty.PRESUN
+		elseif volnychMist == 0 and neuklizeno then Texty.STAVBA_UKLID
+		elseif volnychMist == 0 and naProdej then Texty.STAVBA_KOUPIT
 		elseif lihnuti then Texty.UMISTENI else Texty.STAVBA
 	for i, t in body do
 		local id = indexBodu(i)
 		local hodnota = pole[id]
-		t.Visible = not zamceno
-		if zamceno then continue end
+		local stavi = not zamceno and (stavZony(Zony.zona(id)) == 0 or (hodnota ~= nil and hodnota >= 0))
+		t.Visible = stavi
+		if not stavi then continue end
 		local prazdny = hodnota == -1
 		local cil = hodnota == 0 and (lihnuti or zdroj ~= nil)
 		t.Text = if zdroj == id then "✓" elseif prazdny then "+" elseif cil then Texty.ZDE
@@ -167,8 +213,9 @@ function Stavba.otevrit(vejce: boolean, ktera: number?)
 end
 
 -- vejce a vejce2: je v prvni a ve druhe lihni vejce?
-function Stavba.stav(pozemky: {number}, vejce: boolean, tvor: boolean, vejce2: boolean?)
+function Stavba.stav(pozemky: {number}, vejce: boolean, tvor: boolean, vejce2: boolean?, noveZony: {number}?)
 	pole = pozemky
+	zony = noveZony or {}
 	mamTvora = tvor
 	local ceka = if lihen == 2 then vejce2 == true else vejce
 	if gui.Enabled and lihnuti and not ceka then
@@ -184,7 +231,7 @@ local function klik(i: number)
 	if hodnota == nil then return end
 	local z = zdroj
 	if z then
-		if id ~= z and hodnota <= 0 then
+		if id ~= z and hodnota <= 0 and stavZony(Zony.zona(id)) == 0 then
 			Sit.zprava("Presunout"):FireServer(z, id)
 		end
 		zdroj = nil
@@ -221,25 +268,38 @@ local function kamera()
 		local vyska = math.max(116, 94 / pomer)
 		cil = (stred * CFrame.new(0, 0, 2)).Position
 		odkud = cil + zaklad:VectorToWorldSpace(Vector3.new(0, vyska, -0.42 * vyska))
+	elseif hrac:GetAttribute("VPristavu") == true and hrajuPisen() then
+		-- Pri spolecne melodii kamera drzi vsechny desky i spoluhrace
+		cil = Molo.STRED:PointToWorldSpace(Molo.STRED_DESEK + Vector3.new(0, 0, 9))
+		odkud = cil + Vector3.new(0, 54, -37)
 	else
+		-- Prani autora (19. 12.): pri chuzi je kamera volna. Otaceni a priblizeni ridi hrac
+		-- vychozim ovladanim Robloxu (mys, dotyk, ovladac). Pevny pohled zustava jen pri stavbe a melodii.
 		local postava = hrac.Character
-		local koren = postava and postava:FindFirstChild("HumanoidRootPart")
-		if not koren or not koren:IsA("BasePart") then return end
-		-- Na verejnem mole maji vsichni stejny pohled (varhany vzadu), doma kazdy podle sveho ostrova
-		local naMole = hrac:GetAttribute("VPristavu") == true
-		-- Na navsteve se kamera ridi ostrovem, na kterem hrac stoji
-		local naOstrove = hrac:GetAttribute("NaOstrove")
-		local mistni = if typeof(naOstrove) == "number" and naOstrove > 0 then Rozlozeni.stredOstrova(naOstrove) else zaklad
-		local smer = if naMole then CFrame.identity else mistni
-		if naMole and hrajuPisen() then
-			-- Pri spolecne melodii kamera drzi vsechny desky i spoluhrace
-			cil = Molo.STRED:PointToWorldSpace(Molo.STRED_DESEK + Vector3.new(0, 0, 9))
-			odkud = cil + Vector3.new(0, 54, -37)
-		else
-			cil = koren.Position + smer:VectorToWorldSpace(Vector3.new(0, 0, 5))
-			odkud = cil + smer:VectorToWorldSpace(Vector3.new(0, 43, -30))
+		if not volnaKamera then
+			volnaKamera = true
+			local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
+			cam.CameraType = Enum.CameraType.Custom
+			cam.FieldOfView = 70
+			if clovek then
+				cam.CameraSubject = clovek
+			end
 		end
+		local koren = postava and postava:FindFirstChild("HumanoidRootPart")
+		if not prvniPohled and koren and koren:IsA("BasePart") then
+			-- Jednou na zacatku se podivame od brehu na vlastni ostrov a oddalime, at je videt.
+			-- Pak si smer i priblizeni urcuje hrac sam.
+			prvniPohled = true
+			local dovnitr = zaklad:VectorToWorldSpace(Vector3.new(0, 0, 1))
+			cam.CFrame = CFrame.lookAt(koren.Position - dovnitr * 30 + Vector3.new(0, 22, 0), koren.Position)
+			hrac.CameraMinZoomDistance = PRVNI_ODDALENI
+			task.delay(0.3, function()
+				hrac.CameraMinZoomDistance = 0.5
+			end)
+		end
+		return
 	end
+	volnaKamera = false
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 54
 	cam.CFrame = CFrame.lookAt(odkud, cil)
@@ -247,6 +307,18 @@ local function kamera()
 	if not gui.Enabled then return end
 	local meritko = math.clamp(math.min((okno.X - 20) / 610, okno.Y / 480), 0.1, 1)
 	meritkoMenu.Scale = meritko
+	for i, t in tlacitkaZon do
+		if not t.Visible then continue end
+		local misto = Zony.stred(zaklad, indexZony(i))
+		local bod = cam:WorldToViewportPoint(misto.Position)
+		local okraj = cam:WorldToViewportPoint((misto * CFrame.new(34, 0, 0)).Position)
+		local dolu = cam:WorldToViewportPoint((misto * CFrame.new(0, 0, 5.5)).Position)
+		local sirka = math.abs(okraj.X - bod.X) * 2
+		local vyska = math.max(26, math.abs(dolu.Y - bod.Y) * 2)
+		t.Position = UDim2.fromOffset(bod.X, bod.Y)
+		t.Size = UDim2.fromOffset(sirka, vyska)
+		t.TextSize = math.clamp(vyska * 0.42, 11, 24)
+	end
 	for i, t in body do
 		if not t.Visible then continue end
 		local misto = Pozemky.poloha(zaklad, indexBodu(i))
@@ -274,6 +346,18 @@ function Stavba.start(hlavni: ScreenGui)
 		t.Activated:Connect(function() klik(i) end)
 		body[i] = t
 	end
+	for i = 1, Zony.NA_OSTROV do
+		local t = tlacitko(gui, "", list)
+		t.Name = "Zone_" .. i
+		t.AutoButtonColor = false
+		t.Activated:Connect(function()
+			if t.Active and stavZony(indexZony(i)) == -1 then
+				Sit.zprava("Zona"):FireServer(indexZony(i))
+			end
+		end)
+		tlacitkaZon[i] = t
+	end
+	hrac.CameraMaxZoomDistance = NEJVETSI_ODDALENI
 	menu = Instance.new("Frame")
 	menu.Size = UDim2.fromOffset(610, 98)
 	menu.AnchorPoint = Vector2.new(0.5, 1)

@@ -39,6 +39,21 @@ Zapiš verzi z Output, zařízení a výsledek každého scénáře do deníku. 
 - [ ] Ověř zrychlení líhnutí a dvojnásobek úrody s passem i bez něj. Ověř dvě souběžná vejce, poslední volné místo, přesun a návrat do hry. Použij testovací režim bez skutečného utrácení.
   - 19. 12., 0.21.0, Studio Play, účet autora (vlastní všechny tři passy): líhnutí 8 s místo 15, sklizeň 30 místo 15, dvě vejce souběžně, druhé vejce nešlo koupit bez druhého volného výběhu, vejce z druhé líhně se vylíhlo na zvolené místo, po Stop → Play zůstalo vejce v první líhni i oba mazlíčci. Zbývá: hráč bez passu, nákupní okno, poslední volné místo.
 
+## T8 Farmland, úklid a volná kamera
+
+- [x] Nový profil začne se zónami `63, −1, −1`: první zóna je jeho a neuklizená, další dvě jsou na prodej. Rada říká, ať uklidí. Starý profil bez pole `zony` má všechny zóny uklizené.
+  - 19. 12., 0.25.0, Play ve Studiu, zkušební profil bez passů: skutečný profil autora se načetl jako `0, 0, 0`, nový jako `63, −1, −1`. Poškozené hodnoty se opravily (zóna s výběhem je vždy uklizená, zóna koupeného ostrova nemůže být zamčená).
+- [x] Stavba v neuklizené zóně, přesun do ní, úklid z dálky, úklid nekoupené zóny, koupě zóny mimo pořadí a koupě bez zlata nic nezmění.
+  - 19. 12.: všech šest pokusů server odmítl, zlato i zóny zůstaly. Zprávy šly z klienta, úklid přes zkušební příkaz se stejnou kontrolou vzdálenosti jako kliknutí.
+- [x] Kliknutí myší na kus nepořádku z blízka ho uklidí a přidá 5 zlatých. Po šestém kusu jde v zóně stavět.
+  - 19. 12.: skutečné kliknutí myší uklidilo sud (63 → 59, zlato 100 → 105). Zbylých pět kusů přes zkušební příkaz: zóna 0, zlato 130, potom se na místě 1 postavil výběh.
+- [x] V **Build** je u zóny na prodej tlačítko s cenou. Dvojklik strhne cenu jednou.
+  - 19. 12.: skutečný dvojklik na „Buy this land · 150 gold“ při 400 zlatých → 250, zóna 2 = 63, tlačítko se změnilo na „Messy land · clear 6 more“. Snímek `docs/Studio-farmland-build.jpg`.
+- [x] Odemčení Blossom přidá tři koupené, neuklizené zóny. *(19. 12.: `0, −1, −1, 63, 63, 63`, úklid kusu na Blossom dal +5.)*
+- [ ] Kamera při chůzi jde otáčet a přibližovat myší i dotykem. Po zavření **Build** se vrátí do rukou hráče. *(19. 12.: na PC se přepnula na volnou a po Build zpět. Otáčení myší a dotyk nikdo nezkoušel.)*
+- [ ] **Dva klienti:** host připluje přes molo, uklidí kus na cizím ostrově, oba dostanou 5 zlatých a nad místem se ukáže „<jméno> helped!“. Host nesmí koupit cizí zónu ani stavět. *(Jen čtení kódu, jeden klient to neumí vyvolat.)*
+- [ ] Dotyk: klepnutí na kus nepořádku na telefonu (kolem každého kusu je neviditelný kvádr 8 × 6 × 8, aby se dal trefit).
+
 ## T7 Před vydáním
 
 - [ ] Nový hráč bez nápovědy od autora postaví domov, vylíhne mazlíčka, sklidí jídlo a najde souboj. Zapiš první místo, kde zaváhal.

@@ -23,6 +23,7 @@ local ZVUKY: { [string]: Popis } = {
 
 type Stav = {
 	pozemky: { number },
+	zony: { number }?,
 	tvorove: { { id: number, druh: string, level: number, xp: number } },
 	nasbirano: number,
 	jidlo: number,
@@ -46,6 +47,15 @@ local function pocet(seznam: { number }, hodnota: number): number
 		if polozka == hodnota then
 			n += 1
 		end
+	end
+	return n
+end
+
+-- Soucet stavu zon: po uklizeni kusu klesne, po koupi zony stoupne
+local function soucet(seznam: { number }?): number
+	local n = 0
+	for _, polozka in seznam or {} do
+		n += polozka
 	end
 	return n
 end
@@ -116,6 +126,8 @@ function Zvuky.start()
 			Zvuky.hrat("level")
 		elseif pocet(novy.pozemky, -1) < pocet(stary.pozemky, -1) then
 			Zvuky.hrat("stavba")
+		elseif soucet(novy.zony) < soucet(stary.zony) then
+			Zvuky.hrat("sklizen") -- uklizeny kus neporadku (i kdyz ho uklidil host)
 		elseif novy.jidlo > stary.jidlo then
 			Zvuky.hrat("sklizen")
 		elseif stary.nasbirano >= 1 and novy.nasbirano < stary.nasbirano then

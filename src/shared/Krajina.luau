@@ -105,4 +105,51 @@ function Krajina.vybeh(rodic: Instance, misto: CFrame, index: number, obsazeno: 
 	model.Parent = rodic
 end
 
+-- Kus neporadku na neuklizene zone. druh 1 az 6 urcuje vzhled, misto je na povrchu travy.
+-- Prvni dil modelu se jmenuje "Hlavni" (na nem visi znacka pro hrace).
+local SEDA = rgb(126, 130, 138)
+local PLEVEL = rgb(74, 128, 62)
+local STARE_DREVO = rgb(112, 84, 58)
+local REZ = rgb(150, 82, 52)
+
+function Krajina.neporadek(rodic: Instance, misto: CFrame, druh: number): Model
+	local model = Instance.new("Model")
+	model.Name = "Junk"
+	local plast = Enum.Material.Plastic
+	if druh == 1 then -- bedna
+		dil(model, "Hlavni", misto * CFrame.new(0, 2, 0), Vector3.new(4, 4, 4), STARE_DREVO, plast)
+		dil(model, "Lid", misto * CFrame.new(0.6, 4.2, 0.4) * CFrame.Angles(0, 0.5, 0.12), Vector3.new(4, 0.4, 2), drevo, plast).CanCollide = false
+	elseif druh == 2 then -- kameny
+		dil(model, "Hlavni", misto * CFrame.new(0, 1.5, 0), Vector3.new(5, 3, 4), SEDA, plast)
+		dil(model, "Stone", misto * CFrame.new(2.6, 1, 2), Vector3.new(2, 2, 2), rgb(104, 108, 116), plast)
+		dil(model, "Stone", misto * CFrame.new(-1, 3.5, 0.4), Vector3.new(2, 1, 2), rgb(146, 150, 158), plast).CanCollide = false
+	elseif druh == 3 then -- plevel
+		dil(model, "Hlavni", misto * CFrame.new(0, 1.5, 0), Vector3.new(3, 3, 3), PLEVEL, plast)
+		dil(model, "Weed", misto * CFrame.new(2, 2, 1), Vector3.new(2, 4, 2), rgb(92, 150, 70), plast).CanCollide = false
+		dil(model, "Weed", misto * CFrame.new(-2, 1, -1.4), Vector3.new(2, 2, 2), rgb(60, 110, 56), plast).CanCollide = false
+		dil(model, "Weed", misto * CFrame.new(0.6, 1, -2.4), Vector3.new(2, 2, 2), rgb(104, 160, 76), plast).CanCollide = false
+	elseif druh == 4 then -- klada a parez
+		dil(model, "Hlavni", misto * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0.4, 0), Vector3.new(2.4, 2.4, 8), drevo, plast)
+		dil(model, "Stump", misto * CFrame.new(3, 1, -2), Vector3.new(2, 2, 2), STARE_DREVO, plast)
+	elseif druh == 5 then -- sud
+		dil(model, "Hlavni", misto * CFrame.new(0, 2.2, 0), Vector3.new(3, 4.4, 3), REZ, plast)
+		dil(model, "Band", misto * CFrame.new(0, 3.2, 0), Vector3.new(3.3, 0.5, 3.3), rgb(70, 74, 82), plast).CanCollide = false
+		dil(model, "Band", misto * CFrame.new(0, 1.2, 0), Vector3.new(3.3, 0.5, 3.3), rgb(70, 74, 82), plast).CanCollide = false
+	else -- rozbity plot
+		dil(model, "Hlavni", misto * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, 0.35), Vector3.new(7, 0.8, 0.6), STARE_DREVO, plast)
+		dil(model, "Post", misto * CFrame.new(-2.6, 1.5, 0), Vector3.new(1, 3, 1), drevo, plast)
+		dil(model, "Post", misto * CFrame.new(2.4, 1, 0.3) * CFrame.Angles(0.3, 0, 0), Vector3.new(1, 2, 1), drevo, plast)
+	end
+	model.PrimaryPart = model:FindFirstChild("Hlavni") :: BasePart
+	model.Parent = rodic
+	return model
+end
+
+-- Cedule u zony, ktera je na prodej. Vraci kul, na ktery server povesi napis.
+function Krajina.cedule(rodic: Instance, misto: CFrame): Part
+	local kul = dil(rodic, "SignPost", misto * CFrame.new(0, 2.5, 0), Vector3.new(0.8, 5, 0.8), drevo, Enum.Material.Plastic)
+	dil(rodic, "SignBoard", misto * CFrame.new(0, 4.6, -0.5), Vector3.new(7, 2.6, 0.4), rgb(255, 201, 88), Enum.Material.Plastic).CanCollide = false
+	return kul
+end
+
 return Krajina

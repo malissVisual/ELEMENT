@@ -13,6 +13,24 @@ local Texty = {
 	VYBEH = "Home",
 	ZDE = "Place",
 	STAVBA = "Tap + to build a free pet home. Select a home to move it.",
+	STAVBA_UKLID = "This land is messy. Go Back, walk to the junk and click it to clear it.",
+	STAVBA_KOUPIT = "Buy more land, clear the junk, then build pet homes on it.",
+	ZONA_UKLIZENA = "Zone cleared! Open Build to place pet homes.",
+	ZNACKA_UKLIDU = "🧹",
+	ZONA_NEJDRIV = "Buy the zone before this one first",
+	koupitZonu = function(cena: number, zlato: number): string
+		return `Buy this land · {cena} gold  (You have {zlato})`
+	end,
+	uklidZonu = function(zbyva: number): string
+		return `Messy land · clear {zbyva} more`
+	end,
+	zonaNaProdej = function(cena: number): string
+		return `Land for sale · {cena} gold\nOpen Build to buy`
+	end,
+	pomohl = function(jmeno: string, zlato: number): string
+		return `{jmeno} helped! +{zlato} gold each`
+	end,
+	RADA_UKLID = "Your land is messy! Walk to the junk and click it to clear your first zone.",
 	UMISTENI = "Pick a home for your pet. Tap + to build one first.",
 	PRESUN = "Pick a free spot to move here. Tap the selected home to cancel.",
 	ZAMCENO = "More room for pets. Same gold and battle stats.",
@@ -22,7 +40,7 @@ local Texty = {
 		return `Unlock {jmeno} first`
 	end,
 	REZERVA = "Save gold for your first egg!",
-	RADA_STAVET = "Open Build and tap + to place your first pet home!",
+	RADA_STAVET = "Land is clear! Open Build and tap + to place your first pet home.",
 	odemknout = function(cena: number, zlato: number): string
 		return `Unlock · {cena} gold  (You have {zlato})`
 	end,
@@ -197,7 +215,7 @@ function Texty.pisenHrace(jmeno: string): string
 end
 
 function Texty.navsteva(jmeno: string): string
-	return `You are visiting {jmeno}'s island. Tap Home to sail back.`
+	return `You are visiting {jmeno}'s island. Click junk to help clean up: you both earn gold!`
 end
 
 function Texty.plachty(mam: number, celkem: number): string

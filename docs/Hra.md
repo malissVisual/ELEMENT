@@ -28,15 +28,20 @@ Jak má svět působit při hraní rozpracovává [[Zážitek ze hry]]. Konkrét
 
 ## Rozhodnutí autora o ostrovech
 
-- Kamera sleduje postavu šikmo shora. V režimu **Build** oddálí pohled na vybraný ostrov. Kliknutím nebo dotykem hráč určí, kde vybuduje výběh.
+- **Kamera je volná (19. 12.).** Při chůzi ji hráč otáčí a přibližuje sám výchozím ovládáním Robloxu. V režimu **Build** se pohled oddálí nad vybraný ostrov. Kliknutím nebo dotykem hráč určí, kde vybuduje výběh. Pevný pohled zůstal ještě při hraní společné melodie.
+- **Začíná se na Farmlandu plném nepořádku (19. 12.).** Ostrov je rozdělený na zóny po čtyřech místech. Zónu hráč koupí, uklidí kus po kusu (dojde k němu postavou a klikne) a teprve pak v ní staví výběhy. Potom mají přijít další budovy, které si hráč postaví. Které to budou, autor ještě neurčil.
+- **Společná hra při úklidu.** Kdo připluje na návštěvu, může hostiteli uklízet. Za každý kus dostane zlato pomocník i majitel.
 - Na začátku je přístupný jediný ostrov. Další mají vlastní vzhled a přidávají jen stavební prostor. Nemění sílu, výdělek za mazlíčka, rychlost ani šance.
 - Konkrétní mazlíčky autor vymyslí později. Současných deset druhů, jejich jména a modely slouží k testování.
+
+**Zóny (pracovní hodnoty v `Config.ZONY`)** · Tři zóny na ostrov, v každé šest kusů nepořádku. Na Farmlandu je první zóna zdarma, druhá stojí 150 a třetí 350 zlatých a kupují se popořadě. Zóny dalších ostrovů jsou v ceně ostrova a jen se uklízejí. Uklizený kus dá 5 zlatých. Hráč, který hrál před zónami, má všechno uklizené.
 
 **Nastavení prototypu** · Na každém ostrově je 12 míst. Výběh pro jednoho mazlíčka je zdarma. Po vylíhnutí prvního mazlíčka můžeš za 500 zlatých otevřít kvetoucí Blossom a potom za 2 000 zasněžený Frost. Ostrovy spojují mosty. Ceny, počty a názvy jsou pracovní návrh.
 
 ## Herní smyčka
 
-1. **Build** → vybereš ostrov a postavíš výběh na místě označeném **+**.
+0. **Úklid** → dojdeš k nepořádku na své zóně a klikáním ho uklidíš. Další zónu koupíš v **Build**.
+1. **Build** → vybereš ostrov a postavíš výběh na místě označeném **+** (jen v uklizené zóně).
 2. **Shop** → koupíš vejce, počkáš na **Hatch!** a přes **Place** vybereš volný domov. Mazlíček začne vydělávat zlato. Ve stavbě ho můžeš přesunout i s výběhem.
 3. **Farma:** sázíš jídlo, roste v čase, sklízíš
 4. **Krmení:** jídlo dává XP, tvor dostane level, víc síly, víc zlata

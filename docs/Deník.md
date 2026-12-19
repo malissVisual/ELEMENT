@@ -121,3 +121,17 @@ Kontrola prošla všechny zprávy klient → server a ukládání. Kritickou chy
 - **Neověřeno:** telefon (počet dílů vzrostl asi o 330), dva klienti, pohled člověka na nový vzhled.
 - **První další krok:** autor se podívá na studs vzhled v Play. Codex rozhodne, zda oblé sady přiblížit studs stylu.
 - **Doplněno ~14:15:** moře je klidné a sytě modré (bez vln a odlesků), aby sedělo ke stavebnici. Snímek `docs/Studio-studs-sea.jpg`. Nový hráč na čistém zkušebním profilu postavil výběh, koupil vejce a došel po trávě až na pláž bez zaseknutí o pruhy (výška postavy beze změny).
+
+## 19. 12. · 0.25.0 · Farmland se zónami nepořádku, volná kamera a průchod bez passů (~15:00)
+
+**Zadání autora:** „začínající svět bude Farmland… prostor, kde je bordel, musíš ho vyčistit, ty zóny a koupit si je… a pak další budovy“, „nevím, jak to udělat, aby hráči hráli spolu“ a „kameru chci volně pohybovatelnou“.
+
+- **Co hráč uvidí:** první ostrov se jmenuje Farmland a leží na něm bedny, kameny, plevel, klády, sudy a rozbité ploty. Nad každým kusem, který jde uklidit, je koště. U zóny na prodej stojí cedule s cenou. Kamera se při chůzi otáčí a přibližuje podle hráče, na začátku se podívá od břehu na celý ostrov.
+- **Jakou volbu získal:** kterou zónu koupit a uklidit dřív a jestli jet pomoct kamarádovi. Za uklizený kus dostane 5 zlatých pomocník i majitel.
+- **Kód:** `shared/Zony.luau` (pravidla a polohy), `server/Systems/Uklid.luau` (koupě zprávou `Zona`, úklid přes `ClickDetector`, o ceně, vzdálenosti a odměně rozhoduje server), `Krajina.neporadek`, `Config.ZONY`, pole `zony` v profilu, tlačítka zón v `client/Stavba.luau`. Stavba, přesun i vejce za odměnu počítají jen s uklizenou zónou.
+- **Ověření (Play na PC, jeden klient, zkušební profil bez passů):** celý [[Testy#T8 Farmland, úklid a volná kamera|T8]] kromě dvou klientů a dotyku. Skutečné kliknutí myší uklidilo kus, skutečný dvojklik v Build koupil zónu jednou. Starý profil autora se načetl s uklizenými zónami. Start bez chyb, 1 404 dílů. `rojo build` prošel. Snímky `docs/Studio-farmland.jpg`, `Studio-farmland-build.jpg`, `Studio-farmland-blossom.jpg`.
+- **Průchod automatickým hráčem bez passů (0.24.0, před zónami, skutečné zprávy):** nový přepínač `Test:Invoke("passy", false)` vypne passy do konce návštěvy. Čistý profil došel na 9. patro za 9:54 bez prohry (Bloomtail na úrovni 6, kříženec v 3:43). Běh jsem přerušil kvůli novému zadání. K bossovi chybělo asi 4 600 jídla, to je při čtyřech dýních nejméně 19 minut samého krmení. **Průchod až po bosse bez passů tedy zůstává otevřený.**
+- **Neověřeno:** úklid hostem a odměna pro oba (jen čtení kódu), dotyk, otáčení kamery člověkem, cedule a nepořádek na telefonu.
+- **Odloženo:** zámek relace v ukládání (rozpracovat jsem ho nestačil, v kódu z něj nic není).
+- **Pozor:** `docs/Nápady.md` je v pracovní kopii vyprázdněný a `docs/Čísla.md` rozšířený změnou, která není moje. Do Gitu jsem je nedával.
+- **První další krok:** autor řekne, které budovy má hráč stavět. Potom dva klienti: úklid na návštěvě.

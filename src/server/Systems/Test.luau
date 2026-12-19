@@ -4,6 +4,8 @@
 --   game.ServerStorage.Test:Invoke("stav")                 -> data hrace jako JSON
 --   game.ServerStorage.Test:Invoke("profil", false)        -> uplne novy hrac
 --   game.ServerStorage.Test:Invoke("profil", { zlato = 2500 }) -> soucasna data s prepsanymi udaji
+--   game.ServerStorage.Test:Invoke("uklid", { zona = 1, kus = 2 }) -> uklidi kus neporadku jako kliknuti
+--   game.ServerStorage.Test:Invoke("passy", false)         -> hrac bez passu (true = se vsemi), jen do konce navstevy
 -- Po prikazu "profil" je hrac na zkusebnim profilu, ktery se neuklada (viz Data.zkusebniProfil).
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -11,8 +13,10 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Data = require(script.Parent.Data)
+local Passy = require(script.Parent.Passy)
 local Pisen = require(script.Parent.Pisen)
 local Tvorove = require(script.Parent.Tvorove)
+local Uklid = require(script.Parent.Uklid)
 
 local Test = {}
 
@@ -37,6 +41,18 @@ local function prikaz(jmeno: unknown, hodnota: unknown): any
 		Tvorove.obnovit(hrac)
 		Pisen.ukazatHrace(hrac, nova)
 		data = nova
+	elseif jmeno == "uklid" then
+		-- Uklidi kus neporadku jako kliknuti (plati i kontrola vzdalenosti postavy)
+		local kde = hodnota :: any
+		if typeof(kde) ~= "table" or typeof(kde.zona) ~= "number" or typeof(kde.kus) ~= "number" then
+			return "uklid potrebuje { zona = cislo, kus = cislo }"
+		end
+		if not Uklid.zkusebne(hrac, hrac, kde.zona, kde.kus) then
+			return "kus se nepodarilo uklidit"
+		end
+	elseif jmeno == "passy" then
+		Passy.zkusebne(hrac, hodnota == true)
+		Tvorove.obnovit(hrac)
 	elseif jmeno ~= "stav" then
 		return "neznamy prikaz"
 	end

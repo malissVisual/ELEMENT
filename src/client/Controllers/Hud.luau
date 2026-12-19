@@ -20,6 +20,7 @@ type StavLihne = { druh: string, zbyva: number }
 
 type Stav = {
 	pozemky: {number},
+	zony: {number}?,
 	tvorove: { { id: number, druh: string, level: number, xp: number } },
 	lihen: StavLihne?,
 	lihen2: StavLihne?,
@@ -1165,7 +1166,8 @@ function Hud.start()
 		if hostitel then
 			napoveda = Texty.navsteva(hostitel.DisplayName)
 		elseif #s.tvorove == 0 then
-			napoveda = if not table.find(s.pozemky, 0) then Texty.RADA_STAVET
+			local prvniZona = if s.zony then s.zony[1] else 0
+			napoveda = if not table.find(s.pozemky, 0) then (if prvniZona ~= 0 then Texty.RADA_UKLID else Texty.RADA_STAVET)
 				elseif zbyva == nil then Texty.RADA_KUP_VEJCE elseif zbyva > 0 then Texty.RADA_LIHNE_SE else Texty.RADA_VYLIHNI
 		elseif s.patro == 0 then
 			-- Po vylihnuti vede rada podle toho, co hrac zrovna muze udelat
@@ -1198,7 +1200,7 @@ function Hud.start()
 
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		stav = novy
-		Stavba.stav(novy.pozemky, novy.lihen ~= nil, #novy.tvorove > 0, novy.lihen2 ~= nil)
+		Stavba.stav(novy.pozemky, novy.lihen ~= nil, #novy.tvorove > 0, novy.lihen2 ~= nil, novy.zony)
 		stavPrijat = os.clock()
 		for _, funkce in poStavu do
 			funkce()

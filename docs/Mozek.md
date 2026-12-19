@@ -33,6 +33,8 @@ aliases: [Start, Dokončení hry]
 
 **Výtvarná sada** · [[Modely pro Studio|Galerie 63 modelů a snímky ze hry]]. Claude ověřil 36 mazlíčků a sólo melodii v Play na PC. V kódu jsou po tomto testu také čtyři domovy, menší štítky a pozdrav při příchodu. Zkontroluj je při příštím Play. Pro další testy používej dočasný profil, uložení ověř na odděleném testovacím účtu.
 
+**Stav 0.25.0 (Claude, 19. 12.)** · Autor zadal **Farmland se zónami nepořádku** a **volnou kameru**. Pravidla zón jsou v `shared/Zony.luau`, úklid a koupě v `server/Systems/Uklid.luau`, ceny v `Config.ZONY`. Profil má nové pole `zony`, starý profil má všechno uklizené. V Play na PC prošel [[Testy#T8 Farmland, úklid a volná kamera|T8]] s jedním klientem. Zbývá úklid hostem ve dvou klientech, dotyk a rozhodnutí autora, které budovy má hráč stavět. Výchozí pohled na pevnou kameru shora už neplatí, snímky a poznámky o „herní kameře“ ber jako starší stav.
+
 **Stav 0.24.0 (Claude, 19. 12.)** · Autor zadal **studs styl**. Svět (ostrovy, molo, výběhy, mosty, záhony, stromy) je z plastu s výstupky přes `shared/Studs.luau`. Nové díly světa stav přes `Studs.dil` nebo `Studs.kruh`, výstupky jsou jen na kvádrech. Oblé sady Codexu zůstaly. V Play prošel start, melodie, vlajka a přesun výběhu po opravách z kontroly zabezpečení. Zbývá pohled autora, telefon a dva klienti.
 
 **Stav 0.23.0 (Claude, 19. 12.)** · V Play na PC prošly domovy, pozdrav u plotu, okno Sails (vzor na vlajku a cíl), zvuky podle činností a značky výhody v okně Battle. Výpočet tempa a tabulka proti bossovi jsou v [[Tempo a souboje]]. Zbývá poslech zvuků člověkem, dva klienti, dotyk, průchod od úrovně 1 vlastním hraním a nákupní okno bez passu.

@@ -17,6 +17,7 @@ local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local Zony = require(ReplicatedStorage.Shared.Zony)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 
 local Tvorove = {}
@@ -77,8 +78,9 @@ function Tvorove.muzeVejce(hrac: Player, data: Data.DataHrace, staciTrava: boole
 		return false
 	end
 	local mist = 0
-	for _, hodnota in data.pozemky do
-		if hodnota == 0 or (staciTrava and hodnota == -1) then
+	for pozemek, hodnota in data.pozemky do
+		-- Trava se pocita jen v uklizene zone, jinde se vybeh postavit neda
+		if hodnota == 0 or (staciTrava and hodnota == -1 and Zony.uklizena(data.zony, Zony.zona(pozemek))) then
 			mist += 1
 		end
 	end
@@ -118,6 +120,7 @@ local function poslatStav(hrac: Player)
 	Sit.zprava("Stav"):FireClient(hrac, {
 		tvorove = data.tvorove,
 		pozemky = data.pozemky,
+		zony = data.zony,
 		lihen = stavLihne(data.lihen),
 		lihen2 = stavLihne(data.lihen2),
 		nasbirano = data.nasbirano,
@@ -457,7 +460,7 @@ local function postavit(hrac: Player, cislo: unknown)
 	local data = prijmout(hrac)
 	if not data then return end
 	local i = Pozemky.index(data.pozemky, cislo)
-	if not i or data.pozemky[i] ~= -1 then return end
+	if not i or data.pozemky[i] ~= -1 or not Zony.uklizena(data.zony, Zony.zona(i)) then return end
 	data.pozemky[i] = 0
 	Data.zmeneno(hrac)
 	obnovit(hrac)
@@ -470,6 +473,7 @@ local function presunout(hrac: Player, z: unknown, na: unknown)
 	local b = Pozemky.index(data.pozemky, na)
 	if not a or not b or a == b or data.pozemky[a] < 0 or data.pozemky[b] > 0 then return end
 	if data.pozemky[a] == data.pozemky[b] then return end -- dva prazdne vybehy: neni co menit
+	if not Zony.uklizena(data.zony, Zony.zona(b)) then return end -- do neuklizene zony se stehovat neda
 	data.pozemky[a], data.pozemky[b] = data.pozemky[b], data.pozemky[a]
 	Data.zmeneno(hrac)
 	obnovit(hrac)
@@ -481,6 +485,7 @@ local function odemknout(hrac: Player, cislo: unknown)
 	local ostrov = Config.OSTROVY[cislo]
 	if not ostrov or #data.tvorove == 0 or not Data.pridatZlato(hrac, -ostrov.cena) then return end
 	Pozemky.pridatOstrov(data.pozemky)
+	Zony.pridatOstrov(data.zony)
 	Data.zmeneno(hrac)
 	obnovit(hrac)
 end

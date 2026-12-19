@@ -4,6 +4,7 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -13,6 +14,7 @@ local POKUSU = 4
 
 local vlastni: { [Player]: { [string]: boolean } } = {}
 local poZiskani: { (hrac: Player, jmeno: string) -> () } = {}
+local zkusebni: { [Player]: boolean } = {} -- jen Studio: vlastnictvi urcil system Test
 
 -- Funkce se zavola, kdyz se zjisti, ze hrac pass ma (po prichodu nebo po koupi)
 function Passy.poZiskani(funkce: (hrac: Player, jmeno: string) -> ())
@@ -21,7 +23,7 @@ end
 
 local function ziskal(hrac: Player, jmeno: string)
 	local seznam = vlastni[hrac]
-	if not seznam or seznam[jmeno] then
+	if not seznam or seznam[jmeno] or zkusebni[hrac] then
 		return
 	end
 	seznam[jmeno] = true
@@ -35,6 +37,23 @@ end
 function Passy.ma(hrac: Player, jmeno: string): boolean
 	local seznam = vlastni[hrac]
 	return seznam ~= nil and seznam[jmeno] == true
+end
+
+-- Jen pro zkouseni ve Studiu (system Test): hrac ma do konce navstevy vsechny passy, nebo zadny.
+-- Skutecne vlastnictvi u Robloxu se nemeni a pozdejsi odpoved Robloxu uz nic neprepise.
+function Passy.zkusebne(hrac: Player, ma: boolean)
+	if not RunService:IsStudio() then
+		return
+	end
+	zkusebni[hrac] = true
+	local seznam: { [string]: boolean } = {}
+	vlastni[hrac] = seznam
+	for jmeno in Config.PASSY :: { [string]: number } do
+		if ma then
+			seznam[jmeno] = true
+		end
+		hrac:SetAttribute("Pass_" .. jmeno, if ma then true else nil)
+	end
 end
 
 local function nacist(hrac: Player)
@@ -68,6 +87,7 @@ function Passy.start()
 	Players.PlayerAdded:Connect(nacist)
 	Players.PlayerRemoving:Connect(function(hrac: Player)
 		vlastni[hrac] = nil
+		zkusebni[hrac] = nil
 	end)
 	for _, hrac in Players:GetPlayers() do
 		nacist(hrac)

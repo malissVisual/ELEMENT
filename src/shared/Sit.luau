@@ -12,6 +12,7 @@ local JMENA = {
 	"Postavit", -- klient -> server: (pozemek)
 	"Presunout", -- klient -> server: (z, na)
 	"Odemknout", -- klient -> server: (cisloOstrova)
+	"Zona", -- klient -> server: (cisloZony) koupit zonu. Uklid jde pres ClickDetector na neporadku.
 	"Vybrat", -- klient -> server: vybrat nasbirane zlato
 	"Cestovat", -- klient -> server: ("pristav" | "domov") nebo ("navsteva", userId hostitele)
 	"Pisen", -- klient -> server: ("hrat" | "pridat" | "kolo") spolecna melodie na mole

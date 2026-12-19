@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.24.0",
+	VERZE = "0.25.0",
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
@@ -23,9 +23,19 @@ local Config = {
 
 	-- Kazdy dalsi ostrov pridava pouze dalsi pozemky.
 	OSTROVY = {
-		{ jmeno = "Meadow", cena = 0, vzdalenost = 0 },
+		{ jmeno = "Farmland", cena = 0, vzdalenost = 0 },
 		{ jmeno = "Blossom", cena = 500, vzdalenost = 144 },
 		{ jmeno = "Frost", cena = 2000, vzdalenost = 280 },
+	},
+
+	-- Zony (zadani autora 19. 12.): ctyri mista vedle sebe plna neporadku.
+	-- Zonu hrac koupi, uklidi a teprve pak v ni stavi. Ceny jsou pracovni navrh.
+	ZONY = {
+		NA_OSTROV = 3,
+		CENY = { 0, 150, 350 }, -- zony prvniho ostrova; zony dalsich ostrovu jsou v cene ostrova
+		KUSU = 6, -- kusu neporadku v jedne zone (nejvys 6, polohy jsou v Zony.kus)
+		ODMENA = 5, -- zlato za uklizeny kus. Pomocnik na navsteve i majitel dostanou kazdy tolik.
+		DOSAH = 18, -- z jake vzdalenosti jde kus uklidit (study)
 	},
 
 	-- Ostrov hrace (velikosti jsou ve studech)

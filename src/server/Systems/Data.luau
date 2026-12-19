@@ -17,6 +17,7 @@ local Molo = require(ReplicatedStorage.Shared.Molo)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local Zony = require(ReplicatedStorage.Shared.Zony)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 
 export type Tvor = {
@@ -42,6 +43,7 @@ export type DataHrace = {
 	zlato: number,
 	tvorove: { Tvor },
 	pozemky: { number },
+	zony: { number }, -- stav zon (viz Shared.Zony): -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
 	dalsiId: number,
 	lihen: Lihen?,
 	lihen2: Lihen?, -- druha lihen (pass). Ulozene vejce zustava, i kdyz pass zrovna nejde overit.
@@ -86,6 +88,7 @@ local function noveData(): DataHrace
 	return {
 		verze = 2,
 		pozemky = Pozemky.nacist(nil, {}, 0),
+		zony = Zony.nove(),
 		zlato = Config.ZLATO.NA_ZACATKU,
 		tvorove = {},
 		dalsiId = 1,
@@ -147,6 +150,7 @@ local function opravit(ulozene: any): DataHrace
 		end
 		data.dalsiId = #data.tvorove + 1
 		data.pozemky = Pozemky.nacist(ulozene.pozemky, id, #data.tvorove)
+		data.zony = Zony.nacist(ulozene.zony, data.pozemky)
 		local l = ulozene.lihen
 		if typeof(l) == "table" and typeof(l.druh) == "string" and typeof(l.konec) == "number" and Druhy.najit(l.druh) then
 			data.lihen = { druh = l.druh, konec = l.konec }
