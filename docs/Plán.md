@@ -33,21 +33,24 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [x] **Kontrola:** pěstuji, krmím, tvor roste
 
 ## Fáze 4: Křížení (dny 12–13)
-- [ ] **Den 12:** křížení. Vyberu 2 tvory a líheň dá křížence.
-- [ ] **Den 13:** vyladění šancí a časů
-- [ ] **Kontrola:** vykřížím aspoň 1 nový druh
+- [x] **Den 12:** křížení. Vyberu 2 tvory a líheň dá křížence.
+- [x] **Den 13:** vyladění šancí a časů
+- [x] **Kontrola:** vykřížím aspoň 1 nový druh
 
 ## Fáze 5: Souboje (dny 14–18)
-- [ ] **Den 14:** obrazovka souboje (můj tvor proti soupeři, životy)
-- [ ] **Den 15:** tahy a útoky (základní + elementální)
-- [ ] **Den 16:** výhody elementů a výhra / prohra
-- [ ] **Den 17:** věž s 10 patry a bossem
-- [ ] **Den 18:** odměny za výhry
+- [x] **Den 14:** obrazovka souboje (můj tvor proti soupeři, životy)
+- [x] **Den 15:** tahy a útoky (základní + elementální)
+- [x] **Den 16:** výhody elementů a výhra / prohra
+- [x] **Den 17:** věž s 10 patry a bossem
+- [x] **Den 18:** odměny za výhry
 - [ ] **Kontrola:** dojdu aspoň do 5. patra
 
 ## Fáze 6: Dokončení (dny 19–21)
 - [ ] **Den 19:** 3 game passy
+  - Kód pro Rychlé líhnutí a 2× jídlo je hotový, chybí ID passů v `Config.PASSY` (vytvoří se po publikování). Druhá líheň zatím není.
+  - Chybí tlačítko na koupi passu ve hře.
 - [ ] **Den 20:** tutoriál na prvních 30 sekund + název hry
+  - Tutoriál (rady nahoře na obrazovce) je hotový, název hry ještě není.
 - [ ] **Den 21:** ikona a thumbnaily (Higgsfield), závěrečný test
 - [ ] **Kontrola:** kamarád hru zahraje bez vysvětlování
 

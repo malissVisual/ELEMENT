@@ -51,6 +51,44 @@ local Texty = {
 		return `Feed ({jidlo})`
 	end,
 
+	-- Krizeni
+	VYBRAT_RODICE = "Pick",
+	VYBRANY = "Picked",
+	krizit = function(cena: number): string
+		return `Breed ({cena})`
+	end,
+	KRIZENI_NAPOVEDA = "Pick 2 creatures to breed a new egg",
+
+	-- Souboje
+	BOJOVAT = "Fight",
+	UTOK_ZAKLADNI = "Strike",
+	UTOK_ELEMENT = "Element Blast",
+	VYHRA = "Victory!",
+	PROHRA = "Defeated...",
+	POKRACOVAT = "Continue",
+	ZADNY_TVOR = "Hatch a creature first!",
+	VYBER_BOJOVNIKA = "Choose your fighter",
+	BOSS = "Tower Boss",
+	patro = function(cislo: number): string
+		return `Tower Floor {cislo}`
+	end,
+	zasah = function(kdo: string, kolik: number, nasobek: number): string
+		local dodatek = if nasobek > 1 then " Super effective!" elseif nasobek < 1 then " Not very effective." else ""
+		return `{kdo} hits for {kolik}.{dodatek}`
+	end,
+	odmena = function(zlato: number): string
+		return `+{zlato} gold`
+	end,
+	vejceZdarma = function(jmeno: string): string
+		return `Free {jmeno} egg in your hatchery!`
+	end,
+
+	-- Tutorial: rada nahore na obrazovce
+	RADA_KUP_VEJCE = "Open the Shop and buy your first egg!",
+	RADA_LIHNE_SE = "Your egg is hatching. Plant some Berries in the Farm meanwhile!",
+	RADA_VYLIHNI = "Your egg is ready! Open the Shop and press Hatch!",
+	RADA_BOJUJ = "Your creature earns gold. Feed it in Collection, then try the Battle tower!",
+
 	-- Napis na ceduli nad ostrovem
 	ostrovHrace = function(jmeno: string): string
 		return `{jmeno}'s Island`

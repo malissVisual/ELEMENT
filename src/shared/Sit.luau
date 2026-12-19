@@ -13,6 +13,11 @@ local JMENA = {
 	"Zasadit", -- klient -> server: (cisloPole, idPlodiny)
 	"Sklidit", -- klient -> server: (cisloPole)
 	"Nakrmit", -- klient -> server: (idTvora)
+	"Krizit", -- klient -> server: (idTvoraA, idTvoraB)
+	"SoubojStart", -- klient -> server: (idTvora)
+	"SoubojUtok", -- klient -> server: ("zakladni" nebo "element")
+	"SoubojKonec", -- klient -> server: zavrel jsem souboj
+	"Souboj", -- server -> klient: co se v souboji stalo
 }
 
 local Sit = {}

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Boj = require(ReplicatedStorage.Shared.Boj)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
@@ -19,6 +20,7 @@ type Stav = {
 	nasbirano: number,
 	prijem: number, -- zlato za sekundu
 	jidlo: number,
+	patro: number,
 	farma: { { plodina: string, zbyva: number } },
 	objevene: { [string]: boolean },
 }
@@ -437,9 +439,35 @@ local function postavitSbirku(rodic: Frame)
 		end
 	end
 
+	-- Krizeni: vyber dvou rodicu
+	local rodice: { number } = {}
+	local prekreslit: () -> ()
+	local napoveda = text(rodic, 16, Enum.TextXAlignment.Left)
+	napoveda.Position = UDim2.fromOffset(8, 76)
+	napoveda.Size = UDim2.new(1, -180, 0, 40)
+	napoveda.TextColor3 = Color3.fromRGB(170, 178, 200)
+	napoveda.Text = Texty.KRIZENI_NAPOVEDA
+	local krizit = tlacitko(rodic, Texty.krizit(Boj.CENA_KRIZENI), VYPNUTA)
+	krizit.AnchorPoint = Vector2.new(1, 0)
+	krizit.Position = UDim2.new(1, 0, 0, 78)
+	krizit.Size = UDim2.fromOffset(160, 36)
+	krizit.TextSize = 18
+	krizit.Activated:Connect(function()
+		if #rodice == 2 then
+			Sit.zprava("Krizit"):FireServer(rodice[1], rodice[2])
+			table.clear(rodice)
+			prekreslit()
+		end
+	end)
+	table.insert(obnovovace, function()
+		local s = stav
+		local jde = #rodice == 2 and s ~= nil and s.lihen == nil and zlato() >= Boj.CENA_KRIZENI
+		krizit.BackgroundColor3 = if jde then Color3.fromRGB(200, 90, 200) else VYPNUTA
+	end)
+
 	local seznam = Instance.new("ScrollingFrame")
-	seznam.Position = UDim2.fromOffset(0, 80)
-	seznam.Size = UDim2.new(1, 0, 1, -80)
+	seznam.Position = UDim2.fromOffset(0, 122)
+	seznam.Size = UDim2.new(1, 0, 1, -122)
 	seznam.BackgroundTransparency = 1
 	seznam.BorderSizePixel = 0
 	seznam.ScrollBarThickness = 6
@@ -451,7 +479,7 @@ local function postavitSbirku(rodic: Frame)
 	radky.Padding = UDim.new(0, 6)
 	radky.Parent = seznam
 
-	table.insert(poStavu, function()
+	prekreslit = function()
 		local s = stav
 		if not s then
 			return
@@ -484,10 +512,10 @@ local function postavitSbirku(rodic: Frame)
 				obrys(kruh, 2)
 				local jmeno = text(radek, 20, Enum.TextXAlignment.Left)
 				jmeno.Position = UDim2.fromOffset(54, 0)
-				jmeno.Size = UDim2.new(0.45, -54, 1, 0)
+				jmeno.Size = UDim2.new(0.36, -54, 1, 0)
 				jmeno.Text = Texty.level(druh.jmeno, tvor.level)
 				local info = text(radek, 16, Enum.TextXAlignment.Left)
-				info.Position = UDim2.new(0.45, 0, 0, 0)
+				info.Position = UDim2.new(0.36, 0, 0, 0)
 				info.Size = UDim2.new(0.3, 0, 1, 0)
 				info.TextColor3 = Color3.fromRGB(170, 178, 200)
 				local naMaximu = tvor.level >= Config.TVOROVE.MAX_LEVEL
@@ -512,8 +540,241 @@ local function postavitSbirku(rodic: Frame)
 					max.TextColor3 = Color3.fromRGB(255, 200, 40)
 					max.Text = Texty.MAX
 				end
+				local vybrany = table.find(rodice, tvor.id)
+				local pick = tlacitko(radek, if vybrany then Texty.VYBRANY else Texty.VYBRAT_RODICE, if vybrany then Color3.fromRGB(200, 90, 200) else Color3.fromRGB(80, 86, 104))
+				pick.AnchorPoint = Vector2.new(1, 0.5)
+				pick.Position = UDim2.new(1, -146, 0.5, 0)
+				pick.Size = UDim2.fromOffset(76, 38)
+				pick.TextSize = 16
+				pick.Activated:Connect(function()
+					local kde = table.find(rodice, tvor.id)
+					if kde then
+						table.remove(rodice, kde)
+					elseif #rodice < 2 then
+						table.insert(rodice, tvor.id)
+					end
+					prekreslit()
+				end)
 			end
 		end
+	end
+	table.insert(poStavu, prekreslit)
+end
+
+type ZpravaSouboje = {
+	udalost: string,
+	patro: number,
+	ja: Boj.Bojovnik,
+	souper: Boj.Bojovnik,
+	dal: number?,
+	mujNasobek: number?,
+	dostal: number?,
+	jehoNasobek: number?,
+	konec: string?,
+	odmena: number?,
+	vejce: string?,
+}
+
+-- Obsah okna Battle: vyber bojovnika a samotny souboj
+local function postavitSouboj(rodic: Frame)
+	local souboj: ZpravaSouboje? = nil
+
+	-- 1) Vyber bojovnika
+	local vyber = Instance.new("Frame")
+	vyber.Size = UDim2.fromScale(1, 1)
+	vyber.BackgroundTransparency = 1
+	vyber.Parent = rodic
+	local cil = text(vyber, 22, Enum.TextXAlignment.Left)
+	cil.Size = UDim2.new(1, 0, 0, 56)
+	cil.BackgroundTransparency = 0
+	cil.BackgroundColor3 = SEDA
+	zaoblit(cil, 14)
+	local odsazeni = Instance.new("UIPadding")
+	odsazeni.PaddingLeft = UDim.new(0, 16)
+	odsazeni.Parent = cil
+	local seznam = Instance.new("ScrollingFrame")
+	seznam.Position = UDim2.fromOffset(0, 66)
+	seznam.Size = UDim2.new(1, 0, 1, -66)
+	seznam.BackgroundTransparency = 1
+	seznam.BorderSizePixel = 0
+	seznam.ScrollBarThickness = 6
+	seznam.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	seznam.CanvasSize = UDim2.new()
+	seznam.Parent = vyber
+	local radky = Instance.new("UIListLayout")
+	radky.SortOrder = Enum.SortOrder.LayoutOrder
+	radky.Padding = UDim.new(0, 6)
+	radky.Parent = seznam
+
+	table.insert(poStavu, function()
+		local s = stav
+		if not s then
+			return
+		end
+		local patro = math.min(s.patro + 1, Boj.POCET_PATER)
+		local souper = Boj.souper(patro)
+		local druhSoupere = Druhy.najit(souper.druh)
+		local nazev = if patro >= Boj.POCET_PATER then Texty.BOSS else Texty.patro(patro)
+		cil.Text = `{nazev}:  {Texty.level(if druhSoupere then druhSoupere.jmeno else "?", souper.level)}  ·  HP {souper.maxZivoty}`
+		for _, stary in seznam:GetChildren() do
+			if stary:IsA("GuiObject") then
+				stary:Destroy()
+			end
+		end
+		if #s.tvorove == 0 then
+			local nic = text(seznam, 22)
+			nic.Size = UDim2.new(1, 0, 0, 60)
+			nic.TextColor3 = Color3.fromRGB(170, 178, 200)
+			nic.Text = Texty.ZADNY_TVOR
+		end
+		for poradi, tvor in s.tvorove do
+			local druh = Druhy.najit(tvor.druh)
+			if druh then
+				local ja = Boj.bojovnik(druh, tvor.level)
+				local radek = Instance.new("Frame")
+				radek.LayoutOrder = poradi
+				radek.Size = UDim2.new(1, -10, 0, 52)
+				radek.BackgroundColor3 = SEDA
+				radek.Parent = seznam
+				zaoblit(radek, 12)
+				local kruh = Instance.new("Frame")
+				kruh.Position = UDim2.fromOffset(8, 8)
+				kruh.Size = UDim2.fromOffset(36, 36)
+				kruh.BackgroundColor3 = druh.barva
+				kruh.Parent = radek
+				zaoblit(kruh, 18)
+				obrys(kruh, 2)
+				local jmeno = text(radek, 20, Enum.TextXAlignment.Left)
+				jmeno.Position = UDim2.fromOffset(54, 0)
+				jmeno.Size = UDim2.new(0.45, -54, 1, 0)
+				jmeno.Text = Texty.level(druh.jmeno, tvor.level)
+				local info = text(radek, 16, Enum.TextXAlignment.Left)
+				info.Position = UDim2.new(0.45, 0, 0, 0)
+				info.Size = UDim2.new(0.3, 0, 1, 0)
+				info.TextColor3 = Color3.fromRGB(170, 178, 200)
+				info.Text = `HP {ja.maxZivoty} · ATK {ja.sila}`
+				local bojovat = tlacitko(radek, Texty.BOJOVAT, Color3.fromRGB(235, 100, 90))
+				bojovat.AnchorPoint = Vector2.new(1, 0.5)
+				bojovat.Position = UDim2.new(1, -8, 0.5, 0)
+				bojovat.Size = UDim2.fromOffset(110, 38)
+				bojovat.Activated:Connect(function()
+					Sit.zprava("SoubojStart"):FireServer(tvor.id)
+				end)
+			end
+		end
+	end)
+
+	-- 2) Souboj
+	local arena = Instance.new("Frame")
+	arena.Size = UDim2.fromScale(1, 1)
+	arena.BackgroundTransparency = 1
+	arena.Visible = false
+	arena.Parent = rodic
+
+	local function panel(vpravo: boolean)
+		local ramecek = Instance.new("Frame")
+		ramecek.Position = if vpravo then UDim2.new(0.5, 6, 0, 0) else UDim2.new(0, 0, 0, 0)
+		ramecek.Size = UDim2.new(0.5, -6, 0, 130)
+		ramecek.BackgroundColor3 = SEDA
+		ramecek.Parent = arena
+		zaoblit(ramecek, 14)
+		local kruh = Instance.new("Frame")
+		kruh.Position = UDim2.fromOffset(14, 14)
+		kruh.Size = UDim2.fromOffset(56, 56)
+		kruh.Parent = ramecek
+		zaoblit(kruh, 28)
+		obrys(kruh, 3)
+		local jmeno = text(ramecek, 22, Enum.TextXAlignment.Left)
+		jmeno.Position = UDim2.fromOffset(82, 14)
+		jmeno.Size = UDim2.new(1, -92, 0, 56)
+		local pozadi = Instance.new("Frame")
+		pozadi.Position = UDim2.new(0, 14, 1, -44)
+		pozadi.Size = UDim2.new(1, -28, 0, 28)
+		pozadi.BackgroundColor3 = TMAVA
+		pozadi.Parent = ramecek
+		zaoblit(pozadi, 10)
+		local pruh = Instance.new("Frame")
+		pruh.Size = UDim2.fromScale(1, 1)
+		pruh.BackgroundColor3 = ZELENA
+		pruh.Parent = pozadi
+		zaoblit(pruh, 10)
+		local cislo = text(pozadi, 16)
+		cislo.Size = UDim2.fromScale(1, 1)
+		cislo.ZIndex = 2
+		return function(b: Boj.Bojovnik)
+			local druh = Druhy.najit(b.druh)
+			kruh.BackgroundColor3 = if druh then druh.barva else VYPNUTA
+			jmeno.Text = Texty.level(if druh then druh.jmeno else "?", b.level)
+			local pomer = math.clamp(b.zivoty / b.maxZivoty, 0, 1)
+			TweenService:Create(pruh, TweenInfo.new(0.25), { Size = UDim2.fromScale(pomer, 1) }):Play()
+			pruh.BackgroundColor3 = if pomer > 0.5 then ZELENA elseif pomer > 0.2 then Color3.fromRGB(240, 180, 50) else Color3.fromRGB(230, 80, 80)
+			cislo.Text = `{b.zivoty} / {b.maxZivoty}`
+		end
+	end
+	local ukazMe = panel(false)
+	local ukazSoupere = panel(true)
+
+	local zapis = text(arena, 18)
+	zapis.Position = UDim2.fromOffset(0, 138)
+	zapis.Size = UDim2.new(1, 0, 1, -200)
+	zapis.TextWrapped = true
+	zapis.TextColor3 = Color3.fromRGB(210, 216, 235)
+
+	local zakladni = tlacitko(arena, Texty.UTOK_ZAKLADNI, Color3.fromRGB(80, 150, 235))
+	zakladni.AnchorPoint = Vector2.new(0, 1)
+	zakladni.Position = UDim2.new(0, 0, 1, 0)
+	zakladni.Size = UDim2.new(0.5, -6, 0, 52)
+	local element = tlacitko(arena, Texty.UTOK_ELEMENT, Color3.fromRGB(235, 100, 90))
+	element.AnchorPoint = Vector2.new(1, 1)
+	element.Position = UDim2.new(1, 0, 1, 0)
+	element.Size = UDim2.new(0.5, -6, 0, 52)
+	local dal = tlacitko(arena, Texty.POKRACOVAT, ZELENA)
+	dal.AnchorPoint = Vector2.new(0.5, 1)
+	dal.Position = UDim2.new(0.5, 0, 1, 0)
+	dal.Size = UDim2.new(0.5, 0, 0, 52)
+	dal.Visible = false
+
+	zakladni.Activated:Connect(function()
+		Sit.zprava("SoubojUtok"):FireServer("zakladni")
+	end)
+	element.Activated:Connect(function()
+		Sit.zprava("SoubojUtok"):FireServer("element")
+	end)
+	dal.Activated:Connect(function()
+		souboj = nil
+		Sit.zprava("SoubojKonec"):FireServer()
+		arena.Visible = false
+		vyber.Visible = true
+	end)
+
+	Sit.zprava("Souboj").OnClientEvent:Connect(function(zprava: ZpravaSouboje)
+		souboj = zprava
+		vyber.Visible = false
+		arena.Visible = true
+		ukazMe(zprava.ja)
+		ukazSoupere(zprava.souper)
+		local mujDruh = Druhy.najit(zprava.ja.druh)
+		local jehoDruh = Druhy.najit(zprava.souper.druh)
+		local radkyZapisu = {}
+		if zprava.dal and mujDruh then
+			table.insert(radkyZapisu, Texty.zasah(mujDruh.jmeno, zprava.dal, zprava.mujNasobek or 1))
+		end
+		if zprava.dostal and jehoDruh then
+			table.insert(radkyZapisu, Texty.zasah(jehoDruh.jmeno, zprava.dostal, zprava.jehoNasobek or 1))
+		end
+		if zprava.konec == "vyhra" then
+			table.insert(radkyZapisu, `{Texty.VYHRA}  {Texty.odmena(zprava.odmena or 0)}`)
+			if zprava.vejce then
+				table.insert(radkyZapisu, Texty.vejceZdarma(zprava.vejce))
+			end
+		elseif zprava.konec == "prohra" then
+			table.insert(radkyZapisu, Texty.PROHRA)
+		end
+		zapis.Text = table.concat(radkyZapisu, "\n")
+		local konec = zprava.konec ~= nil
+		zakladni.Visible = not konec
+		element.Visible = not konec
+		dal.Visible = konec
 	end)
 end
 
@@ -573,7 +834,7 @@ local function postavitMenu(gui: ScreenGui)
 	postavitObchod(zalozky[1].obsah)
 	postavitFarmu(zalozky[2].obsah)
 	postavitSbirku(zalozky[3].obsah)
-	brzy(zalozky[4].obsah)
+	postavitSouboj(zalozky[4].obsah)
 
 	local otevrene: string? = nil
 	local function prepnout(jmeno: string?)
@@ -637,6 +898,32 @@ function Hud.start()
 
 	postavitZlato(gui)
 	postavitMenu(gui)
+
+	-- Tutorial: jedna rada podle toho, co hrac jeste neudelal
+	local rada = text(gui, 22)
+	rada.Name = "Rada"
+	rada.AnchorPoint = Vector2.new(0.5, 0)
+	rada.Position = UDim2.new(0.5, 0, 0, 76)
+	rada.Size = UDim2.fromOffset(700, 40)
+	rada.BackgroundTransparency = 0.2
+	rada.BackgroundColor3 = TMAVA
+	rada.Visible = false
+	zaoblit(rada, 20)
+	table.insert(obnovovace, function()
+		local s = stav
+		if not s then
+			return
+		end
+		local zbyva = zbyvaLihnuti()
+		local napoveda: string? = nil
+		if #s.tvorove == 0 then
+			napoveda = if zbyva == nil then Texty.RADA_KUP_VEJCE elseif zbyva > 0 then Texty.RADA_LIHNE_SE else Texty.RADA_VYLIHNI
+		elseif s.patro == 0 then
+			napoveda = Texty.RADA_BOJUJ
+		end
+		rada.Visible = napoveda ~= nil
+		rada.Text = napoveda or ""
+	end)
 
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		stav = novy

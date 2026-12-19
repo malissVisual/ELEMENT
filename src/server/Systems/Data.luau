@@ -42,6 +42,7 @@ export type DataHrace = {
 	lihen: Lihen?,
 	nasbirano: number, -- zlato od tvoru, ktere ceka na vybrani
 	vyberOd: number, -- os.time(), odkdy se pocita dalsi vydelek
+	patro: number, -- nejvyssi porazene patro veze (0 = zadne)
 	jidlo: number,
 	farma: { Pole }, -- vzdy Plodiny.POCET_POLI poli
 	objevene: { [string]: boolean }, -- druhy, ktere hrac uz nekdy mel
@@ -78,6 +79,7 @@ local function noveData(): DataHrace
 		lihen = nil,
 		nasbirano = 0,
 		vyberOd = os.time(),
+		patro = 0,
 		jidlo = 0,
 		farma = prazdnaFarma(),
 		objevene = {},
@@ -130,6 +132,9 @@ local function opravit(ulozene: any): DataHrace
 		end
 		if typeof(ulozene.nasbirano) == "number" then
 			data.nasbirano = math.max(0, ulozene.nasbirano)
+		end
+		if typeof(ulozene.patro) == "number" then
+			data.patro = math.clamp(math.floor(ulozene.patro), 0, 11)
 		end
 		if typeof(ulozene.jidlo) == "number" then
 			data.jidlo = math.max(0, math.floor(ulozene.jidlo))

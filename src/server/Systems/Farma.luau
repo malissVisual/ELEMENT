@@ -6,6 +6,7 @@ local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
+local Passy = require(script.Parent.Passy)
 local Tvorove = require(script.Parent.Tvorove)
 
 local Farma = {}
@@ -48,7 +49,7 @@ local function sklidit(hrac: Player, pole: unknown)
 	if not plodina or os.time() < zasazeno.hotovo then
 		return
 	end
-	data.jidlo += plodina.jidlo
+	data.jidlo += plodina.jidlo * (if Passy.ma(hrac, "DVOJITE_JIDLO") then 2 else 1)
 	data.farma[index] = { plodina = "", hotovo = 0 }
 	Data.zmeneno(hrac)
 	Tvorove.obnovit(hrac)

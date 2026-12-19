@@ -12,3 +12,5 @@ Co je na řadě → [[Plán]]
 - [x] Den 4: menu se třemi tlačítky (Shop, Collection, Battle)
 - [x] Dny 5–8: 10 druhů tvorů, obchod s vajíčky, líheň, tvor na ostrově, výdělek zlata (výdělek offline půjde ověřit až s ukládáním)
 - [x] Dny 9–11: farma (4 pole, 3 plodiny), krmení a levely, sbírka
+- [x] Dny 12–18: křížení, souboje ve věži (10 pater + boss), odměny
+- [ ] Dny 19–20: passy a tutoriál rozdělané (viz Plán)

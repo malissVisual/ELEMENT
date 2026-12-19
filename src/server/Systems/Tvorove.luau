@@ -7,9 +7,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Boj = require(ReplicatedStorage.Shared.Boj)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
+local Passy = require(script.Parent.Passy)
 
 local Tvorove = {}
 
@@ -46,6 +48,11 @@ function Tvorove.pridatStavitele(funkce: (data: Data.DataHrace, ostrov: Ostrovy.
 	table.insert(stavitele, funkce)
 end
 
+-- Za jak dlouho se vylihne vejce daneho druhu (s passem Rychle lihnuti za polovinu)
+local function casLihnuti(hrac: Player, druh: Druhy.Druh): number
+	return if Passy.ma(hrac, "RYCHLE_LIHNUTI") then math.ceil(druh.casLihnuti / 2) else druh.casLihnuti
+end
+
 local function poslatStav(hrac: Player)
 	local data = Data.data(hrac)
 	if not data then
@@ -63,6 +70,7 @@ local function poslatStav(hrac: Player)
 		nasbirano = data.nasbirano,
 		prijem = prijemZaSekundu(data),
 		jidlo = data.jidlo,
+		patro = data.patro,
 		farma = farma,
 		objevene = data.objevene,
 	})
@@ -115,7 +123,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 	local s = 3.2 * velikost
 
 	-- Podstavec vybehu
-	local podstavec = cast(Enum.PartType.Cylinder, Vector3.new(0.3, 9, 9), misto * CFrame.new(0, 0.15, 0) * NA_VYSKU, Druhy.BARVY_ELEMENTU[druh.elementy[1]], Enum.Material.SmoothPlastic, model)
+	local podstavec = cast(Enum.PartType.Cylinder, Vector3.new(0.3, 8, 8), misto * CFrame.new(0, 0.15, 0) * NA_VYSKU, Druhy.BARVY_ELEMENTU[druh.elementy[1]], Enum.Material.SmoothPlastic, model)
 	podstavec.Name = "Vybeh"
 
 	local telo = cast(Enum.PartType.Ball, Vector3.one * s, misto * CFrame.new(0, 0.3 + s / 2, 0), druh.barva, Enum.Material.SmoothPlastic, model)
@@ -159,7 +167,7 @@ end
 local function mistoTvora(povrch: CFrame, poradi: number): CFrame
 	local pocet = Config.TVOROVE.MAX_NA_OSTROVE
 	local uhel = math.rad(75 + (poradi - 1) * 210 / (pocet - 1))
-	local r = 30
+	local r = 36
 	local pozice = povrch * CFrame.new(math.sin(uhel) * r, 0, -math.cos(uhel) * r)
 	return CFrame.lookAt(pozice.Position, povrch.Position)
 end
@@ -221,7 +229,7 @@ local function koupitVejce(hrac: Player, idDruhu: unknown)
 	if not Data.pridatZlato(hrac, -cena) then
 		return
 	end
-	data.lihen = { druh = druh.id, konec = os.time() + druh.casLihnuti }
+	data.lihen = { druh = druh.id, konec = os.time() + casLihnuti(hrac, druh) }
 	Data.zmeneno(hrac)
 	obnovit(hrac)
 end
@@ -292,7 +300,36 @@ local function nakrmit(hrac: Player, idTvora: unknown)
 	obnovit(hrac)
 end
 
+-- Krizeni (den 12): dva ruzni tvorove daji do lihne vejce krizence. Rodice zustavaji.
+local nahodaKrizeni = Random.new()
+local function krizit(hrac: Player, idA: unknown, idB: unknown)
+	local data = prijmout(hrac)
+	if not data or typeof(idA) ~= "number" or typeof(idB) ~= "number" or idA == idB or data.lihen then
+		return
+	end
+	local druhA: Druhy.Druh? = nil
+	local druhB: Druhy.Druh? = nil
+	for _, t in data.tvorove do
+		if t.id == idA then
+			druhA = Druhy.najit(t.druh)
+		elseif t.id == idB then
+			druhB = Druhy.najit(t.druh)
+		end
+	end
+	if not druhA or not druhB then
+		return
+	end
+	if not Data.pridatZlato(hrac, -Boj.CENA_KRIZENI) then
+		return
+	end
+	local vysledek = Druhy.najit(Boj.krizenec(druhA, druhB, nahodaKrizeni)) :: Druhy.Druh
+	data.lihen = { druh = vysledek.id, konec = os.time() + casLihnuti(hrac, vysledek) }
+	Data.zmeneno(hrac)
+	obnovit(hrac)
+end
+
 function Tvorove.start()
+	Sit.zprava("Krizit").OnServerEvent:Connect(krizit)
 	Sit.zprava("Nakrmit").OnServerEvent:Connect(nakrmit)
 	Sit.zprava("KoupitVejce").OnServerEvent:Connect(koupitVejce)
 	Sit.zprava("Vylihnout").OnServerEvent:Connect(vylihnout)

@@ -1,11 +1,17 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.11.0",
+	VERZE = "0.20.0",
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
 		UKLADAT_KAZDYCH = 120, -- sekund mezi prubeznym ukladanim
+	},
+
+	-- ID game passu z Robloxu (Creator Dashboard > Passes). 0 = pass jeste neexistuje.
+	PASSY = {
+		RYCHLE_LIHNUTI = 0, -- vejce se lihnou 2x rychleji
+		DVOJITE_JIDLO = 0, -- sklizen da 2x vic jidla
 	},
 
 	TVOROVE = {
