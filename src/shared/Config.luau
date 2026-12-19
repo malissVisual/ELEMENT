@@ -1,11 +1,17 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.4.0",
+	VERZE = "0.8.0",
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
 		UKLADAT_KAZDYCH = 120, -- sekund mezi prubeznym ukladanim
+	},
+
+	TVOROVE = {
+		MAX_LEVEL = 10,
+		MAX_NA_OSTROVE = 12, -- kolik tvoru se vejde do vybehu
+		MAX_HODIN_OFFLINE = 8, -- dele nez tolik hodin se vydelek nehromadi
 	},
 
 	-- Ostrov hrace (velikosti jsou ve studech)

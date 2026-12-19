@@ -7,15 +7,34 @@
 --   Data.pridatZlato(hrac, n)    - prida (nebo ubere) zlato, vraci false, kdyz na to hrac nema
 --   Data.poNacteni(funkce)       - zavola se, kdyz jsou data hrace nactena
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+
+export type Tvor = {
+	id: number, -- jedinecne cislo tvora u hrace
+	druh: string, -- id z Shared.Druhy
+	level: number,
+	xp: number,
+}
+
+export type Lihen = {
+	druh: string,
+	konec: number, -- os.time(), kdy se vejce vylihne
+}
 
 export type DataHrace = {
 	verze: number,
 	zlato: number,
+	tvorove: { Tvor },
+	dalsiId: number,
+	lihen: Lihen?,
+	nasbirano: number, -- zlato od tvoru, ktere ceka na vybrani
+	vyberOd: number, -- os.time(), odkdy se pocita dalsi vydelek
 }
 
 type Profil = {
@@ -33,7 +52,15 @@ local profily: { [Player]: Profil } = {}
 local poNacteni: { (hrac: Player, data: DataHrace) -> () } = {}
 
 local function noveData(): DataHrace
-	return { verze = 1, zlato = Config.ZLATO.NA_ZACATKU }
+	return {
+		verze = 1,
+		zlato = Config.ZLATO.NA_ZACATKU,
+		tvorove = {},
+		dalsiId = 1,
+		lihen = nil,
+		nasbirano = 0,
+		vyberOd = os.time(),
+	}
 end
 
 local function klic(hrac: Player): string
@@ -62,6 +89,29 @@ local function opravit(ulozene: any): DataHrace
 	if typeof(ulozene) == "table" then
 		if typeof(ulozene.zlato) == "number" then
 			data.zlato = math.max(0, math.floor(ulozene.zlato))
+		end
+		if typeof(ulozene.tvorove) == "table" then
+			for _, t in ulozene.tvorove do
+				if typeof(t) == "table" and typeof(t.druh) == "string" and Druhy.najit(t.druh) then
+					table.insert(data.tvorove, {
+						id = #data.tvorove + 1,
+						druh = t.druh,
+						level = if typeof(t.level) == "number" then math.clamp(math.floor(t.level), 1, Config.TVOROVE.MAX_LEVEL) else 1,
+						xp = if typeof(t.xp) == "number" then math.max(0, math.floor(t.xp)) else 0,
+					})
+				end
+			end
+		end
+		data.dalsiId = #data.tvorove + 1
+		local l = ulozene.lihen
+		if typeof(l) == "table" and typeof(l.druh) == "string" and typeof(l.konec) == "number" and Druhy.najit(l.druh) then
+			data.lihen = { druh = l.druh, konec = l.konec }
+		end
+		if typeof(ulozene.nasbirano) == "number" then
+			data.nasbirano = math.max(0, ulozene.nasbirano)
+		end
+		if typeof(ulozene.vyberOd) == "number" then
+			data.vyberOd = math.min(ulozene.vyberOd, os.time())
 		end
 	end
 	return data
@@ -99,6 +149,14 @@ function Data.pridatZlato(hrac: Player, kolik: number): boolean
 	return true
 end
 
+-- Zavolej po kazde zmene dat (krome zlata, to hlida pridatZlato), at se ulozi
+function Data.zmeneno(hrac: Player)
+	local profil = profily[hrac]
+	if profil then
+		profil.zmeneno = true
+	end
+end
+
 local function ulozit(hrac: Player)
 	local profil = profily[hrac]
 	local sklad = uloziste
@@ -106,7 +164,7 @@ local function ulozit(hrac: Player)
 		return
 	end
 	profil.zmeneno = false
-	local kopie = table.clone(profil.data)
+	local kopie = HttpService:JSONDecode(HttpService:JSONEncode(profil.data)) -- hluboka kopie
 	local ok, chyba = opakovat(function()
 		sklad:SetAsync(klic(hrac), kopie, { hrac.UserId })
 		return true

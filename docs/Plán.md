@@ -20,11 +20,11 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [ ] **Kontrola:** přijdu do hry, mám ostrov, zlato se ukládá
 
 ## Fáze 2: Tvorové (dny 5–8)
-- [ ] **Den 5:** seznam tvorů v kódu (10 druhů, elementy, síla)
-- [ ] **Den 6:** obchod s vajíčky a líheň s časovačem
-- [ ] **Den 7:** vylíhnutý tvor se objeví na ostrově
-- [ ] **Den 8:** výběhy. Tvor v nich vydělává zlato, i když jsem offline.
-- [ ] **Kontrola:** koupím vajíčko, vylíhne se, vydělává
+- [x] **Den 5:** seznam tvorů v kódu (10 druhů, elementy, síla)
+- [x] **Den 6:** obchod s vajíčky a líheň s časovačem
+- [x] **Den 7:** vylíhnutý tvor se objeví na ostrově
+- [x] **Den 8:** výběhy. Tvor v nich vydělává zlato, i když jsem offline.
+- [x] **Kontrola:** koupím vajíčko, vylíhne se, vydělává
 
 ## Fáze 3: Farma a levely (dny 9–11)
 - [ ] **Den 9:** farma. Zasadím, roste, sklidím jídlo.

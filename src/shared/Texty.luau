@@ -13,6 +13,26 @@ local Texty = {
 	BRZY = "Coming soon!",
 	ZAVRIT = "X",
 
+	-- Obchod a lihen
+	KOUPIT = "Buy",
+	VYLIHNOUT = "Hatch!",
+	VYBRAT = "Collect",
+	LIHEN_PRAZDNA = "Hatchery is empty. Buy an egg!",
+	LIHEN_PLNA = "Hatchery is busy",
+	VYBEHY_PLNE = "Your island is full",
+	lihneSe = function(jmeno: string, sekund: number): string
+		return `{jmeno} egg hatches in {sekund}s`
+	end,
+	pripraveno = function(jmeno: string): string
+		return `{jmeno} egg is ready!`
+	end,
+	zaMinutu = function(zlato: number): string
+		return `+{zlato} gold/min`
+	end,
+	level = function(jmeno: string, cislo: number): string
+		return `{jmeno}  Lv.{cislo}`
+	end,
+
 	-- Napis na ceduli nad ostrovem
 	ostrovHrace = function(jmeno: string): string
 		return `{jmeno}'s Island`
