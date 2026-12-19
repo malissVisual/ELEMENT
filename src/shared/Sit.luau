@@ -8,16 +8,17 @@ local JMENA = {
 	"Stav", -- server -> klient: aktualni stav hrace (lihen, tvorove, vydelek)
 	"ChciStav", -- klient -> server: posli mi stav
 	"KoupitVejce", -- klient -> server: (idDruhu)
-	"Vylihnout", -- klient -> server: (pozemek, cisloLihne)
-	"Postavit", -- klient -> server: (pozemek)
-	"Presunout", -- klient -> server: (z, na)
+	"Vylihnout", -- klient -> server: (id habitatu, cislo hnizda)
+	"Postavit", -- klient -> server: ("habitat" | "zahon", zivel, ostrov, x, z)
+	"Presunout", -- klient -> server: ("habitat" | "zahon", id habitatu nebo poradi zahonu, ostrov, x, z)
 	"Odemknout", -- klient -> server: (cisloOstrova)
 	"Zona", -- klient -> server: (cisloZony) koupit zonu. Uklid jde pres ClickDetector na neporadku.
-	"Vybrat", -- klient -> server: vybrat nasbirane zlato
+	"Vybrat", -- klient -> server: vybrat zlato ze vsech habitatu (s id habitatu jen z jednoho)
 	"Cestovat", -- klient -> server: ("pristav" | "domov") nebo ("navsteva", userId hostitele)
 	"Pisen", -- klient -> server: ("hrat" | "pridat" | "kolo") spolecna melodie na mole
 	"Plachta", -- klient -> server: ("vzor" | "cil", klic melodie) vzor na vlajce a pristi cil
-	"Budova", -- klient -> server: ("zahon") postavit budovu na Farmlandu
+	"Habitat", -- klient -> server: (id habitatu) vylepsit habitat o uroven
+	"Presadit", -- klient -> server: (id mazlicka, id habitatu) prestehovat mazlicka
 	"Vylepsit", -- klient -> server: ("hrad" | "hnizdo") vylepseni hradu za gemy
 	"Zasadit", -- klient -> server: (cisloPole, idPlodiny)
 	"Sklidit", -- klient -> server: (cisloPole)

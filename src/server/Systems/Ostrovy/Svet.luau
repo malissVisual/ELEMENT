@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -155,9 +156,14 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	model.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	model:SetAttribute("Index", index)
 
-	-- Plaz jde az ke dnu, at ostrov nevisi ve vode
-	Studs.kruh(model, "Plaz", stred, O.POLOMER_PLAZE, dno, O.VYSKA_PLAZE, BARVY.PISEK)
-	Studs.kruh(model, "Trava", stred, O.POLOMER_TRAVY, O.VYSKA_PLAZE - 2, O.VYSKA_TRAVY, BARVY.TRAVA)
+	-- Nepravidelny obrys (Shared.Obrys). Plaz jde az ke dnu, at ostrov nevisi ve vode.
+	local dosah = Obrys.NEJVETSI + Obrys.PLAZ + 2
+	Studs.obrys(model, "Plaz", stred, function(x: number, z: number): boolean
+		return Obrys.uvnitr(1, x, z, -Obrys.PLAZ)
+	end, dosah, dno, O.VYSKA_PLAZE, BARVY.PISEK)
+	Studs.obrys(model, "Trava", stred, function(x: number, z: number): boolean
+		return Obrys.uvnitr(1, x, z, 0)
+	end, dosah, O.VYSKA_PLAZE - 2, O.VYSKA_TRAVY, BARVY.TRAVA)
 
 	local povrch = stred * CFrame.new(0, O.VYSKA_TRAVY, 0)
 
@@ -216,20 +222,25 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	dekorace.Parent = model
 	local nahoda = Random.new(index)
 
-	-- Stromy po obvodu travy. Vpredu u spawnu (uhel 0) zustava volno.
-	local POCET_STROMU = 6
+	-- Stromy v pruhu u brehu, kde se nestavi. Vpredu u spawnu (uhel 0) a u mostu (uhel 180) zustava volno.
+	local POCET_STROMU = 9
 	for i = 1, POCET_STROMU do
-		local uhel = math.rad(70 + (i - 1) * 220 / (POCET_STROMU - 1) + nahoda:NextNumber(-8, 8))
-		local vzdalenost = O.POLOMER_TRAVY - nahoda:NextNumber(6, 10)
-		local misto = povrch * CFrame.new(math.sin(uhel) * vzdalenost, 0, -math.cos(uhel) * vzdalenost)
+		local uhel = math.rad(40 + (i - 1) * 280 / (POCET_STROMU - 1) + nahoda:NextNumber(-7, 7))
+		if math.abs(math.deg(uhel) - 180) < 14 then
+			continue -- tudy vede most na dalsi ostrov
+		end
+		local sx, sz = math.sin(uhel), -math.cos(uhel)
+		local vzdalenost = Obrys.polomer(1, sx, sz) - nahoda:NextNumber(3, 5.5)
+		local misto = povrch * CFrame.new(sx * vzdalenost, 0, sz * vzdalenost)
 		strom(misto, nahoda:NextNumber(7, 10), dekorace)
 	end
 
 	-- Par kamenu na plazi
 	for i = 1, 4 do
 		local uhel = math.rad(i * 90 - 45 + nahoda:NextNumber(-20, 20))
-		local vzdalenost = (O.POLOMER_TRAVY + O.POLOMER_PLAZE) / 2
-		local misto = stred * CFrame.new(math.sin(uhel) * vzdalenost, O.VYSKA_PLAZE, -math.cos(uhel) * vzdalenost)
+		local kx, kz = math.sin(uhel), -math.cos(uhel)
+		local vzdalenost = Obrys.polomer(1, kx, kz) + Obrys.PLAZ / 2
+		local misto = stred * CFrame.new(kx * vzdalenost, O.VYSKA_PLAZE, kz * vzdalenost)
 		local otoceni = CFrame.Angles(nahoda:NextNumber(0, 0.6), nahoda:NextNumber(0, math.pi), nahoda:NextNumber(0, 0.6))
 		kamen(misto, nahoda:NextNumber(2, 3.5), otoceni, dekorace)
 	end

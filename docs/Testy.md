@@ -97,6 +97,21 @@ Od 0.28.0. Hrad stojí od začátku, vejce se líhnou v hnízdech nahoře, vylep
 7. **Starý profil:** hráč s vejcem v `lihen2` bez passu ho po návratu vidí v druhém hnízdě a vylíhne ho. Hráč s passem Extra Nest má dvě hnízda bez gemů.
 8. **Robuxy:** po doplnění id developer produktů do `Config.GEMY.BALICKY` se v okně Castle ukážou balíčky s cenou. Nákup připíše gemy jednou, i když Roblox pošle účtenku znovu. Zkoušet jen se souhlasem autora.
 
+## T12 Habitaty a volná stavba
+
+Od 0.29.0. Mazlíčci bydlí v habitatech podle živlu, stavby kromě hradu staví hráč volně.
+
+1. **Nový hráč:** ostrov má nepravidelný břeh, most i člun navazují. Bez úklidu jde v Build postavit první habitat a první záhon, obojí zdarma. Bez mazlíčka jde postavit jen habitat živlu vejce, které hráč má.
+2. **Náhled:** po výběru stavby je na ostrově půdorys. Klepnutí ho přesune. Přes nepořádek, u břehu, na cestě k hradu, v nekoupené zóně a přes jinou stavbu je červený a řádek řekne důvod. **Build here** je šedé.
+3. **Líhnutí:** Castle → Hatch! ukáže **Place** jen nad habitaty správného živlu s volným místem. Bez takového habitatu nabídka zvýrazní habitat, který je potřeba postavit.
+4. **Růst:** habitat má 2 místa (12 × 12), po vylepšení 3 (16 × 16) a 4 (20 × 20). Když se větší na místo nevejde, tlačítko říká **No room to grow here** a server vylepšení odmítne. Po přesunu jde vylepšit.
+5. **Karta:** klepnutí na habitat ukáže jméno, hvězdy, počet mazlíčků, výdělek za minutu a pokladnu, která se plní. **Move** ho přesune, tlačítko se jménem mazlíčka ho nabídne do jiného habitatu stejného živlu.
+6. **Procházení:** mazlíčci chodí po habitatu, nevycházejí ven a nestojí v sobě. Když hráč přijde k plotu, zastaví se.
+7. **Mince:** nad habitatem s plnou pokladnou svítí mince. Kliknutí majitele vybere jen ten habitat. Collect vybere všechny. Host na minci kliknout může, ale nic se nestane.
+8. **Vejce a kapacita:** vejce jde koupit jen tehdy, když má volné hnízdo a volné místo v habitatu svého živlu, které nečeká na jiné vejce.
+9. **Starý profil:** hráč s pevnými výběhy najde na stejných místech habitaty první úrovně se svými mazlíčky a záhony na starých místech. Zlato, které čekalo, vybere tlačítkem Collect.
+10. **Dotyk:** klepnutí prstem na ostrov přesune půdorys, klepnutí na minci ji vybere.
+
 ## T7 Před vydáním
 
 - [ ] Nový hráč bez nápovědy od autora postaví domov, vylíhne mazlíčka, sklidí jídlo a najde souboj. Zapiš první místo, kde zaváhal.

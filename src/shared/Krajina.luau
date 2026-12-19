@@ -3,6 +3,9 @@
 local Config = require(script.Parent.Config)
 local Pozemky = require(script.Parent.Pozemky)
 local Studs = require(script.Parent.Studs)
+local Druhy = require(script.Parent.Druhy)
+local HomeKit = require(script.Parent.HomeKit)
+local Stavby = require(script.Parent.Stavby)
 local Krajina = {}
 local rgb = Color3.fromRGB
 local drevo = rgb(130, 77, 52)
@@ -103,6 +106,105 @@ function Krajina.vybeh(rodic: Instance, misto: CFrame, index: number, obsazeno: 
 	end
 	dil(model, "Fence", misto * CFrame.new(0, 1.5, 6.1), Vector3.new(12, 0.64, 0.38), okraj, Enum.Material.Wood).CanCollide = false
 	model.Parent = rodic
+end
+
+-- Barvy habitatu podle zivlu: podlaha a tmavsi okraj
+local PODLAHY: { [string]: { Color3 } } = {
+	Ohen = { rgb(120, 62, 50), rgb(84, 44, 44) },
+	Voda = { rgb(86, 170, 214), rgb(40, 104, 150) },
+	Zeme = { rgb(150, 122, 82), rgb(104, 82, 56) },
+	Vzduch = { rgb(214, 236, 246), rgb(150, 190, 214) },
+}
+
+-- Habitat (zadani autora 19. 12.): ohrada pro vic mazlicku jednoho zivlu. misto = stred na povrchu travy.
+-- Vraci stred podlahy, na ktere mazlicci stoji. Pocet svetel na prednich kulech ukazuje uroven.
+function Krajina.habitat(rodic: Instance, misto: CFrame, element: string, uroven: number, napis: string): CFrame
+	local model = Instance.new("Model")
+	model.Name = "Home"
+	local s = Stavby.strana("habitat", uroven)
+	local meritko = 1.35 * s / 14 -- kulisy rostou s habitatem
+	local barvy = PODLAHY[element] or PODLAHY.Zeme
+	local zivel = Druhy.BARVY_ELEMENTU[element :: Druhy.Element] or barvy[1]
+	dil(model, "Base", misto * CFrame.new(0, 0.2, 0), Vector3.new(s, 0.4, s), barvy[2], Enum.Material.Plastic)
+	dil(model, "Floor", misto * CFrame.new(0, 0.5, 0), Vector3.new(s - 2, 0.2, s - 2), barvy[1], Enum.Material.Plastic)
+	local roh = s / 2 - 0.5
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			local kul = misto * CFrame.new(x * roh, 1.7, z * roh)
+			dil(model, "Post", kul, Vector3.new(1, 2.6, 1), drevo, Enum.Material.Plastic)
+			dil(model, "Cap", kul * CFrame.new(0, 1.5, 0), Vector3.new(1, 0.4, 1), zivel, Enum.Material.Plastic).CanCollide = false
+		end
+		dil(model, "Fence", misto * CFrame.new(x * roh, 1.9, 0), Vector3.new(0.4, 0.6, s - 2), zivel, Enum.Material.Plastic).CanCollide = false
+	end
+	dil(model, "Fence", misto * CFrame.new(0, 1.9, roh), Vector3.new(s - 2, 0.6, 0.4), zivel, Enum.Material.Plastic).CanCollide = false
+	-- Uroven: jedno az tri svetla nad vchodem (strana ke spawnu)
+	for i = 1, uroven do
+		dil(model, "Star", misto * CFrame.new((i - (uroven + 1) / 2) * 1.6, 0.9, -roh), Vector3.new(1, 1, 1), rgb(255, 214, 90), Enum.Material.Neon).CanCollide = false
+	end
+	-- Prostredek ze sady HomeKit dodava zivlu jeho kulisy (lavove kameny, mušle, kapradi, oblaka)
+	local kulisy = HomeKit.create(element, misto * CFrame.new(0, 0.6, 0), meritko)
+	if kulisy then
+		for _, p in kulisy:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+			end
+		end
+		kulisy.Parent = model
+	end
+	-- Cedulka se zivlem a obsazenosti
+	local kul = dil(model, "Sign", misto * CFrame.new(-roh, 3.6, -roh), Vector3.new(0.4, 1.2, 0.4), drevo, Enum.Material.Plastic)
+	kul.CanCollide = false
+	local tabule = Instance.new("BillboardGui")
+	tabule.Size = UDim2.fromScale(9, 1.5)
+	tabule.StudsOffset = Vector3.new(0, 1.4, 0)
+	tabule.MaxDistance = 70
+	tabule.Parent = kul
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	text.TextScaled = true
+	text.TextColor3 = Color3.new(1, 1, 1)
+	text.Text = napis
+	text.Parent = tabule
+	local velikost = Instance.new("UITextSizeConstraint")
+	velikost.MinTextSize = 8
+	velikost.MaxTextSize = 18
+	velikost.Parent = text
+	local obrys = Instance.new("UIStroke")
+	obrys.Thickness = 2
+	obrys.Color = rgb(30, 30, 30)
+	obrys.Parent = text
+	model.Parent = rodic
+	return misto * CFrame.new(0, 0.6 + 0.3 * meritko, 0)
+end
+
+-- Mince nad habitatem s plnou pokladnou. Vraci model, na ktery server povesi kliknuti.
+function Krajina.mince(rodic: Instance, misto: CFrame): Model
+	local model = Instance.new("Model")
+	model.Name = "Coin"
+	local zlata = rgb(255, 200, 40)
+	local kotouc = dil(model, "Hlavni", misto * CFrame.Angles(0, math.rad(90), 0), Vector3.new(0.7, 4.4, 4.4), zlata, Enum.Material.Neon, Enum.PartType.Cylinder)
+	kotouc.CanCollide = false
+	dil(model, "Mark", misto, Vector3.new(0.8, 2.2, 0.9), rgb(255, 240, 170), Enum.Material.Neon).CanCollide = false
+	-- Neviditelny kvadr kolem mince: at se da trefit mysi i prstem
+	local zasah = Instance.new("Part")
+	zasah.Name = "Hit"
+	zasah.Anchored = true
+	zasah.CanCollide = false
+	zasah.CanTouch = false
+	zasah.Transparency = 1
+	zasah.Size = Vector3.new(7, 7, 7)
+	zasah.CFrame = misto
+	zasah.Parent = model
+	local svetlo = Instance.new("PointLight")
+	svetlo.Color = zlata
+	svetlo.Range = 12
+	svetlo.Brightness = 0.6
+	svetlo.Parent = kotouc
+	model.PrimaryPart = kotouc
+	model.Parent = rodic
+	return model
 end
 
 -- Kus neporadku na neuklizene zone. druh 1 az 6 urcuje vzhled, misto je na povrchu travy.

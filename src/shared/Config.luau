@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.28.0",
+	VERZE = "0.29.0",
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
@@ -67,6 +67,16 @@ local Config = {
 		},
 	},
 
+	-- Habitaty (zadani autora 19. 12.): domov pro vic mazlicku jednoho zivlu. Hrac je stavi volne na ostrove.
+	-- Kdyz je pokladna habitatu plna, objevi se nad nim mince. Cisla jsou pracovni navrh.
+	HABITATY = {
+		KAPACITA = { 2, 3, 4 }, -- kolik mazlicku se vejde podle urovne
+		STRANA = { 12, 16, 20 }, -- strana pudorysu podle urovne: vylepseny habitat zabere vic mista (suda cisla)
+		CENY = { 0, 60, 150, 300, 500, 800, 1200 }, -- zlato za prvni, druhy... habitat (dalsi stoji jako posledni)
+		VYLEPSENI = { 250, 900 }, -- zlato za uroven 2 a 3
+		MINUT = { 20, 60, 240 }, -- na kolik minut vydelku svych mazlicku ma habitat misto
+	},
+
 	-- Budovy, ktere si hrac po uklidu prvni zony postavi (zadani autora 19. 12.). Ceny jsou pracovni navrh.
 	BUDOVY = {
 		LIHEN = 0, -- hrad lihne stoji od zacatku (0.28.0), cena se uz nepouziva
@@ -78,9 +88,8 @@ local Config = {
 		-- Kolik hracu se vejde na server. Stejne cislo musi byt v Game Settings > Places > Server Size.
 		-- (Players.MaxPlayers se na to pouzit neda: ve Studiu a v prvni chvili na serveru ukazuje nesmysl.)
 		MAX_HRACU = 8,
-		POLOMER_TRAVY = 56, -- travnata plocha
-		POLOMER_STAVENI = 40, -- dalsi systemy stavi jen uvnitr (dal jsou stromy). Pozor na spawn vpredu.
-		POLOMER_PLAZE = 66, -- pisecna plaz kolem travy
+		-- Presny tvar domovskeho ostrova je v Shared.Obrys (nepravidelny, trava 51 az 70 studu od stredu).
+		POLOMER_PLAZE = 66, -- priblizny polomer ostrova s plazi: rozestup ostrovu a clun u brehu
 		VYSKA_TRAVY = 2, -- povrch travy nad hladinou
 		VYSKA_PLAZE = 1, -- povrch plaze nad hladinou
 		SPAWN_OD_STREDU = 24, -- hrac se objevi kousek pred stredem ostrova (smerem ke stredu sveta)

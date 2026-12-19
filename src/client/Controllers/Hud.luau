@@ -15,17 +15,19 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Stavba = require(script.Parent.Parent.Stavba)
 
 local Hud = {}
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 
 type StavLihne = { druh: string, zbyva: number }
 
 type Stav = {
-	pozemky: {number},
-	zony: {number}?,
+	habitaty: { { id: number, element: string, uroven: number, o: number, x: number, z: number, zlato: number, prijem: number, strop: number } },
+	zahony: { { o: number, x: number, z: number } },
+	zony: {number},
 	lihenStoji: boolean?, -- false = hrac si lihen jeste nepostavil
 	startHotov: boolean?, -- false = hrac si jeste nevybral prvni vejce zdarma
 	nese: string?, -- id druhu vejce v naruci
 	zahonu: number?, -- kolik zahonu farmy stoji
-	tvorove: { { id: number, druh: string, level: number, xp: number } },
+	tvorove: { { id: number, druh: string, level: number, xp: number, domov: number } },
 	lihen: StavLihne?,
 	lihen2: StavLihne?,
 	lihen3: StavLihne?,
@@ -159,6 +161,18 @@ local function mamPass(jmeno: string): boolean
 	return hrac:GetAttribute("Pass_" .. jmeno) == true
 end
 
+-- Jmeno zivlu prvniho vejce, ktere hrac ma v hnizde (pro radu, jaky habitat postavit)
+local function zivelVejce(s: Stav): string
+	for n = 1, MAX_HNIZD do
+		local vejce = vHnizde(s, n)
+		local druh = vejce and Druhy.najit(vejce.druh)
+		if druh then
+			return Druhy.JMENA_ELEMENTU[druh.elementy[1]]
+		end
+	end
+	return Druhy.JMENA_ELEMENTU.Ohen
+end
+
 -- Kolik hnizd hrad ukazuje (pocita server: vylepseni hradu, pass a hnizda, kde jeste lezi vejce)
 local function pocetHnizd(): number
 	local s = stav
@@ -179,22 +193,72 @@ local function volneHnizdo(): boolean
 	return false
 end
 
--- Vejde se dalsi vejce? Potrebuje volnou lihen a vlastni volny vybeh (stejne pravidlo ma server).
-local function muzeVejce(): boolean
+-- Vejde se dalsi vejce druhu `druh`? Potrebuje volne hnizdo a misto v habitatu jeho zivlu, ktere uz
+-- neceka na jine vejce. Hrac bez habitatu smi vzdy, prvni habitat je zdarma (stejne pravidlo ma server).
+-- druh = nil: staci, kdyz by se veslo vejce aspon jednoho zivlu (krizeni, vysledek urci server).
+local function muzeVejce(druh: Druhy.Druh?): boolean
 	local s = stav
-	if not s then
+	if not s or not volneHnizdo() then
 		return false
 	end
-	if not volneHnizdo() then
-		return false
+	if #s.habitaty == 0 then
+		return true
 	end
-	local mist = 0
-	for _, hodnota in s.pozemky do
-		if hodnota == 0 then
-			mist += 1
+	local volno: { [number]: number } = {}
+	for _, h in s.habitaty do
+		volno[h.id] = Stavby.kapacita(h.uroven)
+	end
+	for _, tvor in s.tvorove do
+		if volno[tvor.domov] then
+			volno[tvor.domov] -= 1
 		end
 	end
-	return mist > vajec(s)
+	local function vzit(d: Druhy.Druh): boolean
+		for _, h in s.habitaty do
+			if volno[h.id] > 0 and Stavby.muzeBydlet(d, h.element) then
+				volno[h.id] -= 1
+				return true
+			end
+		end
+		return false
+	end
+	for n = 1, MAX_HNIZD do
+		local vejce = vHnizde(s, n)
+		local d = vejce and Druhy.najit(vejce.druh)
+		if d then
+			vzit(d)
+		end
+	end
+	if druh then
+		return vzit(druh)
+	end
+	for _, zbyva in volno do
+		if zbyva > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Zlato, ktere prave ceka v pokladnach habitatu (od posledniho stavu dopocitane podle prijmu a stropu)
+local function cekaZlata(s: Stav): number
+	local ubehlo = os.clock() - stavPrijat
+	local celkem = s.nasbirano
+	for _, h in s.habitaty do
+		celkem += math.max(h.zlato, math.min(h.strop, h.zlato + ubehlo * h.prijem))
+	end
+	return math.floor(celkem)
+end
+
+-- Ma nektery habitat plnou pokladnu?
+local function plnyHabitat(s: Stav): boolean
+	local ubehlo = os.clock() - stavPrijat
+	for _, h in s.habitaty do
+		if h.prijem > 0 and h.zlato + ubehlo * h.prijem >= h.strop - 0.5 then
+			return true
+		end
+	end
+	return false
 end
 
 local function postavitZlato(gui: Frame)
@@ -302,12 +366,12 @@ local function postavitZlato(gui: Frame)
 
 	table.insert(obnovovace, function()
 		local s = stav
-		if not s or s.prijem <= 0 then
+		local ceka = if s then cekaZlata(s) else 0
+		if not s or (s.prijem <= 0 and ceka <= 0) then
 			vyber.Visible = false
 			prijem.Text = ""
 			return
 		end
-		local ceka = math.floor(s.nasbirano + (os.clock() - stavPrijat) * s.prijem)
 		vyber.Visible = true
 		vyber.Text = `{Texty.VYBRAT} +{sCarkami(ceka)}`
 		vyber.BackgroundColor3 = if ceka > 0 then ZELENA else VYPNUTA
@@ -359,7 +423,7 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 	rada.Padding = UDim.new(0, 10)
 	rada.Parent = mrizka
 
-	local koupit: { { tlacitko: TextButton, cena: number } } = {}
+	local koupit: { { tlacitko: TextButton, cena: number, druh: Druhy.Druh } } = {}
 	local poradi = 0
 	for _, id in Druhy.PORADI do
 		local druh = Druhy.najit(id)
@@ -404,7 +468,7 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 			kup.Activated:Connect(function()
 				Sit.zprava("KoupitVejce"):FireServer(druh.id)
 			end)
-			table.insert(koupit, { tlacitko = kup, cena = cena })
+			table.insert(koupit, { tlacitko = kup, cena = cena, druh = druh })
 		end
 	end
 
@@ -434,15 +498,15 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 					radek.lihnout.Visible = true
 				end
 			else
-				radek.popis.Text = if not dve then (if s and not table.find(s.pozemky, 0) then Texty.PLNO else Texty.LIHEN_PRAZDNA)
-					elseif muzeVejce() then Texty.LIHEN_PRAZDNA_KRATCE else Texty.LIHEN_CHCE_VYBEH
+				radek.popis.Text = if not dve then Texty.LIHEN_PRAZDNA
+					else Texty.LIHEN_PRAZDNA_KRATCE
 				radek.lihnout.Visible = false
 			end
 		end
 		local mam = zlato()
-		local volno = muzeVejce()
 		for _, polozka in koupit do
-			local jde = volno and mam >= polozka.cena
+			-- Vejce jde koupit, kdyz ma volne hnizdo a misto v habitatu sveho zivlu
+			local jde = muzeVejce(polozka.druh) and mam >= polozka.cena
 			polozka.tlacitko.Active = jde
 			polozka.tlacitko.AutoButtonColor = jde
 			polozka.tlacitko.BackgroundColor3 = if jde then ZELENA else VYPNUTA
@@ -621,9 +685,9 @@ local function postavitSbirku(rodic: Frame)
 	end)
 	table.insert(obnovovace, function()
 		local s = stav
-		local chybi = s ~= nil and table.find(s.pozemky, 0) == nil
-		napoveda.Text = if chybi then Texty.PLNO else Texty.KRIZENI_NAPOVEDA
-		local jde = #rodice == 2 and muzeVejce() and zlato() >= Boj.CENA_KRIZENI
+		local misto = muzeVejce(nil)
+		napoveda.Text = if s ~= nil and volneHnizdo() and not misto then Texty.PLNO else Texty.KRIZENI_NAPOVEDA
+		local jde = #rodice == 2 and misto and zlato() >= Boj.CENA_KRIZENI
 		krizit.Active = jde
 		krizit.BackgroundColor3 = if jde then Color3.fromRGB(200, 90, 200) else VYPNUTA
 	end)
@@ -1429,11 +1493,10 @@ function Hud.start()
 		if hostitel then
 			napoveda = Texty.navsteva(hostitel.DisplayName)
 		elseif #s.tvorove == 0 then
-			local prvniZona = if s.zony then s.zony[1] else 0
 			local nese = s.nese ~= nil and s.nese ~= ""
 			napoveda = if s.startHotov == false and not nese then Texty.RADA_VEZMI_VEJCE
 				elseif nese then (if volneHnizdo() then Texty.RADA_NES_DONES else Texty.RADA_NES_PLNO)
-				elseif not table.find(s.pozemky, 0) then (if prvniZona ~= 0 then Texty.RADA_UKLID else Texty.RADA_STAVET)
+				elseif #s.habitaty == 0 then Texty.radaHabitat(zivelVejce(s))
 				elseif zbyva == nil then Texty.RADA_KUP_VEJCE
 				elseif zbyva > 0 then (if s.zahonu == 0 then Texty.RADA_LIHNE_SE_ZAHON else Texty.RADA_LIHNE_SE)
 				else Texty.RADA_VYLIHNI
@@ -1459,6 +1522,8 @@ function Hud.start()
 				elseif roste then Texty.RADA_ROSTE
 				elseif s.zahonu == 0 then Texty.RADA_ZAHON
 				else Texty.RADA_ZASAD
+		elseif plnyHabitat(s) then
+			napoveda = Texty.PLNY_HABITAT
 		elseif (hrac:GetAttribute("Melodii") or 0) == 0 and hrac:GetAttribute("VPristavu") ~= true then
 			-- Po prvni vyhre ve vezi pozveme hrace do pristavu (jen dokud nema zadnou melodii)
 			napoveda = Texty.RADA_PRISTAV
@@ -1469,7 +1534,7 @@ function Hud.start()
 
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		stav = novy
-		Stavba.stav(novy.pozemky, { novy.lihen ~= nil, novy.lihen2 ~= nil, novy.lihen3 ~= nil }, #novy.tvorove > 0, novy.zony, novy.zahonu)
+		Stavba.stav(novy)
 		stavPrijat = os.clock()
 		for _, funkce in poStavu do
 			funkce()

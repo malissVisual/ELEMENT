@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
@@ -29,7 +30,7 @@ local function zasadit(hrac: Player, pole: unknown, idPlodiny: unknown)
 		return
 	end
 	local plodina = Plodiny.najit(idPlodiny)
-	if not plodina or index > data.zahonu or data.farma[index].plodina ~= "" then
+	if not plodina or index > #data.zahony or data.farma[index].plodina ~= "" then
 		return -- zahon jeste nestoji, nebo na nem neco roste
 	end
 	if #data.tvorove == 0 and Data.vajec(data) == 0 and data.startHotov and data.nese == "" and data.zlato - plodina.cena < Druhy.MIN_CENA then
@@ -60,18 +61,19 @@ local function sklidit(hrac: Player, pole: unknown)
 	Tvorove.obnovit(hrac)
 end
 
--- Ctyri zahony vpravo od spawnu. Na osazenem zahonu je plodina (zrala je vetsi).
+-- Zahony stoji tam, kam je hrac postavil. Na osazenem zahonu je plodina (zrala je vetsi).
 local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local model = Instance.new("Model")
 	model.Name = "Farma"
 	for i, pole in data.farma do
-		if i > data.zahonu then
+		local kde = data.zahony[i]
+		if not kde then
 			continue -- zahon si hrac jeste nepostavil
 		end
-		local misto = ostrov.povrch * CFrame.new(Plodiny.misto(i))
+		local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z)
 		local zahon = Instance.new("Part")
 		zahon.Name = "Zahon_" .. i
-		zahon.Size = Vector3.new(8, 0.4, 8)
+		zahon.Size = Vector3.new(Stavby.ZAHON, 0.4, Stavby.ZAHON)
 		zahon.CFrame = misto * CFrame.new(0, 0.2, 0)
 		zahon.Color = HLINA
 		zahon.Anchored = true

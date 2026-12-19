@@ -48,10 +48,9 @@ local function nearest(point: Vector3, gallery: Instance?): (Model?, CFrame, num
                 local content = island:FindFirstChild("Obsah")
                 if not content then continue end
                 for _,plot in content:GetChildren() do
-                    local id = plot:GetAttribute("Pet")
-                    if typeof(id)=="number" and id > 0 then
-                        local holder = plot:FindFirstChild("Tvor_"..id)
-                        if holder then consider(holder:FindFirstChild("Vzhled")) end
+                    -- Habitat (od 0.29.0) ma mazlicku vic: kazdy je model Tvor_<id> primo ve slozce habitatu
+                    for _,holder in plot:GetChildren() do
+                        if string.sub(holder.Name,1,5)=="Tvor_" then consider(holder:FindFirstChild("Vzhled")) end
                     end
                 end
             end

@@ -10,13 +10,12 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local TideKit = require(ReplicatedStorage.Shared.TideKit)
-local HomeKit = require(ReplicatedStorage.Shared.HomeKit)
 local Hrad = require(ReplicatedStorage.Shared.Hrad)
 local Tvary = require(ReplicatedStorage.Shared.Tvary)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
-local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 
@@ -25,28 +24,56 @@ local Tvorove = {}
 local MIN_MEZI_ZPRAVAMI = 0.15 -- sekund, ochrana proti zahlceni serveru
 local posledniZprava: { [Player]: number } = {}
 
-local NA_VYSKU = CFrame.Angles(0, 0, math.rad(90))
 
--- Zlato za sekundu od vsech tvoru hrace
-local function prijemZaSekundu(data: Data.DataHrace): number
-	local zaMinutu = 0
+-- Zlato za sekundu, ktere vydelavaji mazlicci v jednotlivych habitatech (podle id habitatu).
+-- Mazlicek bez domova nevydelava.
+local function prijmy(data: Data.DataHrace): { [number]: number }
+	local podle: { [number]: number } = {}
 	for _, tvor in data.tvorove do
 		local druh = Druhy.najit(tvor.druh)
-		if druh then
-			zaMinutu += Druhy.prijem(druh, tvor.level)
+		if druh and tvor.domov > 0 then
+			podle[tvor.domov] = (podle[tvor.domov] or 0) + Druhy.prijem(druh, tvor.level) / 60
 		end
 	end
-	return zaMinutu / 60
+	return podle
 end
 
--- Pripocita vydelek od posledniho pocitani do "nasbirano".
--- Volat pred kazdou zmenou tvoru a pred vyberem.
+-- Kolik zlata se vejde do pokladny habitatu pri danem prijmu za sekundu
+local function strop(prijem: number, uroven: number): number
+	return prijem * 60 * Config.HABITATY.MINUT[math.clamp(uroven, 1, #Config.HABITATY.MINUT)]
+end
+
+-- Pripocita vydelek od posledniho pocitani do pokladen habitatu (nejvys po jejich strop).
+-- Volat pred kazdou zmenou mazlicku nebo habitatu a pred vyberem.
 local function usadit(data: Data.DataHrace)
 	local ted = os.time()
 	local sekund = math.clamp(ted - data.vyberOd, 0, Config.TVOROVE.MAX_HODIN_OFFLINE * 3600)
-	data.nasbirano += sekund * prijemZaSekundu(data)
+	if sekund > 0 then
+		local podle = prijmy(data)
+		for _, h in data.habitaty do
+			local prijem = podle[h.id]
+			if prijem then
+				-- Co uz v pokladne je, nikdy neubude (ani kdyz se mazlicek odstehuje a strop klesne)
+				h.zlato = math.max(h.zlato, math.min(strop(prijem, h.uroven), h.zlato + sekund * prijem))
+			end
+		end
+	end
 	data.vyberOd = ted
 end
+Tvorove.usadit = usadit
+
+local function najitHabitat(data: Data.DataHrace, id: unknown): Stavby.Habitat?
+	if typeof(id) ~= "number" then
+		return nil
+	end
+	for _, h in data.habitaty do
+		if h.id == id then
+			return h
+		end
+	end
+	return nil
+end
+Tvorove.najitHabitat = najitHabitat
 
 -- Dalsi systemy (farma) si sem pridaji, co stavi na ostrove
 local stavitele: { (data: Data.DataHrace, ostrov: Ostrovy.Ostrov) -> () } = {}
@@ -80,20 +107,37 @@ local function volnaLihen(hrac: Player, data: Data.DataHrace): number?
 	return nil
 end
 
--- Smi hrac dostat dalsi vejce? Kazde vejce potrebuje volne hnizdo a vlastni volny vybeh.
--- staciTrava = true: staci i misto, kde se vybeh da postavit (odmena z veze).
-function Tvorove.muzeVejce(hrac: Player, data: Data.DataHrace, staciTrava: boolean?): boolean
+-- Smi hrac dostat dalsi vejce druhu `druh`? Potrebuje volne hnizdo a misto v habitatu jeho zivlu,
+-- ktere uz neceka na jine vejce z hnizd. Hrac bez habitatu smi vzdy: prvni habitat je zdarma.
+-- staciHnizdo = true: staci volne hnizdo (odmena z veze), habitat si hrac postavi pozdeji.
+function Tvorove.muzeVejce(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh, staciHnizdo: boolean?): boolean
 	if not volnaLihen(hrac, data) then
 		return false
 	end
-	local mist = 0
-	for pozemek, hodnota in data.pozemky do
-		-- Trava se pocita jen v uklizene zone, jinde se vybeh postavit neda
-		if hodnota == 0 or (staciTrava and hodnota == -1 and Zony.uklizena(data.zony, Zony.zona(pozemek))) then
-			mist += 1
+	if staciHnizdo or #data.habitaty == 0 then
+		return true
+	end
+	local volno: { [number]: number } = {}
+	for _, h in data.habitaty do
+		volno[h.id] = Stavby.kapacita(h.uroven) - Data.obyvatel(data, h.id)
+	end
+	local function vzit(d: Druhy.Druh): boolean
+		for _, h in data.habitaty do
+			if volno[h.id] > 0 and Stavby.muzeBydlet(d, h.element) then
+				volno[h.id] -= 1
+				return true
+			end
+		end
+		return false
+	end
+	for n = 1, Data.HNIZD do
+		local vejce = Data.hnizdo(data, n)
+		local d = vejce and Druhy.najit(vejce.druh)
+		if d then
+			vzit(d)
 		end
 	end
-	return mist > Data.vajec(data)
+	return vzit(druh)
 end
 
 local function vlozit(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh, n: number)
@@ -102,9 +146,9 @@ local function vlozit(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh, n: n
 end
 
 -- Da vejce do volneho hnizda. Vraci false, kdyz pro nej neni misto.
-function Tvorove.datVejce(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh, staciTrava: boolean?): boolean
+function Tvorove.datVejce(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh, staciHnizdo: boolean?): boolean
 	local cislo = volnaLihen(hrac, data)
-	if not cislo or not Tvorove.muzeVejce(hrac, data, staciTrava) then
+	if not cislo or not Tvorove.muzeVejce(hrac, data, druh, staciHnizdo) then
 		return false
 	end
 	vlozit(hrac, data, druh, cislo)
@@ -144,18 +188,27 @@ local function poslatStav(hrac: Player)
 		return
 	end
 	usadit(data)
+	local podle = prijmy(data)
+	local celkem = 0
+	local habitaty = {}
+	for i, h in data.habitaty do
+		local prijem = podle[h.id] or 0
+		celkem += prijem
+		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, o = h.o, x = h.x, z = h.z, zlato = h.zlato, prijem = prijem, strop = strop(prijem, h.uroven) }
+	end
 	local farma = {}
 	for i, pole in data.farma do
 		farma[i] = { plodina = pole.plodina, zbyva = math.max(0, pole.hotovo - os.time()) }
 	end
 	Sit.zprava("Stav"):FireClient(hrac, {
 		tvorove = data.tvorove,
-		pozemky = data.pozemky,
+		habitaty = habitaty,
+		zahony = data.zahony,
 		zony = data.zony,
 		startHotov = data.startHotov,
 		nese = data.nese,
 		lihenStoji = data.lihenStoji,
-		zahonu = data.zahonu,
+		zahonu = #data.zahony,
 		lihen = stavLihne(data.lihen),
 		lihen2 = stavLihne(data.lihen2),
 		lihen3 = stavLihne(data.lihen3),
@@ -164,7 +217,7 @@ local function poslatStav(hrac: Player)
 		hnizdo = data.hnizdo,
 		gemy = data.gemy,
 		nasbirano = data.nasbirano,
-		prijem = prijemZaSekundu(data),
+		prijem = celkem,
 		jidlo = data.jidlo,
 		patro = data.patro,
 		farma = farma,
@@ -219,26 +272,19 @@ end
 local MERITKO_VZHLEDU = 1.9
 
 -- Tvor ve vybehu. Vzhled je ze sady TideKit (art/TideKit), druh bez modelu dostane kouli s rohy.
-local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance)
+-- zmenseni = mazlicci ve spolecnem habitatu jsou o neco mensi, at se vejdou vedle sebe
+local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance, zmenseni: number)
 	local model = Instance.new("Model")
 	model.Name = "Tvor_" .. tvor.id
-	local velikost = 1 + (tvor.level - 1) * 0.06
+	local velikost = (1 + (tvor.level - 1) * 0.06) * zmenseni
 	local s = 3.2 * velikost
 
-	-- Okoli podle prvniho zivlu. Horni plocha je pro vsechny druhy ve vysce 0.3.
-	local domov = HomeKit.create(druh.elementy[1], misto, 1)
-	if domov then
-		domov.Parent = model
-	else
-		local podstavec = cast(Enum.PartType.Cylinder, Vector3.new(0.3, 8, 8), misto * CFrame.new(0, 0.15, 0) * NA_VYSKU, Druhy.BARVY_ELEMENTU[druh.elementy[1]], Enum.Material.SmoothPlastic, model)
-		podstavec.Name = "Vybeh"
-	end
-
-	local vzhled = Tvary.elipsoidy(TideKit.create(druh.id, misto * CFrame.new(0, 0.3, 0), MERITKO_VZHLEDU * velikost))
+	local vzhled = Tvary.elipsoidy(TideKit.create(druh.id, misto, MERITKO_VZHLEDU * velikost))
 	local hlavaVzhledu = vzhled and vzhled:FindFirstChild("Head")
 	if vzhled and hlavaVzhledu and hlavaVzhledu:IsA("BasePart") then
 		vzhled.Name = "Vzhled"
 		vzhled.Parent = model
+		model.WorldPivot = misto
 		-- Stitek nad nejvyssim dilem (nekdo ma hlavu nizko pod krunyrem nebo hrebenem)
 		local stred, rozmery = vzhled:GetBoundingBox()
 		local vrch = stred.Position.Y + rozmery.Y / 2
@@ -247,9 +293,9 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		return
 	end
 
-	local telo = cast(Enum.PartType.Ball, Vector3.one * s, misto * CFrame.new(0, 0.3 + s / 2, 0), druh.barva, Enum.Material.SmoothPlastic, model)
+	local telo = cast(Enum.PartType.Ball, Vector3.one * s, misto * CFrame.new(0, s / 2, 0), druh.barva, Enum.Material.SmoothPlastic, model)
 	telo.Name = "Telo"
-	local hlava = cast(Enum.PartType.Ball, Vector3.one * s * 0.7, misto * CFrame.new(0, 0.3 + s * 1.05, -s * 0.35), druh.barva, Enum.Material.SmoothPlastic, model)
+	local hlava = cast(Enum.PartType.Ball, Vector3.one * s * 0.7, misto * CFrame.new(0, s * 1.05, -s * 0.35), druh.barva, Enum.Material.SmoothPlastic, model)
 	hlava.Name = "Hlava"
 	for _, strana in { -1, 1 } do
 		local oko = cast(Enum.PartType.Ball, Vector3.one * s * 0.16, hlava.CFrame * CFrame.new(strana * s * 0.16, s * 0.08, -s * 0.3), Color3.fromRGB(20, 20, 30), Enum.Material.SmoothPlastic, model)
@@ -260,6 +306,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 	end
 
 	stitek(Texty.level(druh.jmeno, tvor.level), s * 0.9, hlava)
+	model.WorldPivot = misto
 	model.Parent = rodic
 end
 
@@ -303,6 +350,37 @@ local function postavitHrad(hrac: Player, data: Data.DataHrace, povrch: CFrame, 
 	end
 end
 
+local vybrat: (hrac: Player, habitat: unknown) -> ()
+
+-- Mince nad habitatem, ktery ma plnou pokladnu (zadani autora). Kliknuti na ni zlato vybere.
+local function obnovitMince(hrac: Player, data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
+	local podle = prijmy(data)
+	for _, h in data.habitaty do
+		local slozka = ostrov.obsah:FindFirstChild("Habitat_" .. h.id)
+		if not slozka then
+			continue
+		end
+		local prijem = podle[h.id] or 0
+		local plno = prijem > 0 and h.zlato >= strop(prijem, h.uroven) - 0.5
+		local mince = slozka:FindFirstChild("Coin")
+		if plno and not mince then
+			local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z)
+			local nova = Krajina.mince(slozka, misto * CFrame.new(0, 9, 0))
+			local id = h.id
+			local klik = Instance.new("ClickDetector")
+			klik.MaxActivationDistance = 80
+			klik.Parent = nova
+			klik.MouseClick:Connect(function(kdo: Player)
+				if kdo == hrac then
+					vybrat(hrac, id)
+				end
+			end)
+		elseif mince and not plno then
+			mince:Destroy()
+		end
+	end
+end
+
 -- Znovu postavi vsechno, co ma hrac na ostrove. Potrebuje nactena data i prideleny ostrov.
 local function obnovitOstrov(hrac: Player)
 	local data = Data.data(hrac)
@@ -316,40 +394,60 @@ local function obnovitOstrov(hrac: Player)
 		if prvek.Name == "Farma" then prvek:Destroy() end
 	end
 	postavitHrad(hrac, data, ostrov.povrch, ostrov.obsah)
-	for i = 2, #data.pozemky / Pozemky.POCET do
+	for i = 2, Stavby.ostrovu(data.zony) do
 		if not ostrov.rozsireni:FindFirstChild(Config.OSTROVY[i].jmeno) then
 			Krajina.ostrov(ostrov.povrch, i, false).Parent = ostrov.rozsireni
 		end
 	end
-	local podleId: {[number]: Data.Tvor} = {}
+	-- Habitaty. Model prestavime jen tehdy, kdyz se zmenil (misto, uroven, obyvatele nebo jejich level).
+	local obyvatele: { [number]: { Data.Tvor } } = {}
 	for _, tvor in data.tvorove do
-		podleId[tvor.id] = tvor
+		if tvor.domov > 0 then
+			local seznam = obyvatele[tvor.domov] or {}
+			obyvatele[tvor.domov] = seznam
+			table.insert(seznam, tvor)
+		end
 	end
-	for index, id in data.pozemky do
-		local tvor = podleId[id]
-		local level = if tvor then tvor.level else 0
-		local jmeno = "Plot_" .. index
+	local stoji: { [string]: boolean } = {}
+	for _, h in data.habitaty do
+		local doma = obyvatele[h.id] or {}
+		local jmeno = "Habitat_" .. h.id
+		stoji[jmeno] = true
+		local podpis = `{h.element},{h.uroven},{h.o},{h.x},{h.z}`
+		for _, tvor in doma do
+			podpis ..= `;{tvor.id}:{tvor.druh}:{tvor.level}`
+		end
 		local minuly = ostrov.obsah:FindFirstChild(jmeno)
 		if minuly then
-			if minuly:GetAttribute("Pet") == id and minuly:GetAttribute("Level") == level then
+			if minuly:GetAttribute("Podpis") == podpis then
 				continue
 			end
 			minuly:Destroy()
 		end
-		if id >= 0 then
-			local pozemek = Instance.new("Folder")
-			pozemek.Name = jmeno
-			pozemek:SetAttribute("Pet", id)
-			pozemek:SetAttribute("Level", level)
-			local misto = Pozemky.poloha(ostrov.povrch, index)
-			Krajina.vybeh(pozemek, misto, index, id > 0)
-			local druh = tvor and Druhy.najit(tvor.druh)
-			if tvor and druh then
-				postavitTvora(tvor, druh, misto * CFrame.new(0, 0.39, 0), pozemek)
+		local slozka = Instance.new("Folder")
+		slozka.Name = jmeno
+		slozka:SetAttribute("Podpis", podpis)
+		slozka:SetAttribute("Id", h.id)
+		local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z)
+		local podlaha = Krajina.habitat(slozka, misto, h.element, h.uroven, Texty.habitat(Druhy.JMENA_ELEMENTU[h.element :: Druhy.Element], #doma, Stavby.kapacita(h.uroven)))
+		local mista = Stavby.mistaTvoru(#doma, h.uroven)
+		-- Podle techto udaju klient mazlicky vodi po vybehu (Controllers/Prochazka)
+		slozka:SetAttribute("Podlaha", podlaha)
+		slozka:SetAttribute("Vybeh", Stavby.vybeh(h.uroven))
+		for i, tvor in doma do
+			local druh = Druhy.najit(tvor.druh)
+			if druh then
+				postavitTvora(tvor, druh, podlaha * CFrame.new(mista[i] or Vector3.zero), slozka, if #doma > 1 then 0.78 else 1)
 			end
-			pozemek.Parent = ostrov.obsah
+		end
+		slozka.Parent = ostrov.obsah
+	end
+	for _, prvek in ostrov.obsah:GetChildren() do
+		if string.sub(prvek.Name, 1, 8) == "Habitat_" and not stoji[prvek.Name] then
+			prvek:Destroy()
 		end
 	end
+	obnovitMince(hrac, data, ostrov)
 	for _, funkce in stavitele do
 		funkce(data, ostrov)
 	end
@@ -386,7 +484,7 @@ local function koupitVejce(hrac: Player, idDruhu: unknown)
 	end
 	local druh = Druhy.najit(idDruhu)
 	local cena = druh and druh.cenaVejce
-	if not druh or not cena or not Tvorove.muzeVejce(hrac, data) then
+	if not druh or not cena or not Tvorove.muzeVejce(hrac, data, druh) then
 		return
 	end
 	if not Data.pridatZlato(hrac, -cena) then
@@ -397,7 +495,7 @@ local function koupitVejce(hrac: Player, idDruhu: unknown)
 	obnovit(hrac)
 end
 
--- cislo = pozemek, kam mazlicek pujde. ktera = cislo hnizda (1 az 3, bez udani prvni).
+-- cislo = id habitatu, kam mazlicek pujde. ktera = cislo hnizda (1 az 3, bez udani prvni).
 local function vylihnout(hrac: Player, cislo: unknown, ktera: unknown)
 	local data = prijmout(hrac)
 	local hnizdo = if typeof(ktera) == "number" and ktera % 1 == 0 and ktera >= 1 and ktera <= Data.HNIZD then ktera else 1
@@ -405,13 +503,13 @@ local function vylihnout(hrac: Player, cislo: unknown, ktera: unknown)
 	if not data or not lihen or os.time() < lihen.konec then
 		return
 	end
-	local index = Pozemky.index(data.pozemky, cislo)
-	if not index or data.pozemky[index] ~= 0 then
+	local h = najitHabitat(data, cislo)
+	local druh = Druhy.najit(lihen.druh)
+	if not h or not druh or not Stavby.muzeBydlet(druh, h.element) or Data.obyvatel(data, h.id) >= Stavby.kapacita(h.uroven) then
 		return
 	end
 	usadit(data)
-	data.pozemky[index] = data.dalsiId
-	table.insert(data.tvorove, { id = data.dalsiId, druh = lihen.druh, level = 1, xp = 0 })
+	table.insert(data.tvorove, { id = data.dalsiId, druh = lihen.druh, level = 1, xp = 0, domov = h.id })
 	data.dalsiId += 1
 	if not data.objevene[lihen.druh] then
 		data.objevene[lihen.druh] = true
@@ -422,18 +520,57 @@ local function vylihnout(hrac: Player, cislo: unknown, ktera: unknown)
 	obnovit(hrac)
 end
 
-local function vybrat(hrac: Player)
+-- Vybere zlato z pokladen. habitat = id jednoho habitatu (kliknuti na minci), jinak ze vsech.
+function vybrat(hrac: Player, habitat: unknown)
 	local data = prijmout(hrac)
 	if not data then
 		return
 	end
 	usadit(data)
-	local zlato = math.floor(data.nasbirano)
-	if zlato > 0 then
-		data.nasbirano -= zlato
-		Data.pridatZlato(hrac, zlato)
+	local jen = if typeof(habitat) == "number" then habitat else nil
+	local celkem = 0
+	for _, h in data.habitaty do
+		if not jen or h.id == jen then
+			local zlato = math.floor(h.zlato)
+			h.zlato -= zlato
+			celkem += zlato
+		end
+	end
+	if not jen then
+		local zbytek = math.floor(data.nasbirano)
+		data.nasbirano -= zbytek
+		celkem += zbytek
+	end
+	if celkem > 0 then
+		Data.pridatZlato(hrac, celkem)
+	end
+	local ostrov = Ostrovy.ostrovHrace(hrac)
+	if ostrov and ostrov.platny then
+		obnovitMince(hrac, data, ostrov)
 	end
 	poslatStav(hrac)
+end
+
+-- Prestehuje mazlicka do jineho habitatu jeho zivlu, kde je misto
+local function presadit(hrac: Player, idTvora: unknown, idHabitatu: unknown)
+	local data = prijmout(hrac)
+	local h = data and najitHabitat(data, idHabitatu)
+	if not data or not h or typeof(idTvora) ~= "number" then
+		return
+	end
+	for _, tvor in data.tvorove do
+		if tvor.id == idTvora then
+			local druh = Druhy.najit(tvor.druh)
+			if tvor.domov == h.id or not druh or not Stavby.muzeBydlet(druh, h.element) or Data.obyvatel(data, h.id) >= Stavby.kapacita(h.uroven) then
+				return
+			end
+			usadit(data) -- vydelek do ted patri jeste staremu habitatu
+			tvor.domov = h.id
+			Data.zmeneno(hrac)
+			Tvorove.obnovit(hrac)
+			return
+		end
+	end
 end
 
 -- Nakrmi tvora: jidlo se zmeni na XP, dost XP zvedne level
@@ -474,7 +611,7 @@ end
 local nahodaKrizeni = Random.new()
 local function krizit(hrac: Player, idA: unknown, idB: unknown)
 	local data = prijmout(hrac)
-	if not data or typeof(idA) ~= "number" or typeof(idB) ~= "number" or idA == idB or not Tvorove.muzeVejce(hrac, data) then
+	if not data or typeof(idA) ~= "number" or typeof(idB) ~= "number" or idA == idB then
 		return
 	end
 	local druhA: Druhy.Druh? = nil
@@ -489,10 +626,10 @@ local function krizit(hrac: Player, idA: unknown, idB: unknown)
 	if not druhA or not druhB then
 		return
 	end
-	if not Data.pridatZlato(hrac, -Boj.CENA_KRIZENI) then
+	local vysledek = Druhy.najit(Boj.krizenec(druhA, druhB, nahodaKrizeni))
+	if not vysledek or not Tvorove.muzeVejce(hrac, data, vysledek) or not Data.pridatZlato(hrac, -Boj.CENA_KRIZENI) then
 		return
 	end
-	local vysledek = Druhy.najit(Boj.krizenec(druhA, druhB, nahodaKrizeni)) :: Druhy.Druh
 	Tvorove.datVejce(hrac, data, vysledek)
 	Data.zmeneno(hrac)
 	obnovit(hrac)
@@ -524,42 +661,18 @@ local function vylepsit(hrac: Player, co: unknown)
 	obnovit(hrac)
 end
 
-local function postavit(hrac: Player, cislo: unknown)
-	local data = prijmout(hrac)
-	if not data then return end
-	local i = Pozemky.index(data.pozemky, cislo)
-	if not i or data.pozemky[i] ~= -1 or not Zony.uklizena(data.zony, Zony.zona(i)) then return end
-	data.pozemky[i] = 0
-	Data.zmeneno(hrac)
-	obnovit(hrac)
-end
-
-local function presunout(hrac: Player, z: unknown, na: unknown)
-	local data = prijmout(hrac)
-	if not data then return end
-	local a = Pozemky.index(data.pozemky, z)
-	local b = Pozemky.index(data.pozemky, na)
-	if not a or not b or a == b or data.pozemky[a] < 0 or data.pozemky[b] > 0 then return end
-	if data.pozemky[a] == data.pozemky[b] then return end -- dva prazdne vybehy: neni co menit
-	if not Zony.uklizena(data.zony, Zony.zona(b)) then return end -- do neuklizene zony se stehovat neda
-	data.pozemky[a], data.pozemky[b] = data.pozemky[b], data.pozemky[a]
-	Data.zmeneno(hrac)
-	obnovit(hrac)
-end
-
 local function odemknout(hrac: Player, cislo: unknown)
 	local data = prijmout(hrac)
-	if not data or typeof(cislo) ~= "number" or cislo ~= #data.pozemky / Pozemky.POCET + 1 then return end
+	if not data or typeof(cislo) ~= "number" or cislo ~= Stavby.ostrovu(data.zony) + 1 then return end
 	local ostrov = Config.OSTROVY[cislo]
 	if not ostrov or #data.tvorove == 0 or not Data.pridatZlato(hrac, -ostrov.cena) then return end
-	Pozemky.pridatOstrov(data.pozemky)
 	Zony.pridatOstrov(data.zony)
 	Data.zmeneno(hrac)
 	obnovit(hrac)
 end
 
 function Tvorove.start()
-	-- Kameny v hnizdech hradu se rozsveci podle casu; staci jednou za sekundu
+	-- Kameny v hnizdech hradu se rozsveci podle casu a nad plnym habitatem se objevi mince; staci jednou za sekundu
 	task.spawn(function()
 		while true do
 			task.wait(1)
@@ -567,6 +680,8 @@ function Tvorove.start()
 				local data = Data.data(hrac)
 				local ostrov = Ostrovy.ostrovHrace(hrac)
 				if data and ostrov and ostrov.platny then
+					usadit(data)
+					obnovitMince(hrac, data, ostrov)
 					local model = ostrov.obsah:FindFirstChild("Lihen")
 					if model and model:IsA("Model") then
 						for n = 1, Data.HNIZD do
@@ -581,8 +696,7 @@ function Tvorove.start()
 		end
 	end)
 	Sit.zprava("Vylepsit").OnServerEvent:Connect(vylepsit)
-	Sit.zprava("Postavit").OnServerEvent:Connect(postavit)
-	Sit.zprava("Presunout").OnServerEvent:Connect(presunout)
+	Sit.zprava("Presadit").OnServerEvent:Connect(presadit)
 	Sit.zprava("Odemknout").OnServerEvent:Connect(odemknout)
 	Sit.zprava("Krizit").OnServerEvent:Connect(krizit)
 	Sit.zprava("Nakrmit").OnServerEvent:Connect(nakrmit)

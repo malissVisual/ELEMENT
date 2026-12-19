@@ -1,0 +1,175 @@
+--!strict
+-- Mazlicci se ve svem habitatu prochazeji (zadani autora 19. 12.). Jen pohled na klientovi:
+-- server stavi modely Tvor_<id> ve slozce Habitat_<id> a v atributech slozky rika, kde je podlaha
+-- (Podlaha) a jak daleko od stredu se smi chodit (Vybeh). Nic se neposila ani neuklada.
+-- Kdyz hrac prijde blizko, mazlicek se zastavi a chvili stoji: v klidu ho pak muze pozdravit Pozdrav,
+-- ktery hybe vnitrnim modelem Vzhled (kdyby se pri tom hybal i vnejsi model, vzhled by se posunul).
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Prochazka = {}
+
+type Chuze = {
+	x: number, -- kde mazlicek je (od stredu podlahy)
+	z: number,
+	cilX: number,
+	cilZ: number,
+	smer: number, -- kam se diva (uhel kolem Y)
+	ceka: number, -- os.clock(), do kdy stoji
+	krok: number, -- faze poskakovani
+	podlaha: CFrame, -- podlaha, pro kterou stav plati (po prestavbe habitatu zacina znovu)
+}
+
+local RYCHLOST = 2.4 -- studu za sekundu
+local OTACENI = 5 -- jak rychle se otaci (vyssi = rychleji)
+local BLIZKO = 17 -- kdyz je hrac takhle blizko, mazlicek se zastavi (Pozdrav zdravi do 14 studu)
+local STOJI = 2.2 -- jak dlouho po odchodu hrace jeste stoji (pozdrav trva 1,65 s)
+local DOHLED = 170 -- dal od kamery se nic nehybe
+
+local hrac = Players.LocalPlayer
+local chuze: { [Model]: Chuze } = setmetatable({}, { __mode = "k" }) :: any
+local nahoda = Random.new()
+
+-- Nejkratsi rozdil dvou uhlu
+local function rozdil(a: number, b: number): number
+	return (b - a + math.pi) % (2 * math.pi) - math.pi
+end
+
+local function novyCil(stav: Chuze, vybeh: number)
+	stav.cilX = nahoda:NextNumber(-vybeh, vybeh)
+	stav.cilZ = nahoda:NextNumber(-vybeh, vybeh)
+end
+
+local ROZESTUP = 2.7 -- bliz k sobe mazlicci nechodi
+
+local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number, ted: number, clovek: Vector3?, sousede: { Model })
+	local stav = chuze[model]
+	if not stav or stav.podlaha ~= podlaha then
+		local start = podlaha:PointToObjectSpace(model:GetPivot().Position)
+		local novy: Chuze = {
+			x = math.clamp(start.X, -vybeh, vybeh),
+			z = math.clamp(start.Z, -vybeh, vybeh),
+			cilX = 0,
+			cilZ = 0,
+			smer = 0,
+			ceka = ted + nahoda:NextNumber(0.3, 2.5),
+			krok = nahoda:NextNumber(0, 6),
+			podlaha = podlaha,
+		}
+		novyCil(novy, vybeh)
+		chuze[model] = novy
+		stav = novy
+	end
+	local skok = 0
+	local cilSmer = stav.smer
+	local uHrace = false
+	if clovek then
+		local kde = podlaha:PointToObjectSpace(clovek)
+		local dx, dz = kde.X - stav.x, kde.Z - stav.z
+		if math.abs(kde.Y) < 12 and dx * dx + dz * dz < BLIZKO * BLIZKO then
+			uHrace = true
+			stav.ceka = math.max(stav.ceka, ted + STOJI)
+		end
+	end
+	if not uHrace and ted >= stav.ceka then
+		local dx, dz = stav.cilX - stav.x, stav.cilZ - stav.z
+		local zbyva = math.sqrt(dx * dx + dz * dz)
+		if zbyva < 0.25 then
+			stav.ceka = ted + nahoda:NextNumber(1.2, 4.5)
+			novyCil(stav, vybeh)
+		else
+			cilSmer = math.atan2(-dx, -dz)
+			-- Jde, az kdyz je skoro otoceny k cili
+			if math.abs(rozdil(stav.smer, cilSmer)) < 0.6 then
+				local ujde = math.min(zbyva, RYCHLOST * dt)
+				stav.x += dx / zbyva * ujde
+				stav.z += dz / zbyva * ujde
+				stav.krok += dt * 9
+				skok = math.abs(math.sin(stav.krok)) * 0.28
+			end
+		end
+	end
+	-- Mazlicci si nelezou do cesty: kdo je moc blizko jineho, ustoupi a najde si jiny cil
+	if not uHrace then
+		for _, soused in sousede do
+			local jiny = if soused ~= model then chuze[soused] else nil
+			if jiny and jiny.podlaha == podlaha then
+				local dx, dz = stav.x - jiny.x, stav.z - jiny.z
+				local d = math.sqrt(dx * dx + dz * dz)
+				if d < ROZESTUP then
+					if d < 0.05 then
+						dx, dz, d = nahoda:NextNumber(-1, 1), nahoda:NextNumber(-1, 1), 1
+					end
+					local ustup = math.min(ROZESTUP - d, RYCHLOST * dt)
+					stav.x = math.clamp(stav.x + dx / d * ustup, -vybeh, vybeh)
+					stav.z = math.clamp(stav.z + dz / d * ustup, -vybeh, vybeh)
+					local kCili = math.sqrt((stav.cilX - jiny.x) ^ 2 + (stav.cilZ - jiny.z) ^ 2)
+					if kCili < ROZESTUP then
+						novyCil(stav, vybeh)
+					end
+					skok = math.max(skok, 0.01) -- hnul se, model je potreba posunout
+				end
+			end
+		end
+	end
+	if uHrace or (ted < stav.ceka and skok == 0 and math.abs(rozdil(stav.smer, cilSmer)) < 0.01) then
+		return -- stoji: nic se nemeni, model nechame byt
+	end
+	stav.smer += rozdil(stav.smer, cilSmer) * math.min(1, dt * OTACENI)
+	model:PivotTo(podlaha * CFrame.new(stav.x, skok, stav.z) * CFrame.Angles(0, stav.smer, 0))
+end
+
+function Prochazka.start()
+	local minule = os.clock()
+	local dalsi = 0
+	RunService.Heartbeat:Connect(function()
+		local ted = os.clock()
+		if ted < dalsi then
+			return
+		end
+		dalsi = ted + 1 / 30
+		local dt = math.min(ted - minule, 0.2)
+		minule = ted
+		local ostrovy = workspace:FindFirstChild("Ostrovy")
+		local kamera = workspace.CurrentCamera
+		if not ostrovy or not kamera then
+			return
+		end
+		local oko = kamera.CFrame.Position
+		local postava = hrac.Character
+		local clovek: Vector3? = if postava then postava:GetPivot().Position else nil
+		-- Pri stavbe z nadhledu postava stoji bokem, mazlicci se na ni neohlizeji
+		local gui = hrac:FindFirstChildOfClass("PlayerGui")
+		local stavba = gui and gui:FindFirstChild("IslandBuilder")
+		if stavba and stavba:IsA("ScreenGui") and stavba.Enabled then
+			clovek = nil
+		end
+		for _, ostrov in ostrovy:GetChildren() do
+			local obsah = ostrov:FindFirstChild("Obsah")
+			if not obsah then
+				continue
+			end
+			for _, slozka in obsah:GetChildren() do
+				local podlaha = slozka:GetAttribute("Podlaha")
+				local vybeh = slozka:GetAttribute("Vybeh")
+				if typeof(podlaha) ~= "CFrame" or typeof(vybeh) ~= "number" then
+					continue
+				end
+				if (podlaha.Position - oko).Magnitude > DOHLED then
+					continue
+				end
+				local tvorove: { Model } = {}
+				for _, model in slozka:GetChildren() do
+					if model:IsA("Model") and string.sub(model.Name, 1, 5) == "Tvor_" then
+						table.insert(tvorove, model)
+					end
+				end
+				for _, model in tvorove do
+					pohnout(model, podlaha, vybeh, dt, ted, clovek, tvorove)
+				end
+			end
+		end
+	end)
+end
+
+return Prochazka

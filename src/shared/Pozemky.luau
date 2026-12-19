@@ -23,6 +23,12 @@ function Pozemky.poloha(domov: CFrame, index: number): CFrame
 	return Pozemky.stred(domov, Pozemky.ostrov(index)) * CFrame.new(body[(index - 1) % #body + 1])
 end
 
+-- Kde lezel pozemek ve starem pevnem rozlozeni: cislo ostrova a misto vzhledem k jeho stredu.
+-- Od 0.29.0 stoji stavby volne (shared/Stavby.luau), tohle slouzi jen prevodu starych profilu.
+function Pozemky.misto(index: number): (number, Vector3)
+	return Pozemky.ostrov(index), body[(index - 1) % #body + 1]
+end
+
 function Pozemky.index(pole: {number}, cislo: unknown): number?
 	if typeof(cislo) == "number" and cislo % 1 == 0 and cislo >= 1 and cislo <= #pole then
 		return cislo

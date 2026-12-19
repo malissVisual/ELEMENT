@@ -59,4 +59,42 @@ function Studs.kruh(
 	return model
 end
 
+-- Deska libovolneho obrysu z rovnych pruhu. uvnitr(x, z) rika, jestli bod (vzhledem ke stredu) patri
+-- do desky; dosah = jak daleko od stredu se obrys nejvys dostane. Pruhy maji sude delky na celych
+-- souradnicich, takze vystupky sousednich pruhu na sebe navazuji i u zatok.
+function Studs.obrys(
+	rodic: Instance,
+	jmeno: string,
+	stred: CFrame,
+	uvnitr: (x: number, z: number) -> boolean,
+	dosah: number,
+	spodek: number,
+	vrch: number,
+	barva: Color3
+): Model
+	local w = 4
+	local vyska = vrch - spodek
+	local model = Instance.new("Model")
+	model.Name = jmeno
+	local pocet = math.ceil(dosah / w)
+	local kroku = math.ceil(dosah / 2)
+	for i = -pocet, pocet - 1 do
+		local x = (i + 0.5) * w
+		local zacatek: number? = nil
+		for k = -kroku, kroku do
+			local z = k * 2
+			local je = k < kroku and uvnitr(x, z + 1)
+			if je and not zacatek then
+				zacatek = z
+			elseif not je and zacatek then
+				Studs.dil(model, "Strip", stred * CFrame.new(x, spodek + vyska / 2, (zacatek + z) / 2), Vector3.new(w, vyska, z - zacatek), barva)
+				zacatek = nil
+			end
+		end
+	end
+	model.WorldPivot = stred
+	model.Parent = rodic
+	return model
+end
+
 return Studs

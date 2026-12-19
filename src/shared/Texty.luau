@@ -14,7 +14,7 @@ local Texty = {
 	ZDE = "Place",
 	STAVBA = "Tap + to build a free pet home. Select a home to move it.",
 	STAVBA_UKLID = "This land is messy. Go Back, walk to the junk and click it to clear it.",
-	STAVBA_KOUPIT = "Buy more land, clear the junk, then build pet homes on it.",
+	STAVBA_KOUPIT = "Buy more land, clear the junk, then build on it.",
 	ZONA_UKLIZENA = "Zone cleared! Open Build to place pet homes.",
 	ZNACKA_UKLIDU = "🧹",
 	ZONA_NEJDRIV = "Buy the zone before this one first",
@@ -54,11 +54,11 @@ local Texty = {
 	RADA_LIHEN = "Now open Build and build your Hatchery. It is free!",
 	RADA_ZAHON = "Open Build and add a farm plot, then plant Berries to grow food!",
 	RADA_LIHNE_SE_ZAHON = "Your egg is hatching. Open Build and add your first farm plot meanwhile!",
-	RADA_UKLID = "Your land is messy! Walk to the junk and click it to clear your first zone.",
+	RADA_UKLID = "Tip: walk to the junk and click it. Each piece gives gold and frees more room.",
 	UMISTENI = "Pick a home for your pet. Tap + to build one first.",
 	PRESUN = "Pick a free spot to move here. Tap the selected home to cancel.",
 	ZAMCENO = "More room for pets. Same gold and battle stats.",
-	PLNO = "No free homes. Open Build to add one.",
+	PLNO = "No free habitat spot. Open Build to add or upgrade one.",
 	ZAMCENY_OSTROV = "Locked",
 	nejdriv = function(jmeno: string): string
 		return `Unlock {jmeno} first`
@@ -82,7 +82,7 @@ local Texty = {
 	VYBRAT = "Collect",
 	LIHEN_PRAZDNA = "Hatchery is empty. Buy an egg!",
 	LIHEN_PRAZDNA_KRATCE = "Empty",
-	LIHEN_CHCE_VYBEH = "Empty. Build a free home first.",
+	LIHEN_CHCE_VYBEH = "Empty. Buy an egg!",
 	LIHEN_PLNA = "Hatchery is busy",
 	VYBEHY_PLNE = "Your island is full",
 	lihneSe = function(jmeno: string, sekund: number): string
@@ -163,7 +163,7 @@ local Texty = {
 	-- Tutorial: rada nahore na obrazovce
 	RADA_KUP_VEJCE = "Open the Shop and buy your first egg!",
 	RADA_LIHNE_SE = "Your egg is hatching. Plant some Berries in the Farm meanwhile!",
-	RADA_VYLIHNI = "Open Shop, press Hatch! and choose a home for your pet.",
+	RADA_VYLIHNI = "Your egg is ready! Open Castle, press Hatch! and pick a habitat.",
 	RADA_BOJUJ = "Your pet is ready. Try the Battle tower!",
 	RADA_ZASAD = "Your pet earns gold. Plant Berries in the Farm to grow food for it!",
 	RADA_ROSTE = "Your crops are growing. Collect your gold meanwhile!",
@@ -197,6 +197,67 @@ local Texty = {
 	PLACHTA_CIL = "Goal",
 	RADA_PRISTAV = "Nice win! Sail to the Harbor (top right) and play a song to earn your flag.",
 	PISEN_BEZ_ZAPISU = "The wheel finished your part. Play it yourself to keep the pattern.",
+
+	-- Habitaty a volna stavba
+	habitat = function(zivel: string, obyvatel: number, kapacita: number): string
+		return `{zivel} · {obyvatel}/{kapacita}`
+	end,
+	habitatZivlu = function(zivel: string): string
+		return `{zivel} Habitat`
+	end,
+	ZAHON = "Farm Plot",
+	cenaStavby = function(jmeno: string, cena: number): string
+		return if cena > 0 then `{jmeno}\n{cena} gold` else `{jmeno}\nFree`
+	end,
+	HOTOVO = "Done",
+	stehovat = function(jmeno: string): string
+		return `Move\n{jmeno}`
+	end,
+	domovPro = function(jmeno: string): string
+		return `{jmeno} has no home. Tap to pick a habitat.`
+	end,
+	pocetHabitatu = function(pocet: number): string
+		return if pocet == 1 then "1 habitat" else `{pocet} habitats`
+	end,
+	STAVBA_KARTA = "Move it, upgrade it, or tap a pet to rehome it.",
+	STAVBA_NEPORADEK = "Build anywhere between the junk. Clear junk for gold and more room.",
+	KARTA_ZAHONU = "Plant crops here to grow pet food.",
+	kartaHabitatu = function(obyvatel: number, kapacita: number, zaMinutu: number): string
+		return `Pets {obyvatel}/{kapacita}  ·  +{zaMinutu} gold/min`
+	end,
+	pokladna = function(zlato: number, strop: number): string
+		return if zlato >= strop and strop > 0 then `Full! {zlato} / {strop} gold` else `{zlato} / {strop} gold`
+	end,
+	STAVBA_VYBER = "Pick what to build, or tap a building to move or upgrade it.",
+	STAVBA_MISTO = "Tap the island to choose a spot. Green fits, red does not.",
+	STAVBA_ZDE = "Build here",
+	PRESUNOUT_SEM = "Move here",
+	ZRUSIT = "Cancel",
+	PRESUNOUT = "Move",
+	vylepsitHabitat = function(cena: number, kapacita: number): string
+		return `Upgrade · {cena} gold\nBigger, room for {kapacita} pets`
+	end,
+	HABITAT_MAX = "Max level",
+	NEJDE_BREH = "Too close to the shore.",
+	NEJDE_CESTA = "Keep the path to the castle and the bridge free.",
+	NEJDE_ZONA = "This land is not yours yet. Buy it first.",
+	NEJDE_NEPORADEK = "Junk is in the way. Clear it or pick another spot.",
+	NEJDE_RUST = "No room to grow here.\nMove it first.",
+	NEJDE_OBSAZENO = "Something already stands here.",
+	NEJDE_ZLATO = "Not enough gold.",
+	NEJDE_ZIVEL = "Build a habitat for your egg first.",
+	umistitDo = function(zivel: string): string
+		return `Pick a {zivel} habitat with a free spot for your pet.`
+	end,
+	chybiHabitat = function(zivel: string): string
+		return `No free {zivel} habitat. Build one or upgrade one first.`
+	end,
+	PRESADIT = "Pick another habitat for this pet.",
+	radaHabitat = function(zivel: string): string
+		return `Open Build and place a {zivel} Habitat for your pet. The first one is free!`
+	end,
+	BEZ_DOMOVA = "A pet has no home. Open Build, tap it and pick a habitat.",
+	PLNY_HABITAT = "A habitat is full of gold! Tap the coin above it.",
 
 	-- Hrad, hnizda a gemy
 	HRAD = "Castle",

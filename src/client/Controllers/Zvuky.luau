@@ -22,7 +22,7 @@ local ZVUKY: { [string]: Popis } = {
 }
 
 type Stav = {
-	pozemky: { number },
+	habitaty: { { uroven: number, zlato: number } },
 	zony: { number }?,
 	lihenStoji: boolean?,
 	zahonu: number?,
@@ -43,12 +43,20 @@ function Zvuky.hrat(jmeno: string)
 	end
 end
 
-local function pocet(seznam: { number }, hodnota: number): number
+-- Soucet urovni habitatu: stoupne po stavbe noveho habitatu i po vylepseni
+local function urovni(habitaty: { { uroven: number, zlato: number } }): number
 	local n = 0
-	for _, polozka in seznam do
-		if polozka == hodnota then
-			n += 1
-		end
+	for _, h in habitaty do
+		n += h.uroven
+	end
+	return n
+end
+
+-- Zlato, ktere ceka v pokladnach habitatu
+local function pokladny(stav: Stav): number
+	local n = stav.nasbirano
+	for _, h in stav.habitaty do
+		n += h.zlato
 	end
 	return n
 end
@@ -126,7 +134,7 @@ function Zvuky.start()
 			Zvuky.hrat("lihnuti")
 		elseif povyseni then
 			Zvuky.hrat("level")
-		elseif pocet(novy.pozemky, -1) < pocet(stary.pozemky, -1)
+		elseif urovni(novy.habitaty) > urovni(stary.habitaty)
 			or (novy.zahonu or 0) > (stary.zahonu or 0)
 			or (novy.lihenStoji == true and stary.lihenStoji == false)
 		then
@@ -135,7 +143,7 @@ function Zvuky.start()
 			Zvuky.hrat("sklizen") -- uklizeny kus neporadku (i kdyz ho uklidil host)
 		elseif novy.jidlo > stary.jidlo then
 			Zvuky.hrat("sklizen")
-		elseif stary.nasbirano >= 1 and novy.nasbirano < stary.nasbirano then
+		elseif pokladny(stary) >= 1 and pokladny(novy) <= pokladny(stary) - 1 then
 			Zvuky.hrat("zlato")
 		end
 	end)

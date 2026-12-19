@@ -17,6 +17,7 @@ local Molo = require(ReplicatedStorage.Shared.Molo)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 
@@ -25,6 +26,7 @@ export type Tvor = {
 	druh: string, -- id z Shared.Druhy
 	level: number,
 	xp: number,
+	domov: number, -- id habitatu, kde bydli (0 = zatim nikde, nevydelava)
 }
 
 export type Lihen = {
@@ -43,13 +45,14 @@ export type DataHrace = {
 	verze: number,
 	zlato: number,
 	tvorove: { Tvor },
-	pozemky: { number },
+	habitaty: { Stavby.Habitat }, -- domovy mazlicku, hrac je stavi volne na ostrove (viz Shared.Stavby)
+	dalsiHabitat: number,
+	zahony: { Stavby.Misto }, -- kde stoji zahony farmy (nejvys Plodiny.POCET_POLI); zahon i patri poli farma[i]
 	zony: { number }, -- stav zon (viz Shared.Zony): -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
 	dalsiId: number,
 	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
 	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)
 	lihenStoji: boolean, -- hrad lihne stoji od zacatku (od 0.28.0 vzdy true)
-	zahonu: number, -- kolik zahonu farmy ma postavenych (0 az Plodiny.POCET_POLI)
 	lihen: Lihen?,
 	lihen2: Lihen?, -- druhe hnizdo (pass nebo vylepseni hradu). Ulozene vejce zustava, i kdyz pass zrovna nejde overit.
 	lihen3: Lihen?, -- treti hnizdo
@@ -57,7 +60,7 @@ export type DataHrace = {
 	hnizdo: number, -- uroven rychlosti hnizd (0 az #Config.HRAD.RYCHLOST)
 	gemy: number, -- vzacna mena na vylepseni hradu
 	nakupy: { string }, -- ID uz zpracovanych nakupu za Robuxy (ochrana proti dvojimu pripsani)
-	nasbirano: number, -- zlato od tvoru, ktere ceka na vybrani
+	nasbirano: number, -- zlato k vybrani mimo habitaty (zbytek ze starsich verzi)
 	vyberOd: number, -- os.time(), odkdy se pocita dalsi vydelek
 	patro: number, -- nejvyssi porazene patro veze (0 = zadne)
 	jidlo: number,
@@ -126,7 +129,9 @@ end
 local function noveData(): DataHrace
 	return {
 		verze = 2,
-		pozemky = Pozemky.nacist(nil, {}, 0),
+		habitaty = {},
+		dalsiHabitat = 1,
+		zahony = {},
 		zony = Zony.nove(),
 		zlato = Config.ZLATO.NA_ZACATKU,
 		tvorove = {},
@@ -134,7 +139,6 @@ local function noveData(): DataHrace
 		startHotov = false,
 		nese = "",
 		lihenStoji = true,
-		zahonu = 0,
 		lihen = nil,
 		hrad = 0,
 		hnizdo = 0,
@@ -172,6 +176,129 @@ local function opakovat<T>(funkce: () -> T): (boolean, T | string)
 	return false, tostring(chyba)
 end
 
+-- Misto stavby z ulozeneho profilu (cele souradnice na ostrove, ktery hrac ma)
+local function nacistMisto(m: any, ostrovu: number): Stavby.Misto?
+	local o, x, z = m.o, m.x, m.z
+	if typeof(o) ~= "number" or typeof(x) ~= "number" or typeof(z) ~= "number" or x ~= x or z ~= z then
+		return nil
+	end
+	if o % 1 ~= 0 or o < 1 or o > ostrovu then
+		return nil
+	end
+	return { o = o, x = math.clamp(math.round(x), -90, 90), z = math.clamp(math.round(z), -90, 90) }
+end
+
+local function obyvatel(data: DataHrace, habitat: number): number
+	local pocet = 0
+	for _, tvor in data.tvorove do
+		if tvor.domov == habitat then
+			pocet += 1
+		end
+	end
+	return pocet
+end
+Data.obyvatel = obyvatel
+
+-- Habitaty a domovy mazlicku. Vraci, kolik ostrovu hrac ma.
+-- Profil od 0.29.0 ma pole `habitaty`. Starsi profil mel pevne pozemky (jeden vybeh na mazlicka):
+-- z kazdeho vybehu se stane habitat prvni urovne na stejnem miste.
+-- id = stare id mazlicka -> nove (mazlicci se pri nacteni cisluji znovu od 1).
+local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: number }): number
+	local maxOstrovu = #Config.OSTROVY
+	local ostrovu = 1
+	if typeof(ulozene.habitaty) == "table" then
+		if typeof(ulozene.zony) == "table" then
+			ostrovu = math.clamp(math.floor(#ulozene.zony / Zony.NA_OSTROV), 1, maxOstrovu)
+		end
+		local noveId: { [number]: number } = {}
+		for _, h in ulozene.habitaty do
+			if typeof(h) ~= "table" or not Stavby.jeElement(h.element) then
+				continue
+			end
+			local misto = nacistMisto(h, ostrovu)
+			if not misto then
+				continue
+			end
+			local cislo = #data.habitaty + 1
+			if typeof(h.id) == "number" then
+				noveId[h.id] = cislo
+			end
+			table.insert(data.habitaty, {
+				id = cislo,
+				element = h.element,
+				uroven = if typeof(h.uroven) == "number" then math.clamp(math.floor(h.uroven), 1, Stavby.NEJVIC_UROVEN) else 1,
+				o = misto.o,
+				x = misto.x,
+				z = misto.z,
+				zlato = if typeof(h.zlato) == "number" and h.zlato == h.zlato then math.max(0, h.zlato) else 0,
+			})
+		end
+		for _, tvor in data.tvorove do
+			tvor.domov = noveId[tvor.domov] or 0
+		end
+	else
+		local pole = Pozemky.nacist(ulozene.pozemky, id, #data.tvorove)
+		ostrovu = math.clamp(math.floor(#pole / Pozemky.POCET), 1, maxOstrovu)
+		-- Prazdny vybeh dostane zivel vejce, ktere na nej ceka v hnizde, jinak zivly popořadě
+		local cekaji: { string } = {}
+		for _, jmeno in { "lihen", "lihen2", "lihen3" } do
+			local l = ulozene[jmeno]
+			local druh = if typeof(l) == "table" and typeof(l.druh) == "string" then Druhy.najit(l.druh) else nil
+			if druh then
+				table.insert(cekaji, druh.elementy[1])
+			end
+		end
+		local prazdnych = 0
+		for index, hodnota in pole do
+			if hodnota < 0 then
+				continue
+			end
+			local tvor = data.tvorove[hodnota]
+			local druh = tvor and Druhy.najit(tvor.druh)
+			local element: string
+			if druh then
+				element = druh.elementy[1]
+			else
+				prazdnych += 1
+				element = cekaji[prazdnych] or Stavby.ELEMENTY[(prazdnych - 1) % #Stavby.ELEMENTY + 1]
+			end
+			local o, misto = Pozemky.misto(index)
+			local cislo = #data.habitaty + 1
+			table.insert(data.habitaty, { id = cislo, element = element, uroven = 1, o = o, x = misto.X, z = misto.Z, zlato = 0 })
+			if tvor then
+				tvor.domov = cislo
+			end
+		end
+	end
+	data.dalsiHabitat = #data.habitaty + 1
+	-- Mazlicek smi bydlet jen v habitatu sveho zivlu, kde je misto. Jinak je zatim bez domova.
+	local obsazeno: { [number]: number } = {}
+	for _, tvor in data.tvorove do
+		local h = data.habitaty[tvor.domov]
+		local druh = Druhy.najit(tvor.druh)
+		local pocet = obsazeno[tvor.domov] or 0
+		if h and druh and Stavby.muzeBydlet(druh, h.element) and pocet < Stavby.kapacita(h.uroven) then
+			obsazeno[tvor.domov] = pocet + 1
+		else
+			tvor.domov = 0
+		end
+	end
+	for _, tvor in data.tvorove do
+		local druh = Druhy.najit(tvor.druh)
+		if tvor.domov == 0 and druh then
+			for _, h in data.habitaty do
+				local pocet = obsazeno[h.id] or 0
+				if Stavby.muzeBydlet(druh, h.element) and pocet < Stavby.kapacita(h.uroven) then
+					tvor.domov = h.id
+					obsazeno[h.id] = pocet + 1
+					break
+				end
+			end
+		end
+	end
+	return ostrovu
+end
+
 -- Doplni chybejici polozky (kdyz v dalsich dnech pribudou nove)
 local function opravit(ulozene: any): DataHrace
 	local data = noveData()
@@ -191,13 +318,13 @@ local function opravit(ulozene: any): DataHrace
 						druh = t.druh,
 						level = if typeof(t.level) == "number" then math.clamp(math.floor(t.level), 1, Config.TVOROVE.MAX_LEVEL) else 1,
 						xp = if typeof(t.xp) == "number" then math.max(0, math.floor(t.xp)) else 0,
+						domov = if typeof(t.domov) == "number" then t.domov else 0, -- stare id habitatu, prepise nacistHabitaty
 					})
 				end
 			end
 		end
 		data.dalsiId = #data.tvorove + 1
-		data.pozemky = Pozemky.nacist(ulozene.pozemky, id, #data.tvorove)
-		data.zony = Zony.nacist(ulozene.zony, data.pozemky)
+		local ostrovu = nacistHabitaty(data, ulozene, id)
 		for n, jmeno in HNIZDA do
 			local l = ulozene[jmeno]
 			if typeof(l) == "table" and typeof(l.druh) == "string" and typeof(l.konec) == "number" and Druhy.najit(l.druh) then
@@ -222,9 +349,22 @@ local function opravit(ulozene: any): DataHrace
 		if data.nese == "" and (#data.tvorove > 0 or Data.vajec(data) > 0) then
 			data.startHotov = true
 		end
-		-- Budovy: profil ulozeny pred nimi (bez pole zahonu) ma vsechny zahony postavene. Hrad stoji vzdy.
-		local zahonu = ulozene.zahonu
-		data.zahonu = if typeof(zahonu) == "number" and zahonu % 1 == 0 and zahonu >= 0 and zahonu <= Plodiny.POCET_POLI then zahonu else Plodiny.POCET_POLI
+		-- Zahony: od 0.29.0 maji vlastni misto. Starsi profil ma jen pocet (bez nej vsechny) na puvodnich mistech.
+		local zahonu = 0
+		if typeof(ulozene.zahony) == "table" then
+			for _, m in ulozene.zahony do
+				if #data.zahony < Plodiny.POCET_POLI and typeof(m) == "table" then
+					local misto = nacistMisto(m, ostrovu)
+					if misto then
+						table.insert(data.zahony, misto)
+					end
+				end
+			end
+			zahonu = #data.zahony
+		else
+			local stare = ulozene.zahonu
+			zahonu = if typeof(stare) == "number" and stare % 1 == 0 and stare >= 0 and stare <= Plodiny.POCET_POLI then stare else Plodiny.POCET_POLI
+		end
 		if #data.tvorove == 0 and Data.vajec(data) == 0 and data.startHotov and data.nese == "" then
 			data.zlato = math.max(data.zlato, Druhy.MIN_CENA)
 		end
@@ -242,10 +382,31 @@ local function opravit(ulozene: any): DataHrace
 				local pole = ulozene.farma[i]
 				if typeof(pole) == "table" and typeof(pole.plodina) == "string" and typeof(pole.hotovo) == "number" and Plodiny.najit(pole.plodina) then
 					data.farma[i] = { plodina = pole.plodina, hotovo = pole.hotovo }
-					data.zahonu = math.max(data.zahonu, i) -- osazeny zahon je vzdy postaveny
+					if typeof(ulozene.zahony) ~= "table" then
+						zahonu = math.max(zahonu, i) -- ve starem profilu je osazeny zahon vzdy postaveny
+					end
 				end
 			end
 		end
+		for i = #data.zahony + 1, zahonu do
+			local misto = Plodiny.misto(i)
+			table.insert(data.zahony, { o = 1, x = misto.X, z = misto.Z })
+		end
+		for i = #data.zahony + 1, Plodiny.POCET_POLI do
+			data.farma[i] = { plodina = "", hotovo = 0 } -- na nepostavenem zahonu nic neroste
+		end
+		-- Zony: stary profil (pevne pozemky) smel stavet jen v uklizene zone, takze kde neco stoji, je uklizeno.
+		-- Od 0.29.0 se stavi i mezi neporadkem a zony se nacitaji tak, jak byly ulozeny.
+		local zastaveno: { [number]: boolean } = {}
+		if typeof(ulozene.habitaty) ~= "table" then
+			for _, h in data.habitaty do
+				zastaveno[Zony.zonaMista(h.o, h.z)] = true
+			end
+			for _, m in data.zahony do
+				zastaveno[Zony.zonaMista(m.o, m.z)] = true
+			end
+		end
+		data.zony = Zony.nacist(ulozene.zony, ostrovu, zastaveno)
 		if typeof(ulozene.objevene) == "table" then
 			for druh, ano in ulozene.objevene do
 				if typeof(druh) == "string" and ano == true and Druhy.najit(druh) then

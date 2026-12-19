@@ -17,11 +17,6 @@ Zony.MIST = Pozemky.POCET / Config.ZONY.NA_OSTROV -- pozemku v jedne zone
 Zony.KUSU = Config.ZONY.KUSU
 Zony.PLNA = 2 ^ Config.ZONY.KUSU - 1 -- vsechny kusy na miste
 
--- Cislo zony, do ktere pozemek patri
-function Zony.zona(pozemek: number): number
-	return math.ceil(pozemek / Zony.MIST)
-end
-
 -- Ostrov, na kterem zona lezi
 function Zony.ostrov(zona: number): number
 	return math.ceil(zona / Zony.NA_OSTROV)
@@ -32,9 +27,15 @@ function Zony.cena(zona: number): number?
 	return Config.ZONY.CENY[zona]
 end
 
--- Da se v zone stavet?
+-- Je zona cela uklizena?
 function Zony.uklizena(zony: { number }, zona: number): boolean
 	return zony[zona] == 0
+end
+
+-- Patri zona hraci? Stavet se da i v neuklizene zone, jen ne pres lezici kus neporadku (viz Stavby.lze).
+function Zony.koupena(zony: { number }, zona: number): boolean
+	local stav = zony[zona]
+	return stav ~= nil and stav >= 0
 end
 
 function Zony.lezi(stav: number, kus: number): boolean
@@ -78,11 +79,12 @@ function Zony.pridatOstrov(zony: { number })
 end
 
 -- Nacte zony z ulozeneho profilu. Profil ulozeny pred zonami (bez pole `zony`) ma vsechno uklizene,
--- at stary hrac o nic neprijde. Zona, kde uz neco stoji, je vzdy uklizena.
-function Zony.nacist(ulozene: any, pozemky: { number }): { number }
+-- at stary hrac o nic neprijde. ostrovu = kolik ostrovu hrac ma. zastaveno[zona] = v zone stoji stavba
+-- ze stareho profilu s pevnymi pozemky, takova zona je vzdy uklizena.
+function Zony.nacist(ulozene: any, ostrovu: number, zastaveno: { [number]: boolean }): { number }
 	local zony: { number } = {}
 	local stare = typeof(ulozene) ~= "table"
-	for zona = 1, #pozemky / Zony.MIST do
+	for zona = 1, ostrovu * Zony.NA_OSTROV do
 		local hodnota = if stare then 0 else ulozene[zona]
 		local stav = Zony.PLNA
 		if typeof(hodnota) == "number" and hodnota % 1 == 0 and hodnota >= -1 and hodnota <= Zony.PLNA then
@@ -92,14 +94,19 @@ function Zony.nacist(ulozene: any, pozemky: { number }): { number }
 		if stav == -1 and (cena == nil or cena == 0) then
 			stav = Zony.PLNA -- zona zdarma a zony koupeneho ostrova nemohou byt zamcene
 		end
-		for pozemek = (zona - 1) * Zony.MIST + 1, zona * Zony.MIST do
-			if pozemky[pozemek] >= 0 then
-				stav = 0
-			end
+		if zastaveno[zona] then
+			stav = 0
 		end
 		zony[zona] = stav
 	end
 	return zony
+end
+
+-- Zona, do ktere patri misto na ostrove (z = mistni souradnice od stredu ostrova).
+-- Zony jsou pruhy napric ostrovem: prvni od spawnu po hrad, dalsi dve za hradem.
+function Zony.zonaMista(ostrov: number, z: number): number
+	local pruh = if z < 0 then 1 elseif z < 19.5 then 2 else 3
+	return (ostrov - 1) * Zony.NA_OSTROV + pruh
 end
 
 -- Stred zony na povrchu ostrova (mezi jejimi pozemky)
@@ -121,6 +128,13 @@ local POSUNY = {
 
 function Zony.kus(domov: CFrame, zona: number, kus: number): CFrame
 	return Zony.stred(domov, zona) * CFrame.new(POSUNY[(kus - 1) % #POSUNY + 1]) * CFrame.Angles(0, (zona * 7 + kus * 3) % 6, 0)
+end
+
+-- Kus neporadku v mistnich souradnicich sveho ostrova (stejne jako mista staveb)
+function Zony.mistoKusu(zona: number, kus: number): (number, number)
+	local stredOstrova = Pozemky.stred(CFrame.identity, Zony.ostrov(zona))
+	local bod = stredOstrova:PointToObjectSpace(Zony.kus(CFrame.identity, zona, kus).Position)
+	return bod.X, bod.Z
 end
 
 return Zony
