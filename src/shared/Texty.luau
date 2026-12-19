@@ -8,6 +8,27 @@ local Texty = {
 
 	-- Menu
 	OBCHOD = "Shop",
+	STAVET = "Build",
+	ZPET = "Back",
+	VYBEH = "Home",
+	ZDE = "Place",
+	STAVBA = "Tap + to build a free pet home. Select a home to move it.",
+	UMISTENI = "Pick a home for your pet. Tap + to build one first.",
+	PRESUN = "Pick a free spot to move here. Tap the selected home to cancel.",
+	ZAMCENO = "More room for pets. Same gold and battle stats.",
+	PLNO = "No free homes. Open Build to add one.",
+	ZAMCENY_OSTROV = "Locked",
+	nejdriv = function(jmeno: string): string
+		return `Unlock {jmeno} first`
+	end,
+	REZERVA = "Save gold for your first egg!",
+	RADA_STAVET = "Open Build and tap + to place your first pet home!",
+	odemknout = function(cena: number, zlato: number): string
+		return `Unlock · {cena} gold  (You have {zlato})`
+	end,
+	pozice = function(pocet: number, max: number): string
+		return `{pocet}/{max} homes`
+	end,
 	SBIRKA = "Collection",
 	SOUBOJ = "Battle",
 	BRZY = "Coming soon!",
@@ -18,6 +39,8 @@ local Texty = {
 	VYLIHNOUT = "Hatch!",
 	VYBRAT = "Collect",
 	LIHEN_PRAZDNA = "Hatchery is empty. Buy an egg!",
+	LIHEN_PRAZDNA_KRATCE = "Empty",
+	LIHEN_CHCE_VYBEH = "Empty. Build a free home first.",
 	LIHEN_PLNA = "Hatchery is busy",
 	VYBEHY_PLNE = "Your island is full",
 	lihneSe = function(jmeno: string, sekund: number): string
@@ -86,8 +109,22 @@ local Texty = {
 	-- Tutorial: rada nahore na obrazovce
 	RADA_KUP_VEJCE = "Open the Shop and buy your first egg!",
 	RADA_LIHNE_SE = "Your egg is hatching. Plant some Berries in the Farm meanwhile!",
-	RADA_VYLIHNI = "Your egg is ready! Open the Shop and press Hatch!",
+	RADA_VYLIHNI = "Open Shop, press Hatch! and choose a home for your pet.",
 	RADA_BOJUJ = "Your creature earns gold. Feed it in Collection, then try the Battle tower!",
+
+	-- Game passy
+	PASSY = "Passes",
+	PASS_MAM = "Owned",
+	PASS_NEDOSTUPNY = "Unavailable",
+	PASS_RYCHLE_LIHNUTI = "Fast Hatching",
+	PASS_RYCHLE_LIHNUTI_POPIS = "All your eggs hatch twice as fast.",
+	PASS_DVOJITE_JIDLO = "Double Food",
+	PASS_DVOJITE_JIDLO_POPIS = "Every harvest gives twice as much food.",
+	PASS_DRUHA_LIHEN = "Second Hatchery",
+	PASS_DRUHA_LIHEN_POPIS = "Hatch two eggs at the same time.",
+	cenaPassu = function(robux: number): string
+		return `{robux} Robux`
+	end,
 
 	-- Napis na ceduli nad ostrovem
 	ostrovHrace = function(jmeno: string): string

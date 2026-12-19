@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
@@ -28,6 +29,9 @@ local function zasadit(hrac: Player, pole: unknown, idPlodiny: unknown)
 	end
 	local plodina = Plodiny.najit(idPlodiny)
 	if not plodina or data.farma[index].plodina ~= "" then
+		return
+	end
+	if #data.tvorove == 0 and not data.lihen and data.zlato - plodina.cena < Druhy.MIN_CENA then
 		return
 	end
 	if not Data.pridatZlato(hrac, -plodina.cena) then
@@ -62,7 +66,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	for i, pole in data.farma do
 		local sloupec = (i - 1) % 2
 		local rada = math.floor((i - 1) / 2)
-		local misto = ostrov.povrch * CFrame.new(18 + sloupec * 9, 0, -22 + rada * 9)
+		local misto = ostrov.povrch * CFrame.new(12 + sloupec * 9, 0, -34 + rada * 9)
 		local zahon = Instance.new("Part")
 		zahon.Name = "Zahon_" .. i
 		zahon.Size = Vector3.new(8, 0.4, 8)

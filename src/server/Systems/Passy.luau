@@ -1,5 +1,5 @@
 --!strict
--- Game passy (den 19). ID passu se nastavi v Config.PASSY, az budou na Robloxu vytvorene.
+-- Game passy (den 19). ID passu jsou v Config.PASSY.
 -- Dokud je ID 0, pass nikdo nema.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -10,6 +10,24 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Passy = {}
 
 local vlastni: { [Player]: { [string]: boolean } } = {}
+local poZiskani: { (hrac: Player, jmeno: string) -> () } = {}
+
+-- Funkce se zavola, kdyz se zjisti, ze hrac pass ma (po prichodu nebo po koupi)
+function Passy.poZiskani(funkce: (hrac: Player, jmeno: string) -> ())
+	table.insert(poZiskani, funkce)
+end
+
+local function ziskal(hrac: Player, jmeno: string)
+	local seznam = vlastni[hrac]
+	if not seznam or seznam[jmeno] then
+		return
+	end
+	seznam[jmeno] = true
+	hrac:SetAttribute("Pass_" .. jmeno, true)
+	for _, funkce in poZiskani do
+		task.spawn(funkce, hrac, jmeno)
+	end
+end
 
 -- Ma hrac dany pass? jmeno je klic z Config.PASSY (napr. "RYCHLE_LIHNUTI")
 function Passy.ma(hrac: Player, jmeno: string): boolean
@@ -27,8 +45,7 @@ local function nacist(hrac: Player)
 					return MarketplaceService:UserOwnsGamePassAsync(hrac.UserId, id)
 				end)
 				if ok and ma then
-					seznam[jmeno] = true
-					hrac:SetAttribute("Pass_" .. jmeno, true)
+					ziskal(hrac, jmeno)
 				end
 			end)
 		end
@@ -49,9 +66,8 @@ function Passy.start()
 			return
 		end
 		for jmeno, idPassu in Config.PASSY :: { [string]: number } do
-			if idPassu == id and vlastni[hrac] then
-				vlastni[hrac][jmeno] = true
-				hrac:SetAttribute("Pass_" .. jmeno, true)
+			if idPassu == id then
+				ziskal(hrac, jmeno)
 			end
 		end
 	end)

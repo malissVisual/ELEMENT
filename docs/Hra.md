@@ -1,13 +1,12 @@
 ---
-stav: plánování
-nazev: ? (vymyslíme ve fázi 6)
-zanr: líhnutí a souboje tvorů (styl Dragon City, vlastní tvorové)
+stav: prototyp ostrovů 0.21.0
+nazev: Element Isles
+zanr: stavění na ostrovech a chov vlastních mazlíčků v Robloxu
 ---
 
 # Hra
 
-Hlavní poznámka. Co hra je a hlavně co v ní **nebude**.
-Claude si ji přečte před každou prací. Postup práce → [[Plán]]
+Rozpracovaný úkol najdeš v [[Mozek|Mozku]], milníky v [[Plán|plánu]]. Element Isles je pracovní název.
 
 ## Jazyk
 Hra je **v angličtině**: všechno, co hráč vidí (nápisy, menu, zprávy, název hry).
@@ -15,11 +14,20 @@ Texty pro hráče jsou v kódu na jednom místě: `src/shared/Texty.luau`.
 Poznámky a dokumenty zůstávají česky.
 
 ## Jedna věta
-Líhneš elementální tvory, krmíš je z vlastní farmy a s nimi porážíš čím dál silnější soupeře.
+Jako vlastní Roblox postava chodíš po souostroví, stavíš domovy pro mazlíčky a vychováváš bojovníky pro věž.
+
+## Rozhodnutí autora o ostrovech
+
+- Kamera sleduje postavu šikmo shora. V režimu **Build** oddálí pohled na vybraný ostrov. Kliknutím nebo dotykem hráč určí, kde vybuduje výběh.
+- Na začátku je přístupný jediný ostrov. Další mají vlastní vzhled a přidávají jen stavební prostor. Nemění sílu, výdělek za mazlíčka, rychlost ani šance.
+- Konkrétní mazlíčky autor vymyslí později. Současných deset druhů, jejich jména a modely slouží k testování.
+
+**Nastavení prototypu** · Na každém ostrově je 12 míst. Výběh pro jednoho mazlíčka je zdarma. Po vylíhnutí prvního mazlíčka můžeš za 500 zlatých otevřít kvetoucí Blossom a potom za 2 000 zasněžený Frost. Ostrovy spojují mosty. Ceny, počty a názvy jsou pracovní návrh.
 
 ## Herní smyčka
-1. **Líheň:** koupíš vajíčko za zlato, líhne se v reálném čase
-2. **Výběhy:** tvorové v nich bydlí a vydělávají zlato (i když nehraješ)
+
+1. **Build** → vybereš ostrov a postavíš výběh na místě označeném **+**.
+2. **Shop** → koupíš vejce, počkáš na **Hatch!** a přes **Place** vybereš volný domov. Mazlíček začne vydělávat zlato. Ve stavbě ho můžeš přesunout i s výběhem.
 3. **Farma:** sázíš jídlo, roste v čase, sklízíš
 4. **Krmení:** jídlo dává XP, tvor dostane level, víc síly, víc zlata
 5. **Souboje:** porážíš soupeře, dostaneš zlato a odměny, další soupeř je silnější
@@ -31,7 +39,7 @@ Líhneš elementální tvory, krmíš je z vlastní farmy a s nimi porážíš �
 Výhody (o 50 % víc poškození):
 Voda > Oheň > Vzduch > Země > Voda
 
-## Tvorové v1 (10)
+## Pracovní druhy pro testy
 | Druh | Element | Jak získat |
 |---|---|---|
 | ohnivý | Oheň | vajíčko |
@@ -54,21 +62,11 @@ Jména a vzhled tvorů vymyslíme sami. **Nic nekopírujeme z Dragon City.**
 - Souboj ve **věži**: 10 pater a na konci boss, každé patro silnější
 - Výhra dává zlato a jednou za čas vajíčko
 
-## Co BUDE ve v1
-- [ ] vlastní ostrov hráče
-- [ ] líheň s časovačem a obchod s vajíčky
-- [ ] výběhy, které vydělávají zlato
-- [ ] farma s jídlem
-- [ ] krmení a levely (max level 10)
-- [ ] křížení
-- [ ] souboje ve věži (10 pater + boss)
-- [ ] sbírka tvorů
-- [ ] ukládání postupu
-- [ ] 3 game passy: **Rychlé líhnutí**, **2× jídlo**, **Druhá líheň**
-- [ ] tutoriál na prvních 30 sekund
+## Rozsah v1
+Kromě ostrovů a herní smyčky počítáme se sbírkou, maximální úrovní 10, ukládáním, tutoriálem a třemi passy (Rychlé líhnutí, 2× jídlo, Druhá líheň). Stav jednotlivých funkcí je v [[Plán|plánu]].
 
 ## Co ve v1 NEBUDE
-Souboje proti hráčům, obchodování, týmy 3 na 3, víc ostrovů, klany, eventy.
+Souboje proti hráčům, obchodování, týmy 3 na 3, bonusy podle ostrova, klany, eventy.
 Všechno ostatní patří do [[Nápady]].
 
 ## Monetizace

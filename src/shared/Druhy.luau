@@ -59,6 +59,14 @@ function Druhy.najit(id: string): Druh?
 	return podleId[id]
 end
 
+local minimum = math.huge
+for _, druh in SEZNAM do
+	if druh.cenaVejce then
+		minimum = math.min(minimum, druh.cenaVejce)
+	end
+end
+Druhy.MIN_CENA = minimum
+
 -- Zlato za minutu pro tvora na danem levelu
 function Druhy.prijem(druh: Druh, level: number): number
 	return math.floor(druh.prijem * (1 + (level - 1) * 0.5))

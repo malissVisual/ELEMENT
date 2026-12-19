@@ -1,5 +1,16 @@
 # Plán
 
+Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívější verzi. Nový průchod stavbou je potřeba ověřit v Play.
+
+## Ostrovy a mazlíčci podle zadání 19. 12.
+- [ ] [[Testy#T1 Stavba|T1]] · Jeden otevřený ostrov, vlastní postava, kamera shora, první výběh.
+- [ ] [[Testy#T2 Vejce|T2]] · Ochrana zlata, nákup vejce, volba domova a jeho přesun.
+- [ ] [[Testy#T3 Souostroví|T3]] · Další ostrovy přidají místo, mosty lze přejít, výdělek se nezmění.
+- [ ] [[Testy#T5 Návrat do hry|T5]] · Návrat, starý profil a oddělení hráčů.
+- [ ] Po rozhodnutí autora nahradit pracovní druhy originálními mazlíčky.
+
+## Původní plán
+
 Celkem asi **21 pracovních dní**, každý den **jeden** úkol.
 Nemusí to být dny po sobě. Když vynecháš den, nic se neděje, prostě pokračuješ dalším úkolem.
 
@@ -14,10 +25,10 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 
 ## Fáze 1: Základ (dny 2–4)
 - [x] **Den 2:** ostrov hráče. Každý hráč dostane svůj kus země.
-- [ ] **Den 3:** zlato a ukládání. Zlato v rohu obrazovky, zůstane i po odchodu ze hry.
-  - Zlato v rohu funguje. Ukládání je napsané, ale jde vyzkoušet až po publikování hry (File > Publish to Roblox).
+- [x] **Den 3:** zlato a ukládání. Zlato v rohu obrazovky, zůstane i po odchodu ze hry.
+  - Ověřeno ve Studiu přes Play (19. 12.): po vypnutí a novém spuštění zůstalo zlato, vejce v líhni i zasazené pole.
 - [x] **Den 4:** jednoduché menu (obchod, sbírka, souboj). Zatím jen tlačítka.
-- [ ] **Kontrola:** přijdu do hry, mám ostrov, zlato se ukládá
+- [x] **Kontrola:** přijdu do hry, mám ostrov, zlato se ukládá
 
 ## Fáze 2: Tvorové (dny 5–8)
 - [x] **Den 5:** seznam tvorů v kódu (10 druhů, elementy, síla)
@@ -46,17 +57,19 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [ ] **Kontrola:** dojdu aspoň do 5. patra
 
 ## Fáze 6: Dokončení (dny 19–21)
-- [ ] **Den 19:** 3 game passy
-  - Kód pro Rychlé líhnutí a 2× jídlo je hotový, chybí ID passů v `Config.PASSY` (vytvoří se po publikování). Druhá líheň zatím není.
-  - Chybí tlačítko na koupi passu ve hře.
+- [x] **Den 19:** 3 game passy
+  - Passy jsou na Robloxu vytvořené a jejich ID jsou v `Config.PASSY`: Fast Hatching (99 R$), Double Food (79 R$), Second Hatchery (149 R$). Ceny jdou změnit v Creator Dashboardu.
+  - Ověřeno přes Play ve Studiu (19. 12., účet autora passy vlastní): líhnutí 15 s → 8 s, sklizeň 15 → 30 jídla, dvě vejce najednou ve dvou líhních. Záložka **Passes** ukazuje tři passy.
+  - Neověřeno: nákupní okno u hráče, který pass nemá (na účtu autora je všude „Owned“).
 - [ ] **Den 20:** tutoriál na prvních 30 sekund + název hry
-  - Tutoriál (rady nahoře na obrazovce) je hotový, název hry ještě není.
+  - Tutoriál (rady nahoře na obrazovce) je hotový. Název je zatím pracovní: „Element Isles“ (jde změnit v Experience Settings).
 - [ ] **Den 21:** ikona a thumbnaily (Higgsfield), závěrečný test
 - [ ] **Kontrola:** kamarád hru zahraje bez vysvětlování
 
 ## 🚀 Vydání
-- [ ] V Game Settings > Places nastavit **Server Size = 8** (stejné číslo jako `MAX_HRACU` v `src/shared/Config.luau`, jinak se hráči navíc nevejdou na ostrovy)
-- [ ] Publikovat hru na Roblox (dělá hráč sám, ne Claude)
+- [x] V Game Settings > Places nastavit **Server Size = 8** (stejné číslo jako `MAX_HRACU` v `src/shared/Config.luau`, jinak se hráči navíc nevejdou na ostrovy)
+- [x] Založit hru na Robloxu: soukromý zážitek „Element Isles“ (universe `10790533470`, place `100240995594480`), zapnutý přístup Studia k API
+- [ ] Zveřejnit hru pro hráče: nahrát finální verzi (File > Publish to Roblox) a přepnout z Private na Public (dělá hráč sám, ne Claude)
 - [ ] Začít zapisovat [[Čísla]]
 
 ---

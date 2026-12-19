@@ -169,6 +169,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 
 	local model = Instance.new("Model")
 	model.Name = "Ostrov_" .. index
+	model.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	model:SetAttribute("Index", index)
 
 	-- Plaz jde az ke dnu, at ostrov nevisi ve vode
@@ -206,6 +207,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 
 	local tabule = Instance.new("BillboardGui")
 	tabule.Name = "Tabule"
+	tabule.MaxDistance = 150
 	tabule.Size = UDim2.fromScale(44, 9) -- ve studech
 	tabule.LightInfluence = 0
 	tabule.Parent = cedule

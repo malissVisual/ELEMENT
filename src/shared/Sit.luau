@@ -8,7 +8,10 @@ local JMENA = {
 	"Stav", -- server -> klient: aktualni stav hrace (lihen, tvorove, vydelek)
 	"ChciStav", -- klient -> server: posli mi stav
 	"KoupitVejce", -- klient -> server: (idDruhu)
-	"Vylihnout", -- klient -> server
+	"Vylihnout", -- klient -> server: (pozemek, cisloLihne)
+	"Postavit", -- klient -> server: (pozemek)
+	"Presunout", -- klient -> server: (z, na)
+	"Odemknout", -- klient -> server: (cisloOstrova)
 	"Vybrat", -- klient -> server: vybrat nasbirane zlato
 	"Zasadit", -- klient -> server: (cisloPole, idPlodiny)
 	"Sklidit", -- klient -> server: (cisloPole)

@@ -1,0 +1,300 @@
+--!strict
+-- Kamera sleduje avatara. Pri stavbe se diva na vybrany ostrov a tlacitka
+-- promita primo na mista v 3D svete. Klient odesila jen poradova cisla.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ContextActionService = game:GetService("ContextActionService")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Krajina = require(ReplicatedStorage.Shared.Krajina)
+local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
+local Sit = require(ReplicatedStorage.Shared.Sit)
+local Texty = require(ReplicatedStorage.Shared.Texty)
+
+local Stavba = {}
+local hrac = Players.LocalPlayer
+local rgb = Color3.fromRGB
+local ink = rgb(29, 42, 59)
+local list = rgb(30, 144, 103)
+local zlata = rgb(255, 201, 88)
+local bila = rgb(255, 252, 240)
+local modra = rgb(41, 106, 170)
+local pole: {number} = {}
+local vybrany = 1
+local zdroj: number? = nil
+local nahled: Model? = nil
+local gui: ScreenGui
+local hud: ScreenGui
+local menu: Frame
+local meritkoMenu: UIScale
+local rada: TextLabel
+local nakup: TextButton
+local karty: {TextButton} = {}
+local body: {TextButton} = {}
+local lihnuti = false
+local lihen = 1 -- ze ktere lihne se prave vybira domov
+local mamTvora = false
+
+local function domov(): CFrame?
+	local index = hrac:GetAttribute("Ostrov")
+	if typeof(index) ~= "number" then return nil end
+	return Rozlozeni.stredOstrova(index) * CFrame.new(0, Config.OSTROV.VYSKA_TRAVY, 0)
+end
+
+local function tlacitko(rodic: Instance, napis: string, barva: Color3): TextButton
+	local t = Instance.new("TextButton")
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	t.Text = napis
+	t.TextSize = 18
+	t.TextColor3 = bila
+	t.BackgroundColor3 = barva
+	t.BorderSizePixel = 0
+	t.Parent = rodic
+	local roh = Instance.new("UICorner")
+	roh.CornerRadius = UDim.new(0, 12)
+	roh.Parent = t
+	local obrys = Instance.new("UIStroke")
+	obrys.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	obrys.Color = bila
+	obrys.Thickness = 2
+	obrys.Transparency = 0.25
+	obrys.Parent = t
+	return t
+end
+
+local function uklidit()
+	if nahled then
+		nahled:Destroy()
+		nahled = nil
+	end
+end
+
+local function indexBodu(i: number): number
+	return (vybrany - 1) * Pozemky.POCET + i
+end
+
+local function obnovit()
+	if not gui.Enabled then return end
+	local zaklad = domov()
+	if not zaklad then return end
+	local pocet = #pole / Pozemky.POCET
+	local zamceno = vybrany > pocet
+	local ostrov = Config.OSTROVY[vybrany]
+	local zlato = hrac:GetAttribute("Zlato") or 0
+	if not zamceno then
+		uklidit()
+	elseif not nahled then
+		local model = Krajina.ostrov(zaklad, vybrany, true)
+		model.Parent = workspace
+		nahled = model
+	end
+	for i, t in karty do
+		local info = Config.OSTROVY[i]
+		local pocetDomu = 0
+		for j = (i - 1) * Pozemky.POCET + 1, i * Pozemky.POCET do
+			if pole[j] and pole[j] >= 0 then pocetDomu += 1 end
+		end
+		local detail = if i > pocet then Texty.ZAMCENY_OSTROV else Texty.pozice(pocetDomu, Pozemky.POCET)
+		t.Text = info.jmeno .. "\n" .. detail
+		t.BackgroundColor3 = if i == vybrany then zlata elseif i <= pocet then list else ink
+		t.TextColor3 = if i == vybrany then ink else bila
+	end
+	nakup.Visible = zamceno
+	local lzeKoupit = vybrany == pocet + 1 and mamTvora and zlato >= ostrov.cena
+	nakup.BackgroundColor3 = if lzeKoupit then list else ink
+	nakup.Active = lzeKoupit
+	nakup.Text = if vybrany > pocet + 1 then Texty.nejdriv(Config.OSTROVY[vybrany - 1].jmeno)
+		elseif not mamTvora then Texty.ZADNY_TVOR else Texty.odemknout(ostrov.cena, zlato)
+	rada.Text = if zamceno then Texty.ZAMCENO elseif zdroj then Texty.PRESUN
+		elseif lihnuti then Texty.UMISTENI else Texty.STAVBA
+	for i, t in body do
+		local id = indexBodu(i)
+		local hodnota = pole[id]
+		t.Visible = not zamceno
+		if zamceno then continue end
+		local prazdny = hodnota == -1
+		local cil = hodnota == 0 and (lihnuti or zdroj ~= nil)
+		t.Text = if zdroj == id then "✓" elseif prazdny then "+" elseif cil then Texty.ZDE
+			elseif hodnota == 0 then Texty.VYBEH else ""
+		t.BackgroundColor3 = if zdroj == id then zlata elseif prazdny then list elseif cil then modra else ink
+		t.BackgroundTransparency = if hodnota > 0 and zdroj ~= id then 0.92 elseif prazdny then 0.28 else 0.16
+		t.TextColor3 = if zdroj == id then ink else bila
+	end
+end
+
+local function zavrit()
+	uklidit()
+	zdroj = nil
+	lihnuti = false
+	gui.Enabled = false
+	hud.Enabled = true
+	ContextActionService:UnbindAction("IslandBuild")
+end
+
+function Stavba.otevrit(vejce: boolean, ktera: number?)
+	local stred = domov()
+	if not stred or #pole == 0 then return end
+	lihnuti = vejce
+	lihen = ktera or 1
+	zdroj = nil
+	local volny = table.find(pole, 0)
+	vybrany = 1
+	if vejce and volny then
+		vybrany = Pozemky.ostrov(volny)
+	elseif hrac.Character then
+		local misto = hrac.Character:GetPivot().Position
+		local nejbliz = math.huge
+		for i = 1, #pole / Pozemky.POCET do
+			local vzdalenost = (Pozemky.stred(stred, i).Position - misto).Magnitude
+			if vzdalenost < nejbliz then
+				vybrany = i
+				nejbliz = vzdalenost
+			end
+		end
+	end
+	hud.Enabled = false
+	gui.Enabled = true
+	ContextActionService:BindActionAtPriority("IslandBuild", function(_, stav, vstup)
+		if stav == Enum.UserInputState.Begin and (vstup.KeyCode == Enum.KeyCode.Q or vstup.KeyCode == Enum.KeyCode.ButtonB) then
+			zavrit()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, 3000, Enum.KeyCode.Q, Enum.KeyCode.ButtonB)
+	obnovit()
+end
+
+-- vejce a vejce2: je v prvni a ve druhe lihni vejce?
+function Stavba.stav(pozemky: {number}, vejce: boolean, tvor: boolean, vejce2: boolean?)
+	pole = pozemky
+	mamTvora = tvor
+	local ceka = if lihen == 2 then vejce2 == true else vejce
+	if gui.Enabled and lihnuti and not ceka then
+		zavrit()
+	else
+		obnovit()
+	end
+end
+
+local function klik(i: number)
+	local id = indexBodu(i)
+	local hodnota = pole[id]
+	if hodnota == nil then return end
+	local z = zdroj
+	if z then
+		if id ~= z and hodnota <= 0 then
+			Sit.zprava("Presunout"):FireServer(z, id)
+		end
+		zdroj = nil
+	elseif hodnota == -1 then
+		Sit.zprava("Postavit"):FireServer(id)
+	elseif lihnuti then
+		if hodnota == 0 then Sit.zprava("Vylihnout"):FireServer(id, lihen) end
+	else
+		zdroj = id
+	end
+	obnovit()
+end
+
+local function kamera()
+	local cam = workspace.CurrentCamera
+	local zaklad = domov()
+	if not cam or not zaklad then return end
+	local okno = cam.ViewportSize
+	local pomer = math.max(0.1, okno.X / math.max(okno.Y, 1))
+	local cil: Vector3
+	local odkud: Vector3
+	if gui.Enabled then
+		hrac:Move(Vector3.zero, false)
+		local stred = Pozemky.stred(zaklad, vybrany)
+		local vyska = math.max(116, 94 / pomer)
+		cil = (stred * CFrame.new(0, 0, 2)).Position
+		odkud = cil + zaklad:VectorToWorldSpace(Vector3.new(0, vyska, -0.42 * vyska))
+	else
+		local postava = hrac.Character
+		local koren = postava and postava:FindFirstChild("HumanoidRootPart")
+		if not koren or not koren:IsA("BasePart") then return end
+		cil = koren.Position + zaklad:VectorToWorldSpace(Vector3.new(0, 0, 5))
+		odkud = cil + zaklad:VectorToWorldSpace(Vector3.new(0, 43, -30))
+	end
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.FieldOfView = 54
+	cam.CFrame = CFrame.lookAt(odkud, cil)
+	cam.Focus = CFrame.new(cil)
+	if not gui.Enabled then return end
+	local meritko = math.clamp(math.min((okno.X - 20) / 610, okno.Y / 480), 0.1, 1)
+	meritkoMenu.Scale = meritko
+	for i, t in body do
+		if not t.Visible then continue end
+		local misto = Pozemky.poloha(zaklad, indexBodu(i))
+		local bod = cam:WorldToViewportPoint(misto.Position)
+		local okraj = cam:WorldToViewportPoint((misto * CFrame.new(6.7, 0, 0)).Position)
+		local sirka = math.abs(okraj.X - bod.X) * 2
+		t.Position = UDim2.fromOffset(bod.X, bod.Y)
+		t.Size = UDim2.fromOffset(sirka, sirka * 0.83)
+		t.TextSize = if t.Text == "+" then math.clamp(sirka * 0.58, 18, 46) else math.clamp(sirka * 0.24, 9, 21)
+	end
+end
+
+function Stavba.start(hlavni: ScreenGui)
+	hud = hlavni
+	gui = Instance.new("ScreenGui")
+	gui.Name = "IslandBuilder"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.Enabled = false
+	gui.Parent = hrac:WaitForChild("PlayerGui")
+	for i = 1, Pozemky.POCET do
+		local t = tlacitko(gui, "+", list)
+		t.Name = "Plot_" .. i
+		t.Activated:Connect(function() klik(i) end)
+		body[i] = t
+	end
+	menu = Instance.new("Frame")
+	menu.Size = UDim2.fromOffset(610, 98)
+	menu.AnchorPoint = Vector2.new(0.5, 1)
+	menu.Position = UDim2.new(0.5, 0, 1, -12)
+	menu.BackgroundColor3 = ink
+	menu.Parent = gui
+	meritkoMenu = Instance.new("UIScale", menu)
+	Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 18)
+	rada = Instance.new("TextLabel")
+	rada.Size = UDim2.new(1, -16, 0, 30)
+	rada.Position = UDim2.fromOffset(8, 3)
+	rada.BackgroundTransparency = 1
+	rada.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	rada.TextSize = 17
+	rada.TextColor3 = bila
+	rada.Parent = menu
+	for i, info in Config.OSTROVY do
+		local t = tlacitko(menu, info.jmeno, list)
+		local sirka = 480 / #Config.OSTROVY
+		t.Size = UDim2.fromOffset(sirka - 12, 50)
+		t.Position = UDim2.fromOffset(6 + sirka * (i - 0.5), 60)
+		t.Activated:Connect(function()
+			uklidit()
+			vybrany = i
+			obnovit()
+		end)
+		karty[i] = t
+	end
+	local konec = tlacitko(menu, Texty.ZPET, modra)
+	konec.Size = UDim2.fromOffset(106, 50)
+	konec.Position = UDim2.fromOffset(544, 60)
+	konec.Activated:Connect(zavrit)
+	nakup = tlacitko(menu, "", list)
+	nakup.Size = UDim2.fromOffset(330, 48)
+	nakup.Position = UDim2.fromOffset(305, -40)
+	nakup.Activated:Connect(function()
+		if nakup.Active then Sit.zprava("Odemknout"):FireServer(vybrany) end
+	end)
+	hrac:GetAttributeChangedSignal("Zlato"):Connect(obnovit)
+	hrac.CharacterRemoving:Connect(function()
+		if gui.Enabled then zavrit() end
+	end)
+	RunService:BindToRenderStep("IslandCamera", Enum.RenderPriority.Camera.Value + 1, kamera)
+end
+
+return Stavba

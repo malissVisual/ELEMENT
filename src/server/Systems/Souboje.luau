@@ -83,11 +83,12 @@ local function utok(hrac: Player, typ: unknown)
 		if poprve then
 			data.patro = souboj.patro
 			-- Za kazde treti patro a za bosse vajicko zdarma (kdyz je v lihni misto)
-			if (souboj.patro % 3 == 0 or souboj.patro == Boj.POCET_PATER) and not data.lihen then
+			if souboj.patro % 3 == 0 or souboj.patro == Boj.POCET_PATER then
 				local zakladni = { "ohnivy", "vodni", "zemni", "vzdusny" }
 				local druh = Druhy.najit(zakladni[nahoda:NextInteger(1, #zakladni)]) :: Druhy.Druh
-				data.lihen = { druh = druh.id, konec = os.time() + druh.casLihnuti }
-				zprava.vejce = druh.jmeno
+				if Tvorove.datVejce(hrac, data, druh, true) then
+					zprava.vejce = druh.jmeno
+				end
 			end
 		end
 		Data.zmeneno(hrac)

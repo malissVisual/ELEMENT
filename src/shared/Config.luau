@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.20.0",
+	VERZE = "0.21.0",
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
@@ -10,15 +10,22 @@ local Config = {
 
 	-- ID game passu z Robloxu (Creator Dashboard > Passes). 0 = pass jeste neexistuje.
 	PASSY = {
-		RYCHLE_LIHNUTI = 0, -- vejce se lihnou 2x rychleji
-		DVOJITE_JIDLO = 0, -- sklizen da 2x vic jidla
+		RYCHLE_LIHNUTI = 2128689668, -- "Fast Hatching": vejce se lihnou 2x rychleji
+		DVOJITE_JIDLO = 2129611633, -- "Double Food": sklizen da 2x vic jidla
+		DRUHA_LIHEN = 2128233885, -- "Second Hatchery": dve vejce najednou
 	},
 
 	TVOROVE = {
 		MAX_LEVEL = 10,
 		JIDLA_NA_KRMENI = 20, -- kolik jidla (a XP) da jedno nakrmeni
-		MAX_NA_OSTROVE = 12, -- kolik tvoru se vejde do vybehu
 		MAX_HODIN_OFFLINE = 8, -- dele nez tolik hodin se vydelek nehromadi
+	},
+
+	-- Kazdy dalsi ostrov pridava pouze dalsi pozemky.
+	OSTROVY = {
+		{ jmeno = "Meadow", cena = 0, vzdalenost = 0 },
+		{ jmeno = "Blossom", cena = 500, vzdalenost = 144 },
+		{ jmeno = "Frost", cena = 2000, vzdalenost = 280 },
 	},
 
 	-- Ostrov hrace (velikosti jsou ve studech)

@@ -1,0 +1,46 @@
+---
+aliases: [Start, Dokončení hry]
+---
+# Mozek hry
+
+**Cíl v1** · Hráč s vlastní Roblox postavou bez Robuxů postaví první výběh, vylíhne mazlíčka, rozšíří souostroví, vychová křížence, porazí bosse a po návratu najde svůj pokrok.
+
+[[Hra|Co tvoříme]] · [[Plán|Milníky]] · [[Testy|Jak to ověřit]] · [[Deník|Co se změnilo]] · [[Nápady|Po v1]] · [[Čísla|Po vydání]]
+
+## Teď
+
+**Dokončit ověření verze 0.21.0.** Stavba výběhu, přesun prázdného výběhu, líhnutí na zvolené místo, návrat se starým profilem a tři passy prošly 19. 12. přes Play ve Studiu (viz [[Deník]]). Zbývá dotyk, čistý profil, mosty a druhý hráč. Autor chce stavět z nadhledu a chodit po ostrovech vlastní Roblox postavou. První ostrov je odemčený. Další mají jiný vzhled a přidávají pouze místo. Mazlíčky vymyslí později. Rozhodnutí a pracovní hodnoty jsou oddělené v [[Hra#Rozhodnutí autora o ostrovech|zadání]].
+
+1. Na čistém testovacím profilu vyzkoušej zbytek [[Testy#T1 Stavba|T1]] a [[Testy#T2 Vejce|T2]]: ochranu zlata na farmě, zrušení volby místa a dotykové ovládání.
+2. Ověř [[Testy#T3 Souostroví|mosty a přesun]] a [[Testy#T5 Návrat do hry|uložení rozložení]]. Zapiš datum, verzi a konkrétní výsledek do [[Deník|deníku]].
+3. Pokud Play není dostupné, ponech testy otevřené. Před další prací zkontroluj souběžné změny ve stejných souborech. Druhá líheň je hotová: každé kupované vejce potřebuje volnou líheň a vlastní volný výběh (`Tvorove.muzeVejce`).
+
+## Pořadí práce
+
+Při „pokračuj“ ověř nejprve stav v kódu a poslední záznam v deníku. Dokonči rozpracovaný krok nebo vyber první dostupný. Položku čekající na autora přeskoč a uveď proč.
+
+| Priorita | Proč na ní záleží | Kdy ji uzavřít |
+|---|---|---|
+| 1 · První výběh a vejce | Kód už hlídá rezervu zlata na první vejce a volný výběh. Ověř i dotykové ovládání. | [[Testy#T1 Stavba|T1]] a [[Testy#T2 Vejce|T2]] |
+| 2 · Souostroví | Stavba a přesun mezi ostrovy jsou v kódu. Zkontroluj plnou kapacitu a souběh dvou hráčů. | [[Testy#T3 Souostroví|T3]] |
+| 3 · Průchod věží | Podle výpočtu je poslední výhra extrémně vzácná. | [[Testy#T4 Věž|T4]] od prvního patra po bosse bez passů |
+| 4 · Uložení hry | Ztráta postupu může znehodnotit celý průchod. Základ ověřen 19. 12. ve Studiu na „Element Isles“ (viz [[Deník]]): Stop → Play zachoval zlato, vejce i pole. Nové údaje v profilu (pozemky) je potřeba ověřit znovu. | [[Testy#T5 Návrat do hry|T5]] na oddělené testovací hře |
+| 5 · Tři passy | Všechny tři efekty a záložka **Passes** jsou v kódu a prošly Play na účtu autora, který passy vlastní. Chybí ověřit nákupní okno u hráče bez passu a poslední volné místo. | [[Testy#T6 Passy|T6]] včetně návratu se dvěma vejci |
+| 6 · Vydání | Název Element Isles je pracovní. Chybí ikona, náhledy a nezávislý test. | [[Testy#T7 Před vydáním|T7]] a [[Plán#🚀 Vydání|seznam k vydání]] |
+
+## Kde hledat v kódu
+
+| Oblast | Soubory vzhledem k `src/` |
+|---|---|
+| Pravidla | `shared/Config.luau` limity a ID, `Druhy.luau` statistiky, `Plodiny.luau` ceny, `Boj.luau` souboje a křížení |
+| Ostrov a příjem | `server/Systems/Ostrovy/`, `Tvorove.luau` vejce, výdělek, krmení a křížení, `Farma.luau` plodiny |
+| Stavba | `client/Stavba.luau` kamera a volba pozemku, `shared/Pozemky.luau` rozložení a migrace, `shared/Krajina.luau` vzhled. Profil `pozemky` obsahuje −1 pro trávu, 0 pro volný výběh a kladné ID mazlíčka. Pořadí pozic zachovej. |
+| Profil | `server/Systems/Data.luau` vytváří a opravuje profil v `Hraci_v1`. Nové údaje patří do typu, výchozího profilu i načítání. Po změně označ profil přes `Data.zmeneno`. |
+| Věž a passy | `server/Systems/Souboje.luau` tahy a odměny, `Passy.luau` vlastnictví |
+| Obrazovky | `client/Controllers/Hud.luau` zobrazuje stav. Události jsou v `shared/Sit.luau`, anglické zprávy v `shared/Texty.luau`. |
+
+**Vejce přiděluje jedno místo.** Nákup, křížení i odměna z věže volají `Tvorove.datVejce`, které vybere `data.lihen` nebo `data.lihen2` a spočítá čas líhnutí. Odměně z věže stačí i místo, kde se výběh dá teprve postavit. Vejce uložené v `lihen2` zůstává a jde vylíhnout, i když se vlastnictví passu zrovna nepodaří ověřit.
+
+## Předání další relaci
+
+[[Hra]] určuje rozsah. [[Plán]] eviduje dokončené milníky. V této poznámce měň rozpracovaný úkol a pořadí podle zjištění. Do [[Deník|deníku]] připoj jeden stručný záznam o ověření, zbývající překážce a dalším kroku. Když se poznámky rozcházejí s kódem, zkontroluj dotčené soubory a rozdíl zapiš.

@@ -26,6 +26,7 @@ export type Ostrov = {
 	povrch: CFrame, -- stred travnate plochy, predkem ke stredu sveta
 	spawn: SpawnLocation,
 	obsah: Folder, -- sem patri veci vlastnika (lihen, vybehy...)
+	rozsireni: Folder, -- teren a mosty preziji prekresleni mazlicku
 	vlastnik: Player,
 	platny: boolean,
 }
@@ -126,7 +127,11 @@ local function priradit(hrac: Player)
 	end
 
 	local stavba = misto.stavba
+	local rozsireni = Instance.new("Folder")
+	rozsireni.Name = "Islands"
+	rozsireni.Parent = stavba.model
 	local ostrov: Ostrov = {
+		rozsireni = rozsireni,
 		index = stavba.index,
 		model = stavba.model,
 		povrch = stavba.povrch,
@@ -139,6 +144,9 @@ local function priradit(hrac: Player)
 	podleHrace[hrac] = ostrov
 
 	stavba.model:SetAttribute("VlastnikId", hrac.UserId)
+	if workspace.StreamingEnabled then stavba.model:AddPersistentPlayer(hrac) end
+	local tabule = stavba.napis.Parent :: BillboardGui
+	tabule.PlayerToHideFrom = hrac
 	stavba.napis.Text = Texty.ostrovHrace(hrac.DisplayName)
 	hrac:SetAttribute("Ostrov", stavba.index)
 	hrac.RespawnLocation = stavba.spawn -- kazda dalsi postava se objevi tady
@@ -165,11 +173,15 @@ local function uvolnit(hrac: Player)
 	podleHrace[hrac] = nil
 	ostrov.platny = false
 	ostrov.obsah:Destroy()
+	ostrov.rozsireni:Destroy()
+	if workspace.StreamingEnabled then ostrov.model:RemovePersistentPlayer(hrac) end
 
 	local misto = mista[ostrov.index]
 	misto.ostrov = nil
 	misto.stavba.model:SetAttribute("VlastnikId", nil)
 	misto.stavba.napis.Text = Texty.VOLNY_OSTROV
+	local tabule = misto.stavba.napis.Parent :: BillboardGui
+	tabule.PlayerToHideFrom = nil
 end
 
 function Ostrovy.init()

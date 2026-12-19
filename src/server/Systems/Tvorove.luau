@@ -12,6 +12,8 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
+local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local Krajina = require(ReplicatedStorage.Shared.Krajina)
 
 local Tvorove = {}
 
@@ -53,20 +55,67 @@ local function casLihnuti(hrac: Player, druh: Druhy.Druh): number
 	return if Passy.ma(hrac, "RYCHLE_LIHNUTI") then math.ceil(druh.casLihnuti / 2) else druh.casLihnuti
 end
 
+-- Cislo volne lihne (1 nebo 2), nebo nil, kdyz jsou plne. Druha lihen je jen s passem.
+local function volnaLihen(hrac: Player, data: Data.DataHrace): number?
+	if not data.lihen then
+		return 1
+	end
+	if not data.lihen2 and Passy.ma(hrac, "DRUHA_LIHEN") then
+		return 2
+	end
+	return nil
+end
+
+-- Smi hrac dostat dalsi vejce? Kazde vejce potrebuje volnou lihen a vlastni volny vybeh.
+-- staciTrava = true: staci i misto, kde se vybeh da postavit (odmena z veze).
+function Tvorove.muzeVejce(hrac: Player, data: Data.DataHrace, staciTrava: boolean?): boolean
+	if not volnaLihen(hrac, data) then
+		return false
+	end
+	local mist = 0
+	for _, hodnota in data.pozemky do
+		if hodnota == 0 or (staciTrava and hodnota == -1) then
+			mist += 1
+		end
+	end
+	local vajec = (if data.lihen then 1 else 0) + (if data.lihen2 then 1 else 0)
+	return mist > vajec
+end
+
+-- Da vejce do volne lihne. Vraci false, kdyz pro nej neni misto.
+function Tvorove.datVejce(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh, staciTrava: boolean?): boolean
+	local cislo = volnaLihen(hrac, data)
+	if not cislo or not Tvorove.muzeVejce(hrac, data, staciTrava) then
+		return false
+	end
+	local vejce: Data.Lihen = { druh = druh.id, konec = os.time() + casLihnuti(hrac, druh) }
+	if cislo == 1 then
+		data.lihen = vejce
+	else
+		data.lihen2 = vejce
+	end
+	return true
+end
+
+local function stavLihne(lihen: Data.Lihen?): { druh: string, zbyva: number }?
+	return if lihen then { druh = lihen.druh, zbyva = math.max(0, lihen.konec - os.time()) } else nil
+end
+
 local function poslatStav(hrac: Player)
 	local data = Data.data(hrac)
 	if not data then
 		return
 	end
 	usadit(data)
-	local lihen = data.lihen
 	local farma = {}
 	for i, pole in data.farma do
 		farma[i] = { plodina = pole.plodina, zbyva = math.max(0, pole.hotovo - os.time()) }
 	end
 	Sit.zprava("Stav"):FireClient(hrac, {
 		tvorove = data.tvorove,
-		lihen = if lihen then { druh = lihen.druh, zbyva = math.max(0, lihen.konec - os.time()) } else nil,
+		pozemky = data.pozemky,
+		lihen = stavLihne(data.lihen),
+		lihen2 = stavLihne(data.lihen2),
 		nasbirano = data.nasbirano,
 		prijem = prijemZaSekundu(data),
 		jidlo = data.jidlo,
@@ -142,13 +191,15 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 	model.Parent = rodic
 end
 
-local function postavitLihen(data: Data.DataHrace, povrch: CFrame, rodic: Instance)
+-- Druha lihen stoji vlevo od farmy (mimo vybehy i cestu k mostu)
+local MISTO_DRUHE_LIHNE = CFrame.new(-16, 0, -30)
+
+local function postavitLihen(lihen: Data.Lihen?, povrch: CFrame, jmeno: string, rodic: Instance)
 	local model = Instance.new("Model")
-	model.Name = "Lihen"
+	model.Name = jmeno
 	local hnizdo = cast(Enum.PartType.Cylinder, Vector3.new(1.2, 10, 10), povrch * CFrame.new(0, 0.6, 0) * NA_VYSKU, Color3.fromRGB(150, 110, 70), Enum.Material.Wood, model)
 	hnizdo.Name = "Hnizdo"
 	hnizdo.CanCollide = true
-	local lihen = data.lihen
 	if lihen then
 		local druh = Druhy.najit(lihen.druh)
 		if druh then
@@ -163,15 +214,6 @@ local function postavitLihen(data: Data.DataHrace, povrch: CFrame, rodic: Instan
 	model.Parent = rodic
 end
 
--- Mista pro tvory: pulkruh za lihni (vpredu u spawnu je volno)
-local function mistoTvora(povrch: CFrame, poradi: number): CFrame
-	local pocet = Config.TVOROVE.MAX_NA_OSTROVE
-	local uhel = math.rad(75 + (poradi - 1) * 210 / (pocet - 1))
-	local r = 36
-	local pozice = povrch * CFrame.new(math.sin(uhel) * r, 0, -math.cos(uhel) * r)
-	return CFrame.lookAt(pozice.Position, povrch.Position)
-end
-
 -- Znovu postavi vsechno, co ma hrac na ostrove. Potrebuje nactena data i prideleny ostrov.
 local function obnovitOstrov(hrac: Player)
 	local data = Data.data(hrac)
@@ -179,12 +221,47 @@ local function obnovitOstrov(hrac: Player)
 	if not data or not ostrov or not ostrov.platny then
 		return
 	end
-	ostrov.obsah:ClearAllChildren()
-	postavitLihen(data, ostrov.povrch, ostrov.obsah)
-	for poradi, tvor in data.tvorove do
-		local druh = Druhy.najit(tvor.druh)
-		if druh and poradi <= Config.TVOROVE.MAX_NA_OSTROVE then
-			postavitTvora(tvor, druh, mistoTvora(ostrov.povrch, poradi), ostrov.obsah)
+	-- Vybehy nemenime pri kazde sklizni. Model prestavime jen po presunu,
+	-- vylihnuti nebo zvyseni levelu. Farma a lihen maji vlastni obnovu.
+	for _, prvek in ostrov.obsah:GetChildren() do
+		if prvek.Name == "Lihen" or prvek.Name == "Lihen2" or prvek.Name == "Farma" then prvek:Destroy() end
+	end
+	postavitLihen(data.lihen, ostrov.povrch, "Lihen", ostrov.obsah)
+	if data.lihen2 or Passy.ma(hrac, "DRUHA_LIHEN") then
+		postavitLihen(data.lihen2, ostrov.povrch * MISTO_DRUHE_LIHNE, "Lihen2", ostrov.obsah)
+	end
+	for i = 2, #data.pozemky / Pozemky.POCET do
+		if not ostrov.rozsireni:FindFirstChild(Config.OSTROVY[i].jmeno) then
+			Krajina.ostrov(ostrov.povrch, i, false).Parent = ostrov.rozsireni
+		end
+	end
+	local podleId: {[number]: Data.Tvor} = {}
+	for _, tvor in data.tvorove do
+		podleId[tvor.id] = tvor
+	end
+	for index, id in data.pozemky do
+		local tvor = podleId[id]
+		local level = if tvor then tvor.level else 0
+		local jmeno = "Plot_" .. index
+		local minuly = ostrov.obsah:FindFirstChild(jmeno)
+		if minuly then
+			if minuly:GetAttribute("Pet") == id and minuly:GetAttribute("Level") == level then
+				continue
+			end
+			minuly:Destroy()
+		end
+		if id >= 0 then
+			local pozemek = Instance.new("Folder")
+			pozemek.Name = jmeno
+			pozemek:SetAttribute("Pet", id)
+			pozemek:SetAttribute("Level", level)
+			local misto = Pozemky.poloha(ostrov.povrch, index)
+			Krajina.vybeh(pozemek, misto, index, id > 0)
+			local druh = tvor and Druhy.najit(tvor.druh)
+			if tvor and druh then
+				postavitTvora(tvor, druh, misto * CFrame.new(0, 0.39, 0), pozemek)
+			end
+			pozemek.Parent = ostrov.obsah
 		end
 	end
 	for _, funkce in stavitele do
@@ -223,31 +300,39 @@ local function koupitVejce(hrac: Player, idDruhu: unknown)
 	end
 	local druh = Druhy.najit(idDruhu)
 	local cena = druh and druh.cenaVejce
-	if not druh or not cena or data.lihen then
+	if not druh or not cena or not Tvorove.muzeVejce(hrac, data) then
 		return
 	end
 	if not Data.pridatZlato(hrac, -cena) then
 		return
 	end
-	data.lihen = { druh = druh.id, konec = os.time() + casLihnuti(hrac, druh) }
+	Tvorove.datVejce(hrac, data, druh)
 	Data.zmeneno(hrac)
 	obnovit(hrac)
 end
 
-local function vylihnout(hrac: Player)
+-- cislo = pozemek, kam mazlicek pujde. ktera = lihen 1 nebo 2.
+local function vylihnout(hrac: Player, cislo: unknown, ktera: unknown)
 	local data = prijmout(hrac)
-	local lihen = data and data.lihen
+	local druha = ktera == 2
+	local lihen = data and (if druha then data.lihen2 else data.lihen)
 	if not data or not lihen or os.time() < lihen.konec then
 		return
 	end
-	if #data.tvorove >= Config.TVOROVE.MAX_NA_OSTROVE then
+	local index = Pozemky.index(data.pozemky, cislo)
+	if not index or data.pozemky[index] ~= 0 then
 		return
 	end
 	usadit(data)
+	data.pozemky[index] = data.dalsiId
 	table.insert(data.tvorove, { id = data.dalsiId, druh = lihen.druh, level = 1, xp = 0 })
 	data.dalsiId += 1
 	data.objevene[lihen.druh] = true
-	data.lihen = nil
+	if druha then
+		data.lihen2 = nil
+	else
+		data.lihen = nil
+	end
 	Data.zmeneno(hrac)
 	obnovit(hrac)
 end
@@ -304,7 +389,7 @@ end
 local nahodaKrizeni = Random.new()
 local function krizit(hrac: Player, idA: unknown, idB: unknown)
 	local data = prijmout(hrac)
-	if not data or typeof(idA) ~= "number" or typeof(idB) ~= "number" or idA == idB or data.lihen then
+	if not data or typeof(idA) ~= "number" or typeof(idB) ~= "number" or idA == idB or not Tvorove.muzeVejce(hrac, data) then
 		return
 	end
 	local druhA: Druhy.Druh? = nil
@@ -323,12 +408,46 @@ local function krizit(hrac: Player, idA: unknown, idB: unknown)
 		return
 	end
 	local vysledek = Druhy.najit(Boj.krizenec(druhA, druhB, nahodaKrizeni)) :: Druhy.Druh
-	data.lihen = { druh = vysledek.id, konec = os.time() + casLihnuti(hrac, vysledek) }
+	Tvorove.datVejce(hrac, data, vysledek)
+	Data.zmeneno(hrac)
+	obnovit(hrac)
+end
+
+local function postavit(hrac: Player, cislo: unknown)
+	local data = prijmout(hrac)
+	if not data then return end
+	local i = Pozemky.index(data.pozemky, cislo)
+	if not i or data.pozemky[i] ~= -1 then return end
+	data.pozemky[i] = 0
+	Data.zmeneno(hrac)
+	obnovit(hrac)
+end
+
+local function presunout(hrac: Player, z: unknown, na: unknown)
+	local data = prijmout(hrac)
+	if not data then return end
+	local a = Pozemky.index(data.pozemky, z)
+	local b = Pozemky.index(data.pozemky, na)
+	if not a or not b or data.pozemky[a] < 0 or data.pozemky[b] > 0 then return end
+	data.pozemky[a], data.pozemky[b] = data.pozemky[b], data.pozemky[a]
+	Data.zmeneno(hrac)
+	obnovit(hrac)
+end
+
+local function odemknout(hrac: Player, cislo: unknown)
+	local data = prijmout(hrac)
+	if not data or typeof(cislo) ~= "number" or cislo ~= #data.pozemky / Pozemky.POCET + 1 then return end
+	local ostrov = Config.OSTROVY[cislo]
+	if not ostrov or #data.tvorove == 0 or not Data.pridatZlato(hrac, -ostrov.cena) then return end
+	Pozemky.pridatOstrov(data.pozemky)
 	Data.zmeneno(hrac)
 	obnovit(hrac)
 end
 
 function Tvorove.start()
+	Sit.zprava("Postavit").OnServerEvent:Connect(postavit)
+	Sit.zprava("Presunout").OnServerEvent:Connect(presunout)
+	Sit.zprava("Odemknout").OnServerEvent:Connect(odemknout)
 	Sit.zprava("Krizit").OnServerEvent:Connect(krizit)
 	Sit.zprava("Nakrmit").OnServerEvent:Connect(nakrmit)
 	Sit.zprava("KoupitVejce").OnServerEvent:Connect(koupitVejce)
@@ -341,6 +460,10 @@ function Tvorove.start()
 	end)
 
 	Data.poNacteni(function(hrac: Player)
+		obnovit(hrac)
+	end)
+	-- Po zjisteni nebo koupi passu (druha lihen) hned prekreslit ostrov
+	Passy.poZiskani(function(hrac: Player)
 		obnovit(hrac)
 	end)
 	Ostrovy.poPrirazeni(function(hrac: Player)

@@ -1,5 +1,6 @@
 --!strict
 -- HUD: zlato v rohu, vyber vydelku, menu a obchod s vajicky.
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,12 +12,17 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Stavba = require(script.Parent.Parent.Stavba)
 
 local Hud = {}
 
+type StavLihne = { druh: string, zbyva: number }
+
 type Stav = {
+	pozemky: {number},
 	tvorove: { { id: number, druh: string, level: number, xp: number } },
-	lihen: { druh: string, zbyva: number }?,
+	lihen: StavLihne?,
+	lihen2: StavLihne?,
 	nasbirano: number,
 	prijem: number, -- zlato za sekundu
 	jidlo: number,
@@ -93,15 +99,47 @@ local function zlato(): number
 end
 
 -- Kolik sekund jeste zbyva do vylihnuti (nil = lihen je prazdna)
-local function zbyvaLihnuti(): number?
-	local s = stav
-	if not s or not s.lihen then
+local function zbyvaV(lihen: StavLihne?): number?
+	if not lihen then
 		return nil
 	end
-	return math.max(0, math.ceil(s.lihen.zbyva - (os.clock() - stavPrijat)))
+	return math.max(0, math.ceil(lihen.zbyva - (os.clock() - stavPrijat)))
 end
 
-local function postavitZlato(gui: ScreenGui)
+local function zbyvaLihnuti(): number?
+	local s = stav
+	return if s then zbyvaV(s.lihen) else nil
+end
+
+local function mamPass(jmeno: string): boolean
+	return hrac:GetAttribute("Pass_" .. jmeno) == true
+end
+
+-- Ma hrac druhou lihen? (s passem, nebo kdyz v ni uz neco je)
+local function mamDruhouLihen(): boolean
+	local s = stav
+	return mamPass("DRUHA_LIHEN") or (s ~= nil and s.lihen2 ~= nil)
+end
+
+-- Vejde se dalsi vejce? Potrebuje volnou lihen a vlastni volny vybeh (stejne pravidlo ma server).
+local function muzeVejce(): boolean
+	local s = stav
+	if not s then
+		return false
+	end
+	if s.lihen ~= nil and (s.lihen2 ~= nil or not mamPass("DRUHA_LIHEN")) then
+		return false
+	end
+	local mist = 0
+	for _, hodnota in s.pozemky do
+		if hodnota == 0 then
+			mist += 1
+		end
+	end
+	return mist > (if s.lihen then 1 else 0) + (if s.lihen2 then 1 else 0)
+end
+
+local function postavitZlato(gui: Frame)
 	local ramecek = Instance.new("Frame")
 	ramecek.Name = "Zlato"
 	ramecek.Position = UDim2.new(0, 16, 0, 16)
@@ -192,26 +230,35 @@ local function postavitZlato(gui: ScreenGui)
 end
 
 -- Obsah okna Shop: stav lihne a 4 vajicka
-local function postavitObchod(rodic: Frame)
-	local lihen = Instance.new("Frame")
-	lihen.Name = "Lihen"
-	lihen.Size = UDim2.new(1, 0, 0, 56)
-	lihen.BackgroundColor3 = SEDA
-	lihen.Parent = rodic
-	zaoblit(lihen, 14)
+local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
+	-- Radek jedne lihne: co se v ni lihne a tlacitko Hatch
+	local function radekLihne(cislo: number)
+		local ramecek = Instance.new("Frame")
+		ramecek.Name = if cislo == 1 then "Lihen" else "Lihen" .. cislo
+		ramecek.Size = UDim2.new(1, 0, 0, 56)
+		ramecek.BackgroundColor3 = SEDA
+		ramecek.Parent = rodic
+		zaoblit(ramecek, 14)
 
-	local popis = text(lihen, 22, Enum.TextXAlignment.Left)
-	popis.Position = UDim2.fromOffset(16, 0)
-	popis.Size = UDim2.new(1, -170, 1, 0)
+		local popis = text(ramecek, 22, Enum.TextXAlignment.Left)
+		popis.TextWrapped = true
+		popis.Position = UDim2.fromOffset(16, 0)
+		popis.Size = UDim2.new(1, -140, 1, 0)
 
-	local lihnout = tlacitko(lihen, Texty.VYLIHNOUT, ZELENA)
-	lihnout.Name = "Vylihnout"
-	lihnout.AnchorPoint = Vector2.new(1, 0.5)
-	lihnout.Position = UDim2.new(1, -8, 0.5, 0)
-	lihnout.Size = UDim2.fromOffset(140, 40)
-	lihnout.Activated:Connect(function()
-		Sit.zprava("Vylihnout"):FireServer()
-	end)
+		local lihnout = tlacitko(ramecek, Texty.VYLIHNOUT, ZELENA)
+		lihnout.Name = "Vylihnout"
+		lihnout.AnchorPoint = Vector2.new(1, 0.5)
+		lihnout.Position = UDim2.new(1, -8, 0.5, 0)
+		lihnout.Size = UDim2.fromOffset(110, 40)
+		lihnout.Activated:Connect(function()
+			local s = stav
+			if s and zbyvaV(if cislo == 1 then s.lihen else s.lihen2) == 0 then
+				vybratMisto(cislo)
+			end
+		end)
+		return { ramecek = ramecek, popis = popis, lihnout = lihnout }
+	end
+	local radky = { radekLihne(1), radekLihne(2) }
 
 	local mrizka = Instance.new("Frame")
 	mrizka.Name = "Vejce"
@@ -276,23 +323,37 @@ local function postavitObchod(rodic: Frame)
 
 	table.insert(obnovovace, function()
 		local s = stav
-		local zbyva = zbyvaLihnuti()
-		local vLihni = s and s.lihen and Druhy.najit(s.lihen.druh)
-		if vLihni and zbyva then
-			if zbyva > 0 then
-				popis.Text = Texty.lihneSe(vLihni.jmeno, zbyva)
-				lihnout.Visible = false
+		local dve = mamDruhouLihen()
+		-- S druhou lihni jsou obe vedle sebe, kazda na pulku sirky
+		radky[1].ramecek.Size = if dve then UDim2.new(0.5, -5, 0, 56) else UDim2.new(1, 0, 0, 56)
+		radky[2].ramecek.Position = UDim2.new(0.5, 5, 0, 0)
+		radky[2].ramecek.Size = UDim2.new(0.5, -5, 0, 56)
+		radky[2].ramecek.Visible = dve
+		for cislo, radek in radky do
+			local lihen = if s then (if cislo == 1 then s.lihen else s.lihen2) else nil
+			local zbyva = zbyvaV(lihen)
+			local vLihni = lihen and Druhy.najit(lihen.druh)
+			radek.popis.TextSize = if dve then 16 else 22
+			if vLihni and zbyva then
+				if zbyva > 0 then
+					radek.popis.Text = Texty.lihneSe(vLihni.jmeno, zbyva)
+					radek.lihnout.Visible = false
+				else
+					radek.popis.Text = Texty.pripraveno(vLihni.jmeno)
+					radek.lihnout.Visible = true
+				end
 			else
-				popis.Text = Texty.pripraveno(vLihni.jmeno)
-				lihnout.Visible = true
+				radek.popis.Text = if not dve then (if s and not table.find(s.pozemky, 0) then Texty.PLNO else Texty.LIHEN_PRAZDNA)
+					elseif muzeVejce() then Texty.LIHEN_PRAZDNA_KRATCE else Texty.LIHEN_CHCE_VYBEH
+				radek.lihnout.Visible = false
 			end
-		else
-			popis.Text = Texty.LIHEN_PRAZDNA
-			lihnout.Visible = false
 		end
 		local mam = zlato()
+		local volno = muzeVejce()
 		for _, polozka in koupit do
-			local jde = vLihni == nil and mam >= polozka.cena
+			local jde = volno and mam >= polozka.cena
+			polozka.tlacitko.Active = jde
+			polozka.tlacitko.AutoButtonColor = jde
 			polozka.tlacitko.BackgroundColor3 = if jde then ZELENA else VYPNUTA
 		end
 	end)
@@ -352,6 +413,7 @@ local function postavitFarmu(rodic: Frame)
 		obrys(plod, 3)
 
 		local popis = text(karta, 18)
+		popis.TextWrapped = true
 		popis.Position = UDim2.fromOffset(0, 100)
 		popis.Size = UDim2.new(1, 0, 0, 44)
 
@@ -392,10 +454,11 @@ local function postavitFarmu(rodic: Frame)
 				prvky.akce.Visible = zbyva == 0
 			else
 				prvky.plod.Visible = false
-				prvky.popis.Text = ""
+				local rezerva = #s.tvorove == 0 and not s.lihen and zlato() - vybrana.cena < Druhy.MIN_CENA
+				prvky.popis.Text = if rezerva then Texty.REZERVA else ""
 				prvky.akce.Text = Texty.ZASADIT
 				prvky.akce.Visible = true
-				prvky.akce.BackgroundColor3 = if zlato() >= vybrana.cena then ZELENA else VYPNUTA
+				prvky.akce.BackgroundColor3 = if not rezerva and zlato() >= vybrana.cena then ZELENA else VYPNUTA
 			end
 		end
 	end)
@@ -461,7 +524,10 @@ local function postavitSbirku(rodic: Frame)
 	end)
 	table.insert(obnovovace, function()
 		local s = stav
-		local jde = #rodice == 2 and s ~= nil and s.lihen == nil and zlato() >= Boj.CENA_KRIZENI
+		local chybi = s ~= nil and table.find(s.pozemky, 0) == nil
+		napoveda.Text = if chybi then Texty.PLNO else Texty.KRIZENI_NAPOVEDA
+		local jde = #rodice == 2 and muzeVejce() and zlato() >= Boj.CENA_KRIZENI
+		krizit.Active = jde
 		krizit.BackgroundColor3 = if jde then Color3.fromRGB(200, 90, 200) else VYPNUTA
 	end)
 
@@ -778,7 +844,98 @@ local function postavitSouboj(rodic: Frame)
 	end)
 end
 
-local function postavitMenu(gui: ScreenGui)
+-- Obsah okna Passes: tri game passy, kazdy s tlacitkem na koupi
+local function postavitPassy(rodic: Frame)
+	local rada = Instance.new("UIListLayout")
+	rada.FillDirection = Enum.FillDirection.Horizontal
+	rada.SortOrder = Enum.SortOrder.LayoutOrder
+	rada.Padding = UDim.new(0, 10)
+	rada.Parent = rodic
+
+	local passy = {
+		{ klic = "RYCHLE_LIHNUTI", znak = "x2", jmeno = Texty.PASS_RYCHLE_LIHNUTI, popis = Texty.PASS_RYCHLE_LIHNUTI_POPIS, barva = Color3.fromRGB(240, 150, 40) },
+		{ klic = "DVOJITE_JIDLO", znak = "x2", jmeno = Texty.PASS_DVOJITE_JIDLO, popis = Texty.PASS_DVOJITE_JIDLO_POPIS, barva = Color3.fromRGB(200, 60, 110) },
+		{ klic = "DRUHA_LIHEN", znak = "+1", jmeno = Texty.PASS_DRUHA_LIHEN, popis = Texty.PASS_DRUHA_LIHEN_POPIS, barva = Color3.fromRGB(150, 110, 220) },
+	}
+	for poradi, pass in passy do
+		local id: number = (Config.PASSY :: { [string]: number })[pass.klic] or 0
+
+		local karta = Instance.new("Frame")
+		karta.Name = pass.klic
+		karta.LayoutOrder = poradi
+		karta.Size = UDim2.new(1 / #passy, -7, 1, 0)
+		karta.BackgroundColor3 = SEDA
+		karta.Parent = rodic
+		zaoblit(karta, 14)
+
+		local ikona = Instance.new("Frame")
+		ikona.AnchorPoint = Vector2.new(0.5, 0)
+		ikona.Position = UDim2.new(0.5, 0, 0, 18)
+		ikona.Size = UDim2.fromOffset(72, 72)
+		ikona.BackgroundColor3 = pass.barva
+		ikona.Parent = karta
+		zaoblit(ikona, 18)
+		obrys(ikona, 3)
+		local znak = text(ikona, 34)
+		znak.Size = UDim2.fromScale(1, 1)
+		znak.Text = pass.znak
+
+		local jmeno = text(karta, 22)
+		jmeno.Position = UDim2.fromOffset(0, 100)
+		jmeno.Size = UDim2.new(1, 0, 0, 28)
+		jmeno.Text = pass.jmeno
+
+		local popis = text(karta, 16)
+		popis.Position = UDim2.fromOffset(12, 130)
+		popis.Size = UDim2.new(1, -24, 0, 60)
+		popis.TextWrapped = true
+		popis.TextYAlignment = Enum.TextYAlignment.Top
+		popis.TextColor3 = Color3.fromRGB(170, 178, 200)
+		popis.Text = pass.popis
+
+		local kup = tlacitko(karta, "...", VYPNUTA)
+		kup.Name = "Koupit"
+		kup.AnchorPoint = Vector2.new(0.5, 1)
+		kup.Position = UDim2.new(0.5, 0, 1, -10)
+		kup.Size = UDim2.new(1, -20, 0, 44)
+
+		-- Cenu urcuje Roblox, ne hra
+		local cena: number? = nil
+		local nacteno = id == 0
+		if id ~= 0 then
+			task.spawn(function()
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfoAsync(id, Enum.InfoType.GamePass)
+				end)
+				if ok and typeof(info) == "table" and info.IsForSale and typeof(info.PriceInRobux) == "number" then
+					cena = info.PriceInRobux
+				end
+				nacteno = true
+			end)
+		end
+
+		kup.Activated:Connect(function()
+			if id ~= 0 and cena and not mamPass(pass.klic) then
+				MarketplaceService:PromptGamePassPurchase(hrac, id)
+			end
+		end)
+		table.insert(obnovovace, function()
+			local c = cena
+			if mamPass(pass.klic) then
+				kup.Text = Texty.PASS_MAM
+				kup.BackgroundColor3 = VYPNUTA
+			elseif c then
+				kup.Text = Texty.cenaPassu(c)
+				kup.BackgroundColor3 = ZELENA
+			else
+				kup.Text = if nacteno then Texty.PASS_NEDOSTUPNY else "..."
+				kup.BackgroundColor3 = VYPNUTA
+			end
+		end)
+	end
+end
+
+local function postavitMenu(gui: Frame)
 	local okno = Instance.new("Frame")
 	okno.Name = "Okno"
 	okno.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -790,7 +947,7 @@ local function postavitMenu(gui: ScreenGui)
 	zaoblit(okno, 20)
 	local omezeni = Instance.new("UISizeConstraint")
 	omezeni.MaxSize = Vector2.new(720, 400)
-	omezeni.MinSize = Vector2.new(560, 360)
+	omezeni.MinSize = Vector2.new(720, 400)
 	omezeni.Parent = okno
 
 	local nadpis = text(okno, 32, Enum.TextXAlignment.Left)
@@ -830,11 +987,12 @@ local function postavitMenu(gui: ScreenGui)
 		{ jmeno = "Farma", text = Texty.FARMA, barva = Color3.fromRGB(200, 150, 60), obsah = novyObsah("Farma") },
 		{ jmeno = "Sbirka", text = Texty.SBIRKA, barva = Color3.fromRGB(80, 150, 235), obsah = novyObsah("Sbirka") },
 		{ jmeno = "Souboj", text = Texty.SOUBOJ, barva = Color3.fromRGB(235, 100, 90), obsah = novyObsah("Souboj") },
+		{ jmeno = "Passy", text = Texty.PASSY, barva = Color3.fromRGB(150, 110, 220), obsah = novyObsah("Passy") },
 	}
-	postavitObchod(zalozky[1].obsah)
 	postavitFarmu(zalozky[2].obsah)
 	postavitSbirku(zalozky[3].obsah)
 	postavitSouboj(zalozky[4].obsah)
+	postavitPassy(zalozky[5].obsah)
 
 	local otevrene: string? = nil
 	local function prepnout(jmeno: string?)
@@ -863,26 +1021,40 @@ local function postavitMenu(gui: ScreenGui)
 	zavrit.Activated:Connect(function()
 		prepnout(nil)
 	end)
+	postavitObchod(zalozky[1].obsah, function(lihen: number)
+		prepnout(nil)
+		Stavba.otevrit(true, lihen)
+	end)
 
 	local lista = Instance.new("Frame")
 	lista.Name = "Menu"
 	lista.AnchorPoint = Vector2.new(0.5, 1)
 	lista.Position = UDim2.new(0.5, 0, 1, -16)
-	lista.Size = UDim2.fromOffset(4 * 150 + 3 * 12, 60)
+	lista.Size = UDim2.fromOffset(6 * 120 + 5 * 10, 60)
 	lista.BackgroundTransparency = 1
 	lista.Parent = gui
 	local rada = Instance.new("UIListLayout")
 	rada.FillDirection = Enum.FillDirection.Horizontal
 	rada.SortOrder = Enum.SortOrder.LayoutOrder
-	rada.Padding = UDim.new(0, 12)
+	rada.Padding = UDim.new(0, 10)
 	rada.Parent = lista
 
+	local stavet = tlacitko(lista, Texty.STAVET, Color3.fromRGB(28, 155, 159))
+	stavet.Name = "Build"
+	stavet.Size = UDim2.fromOffset(120, 60)
+	stavet.TextSize = 22
+	stavet.LayoutOrder = 0
+	obrys(stavet, 3)
+	stavet.Activated:Connect(function()
+		prepnout(nil)
+		Stavba.otevrit(false)
+	end)
 	for poradi, zalozka in zalozky do
 		local t = tlacitko(lista, zalozka.text, zalozka.barva)
 		t.Name = zalozka.jmeno
 		t.LayoutOrder = poradi
-		t.Size = UDim2.fromOffset(150, 60)
-		t.TextSize = 26
+		t.Size = UDim2.fromOffset(120, 60)
+		t.TextSize = 22
 		obrys(t, 3)
 		t.Activated:Connect(function()
 			prepnout(zalozka.jmeno)
@@ -896,15 +1068,30 @@ function Hud.start()
 	gui.ResetOnSpawn = false
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 
-	postavitZlato(gui)
-	postavitMenu(gui)
+	Stavba.start(gui)
+	local plocha = Instance.new("Frame")
+	plocha.BackgroundTransparency = 1
+	plocha.Parent = gui
+	local meritko = Instance.new("UIScale")
+	meritko.Parent = plocha
+	local function prizpusobit()
+		local velikost = gui.AbsoluteSize
+		local pomer = math.clamp(math.min(velikost.X / 790, velikost.Y / 600), 0.25, 1)
+		meritko.Scale = pomer
+		plocha.Size = UDim2.fromOffset(velikost.X / pomer, velikost.Y / pomer)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit)
+	prizpusobit()
+	postavitZlato(plocha)
+	postavitMenu(plocha)
 
 	-- Tutorial: jedna rada podle toho, co hrac jeste neudelal
-	local rada = text(gui, 22)
+	local rada = text(plocha, 19)
 	rada.Name = "Rada"
 	rada.AnchorPoint = Vector2.new(0.5, 0)
-	rada.Position = UDim2.new(0.5, 0, 0, 76)
-	rada.Size = UDim2.fromOffset(700, 40)
+	rada.TextWrapped = true
+	rada.Position = UDim2.new(0.5, 90, 0, 72)
+	rada.Size = UDim2.fromOffset(500, 48)
 	rada.BackgroundTransparency = 0.2
 	rada.BackgroundColor3 = TMAVA
 	rada.Visible = false
@@ -917,16 +1104,18 @@ function Hud.start()
 		local zbyva = zbyvaLihnuti()
 		local napoveda: string? = nil
 		if #s.tvorove == 0 then
-			napoveda = if zbyva == nil then Texty.RADA_KUP_VEJCE elseif zbyva > 0 then Texty.RADA_LIHNE_SE else Texty.RADA_VYLIHNI
+			napoveda = if not table.find(s.pozemky, 0) then Texty.RADA_STAVET
+				elseif zbyva == nil then Texty.RADA_KUP_VEJCE elseif zbyva > 0 then Texty.RADA_LIHNE_SE else Texty.RADA_VYLIHNI
 		elseif s.patro == 0 then
 			napoveda = Texty.RADA_BOJUJ
 		end
-		rada.Visible = napoveda ~= nil
+		rada.Visible = napoveda ~= nil and not (plocha:FindFirstChild("Okno") :: Frame).Visible
 		rada.Text = napoveda or ""
 	end)
 
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		stav = novy
+		Stavba.stav(novy.pozemky, novy.lihen ~= nil, #novy.tvorove > 0, novy.lihen2 ~= nil)
 		stavPrijat = os.clock()
 		for _, funkce in poStavu do
 			funkce()

@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
+local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 
 export type Tvor = {
@@ -38,8 +39,10 @@ export type DataHrace = {
 	verze: number,
 	zlato: number,
 	tvorove: { Tvor },
+	pozemky: { number },
 	dalsiId: number,
 	lihen: Lihen?,
+	lihen2: Lihen?, -- druha lihen (pass). Ulozene vejce zustava, i kdyz pass zrovna nejde overit.
 	nasbirano: number, -- zlato od tvoru, ktere ceka na vybrani
 	vyberOd: number, -- os.time(), odkdy se pocita dalsi vydelek
 	patro: number, -- nejvyssi porazene patro veze (0 = zadne)
@@ -60,6 +63,7 @@ local Data = {}
 
 local uloziste: DataStore? = nil
 local profily: { [Player]: Profil } = {}
+local ukladaSe = 0 -- kolik ulozeni prave bezi (server se nesmi vypnout, dokud nedobehnou)
 local poNacteni: { (hrac: Player, data: DataHrace) -> () } = {}
 
 local function prazdnaFarma(): { Pole }
@@ -72,7 +76,8 @@ end
 
 local function noveData(): DataHrace
 	return {
-		verze = 1,
+		verze = 2,
+		pozemky = Pozemky.nacist(nil, {}, 0),
 		zlato = Config.ZLATO.NA_ZACATKU,
 		tvorove = {},
 		dalsiId = 1,
@@ -113,9 +118,13 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(ulozene.zlato) == "number" then
 			data.zlato = math.max(0, math.floor(ulozene.zlato))
 		end
+		local id: {[number]: number} = {}
 		if typeof(ulozene.tvorove) == "table" then
 			for _, t in ulozene.tvorove do
 				if typeof(t) == "table" and typeof(t.druh) == "string" and Druhy.najit(t.druh) then
+					if typeof(t.id) == "number" and t.id > 0 then
+						id[t.id] = #data.tvorove + 1
+					end
 					table.insert(data.tvorove, {
 						id = #data.tvorove + 1,
 						druh = t.druh,
@@ -126,9 +135,17 @@ local function opravit(ulozene: any): DataHrace
 			end
 		end
 		data.dalsiId = #data.tvorove + 1
+		data.pozemky = Pozemky.nacist(ulozene.pozemky, id, #data.tvorove)
 		local l = ulozene.lihen
 		if typeof(l) == "table" and typeof(l.druh) == "string" and typeof(l.konec) == "number" and Druhy.najit(l.druh) then
 			data.lihen = { druh = l.druh, konec = l.konec }
+		end
+		local l2 = ulozene.lihen2
+		if typeof(l2) == "table" and typeof(l2.druh) == "string" and typeof(l2.konec) == "number" and Druhy.najit(l2.druh) then
+			data.lihen2 = { druh = l2.druh, konec = l2.konec }
+		end
+		if #data.tvorove == 0 and not data.lihen and not data.lihen2 then
+			data.zlato = math.max(data.zlato, Druhy.MIN_CENA)
 		end
 		if typeof(ulozene.nasbirano) == "number" then
 			data.nasbirano = math.max(0, ulozene.nasbirano)
@@ -211,11 +228,13 @@ local function ulozit(hrac: Player)
 		return
 	end
 	profil.zmeneno = false
+	ukladaSe += 1
 	local kopie = HttpService:JSONDecode(HttpService:JSONEncode(profil.data)) -- hluboka kopie
 	local ok, chyba = opakovat(function()
 		sklad:SetAsync(klic(hrac), kopie, { hrac.UserId })
 		return true
 	end)
+	ukladaSe -= 1
 	if not ok then
 		profil.zmeneno = true
 		warn(`[Data] Ulozeni {hrac.Name} selhalo: {chyba}`)
@@ -290,16 +309,12 @@ function Data.start()
 
 	-- Pri vypnuti serveru ulozit vsechny
 	game:BindToClose(function()
-		local zbyva = 0
 		for hrac in profily do
-			zbyva += 1
-			task.spawn(function()
-				ulozit(hrac)
-				zbyva -= 1
-			end)
+			task.spawn(ulozit, hrac)
 		end
+		-- Pockat i na ulozeni, ktera zacala uz pri odchodu hrace
 		local konec = os.clock() + 25
-		while zbyva > 0 and os.clock() < konec do
+		while ukladaSe > 0 and os.clock() < konec do
 			task.wait()
 		end
 	end)
