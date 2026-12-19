@@ -1,5 +1,7 @@
 # Plán
 
+Průběžné předání mezi Claudem a Codexem a kontrolní seznam pro autora → [[Spolupráce do vydání]].
+
 Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívější verzi. Nový průchod stavbou je potřeba ověřit v Play.
 
 ## Ostrovy a mazlíčci podle zadání 19. 12.
@@ -8,6 +10,15 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 - [ ] [[Testy#T3 Souostroví|T3]] · Další ostrovy přidají místo, mosty lze přejít, výdělek se nezmění.
 - [ ] [[Testy#T5 Návrat do hry|T5]] · Návrat, starý profil a oddělení hráčů.
 - [ ] Po rozhodnutí autora nahradit pracovní druhy originálními mazlíčky.
+
+## Společný svět a vlastní styl
+
+Nový směr od autora. Tohle jsou samostatné pokusy pro [[Přístav přílivu|navržený přístav]]. Odškrtávej podle výsledků ve Studiu a pozorování lidí.
+
+- [ ] [[Zkouška společného světa#S1 Setkání|S1]] · Dva hráči se potkají u stejného nástroje, oba rozumějí orientaci a trefí domů.
+- [ ] [[Zkouška společného světa#S2 Odpověď|S2]] · Každý ovlivní výsledek, skladbu lze dohrát i při odchodu partnera.
+- [ ] [[Zkouška společného světa#S3 Důvod k návštěvě|S3]] · Dva vzory, jedna vystavená melodie a návštěva bez zásahu do cizího ostrova.
+- [ ] [[Zkouška společného světa#S4 Má smysl obsah rozšířit?|S4]] · Ověřit dobrovolné opakování, návštěvy a důvod k návratu. Až podle toho zvolit rozsah sbírky.
 
 ## Původní plán
 

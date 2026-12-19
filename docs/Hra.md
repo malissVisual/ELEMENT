@@ -14,7 +14,13 @@ Texty pro hráče jsou v kódu na jednom místě: `src/shared/Texty.luau`.
 Poznámky a dokumenty zůstávají česky.
 
 ## Jedna věta
-Jako vlastní Roblox postava chodíš po souostroví, stavíš domovy pro mazlíčky a vychováváš bojovníky pro věž.
+Jako vlastní Roblox postava stavíš na ostrově domov pro mazlíčky, vezmeš jednoho mezi ostatní hráče a z jejich společného dobrodružství si přivezeš něco, co můžeš doma vystavit.
+
+## Společný svět
+
+Autor požaduje vlastní rozpoznatelný vzhled hry, osobní setkávání na jednom světě, smysluplnou spolupráci, opakovatelný postup a důvod vrátit se. Vlastní ostrovy zůstávají domovem. Ostatní uvidí, co sis vybudoval, a s tvým svolením se přijdou podívat. Při hře o samotě se postup nezastaví.
+
+Konkrétním návrhem je [[Přístav přílivu]] s [[Píseň dvou břehů|obřími varhanami]], společným skládáním a [[Vlajky a návraty|vlastními plachtami]]. Nejdřív se vyzkouší ve dvou. Výtvarná studie a pravidla zatím popisují návrh pro vývoj.
 
 Jak má svět působit při hraní rozpracovává [[Zážitek ze hry]]. Konkrétní návrhy chování a vizuálního stylu najdeš v [[Řeč ostrovů|Řeči ostrovů]].
 
@@ -34,6 +40,8 @@ Jak má svět působit při hraní rozpracovává [[Zážitek ze hry]]. Konkrét
 4. **Krmení:** jídlo dává XP, tvor dostane level, víc síly, víc zlata
 5. **Souboje:** porážíš soupeře, dostaneš zlato a odměny, další soupeř je silnější
 6. **Křížení:** dva tvorové dají nový druh
+7. **Setkání** · Vezmeš vybraného mazlíčka do společného světa. Druhý hráč ovlivní výsledek a oba si ho můžete vystavit doma.
+8. **Návrat** · Na návštěvě objevíš cizí kombinaci a vybereš si vlastní cíl. Výsledek závisí na volbě mazlíčka, chovu a společné hře.
 
 ## Elementy
 4 základní: **Oheň, Voda, Země, Vzduch**

@@ -46,3 +46,11 @@ V kódu je kamera, volba výběhu, líhnutí na vybrané místo, přesun mezi os
 - **První minuta:** rada po vylíhnutí se řídí stavem (zasadit → sklidit → nakrmit → věž). Po prohře se ukáže jedna rada, ověřeno hláškou „Puddlefin resists Element Blast. Use Strike instead.“
 - **Zbývá:** kliknout T3 v Build, plných 36 míst, dva hráči, dotyk, průchod věží od úrovně 1.
 - **První další krok:** dotykové ovládání a malé obrazovky (T1).
+
+### Plný ostrov, Build mezi ostrovy a telefon · 19. 12. ~11:40 (Claude, Play ve Studiu)
+
+- **T3 naklikáno v Build (zkušební profil, 2 600 zlata):** náhled zamčeného Blossom s tlačítkem „Unlock · 500 gold“, po kliknutí 2 100. Výběr obsazeného výběhu na Meadow → záložka Blossom → **+** přestěhoval Cindrake z místa 7 na místo 18 se stejným ID, na původním místě zůstala tráva.
+- **36/36 obsazeno (zkušební profil, 1 000 zlata):** koupě vejce, křížení, stavba na obsazeném místě i přesun na obsazené místo nic neodečetly. 36 mazlíčků běželo ve Studiu na 60 FPS.
+- **Telefon (simulátor Samsung Galaxy A16, 780×360, na šířku):** HUD, lišta i dotykové ovládání se vejdou a nepřekrývají. Měřítko HUD jsem zvedl (výška 500 místo 600), tlačítka lišty jsou asi o pětinu větší. **Neověřeno:** skutečné klepnutí. Nástroj pro myš v simulaci dotyku tlačítka nestiskne, takže stavbu, sklizeň a boj na dotyk musí zkusit člověk na telefonu.
+- **Zbývá:** dva klienti, průchod od úrovně 1 bez zkratek, nákupní okno u hráče bez passu.
+- **První další krok:** pokus [[Zkouška společného světa#S1 Setkání|S1]] podle vzkazu od Codexu.

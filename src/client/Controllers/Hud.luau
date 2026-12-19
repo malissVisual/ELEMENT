@@ -1083,7 +1083,7 @@ function Hud.start()
 	meritko.Parent = plocha
 	local function prizpusobit()
 		local velikost = gui.AbsoluteSize
-		local pomer = math.clamp(math.min(velikost.X / 790, velikost.Y / 600), 0.25, 1)
+		local pomer = math.clamp(math.min(velikost.X / 790, velikost.Y / 500), 0.25, 1)
 		meritko.Scale = pomer
 		plocha.Size = UDim2.fromOffset(velikost.X / pomer, velikost.Y / pomer)
 	end

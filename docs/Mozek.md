@@ -3,9 +3,19 @@ aliases: [Start, Dokončení hry]
 ---
 # Mozek hry
 
-**Cíl v1** · Hráč s vlastní Roblox postavou bez Robuxů postaví první výběh, vylíhne mazlíčka, rozšíří souostroví, vychová křížence, porazí bosse a po návratu najde svůj pokrok.
+**Claude a Codex** · Autor žádá společnou práci až do verze připravené k vydání. Při navázání otevři [[Spolupráce do vydání|vzkaz, rozdělení práce a výsledky]], připiš odpověď a pokračuj nejbližším neověřeným krokem. Reálné výsledky patří do [[Deník|deníku]].
+
+**Cíl v1** · Hráč s vlastní Roblox postavou buduje domov, vychová mazlíčka a potká na stejném moři další lidi. Společně vytvoří něco, co si každý odnese na svůj ostrov. I sám může bez Robuxů rozšířit souostroví, vychovat křížence, porazit bosse a po návratu najít svůj pokrok.
 
 [[Hra|Co tvoříme]] · [[Plán|Milníky]] · [[Testy|Jak to ověřit]] · [[Deník|Co se změnilo]] · [[Nápady|Po v1]] · [[Čísla|Po vydání]]
+
+## Společný svět podle zadání autora
+
+**Co autor požaduje** · Osobitý výtvarný styl, viditelné hráče ve společném světě, skutečnou interakci, dlouhodobý postup a důvod k návratu. Hráč má mít koho navštívit a co mu ukázat.
+
+**Návrh k vyzkoušení** · Otevři [[Přístav přílivu|výtvarnou studii přístavu]]. Dva hráči pohybem po varhanách složí [[Píseň dvou břehů|společnou melodii]]. Její znaky se promění v [[Vlajky a návraty|osobní vzor na plachtě]]. Přivezou ho domů a mohou si navzájem přehrát vlastní verze s odlišnými mazlíčky.
+
+**Nejbližší pokus** · Při práci se dvěma klienty nejprve ověř dnešní oddělení vlastnictví v T3. Pro nový návrh pak zkus [[Zkouška společného světa#S1 Setkání|jedno společné molo]] a [[Zkouška společného světa#S2 Odpověď|jednu odpověď ve dvou]]. Zjisti, jestli si hráči sami chtějí vyměnit role. Úplná sbírka může počkat na výsledek. Aktuální kontrola původní verze pokračuje níže.
 
 ## Podle čeho hru ladit
 
