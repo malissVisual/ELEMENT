@@ -120,3 +120,4 @@ Kontrola prošla všechny zprávy klient → server a ukládání. Kritickou chy
 - **Průchod automatickým hráčem (starší kód 0.23.0, čistý profil, skutečné zprávy, účet se třemi passy):** patra 1–10 za 8:28, boss poražen v 16:29 Bloomtailem L10 na první pokus, 11 soubojů, 0 proher. Bloomtail vznikl křížením Puddlefin + Mossback v 1:22. Od 8:28 do 16:22 robot jen krmil na úroveň 10 (osm minut bez boje). Bez passů bude průchod pomalejší, to zůstává otevřené.
 - **Neověřeno:** telefon (počet dílů vzrostl asi o 330), dva klienti, pohled člověka na nový vzhled.
 - **První další krok:** autor se podívá na studs vzhled v Play. Codex rozhodne, zda oblé sady přiblížit studs stylu.
+- **Doplněno ~14:15:** moře je klidné a sytě modré (bez vln a odlesků), aby sedělo ke stavebnici. Snímek `docs/Studio-studs-sea.jpg`. Nový hráč na čistém zkušebním profilu postavil výběh, koupil vejce a došel po trávě až na pláž bez zaseknutí o pruhy (výška postavy beze změny).

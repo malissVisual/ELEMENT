@@ -19,7 +19,7 @@ export type StavbaOstrova = {
 }
 
 local BARVY = {
-	VODA = Color3.fromRGB(32, 140, 178),
+	VODA = Color3.fromRGB(38, 142, 226),
 	PISEK = Color3.fromRGB(245, 217, 138),
 	TRAVA = Color3.fromRGB(88, 176, 72),
 	KMEN = Color3.fromRGB(120, 84, 56),
@@ -115,10 +115,10 @@ end
 function Svet.postavitMore()
 	local teren = workspace.Terrain
 	teren.WaterColor = BARVY.VODA
-	teren.WaterTransparency = 0.5
-	teren.WaterReflectance = 0.5
-	teren.WaterWaveSize = 0.12
-	teren.WaterWaveSpeed = 8
+	teren.WaterTransparency = 0.25
+	teren.WaterReflectance = 0.05
+	teren.WaterWaveSize = 0 -- studs styl: klidna hladina jako deska stavebnice
+	teren.WaterWaveSpeed = 0
 
 	local hladina = Config.MORE.HLADINA
 	local hloubka = Config.MORE.HLOUBKA
