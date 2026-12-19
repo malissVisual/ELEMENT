@@ -8,3 +8,5 @@ Co je na řadě → [[Plán]]
 - [x] Naplánovat v1 → [[Plán]]
 - [x] Den 1: projekt + připojení Studia (ve Studiu se vypsalo „Hra bezi“)
 - [x] Den 2: ostrov hráče (vyzkoušeno ve Studiu, hra je v angličtině)
+- [ ] Den 3: zlato a ukládání (zlato funguje, ukládání čeká na publikování hry)
+- [x] Den 4: menu se třemi tlačítky (Shop, Collection, Battle)

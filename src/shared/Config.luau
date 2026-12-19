@@ -1,7 +1,12 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.2.0",
+	VERZE = "0.4.0",
+
+	ZLATO = {
+		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
+		UKLADAT_KAZDYCH = 120, -- sekund mezi prubeznym ukladanim
+	},
 
 	-- Ostrov hrace (velikosti jsou ve studech)
 	OSTROV = {

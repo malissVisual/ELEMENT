@@ -15,7 +15,8 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 ## Fáze 1: Základ (dny 2–4)
 - [x] **Den 2:** ostrov hráče. Každý hráč dostane svůj kus země.
 - [ ] **Den 3:** zlato a ukládání. Zlato v rohu obrazovky, zůstane i po odchodu ze hry.
-- [ ] **Den 4:** jednoduché menu (obchod, sbírka, souboj). Zatím jen tlačítka.
+  - Zlato v rohu funguje. Ukládání je napsané, ale jde vyzkoušet až po publikování hry (File > Publish to Roblox).
+- [x] **Den 4:** jednoduché menu (obchod, sbírka, souboj). Zatím jen tlačítka.
 - [ ] **Kontrola:** přijdu do hry, mám ostrov, zlato se ukládá
 
 ## Fáze 2: Tvorové (dny 5–8)
