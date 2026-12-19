@@ -123,6 +123,26 @@ local Texty = {
 	RADA_SKLID = "Your crops are ready. Harvest them in the Farm!",
 	RADA_NAKRM = "You have food! Open Collection and feed your pet.",
 
+	-- Pristav
+	PRISTAV = "Harbor",
+	DOMU = "Home",
+
+	-- Spolecna melodie na mole
+	PISEN_HRAT = "Play",
+	PISEN_PRIDAT = "Join",
+	PISEN_ZNOVU = "Again",
+	PISEN_KOLO = "Finish with wheel",
+	PISEN_KLID = "Play a song with your steps.",
+	PISEN_ZACNI = "Step on two plates to start the song.",
+	PISEN_JSI_DRUHY = "You're in! Watch the first two signs.",
+	PISEN_ODPOVEZ = "Repeat the signs, then add one of your own.",
+	PISEN_KOLO_HRAJE = "The water wheel answers...",
+	PISEN_ZAVER = "Now play all three!",
+	PISEN_HOTOVO = "Song complete!",
+	PISEN_NOVY_VZOR = "New sail pattern!",
+	PISEN_ZNAMY_VZOR = "Known pattern.",
+	PISEN_BEZ_ZAPISU = "The wheel finished your part. Play it yourself to keep the pattern.",
+
 	-- Game passy
 	PASSY = "Passes",
 	PASS_MAM = "Owned",
@@ -142,5 +162,13 @@ local Texty = {
 		return `{jmeno}'s Island`
 	end,
 }
+
+function Texty.pisenZacina(jmeno: string): string
+	return jmeno .. " is starting a song."
+end
+
+function Texty.pisenHraje(jmeno: string): string
+	return jmeno .. " is playing..."
+end
 
 return Texty

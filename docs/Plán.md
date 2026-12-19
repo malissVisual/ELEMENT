@@ -13,6 +13,9 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 
 ## Společný svět a vlastní styl
 
+- [x] [[Modely pro Studio|Výtvarná sada]] · Deset mazlíčků, deset vajec, líheň, varhany, člun a 36 složitelných vlajek. Samostatná galerie pro Studio a 23 modelů ve FBX i GLB.
+- [ ] Porovnat siluety z herní kamery na úrovni 1 a 10, otestovat 36 nových modelů pohromadě na telefonu a ověřit viditelnost vzoru vlajky druhého hráče.
+
 Nový směr od autora. Tohle jsou samostatné pokusy pro [[Přístav přílivu|navržený přístav]]. Odškrtávej podle výsledků ve Studiu a pozorování lidí.
 
 - [ ] [[Zkouška společného světa#S1 Setkání|S1]] · Dva hráči se potkají u stejného nástroje, oba rozumějí orientaci a trefí domů.

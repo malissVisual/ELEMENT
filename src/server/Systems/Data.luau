@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Molo = require(ReplicatedStorage.Shared.Molo)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
@@ -50,6 +51,8 @@ export type DataHrace = {
 	jidlo: number,
 	farma: { Pole }, -- vzdy Plodiny.POCET_POLI poli
 	objevene: { [string]: boolean }, -- druhy, ktere hrac uz nekdy mel
+	melodie: { string }, -- dokoncene melodie z pristavu ("slunce-vlna-musle")
+	vzor: string, -- melodie vybrana jako vzor plachty ("" = zadna)
 }
 
 type Profil = {
@@ -90,6 +93,8 @@ local function noveData(): DataHrace
 		jidlo = 0,
 		farma = prazdnaFarma(),
 		objevene = {},
+		melodie = {},
+		vzor = "",
 	}
 end
 
@@ -178,6 +183,16 @@ local function opravit(ulozene: any): DataHrace
 		end
 		if typeof(ulozene.vyberOd) == "number" then
 			data.vyberOd = math.min(ulozene.vyberOd, os.time())
+		end
+		if typeof(ulozene.melodie) == "table" then
+			for _, klic in ulozene.melodie do
+				if typeof(klic) == "string" and Molo.rada(klic) and not table.find(data.melodie, klic) then
+					table.insert(data.melodie, klic)
+				end
+			end
+		end
+		if typeof(ulozene.vzor) == "string" and table.find(data.melodie, ulozene.vzor) then
+			data.vzor = ulozene.vzor
 		end
 	end
 	return data

@@ -9,6 +9,9 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local TideKit = require(ReplicatedStorage.Shared.TideKit)
+local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
+local Tvary = require(ReplicatedStorage.Shared.Tvary)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
@@ -164,7 +167,10 @@ local function stitek(text: string, vyska: number, rodic: BasePart)
 	obrys.Parent = napis
 end
 
--- Jednoduchy tvor z dilu: telo, hlava, oci a rohy v barve druheho elementu
+-- Pri 1,22 (navrh sady) byl tvor z herni kamery vysoky jen asi 40 px, proto je vetsi.
+local MERITKO_VZHLEDU = 1.9
+
+-- Tvor ve vybehu. Vzhled je ze sady TideKit (art/TideKit), druh bez modelu dostane kouli s rohy.
 local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance)
 	local model = Instance.new("Model")
 	model.Name = "Tvor_" .. tvor.id
@@ -174,6 +180,19 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 	-- Podstavec vybehu
 	local podstavec = cast(Enum.PartType.Cylinder, Vector3.new(0.3, 8, 8), misto * CFrame.new(0, 0.15, 0) * NA_VYSKU, Druhy.BARVY_ELEMENTU[druh.elementy[1]], Enum.Material.SmoothPlastic, model)
 	podstavec.Name = "Vybeh"
+
+	local vzhled = Tvary.elipsoidy(TideKit.create(druh.id, misto * CFrame.new(0, 0.3, 0), MERITKO_VZHLEDU * velikost))
+	local hlavaVzhledu = vzhled and vzhled:FindFirstChild("Head")
+	if vzhled and hlavaVzhledu and hlavaVzhledu:IsA("BasePart") then
+		vzhled.Name = "Vzhled"
+		vzhled.Parent = model
+		-- Stitek nad nejvyssim dilem (nekdo ma hlavu nizko pod krunyrem nebo hrebenem)
+		local stred, rozmery = vzhled:GetBoundingBox()
+		local vrch = stred.Position.Y + rozmery.Y / 2
+		stitek(Texty.level(druh.jmeno, tvor.level), vrch - hlavaVzhledu.Position.Y + 1.3, hlavaVzhledu)
+		model.Parent = rodic
+		return
+	end
 
 	local telo = cast(Enum.PartType.Ball, Vector3.one * s, misto * CFrame.new(0, 0.3 + s / 2, 0), druh.barva, Enum.Material.SmoothPlastic, model)
 	telo.Name = "Telo"
@@ -200,9 +219,20 @@ local function postavitLihen(lihen: Data.Lihen?, povrch: CFrame, jmeno: string, 
 	local hnizdo = cast(Enum.PartType.Cylinder, Vector3.new(1.2, 10, 10), povrch * CFrame.new(0, 0.6, 0) * NA_VYSKU, Color3.fromRGB(150, 110, 70), Enum.Material.Wood, model)
 	hnizdo.Name = "Hnizdo"
 	hnizdo.CanCollide = true
+	-- Musle ze sady HarborKit; puvodni valec zustava jako neviditelna podlaha
+	local musle = Tvary.elipsoidy(HarborKit.create("hatchery", povrch, 1))
+	if musle then
+		hnizdo.Transparency = 1
+		musle.Name = "Vzhled"
+		musle.Parent = model
+	end
 	if lihen then
 		local druh = Druhy.najit(lihen.druh)
-		if druh then
+		local hotove = druh and musle and Tvary.elipsoidy(HarborKit.create("egg_" .. druh.id, povrch * CFrame.new(0, 1.2, 0), 1))
+		if hotove then
+			hotove.Name = "Vejce"
+			hotove.Parent = model
+		elseif druh then
 			local vejce = cast(Enum.PartType.Ball, Vector3.new(4, 5.2, 4), povrch * CFrame.new(0, 3.6, 0), druh.barva, Enum.Material.SmoothPlastic, model)
 			vejce.Name = "Vejce"
 			for i = 1, 3 do

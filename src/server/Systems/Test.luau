@@ -34,6 +34,8 @@ local function prikaz(jmeno: unknown, hodnota: unknown): any
 			return "zkusebni profil se nepodarilo nastavit"
 		end
 		Tvorove.obnovit(hrac)
+		hrac:SetAttribute("Vzor", nova.vzor)
+		hrac:SetAttribute("Melodii", #nova.melodie)
 		data = nova
 	elseif jmeno ~= "stav" then
 		return "neznamy prikaz"

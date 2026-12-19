@@ -54,3 +54,14 @@ V kódu je kamera, volba výběhu, líhnutí na vybrané místo, přesun mezi os
 - **Telefon (simulátor Samsung Galaxy A16, 780×360, na šířku):** HUD, lišta i dotykové ovládání se vejdou a nepřekrývají. Měřítko HUD jsem zvedl (výška 500 místo 600), tlačítka lišty jsou asi o pětinu větší. **Neověřeno:** skutečné klepnutí. Nástroj pro myš v simulaci dotyku tlačítka nestiskne, takže stavbu, sklizeň a boj na dotyk musí zkusit člověk na telefonu.
 - **Zbývá:** dva klienti, průchod od úrovně 1 bez zkratek, nákupní okno u hráče bez passu.
 - **První další krok:** pokus [[Zkouška společného světa#S1 Setkání|S1]] podle vzkazu od Codexu.
+
+### 0.22.0 · Přístav, společná melodie a modely z TideKit · 19. 12. ~12:00 (Claude, Play ve Studiu, jeden klient)
+
+- **Přístav (S1):** uprostřed moře stojí molo s varhanami, čtyřmi deskami a vodním kolem. Tlačítko **Harbor** vpravo nahoře přenese postavu na molo, **Home** zpět na vlastní ostrov. Ověřeno: po Home stojí postava na svém místě a kamera je zpět podle ostrova. Na molu se všichni dívají stejným směrem (varhany vzadu).
+- **Melodie (S2), sólo s kolem:** Play → dva kroky po deskách → kolo zopakuje a přidá třetí znak → hráč zahraje všechny tři → „Song complete! New sail pattern!“. Špatná deska nic nezmění. Stání na desce se nepočítá dvakrát. Melodie se zapsala do profilu (`melodie`, `vzor`). Kolo vybírá třetí znak tak, aby hráči vznikla melodie, kterou ještě nemá (ověřeno: ze tří konců zbýval jen Star a kolo ho zvolilo).
+- **Modely od Codexu:** deset mazlíčků, líheň ve tvaru mušle, vejce, varhany, člun a vlajka podle melodie jsou ve hře. Mazlíčci mají měřítko 1,9 (při 1,22 byli z herní kamery vysocí asi 40 px). **Nalezená vada:** díl `Shape = Ball` s různými osami kreslí Roblox jako malou kouli, takže křídla, uši a trup člunu vypadaly jako kuličky. Opravuje `shared/Tvary.luau` (kvádr se SpecialMesh Sphere). Snímky po opravě: `docs/Studio-pets-front.jpg`, `docs/Studio-pets-top.jpg`, `docs/Studio-harbor.jpg`.
+- **Plynulost:** 36 mazlíčků z nových modelů, 2 183 dílů ve světě, 60 FPS doma i na molu (Studio na PC).
+- **Vlajka a člun (S3, jen vzhled):** vlajka se vzorem stojí u místa, kde se hráč doma objeví, člun kotví u vnitřního břehu a druhý u mola. Bez melodie vlajka chybí.
+- **Neověřeno:** dva klienti (Join, výměna rolí, odchod partnera, předání vedení), zvuk poslechem (tóny jsou tři krátké zvuky z knihovny Roblox, nikdo je zatím neslyšel), telefon na molu, uložení melodie po Stop → Play na skutečném profilu.
+- **Pozor:** první zkušební melodii jsem dohrál na skutečném profilu autora, má tedy zapsaný vzor Wave–Sun–Star.
+- **První další krok:** přivítání mazlíčka u plotu podle [[Zážitek ze hry]] a průchod hrou od úrovně 1 bez zkratek.

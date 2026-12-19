@@ -1090,6 +1090,21 @@ function Hud.start()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit)
 	prizpusobit()
 	postavitZlato(plocha)
+
+	-- Cesta na verejne molo a zpet (vpravo nahore)
+	local cesta = tlacitko(plocha, Texty.PRISTAV, Color3.fromRGB(57, 142, 137))
+	cesta.Name = "Cesta"
+	cesta.AnchorPoint = Vector2.new(1, 0)
+	cesta.Position = UDim2.new(1, -16, 0, 12)
+	cesta.Size = UDim2.fromOffset(150, 52)
+	cesta.TextSize = 24
+	obrys(cesta, 3)
+	cesta.Activated:Connect(function()
+		Sit.zprava("Cestovat"):FireServer(if hrac:GetAttribute("VPristavu") == true then "domov" else "pristav")
+	end)
+	table.insert(obnovovace, function()
+		cesta.Text = if hrac:GetAttribute("VPristavu") == true then Texty.DOMU else Texty.PRISTAV
+	end)
 	postavitMenu(plocha)
 
 	-- Tutorial: jedna rada podle toho, co hrac jeste neudelal

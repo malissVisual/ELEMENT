@@ -31,6 +31,8 @@ aliases: [Start, Dokončení hry]
 
 ## Teď
 
+**Výtvarná sada** · [[Modely pro Studio|Galerie 59 modelů a náhledy]]. V projektu 0.22.0 jsou zapojené TideKit, HarborKit a FlagKit. V Play ověř čitelnost na plném ostrově, vejce křížence a vlajku na člunu po návratu. Výsledky starší verze nepřebírej pro nové modely.
+
 **Dokončit ověření verze 0.21.0.** Stavba, líhnutí na zvolené místo, návrat se starým profilem, tři passy, ochrana zlata na čistém profilu, odemčení ostrovů, mosty a celá věž včetně bosse prošly 19. 12. přes Play ve Studiu (viz [[Deník]]). Zbývá dotyk, druhý hráč, plných 36 míst a průchod od úrovně 1 vlastním hraním. Zkušební profil se ve Studiu nastavuje přes `ServerStorage.Test` (popis v `server/Systems/Test.luau`) a neukládá se. Autor chce stavět z nadhledu a chodit po ostrovech vlastní Roblox postavou. První ostrov je odemčený. Další mají jiný vzhled a přidávají pouze místo. Mazlíčky vymyslí později. Rozhodnutí a pracovní hodnoty jsou oddělené v [[Hra#Rozhodnutí autora o ostrovech|zadání]].
 
 1. Na čistém testovacím profilu vyzkoušej zbytek [[Testy#T1 Stavba|T1]] a [[Testy#T2 Vejce|T2]]: ochranu zlata na farmě, zrušení volby místa a dotykové ovládání.

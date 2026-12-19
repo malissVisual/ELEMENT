@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
+local Molo = require(ReplicatedStorage.Shared.Molo)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
@@ -197,6 +198,15 @@ local function klik(i: number)
 	obnovit()
 end
 
+-- Hraju prave spolecnou melodii na mole? (stav kola je v atributech modelu Harbor)
+local function hrajuPisen(): boolean
+	local pristav = workspace:FindFirstChild("Harbor")
+	if not pristav or pristav:GetAttribute("Faze") == "" then
+		return false
+	end
+	return pristav:GetAttribute("Vedouci") == hrac.UserId or pristav:GetAttribute("Druhy") == hrac.UserId
+end
+
 local function kamera()
 	local cam = workspace.CurrentCamera
 	local zaklad = domov()
@@ -215,8 +225,17 @@ local function kamera()
 		local postava = hrac.Character
 		local koren = postava and postava:FindFirstChild("HumanoidRootPart")
 		if not koren or not koren:IsA("BasePart") then return end
-		cil = koren.Position + zaklad:VectorToWorldSpace(Vector3.new(0, 0, 5))
-		odkud = cil + zaklad:VectorToWorldSpace(Vector3.new(0, 43, -30))
+		-- Na verejnem mole maji vsichni stejny pohled (varhany vzadu), doma kazdy podle sveho ostrova
+		local naMole = hrac:GetAttribute("VPristavu") == true
+		local smer = if naMole then CFrame.identity else zaklad
+		if naMole and hrajuPisen() then
+			-- Pri spolecne melodii kamera drzi vsechny desky i spoluhrace
+			cil = Molo.STRED:PointToWorldSpace(Molo.STRED_DESEK + Vector3.new(0, 0, 9))
+			odkud = cil + Vector3.new(0, 54, -37)
+		else
+			cil = koren.Position + smer:VectorToWorldSpace(Vector3.new(0, 0, 5))
+			odkud = cil + smer:VectorToWorldSpace(Vector3.new(0, 43, -30))
+		end
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 54
