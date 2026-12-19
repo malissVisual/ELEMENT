@@ -6,4 +6,5 @@ Co je na řadě → [[Plán]]
 ## 2026-12-19
 - [x] Vybrat téma hry: líhnutí a souboje tvorů (styl Dragon City)
 - [x] Naplánovat v1 → [[Plán]]
-- [ ] Den 1: projekt + připojení Studia
+- [x] Den 1: projekt + připojení Studia (ve Studiu se vypsalo „Hra bezi“)
+- [x] Den 2: ostrov hráče (vyzkoušeno ve Studiu, hra je v angličtině)

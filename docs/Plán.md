@@ -9,11 +9,11 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 ---
 
 ## Fáze 0: Příprava (den 1)
-- [ ] **Den 1:** projekt (Rojo + Git), připojení Studia, první spuštění
+- [x] **Den 1:** projekt (Rojo + Git), připojení Studia, první spuštění
   - Hotovo, když: ve Studiu se objeví text „Hra běží“
 
 ## Fáze 1: Základ (dny 2–4)
-- [ ] **Den 2:** ostrov hráče. Každý hráč dostane svůj kus země.
+- [x] **Den 2:** ostrov hráče. Každý hráč dostane svůj kus země.
 - [ ] **Den 3:** zlato a ukládání. Zlato v rohu obrazovky, zůstane i po odchodu ze hry.
 - [ ] **Den 4:** jednoduché menu (obchod, sbírka, souboj). Zatím jen tlačítka.
 - [ ] **Kontrola:** přijdu do hry, mám ostrov, zlato se ukládá
@@ -51,6 +51,7 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [ ] **Kontrola:** kamarád hru zahraje bez vysvětlování
 
 ## 🚀 Vydání
+- [ ] V Game Settings > Places nastavit **Server Size = 8** (stejné číslo jako `MAX_HRACU` v `src/shared/Config.luau`, jinak se hráči navíc nevejdou na ostrovy)
 - [ ] Publikovat hru na Roblox (dělá hráč sám, ne Claude)
 - [ ] Začít zapisovat [[Čísla]]
 

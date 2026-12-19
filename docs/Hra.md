@@ -9,6 +9,11 @@ zanr: líhnutí a souboje tvorů (styl Dragon City, vlastní tvorové)
 Hlavní poznámka. Co hra je a hlavně co v ní **nebude**.
 Claude si ji přečte před každou prací. Postup práce → [[Plán]]
 
+## Jazyk
+Hra je **v angličtině**: všechno, co hráč vidí (nápisy, menu, zprávy, název hry).
+Texty pro hráče jsou v kódu na jednom místě: `src/shared/Texty.luau`.
+Poznámky a dokumenty zůstávají česky.
+
 ## Jedna věta
 Líhneš elementální tvory, krmíš je z vlastní farmy a s nimi porážíš čím dál silnější soupeře.
 

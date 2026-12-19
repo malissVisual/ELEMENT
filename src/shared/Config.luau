@@ -1,7 +1,29 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.1.0",
+	VERZE = "0.2.0",
+
+	-- Ostrov hrace (velikosti jsou ve studech)
+	OSTROV = {
+		-- Kolik hracu se vejde na server. Stejne cislo musi byt v Game Settings > Places > Server Size.
+		-- (Players.MaxPlayers se na to pouzit neda: ve Studiu a v prvni chvili na serveru ukazuje nesmysl.)
+		MAX_HRACU = 8,
+		POLOMER_TRAVY = 56, -- travnata plocha
+		POLOMER_STAVENI = 40, -- dalsi systemy stavi jen uvnitr (dal jsou stromy). Pozor na spawn vpredu.
+		POLOMER_PLAZE = 66, -- pisecna plaz kolem travy
+		VYSKA_TRAVY = 2, -- povrch travy nad hladinou
+		VYSKA_PLAZE = 1, -- povrch plaze nad hladinou
+		SPAWN_OD_STREDU = 24, -- hrac se objevi kousek pred stredem ostrova (smerem ke stredu sveta)
+		VYSKA_CEDULE = 22, -- jmeno vlastnika visi nad ostrovem
+		MEZERA = 100, -- more mezi dvema sousednimi ostrovy
+		MIN_POLOMER_KRUHU = 240, -- ostrovy lezi v kruhu kolem stredu sveta
+	},
+
+	MORE = {
+		HLADINA = 0, -- vyska hladiny
+		HLOUBKA = 16, -- musi byt delitelne 4 (velikost bunky terenu)
+		OKRAJ = 700, -- kolik more je jeste za ostrovy
+	},
 }
 
 return Config
