@@ -22,6 +22,8 @@ type Stav = {
 	pozemky: {number},
 	zony: {number}?,
 	lihenStoji: boolean?, -- false = hrac si lihen jeste nepostavil
+	startHotov: boolean?, -- false = hrac si jeste nevybral prvni vejce zdarma
+	nese: string?, -- id druhu vejce v naruci
 	zahonu: number?, -- kolik zahonu farmy stoji
 	tvorove: { { id: number, druh: string, level: number, xp: number } },
 	lihen: StavLihne?,
@@ -463,7 +465,8 @@ local function postavitFarmu(rodic: Frame)
 				prvky.akce.Visible = zbyva == 0
 			else
 				prvky.plod.Visible = false
-				local rezerva = #s.tvorove == 0 and not s.lihen and zlato() - vybrana.cena < Druhy.MIN_CENA
+				local maVejceZdarma = s.startHotov == false or (s.nese ~= nil and s.nese ~= "")
+				local rezerva = #s.tvorove == 0 and not s.lihen and not maVejceZdarma and zlato() - vybrana.cena < Druhy.MIN_CENA
 				prvky.popis.Text = if rezerva then Texty.REZERVA else ""
 				prvky.akce.Text = Texty.ZASADIT
 				prvky.akce.Visible = true
@@ -1175,7 +1178,12 @@ function Hud.start()
 			napoveda = Texty.navsteva(hostitel.DisplayName)
 		elseif #s.tvorove == 0 then
 			local prvniZona = if s.zony then s.zony[1] else 0
-			napoveda = if not table.find(s.pozemky, 0) then (if prvniZona ~= 0 then Texty.RADA_UKLID else Texty.RADA_STAVET)
+			local nese = s.nese ~= nil and s.nese ~= ""
+			napoveda = if s.startHotov == false and not nese then Texty.RADA_VEZMI_VEJCE
+				elseif nese and prvniZona ~= 0 then Texty.RADA_NES_UKLID
+				elseif nese and s.lihenStoji == false then Texty.RADA_NES_LIHEN
+				elseif nese then (if zbyva == nil then Texty.RADA_NES_DONES else Texty.RADA_NES_PLNO)
+				elseif not table.find(s.pozemky, 0) then (if prvniZona ~= 0 then Texty.RADA_UKLID else Texty.RADA_STAVET)
 				elseif s.lihenStoji == false then Texty.RADA_LIHEN
 				elseif zbyva == nil then Texty.RADA_KUP_VEJCE
 				elseif zbyva > 0 then (if s.zahonu == 0 then Texty.RADA_LIHNE_SE_ZAHON else Texty.RADA_LIHNE_SE)

@@ -70,6 +70,20 @@ Zapiš verzi z Output, zařízení a výsledek každého scénáře do deníku. 
 - [ ] Dotyk: tlačítka budov v Build na telefonu (nejmenší šířka 96 px).
 - [ ] Profil uložený s jedním záhonem se po návratu načte s jedním záhonem. *(Zkušební profil se neukládá, ověř na odděleném testovacím účtu.)*
 
+## T10 První vejce a hrad
+
+- [x] Nový profil má `startHotov false`. U břehu stojí dva stojany s vejcem a rada říká, ať si hráč jedno vezme. Starý profil stojany nemá.
+  - 19. 12., 0.27.0, Play ve Studiu ze sestaveného souboru, čistý profil: dva stojany, skutečná klávesa E u vodního vejce → `nese vodni`, stojany zmizely, zlato 100 beze změny.
+- [x] Postava nese vejce oběma rukama i po respawnu a po přenesení jinam.
+  - 19. 12.: model `CarriedEgg` a dvě `IKControl` byly na postavě po šesti přenesení i po respawnu. Postava R15. Snímek `docs/Studio-start-carry.jpg`.
+- [x] Po úklidu a stavbě hradu stačí dojít k bráně. Vejce se objeví nahoře, střechy změní barvu, krystaly se rozsvěcí a po čase zazáří majáky.
+  - 19. 12.: skutečné kliknutí na **Build Hatchery · Free**, chůze k bráně → `lihen vodni`, `startHotov true`, ruce prázdné. Hatch! a Place vylíhly Puddlefina, hrad zůstal prázdný s červenými střechami. Snímek `docs/Studio-castle-ready.jpg`.
+- [x] Hráč s vejcem zdarma nemusí držet rezervu 50 zlatých. Při plné líhni vejce v rukou zůstane a položí se samo, jakmile se líheň uvolní.
+  - 19. 12., bez passů: dva záhony a dva melouny až na 10 zlatých. S ohnivým vejcem v hradě zůstalo vodní v rukou (rada „The Hatchery is busy…“), po vylíhnutí Cindraka se položilo.
+- [x] Hrad nezasahuje do výběhů. *(19. 12.: půdorys 8 × 8 mezi výběhy 2 a 3, snímek `docs/Studio-castle-top.jpg`.)*
+- [ ] Dotyk: výzva **Take** na telefonu.
+- [ ] Profil uložený s vejcem v náručí ho po návratu má znovu v rukou. *(Soubor bez ukládání, ověř na odděleném testovacím účtu.)*
+
 ## T7 Před vydáním
 
 - [ ] Nový hráč bez nápovědy od autora postaví domov, vylíhne mazlíčka, sklidí jídlo a najde souboj. Zapiš první místo, kde zaváhal.

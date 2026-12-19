@@ -45,6 +45,8 @@ export type DataHrace = {
 	pozemky: { number },
 	zony: { number }, -- stav zon (viz Shared.Zony): -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
 	dalsiId: number,
+	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
+	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)
 	lihenStoji: boolean, -- hrac si lihen postavil (stary profil ji ma)
 	zahonu: number, -- kolik zahonu farmy ma postavenych (0 az Plodiny.POCET_POLI)
 	lihen: Lihen?,
@@ -94,6 +96,8 @@ local function noveData(): DataHrace
 		zlato = Config.ZLATO.NA_ZACATKU,
 		tvorove = {},
 		dalsiId = 1,
+		startHotov = false,
+		nese = "",
 		lihenStoji = false,
 		zahonu = 0,
 		lihen = nil,
@@ -163,6 +167,13 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(l2) == "table" and typeof(l2.druh) == "string" and typeof(l2.konec) == "number" and Druhy.najit(l2.druh) then
 			data.lihen2 = { druh = l2.druh, konec = l2.konec }
 		end
+		-- Zacatek s prvnim vejcem: profil ulozeny pred nim ho preskoci. Nesene vejce zustava.
+		local nese = ulozene.nese
+		data.nese = if typeof(nese) == "string" and table.find(Config.START.VEJCE, nese) ~= nil then nese else ""
+		data.startHotov = if typeof(ulozene.startHotov) == "boolean" then ulozene.startHotov else true
+		if data.nese == "" and (#data.tvorove > 0 or data.lihen ~= nil or data.lihen2 ~= nil) then
+			data.startHotov = true
+		end
 		-- Budovy: profil ulozeny pred nimi (bez techto poli) ma lihen i vsechny zahony postavene
 		data.lihenStoji = if typeof(ulozene.lihenStoji) == "boolean" then ulozene.lihenStoji else true
 		if #data.tvorove > 0 or data.lihen or data.lihen2 then
@@ -170,7 +181,7 @@ local function opravit(ulozene: any): DataHrace
 		end
 		local zahonu = ulozene.zahonu
 		data.zahonu = if typeof(zahonu) == "number" and zahonu % 1 == 0 and zahonu >= 0 and zahonu <= Plodiny.POCET_POLI then zahonu else Plodiny.POCET_POLI
-		if #data.tvorove == 0 and not data.lihen and not data.lihen2 then
+		if #data.tvorove == 0 and not data.lihen and not data.lihen2 and data.startHotov and data.nese == "" then
 			data.zlato = math.max(data.zlato, Druhy.MIN_CENA)
 		end
 		if typeof(ulozene.nasbirano) == "number" then

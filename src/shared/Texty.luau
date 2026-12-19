@@ -30,6 +30,18 @@ local Texty = {
 	pomohl = function(jmeno: string, zlato: number): string
 		return `{jmeno} helped! +{zlato} gold each`
 	end,
+	VZIT_VEJCE = "Take",
+	vejceDruhu = function(jmeno: string, element: string): string
+		return `{jmeno} egg · {element}`
+	end,
+	vejceNaStojanu = function(jmeno: string, element: string): string
+		return `{jmeno} egg\n{element}`
+	end,
+	RADA_VEZMI_VEJCE = "Welcome to Farmland! Walk up to an egg and take your first pet egg. It is free.",
+	RADA_NES_UKLID = "You are carrying your egg! Click the junk around you to clear your land.",
+	RADA_NES_LIHEN = "Land is clear! Open Build and build your Hatchery castle. It is free.",
+	RADA_NES_DONES = "Carry your egg into the Hatchery castle!",
+	RADA_NES_PLNO = "The Hatchery is busy. Hatch the egg inside, then bring yours in.",
 	STAVENISTE_LIHNE = "Hatchery goes here\nOpen Build",
 	STAVENISTE_ZAHONU = "Farm plot goes here\nOpen Build",
 	STAVET_LIHEN = "Build Hatchery\nFree",

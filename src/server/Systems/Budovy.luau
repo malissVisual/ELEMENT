@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Hrad = require(ReplicatedStorage.Shared.Hrad)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
@@ -34,8 +35,9 @@ local function postavit(hrac: Player, co: unknown)
 		if not cena or data.zahonu >= Plodiny.POCET_POLI then
 			return
 		end
-		-- Hrac bez mazlicka a bez vejce si musi nechat zlato na prvni vejce
-		if #data.tvorove == 0 and not data.lihen and not data.lihen2 and data.zlato - cena < Druhy.MIN_CENA then
+		-- Hrac bez mazlicka a bez vejce si musi nechat zlato na prvni vejce.
+		-- Neplati pro toho, kdo ma prvni vejce zdarma jeste pred sebou nebo v naruci.
+		if #data.tvorove == 0 and not data.lihen and not data.lihen2 and data.startHotov and data.nese == "" and data.zlato - cena < Druhy.MIN_CENA then
 			return
 		end
 		if not Data.pridatZlato(hrac, -cena) then
@@ -84,7 +86,7 @@ local function staveniste_ostrova(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local slozka = Instance.new("Folder")
 	slozka.Name = "Sites"
 	if not data.lihenStoji then
-		staveniste(slozka, ostrov.povrch, 10, Texty.STAVENISTE_LIHNE)
+		staveniste(slozka, ostrov.povrch, Hrad.PUDORYS, Texty.STAVENISTE_LIHNE)
 	end
 	if data.zahonu < Plodiny.POCET_POLI then
 		staveniste(slozka, ostrov.povrch * CFrame.new(Plodiny.misto(data.zahonu + 1)), 8, Texty.STAVENISTE_ZAHONU)

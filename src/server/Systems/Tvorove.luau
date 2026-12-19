@@ -11,7 +11,7 @@ local Boj = require(ReplicatedStorage.Shared.Boj)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local TideKit = require(ReplicatedStorage.Shared.TideKit)
 local HomeKit = require(ReplicatedStorage.Shared.HomeKit)
-local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
+local Hrad = require(ReplicatedStorage.Shared.Hrad)
 local Tvary = require(ReplicatedStorage.Shared.Tvary)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
@@ -124,6 +124,8 @@ local function poslatStav(hrac: Player)
 		tvorove = data.tvorove,
 		pozemky = data.pozemky,
 		zony = data.zony,
+		startHotov = data.startHotov,
+		nese = data.nese,
 		lihenStoji = data.lihenStoji,
 		zahonu = data.zahonu,
 		lihen = stavLihne(data.lihen),
@@ -231,35 +233,31 @@ end
 -- Druha lihen stoji vlevo od farmy (mimo vybehy i cestu k mostu)
 local MISTO_DRUHE_LIHNE = CFrame.new(-16, 0, -30)
 
+-- Druh vejce v lihni a podil lihnuti (0 = prave snesene, 1 a vic = hotove)
+local function postupLihne(lihen: Data.Lihen?): (Druhy.Druh?, number)
+	local druh = lihen and Druhy.najit(lihen.druh)
+	if not lihen or not druh then
+		return nil, 0
+	end
+	return druh, 1 - math.max(0, lihen.konec - os.time()) / math.max(1, druh.casLihnuti)
+end
+
+-- Lihen je hrad (shared/Hrad.luau), druha lihen mensi basta. Stavime ho znovu jen pri zmene vejce,
+-- krystaly kolem hnizda obnovuje smycka ve start().
 local function postavitLihen(lihen: Data.Lihen?, povrch: CFrame, jmeno: string, rodic: Instance)
-	local model = Instance.new("Model")
-	model.Name = jmeno
-	local hnizdo = cast(Enum.PartType.Cylinder, Vector3.new(1.2, 10, 10), povrch * CFrame.new(0, 0.6, 0) * NA_VYSKU, Color3.fromRGB(150, 110, 70), Enum.Material.Wood, model)
-	hnizdo.Name = "Hnizdo"
-	hnizdo.CanCollide = true
-	-- Musle ze sady HarborKit; puvodni valec zustava jako neviditelna podlaha
-	local musle = Tvary.elipsoidy(HarborKit.create("hatchery", povrch, 1))
-	if musle then
-		hnizdo.Transparency = 1
-		musle.Name = "Vzhled"
-		musle.Parent = model
-	end
-	if lihen then
-		local druh = Druhy.najit(lihen.druh)
-		local hotove = druh and musle and Tvary.elipsoidy(HarborKit.create("egg_" .. druh.id, povrch * CFrame.new(0, 1.2, 0), 1))
-		if hotove then
-			hotove.Name = "Vejce"
-			hotove.Parent = model
-		elseif druh then
-			local vejce = cast(Enum.PartType.Ball, Vector3.new(4, 5.2, 4), povrch * CFrame.new(0, 3.6, 0), druh.barva, Enum.Material.SmoothPlastic, model)
-			vejce.Name = "Vejce"
-			for i = 1, 3 do
-				local skvrna = cast(Enum.PartType.Ball, Vector3.one * 1.1, vejce.CFrame * CFrame.Angles(0, i * 2.1, 0) * CFrame.new(0, (i - 2) * 1.1, -1.75), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, model)
-				skvrna.Name = "Skvrna"
-			end
+	local druh, podil = postupLihne(lihen)
+	local stary = rodic:FindFirstChild(jmeno)
+	local model: Model
+	if stary and stary:IsA("Model") and stary:GetAttribute("Druh") == (if druh then druh.id else "") then
+		model = stary
+	else
+		if stary then
+			stary:Destroy()
 		end
+		model = Hrad.postavit(povrch, jmeno, druh, jmeno == "Lihen2")
+		model.Parent = rodic
 	end
-	model.Parent = rodic
+	Hrad.postup(model, druh, podil)
 end
 
 -- Znovu postavi vsechno, co ma hrac na ostrove. Potrebuje nactena data i prideleny ostrov.
@@ -271,13 +269,14 @@ local function obnovitOstrov(hrac: Player)
 	end
 	-- Vybehy nemenime pri kazde sklizni. Model prestavime jen po presunu,
 	-- vylihnuti nebo zvyseni levelu. Farma a lihen maji vlastni obnovu.
+	local stoji: { [string]: boolean } = { Lihen = data.lihenStoji, Lihen2 = data.lihen2 ~= nil or (data.lihenStoji and Passy.ma(hrac, "DRUHA_LIHEN")) }
 	for _, prvek in ostrov.obsah:GetChildren() do
-		if prvek.Name == "Lihen" or prvek.Name == "Lihen2" or prvek.Name == "Farma" then prvek:Destroy() end
+		if prvek.Name == "Farma" or stoji[prvek.Name] == false then prvek:Destroy() end
 	end
-	if data.lihenStoji then
+	if stoji.Lihen then
 		postavitLihen(data.lihen, ostrov.povrch, "Lihen", ostrov.obsah)
 	end
-	if data.lihen2 or (data.lihenStoji and Passy.ma(hrac, "DRUHA_LIHEN")) then
+	if stoji.Lihen2 then
 		postavitLihen(data.lihen2, ostrov.povrch * MISTO_DRUHE_LIHNE, "Lihen2", ostrov.obsah)
 	end
 	for i = 2, #data.pozemky / Pozemky.POCET do
@@ -498,6 +497,24 @@ local function odemknout(hrac: Player, cislo: unknown)
 end
 
 function Tvorove.start()
+	-- Krystaly na hradech lihni se rozsveci podle casu; staci jednou za sekundu
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, hrac in Players:GetPlayers() do
+				local data = Data.data(hrac)
+				local ostrov = Ostrovy.ostrovHrace(hrac)
+				if data and ostrov and ostrov.platny then
+					for jmeno, lihen in { Lihen = data.lihen, Lihen2 = data.lihen2 } do
+						local model = ostrov.obsah:FindFirstChild(jmeno)
+						if model and model:IsA("Model") then
+							Hrad.postup(model, postupLihne(lihen))
+						end
+					end
+				end
+			end
+		end
+	end)
 	Sit.zprava("Postavit").OnServerEvent:Connect(postavit)
 	Sit.zprava("Presunout").OnServerEvent:Connect(presunout)
 	Sit.zprava("Odemknout").OnServerEvent:Connect(odemknout)

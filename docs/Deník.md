@@ -148,3 +148,17 @@ Kontrola prošla všechny zprávy klient → server a ukládání. Kritickou chy
 - **Nevysvětleno:** v jednom ze tří automatických běhů neprošla první žádost o záhon zdarma (0,4 s po jiné zprávě, ochrana proti zahlcení má 0,15 s). Opakování se záznamem zpráv na serveru prošlo celé. Příčinu neznám.
 - **Neověřeno:** dotyk, uložení profilu s rozestavěnou farmou (zkušební profil se neukládá), průchod člověkem, dva klienti.
 - **První další krok:** autor si zahraje začátek od čistého profilu a řekne, jestli ceny a pořadí sedí. Potom dva klienti: úklid na návštěvě.
+
+## 19. 12. · 0.27.0 · První vejce v náručí a hrad líhně (Claude, ~17:45)
+
+**Zadání autora:** nový hráč si vybere první vejce, postava ho nese v rukou a donese ho do líhně, která vypadá „jako hrad“.
+
+- **Co hráč uvidí:** u břehu stojí dva stojany s vejcem (Puddlefin · Water, Cindrake · Fire). Po **Take** (klávesa E nebo klepnutí na výzvu) drží postava vejce oběma rukama. Líheň je hrad se čtyřmi věžičkami a střední věží, vejce leží nahoře. Střechy mají barvu živlu vejce, osm krystalů se rozsvěcí podle času a po vylíhnutí zazáří majáky.
+- **Jakou volbu získal:** který ze dvou živlů bude jeho první mazlíček. Vejce je zdarma, 100 zlatých mu zůstane na záhony a osivo.
+- **Kód:** `server/Systems/Start.luau` (stojany, nošení přes svar a `IKControl`, položení u hradu), `shared/Hrad.luau`, `Config.START`, pole `startHotov` a `nese` v profilu (starý profil začátek přeskočí). Rezerva zlata na první vejce neplatí pro hráče, který má vejce zdarma před sebou nebo v náručí (`Budovy`, `Farma`, `Data`, `Hud`).
+- **Ověření (Play ve druhém Studiu ze sestaveného souboru, bez ukládání, čistý profil):** [[Testy#T10 První vejce a hrad|T10]]. Skutečná klávesa E vzala vejce, skutečné kliknutí v Build postavilo hrad, chůze k bráně vejce položila, Hatch! a Place vylíhly Puddlefina. Vejce zůstalo v rukou po respawnu. Bez passů: s vejcem v náručí šly koupit dva záhony a dvě sadby až na 10 zlatých. Při plné líhni zůstalo druhé vejce v rukou a po vylíhnutí se samo položilo. Bez chyb skriptů. `rojo build` prošel.
+- **Oprava z Play:** hrad 12 × 12 zasahoval do rohů čtyř prostředních výběhů. Má teď půdorys 8 × 8 a je vyšší. Nápisy nad stojany se překrývaly, jsou dvouřádkové. Snímky `docs/Studio-start-eggs.jpg`, `Studio-start-carry.jpg`, `Studio-castle-ready.jpg`, `Studio-castle-top.jpg`.
+- **Neověřeno:** dotyk, uložení profilu s vejcem v náručí (soubor bez ukládání), druhý hráč, postava R6.
+- **Pozor:** v hlavním Studiu běžel Play autora na 0.26.0, proto zkouška proběhla ve druhém okně. Místo Element Isles v Robloxu má stále 0.26.0, dokud se nepřijme synchronizace Rojo.
+- **Nová zadání autora během práce (zatím nezapracována):** habitaty podle živlu pro dva až tři mazlíčky s mincí nad plným habitatem, čapí hnízdo na hradě s vylepšeními za gemy a Robuxy, nepravidelný větší ostrov s hradem od začátku a volným umístěním staveb.
+- **První další krok:** hrad od začátku s hnízdem a vylepšeními, potom habitaty a volná stavba.
