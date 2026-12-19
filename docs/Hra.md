@@ -20,6 +20,8 @@ Jako vlastní Roblox postava stavíš na ostrově domov pro mazlíčky, vezmeš 
 
 Autor požaduje vlastní rozpoznatelný vzhled hry, osobní setkávání na jednom světě, smysluplnou spolupráci, opakovatelný postup a důvod vrátit se. Vlastní ostrovy zůstávají domovem. Ostatní uvidí, co sis vybudoval, a s tvým svolením se přijdou podívat. Při hře o samotě se postup nezastaví.
 
+**Rozhodnutí autora 19. 12.: studs styl.** Svět je z plastu s klasickými výstupky Robloxu, tvary světa jsou hranaté.
+
 Konkrétním návrhem je [[Přístav přílivu]] s [[Píseň dvou břehů|obřími varhanami]], společným skládáním a [[Vlajky a návraty|vlastními plachtami]]. Nejdřív se vyzkouší ve dvou. Výtvarná studie a pravidla zatím popisují návrh pro vývoj.
 
 Jak má svět působit při hraní rozpracovává [[Zážitek ze hry]]. Konkrétní návrhy chování a vizuálního stylu najdeš v [[Řeč ostrovů|Řeči ostrovů]].

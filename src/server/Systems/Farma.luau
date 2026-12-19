@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Studs = require(ReplicatedStorage.Shared.Studs)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
@@ -72,9 +73,8 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		zahon.Size = Vector3.new(8, 0.4, 8)
 		zahon.CFrame = misto * CFrame.new(0, 0.2, 0)
 		zahon.Color = HLINA
-		zahon.Material = Enum.Material.Ground
 		zahon.Anchored = true
-		zahon.TopSurface = Enum.SurfaceType.Smooth
+		Studs.povrch(zahon) -- studs styl
 		zahon.Parent = model
 
 		local plodina = Plodiny.najit(pole.plodina)

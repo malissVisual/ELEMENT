@@ -468,7 +468,8 @@ local function presunout(hrac: Player, z: unknown, na: unknown)
 	if not data then return end
 	local a = Pozemky.index(data.pozemky, z)
 	local b = Pozemky.index(data.pozemky, na)
-	if not a or not b or data.pozemky[a] < 0 or data.pozemky[b] > 0 then return end
+	if not a or not b or a == b or data.pozemky[a] < 0 or data.pozemky[b] > 0 then return end
+	if data.pozemky[a] == data.pozemky[b] then return end -- dva prazdne vybehy: neni co menit
 	data.pozemky[a], data.pozemky[b] = data.pozemky[b], data.pozemky[a]
 	Data.zmeneno(hrac)
 	obnovit(hrac)

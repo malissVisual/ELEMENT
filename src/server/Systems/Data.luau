@@ -60,6 +60,7 @@ type Profil = {
 	data: DataHrace,
 	zmeneno: boolean, -- je co ukladat
 	zkusebni: boolean?, -- zkusebni profil ze Studia se nikdy neuklada
+	uklada: boolean?, -- prave bezi SetAsync tohoto profilu
 }
 
 local JMENO_ULOZISTE = "Hraci_v1"
@@ -68,6 +69,7 @@ local POKUSU = 4
 local Data = {}
 
 local uloziste: DataStore? = nil
+local bezUkladani = false -- jen Studio s neulozenou hrou: hraje se bez ukladani
 local profily: { [Player]: Profil } = {}
 local ukladaSe = 0 -- kolik ulozeni prave bezi (server se nesmi vypnout, dokud nedobehnou)
 local poNacteni: { (hrac: Player, data: DataHrace) -> () } = {}
@@ -261,10 +263,11 @@ end
 local function ulozit(hrac: Player)
 	local profil = profily[hrac]
 	local sklad = uloziste
-	if not profil or not profil.zmeneno or profil.zkusebni or not sklad then
+	if not profil or not profil.zmeneno or profil.zkusebni or profil.uklada or not sklad then
 		return
 	end
 	profil.zmeneno = false
+	profil.uklada = true
 	ukladaSe += 1
 	local kopie = HttpService:JSONDecode(HttpService:JSONEncode(profil.data)) -- hluboka kopie
 	local ok, chyba = opakovat(function()
@@ -272,6 +275,7 @@ local function ulozit(hrac: Player)
 		return true
 	end)
 	ukladaSe -= 1
+	profil.uklada = false
 	if not ok then
 		profil.zmeneno = true
 		warn(`[Data] Ulozeni {hrac.Name} selhalo: {chyba}`)
@@ -295,8 +299,13 @@ local function nacist(hrac: Player)
 			return
 		end
 		data = opravit(vysledek)
-	else
+	elseif bezUkladani then
 		data = noveData()
+	else
+		-- Zivy server bez uloziste: hrac by hral a o vsechno prisel
+		warn(`[Data] Uloziste neni dostupne, {hrac.Name} nemuze hrat`)
+		hrac:Kick(Texty.DATA_SELHALA)
+		return
 	end
 	if hrac.Parent ~= Players then
 		return -- odesel behem nacitani
@@ -308,22 +317,48 @@ local function nacist(hrac: Player)
 	end
 end
 
-local function odejit(hrac: Player)
+-- Ulozeni pri odchodu a pri vypnuti serveru. Prubezne ukladani muze prave bezet:
+-- pockame na nej a ulozime znovu, co se mezitim zmenilo nebo co selhalo.
+local function ulozitNaKonec(hrac: Player)
+	local profil = profily[hrac]
+	if not profil then
+		return
+	end
+	ukladaSe += 1 -- at server pri vypinani pocka i na tohle cekani
+	while profil.uklada do
+		task.wait(0.1)
+	end
+	ukladaSe -= 1
 	ulozit(hrac)
-	profily[hrac] = nil
+end
+
+local function odejit(hrac: Player)
+	local profil = profily[hrac]
+	ulozitNaKonec(hrac)
+	if profil and profily[hrac] == profil then
+		profily[hrac] = nil
+	end
 end
 
 function Data.init()
 	-- V neulozene hre (soubor ve Studiu) DataStore nefunguje. Pak se hraje bez ukladani.
+	-- Zkusebni cteni jen ve Studiu. Na zivem serveru by jediny vypadek pri startu vypnul ukladani
+	-- vsem hracum az do konce serveru; tam se spolehame na kontrolu pri nacitani kazdeho hrace.
+	local veStudiu = RunService:IsStudio()
 	local ok, vysledek = pcall(function()
 		local sklad = DataStoreService:GetDataStore(JMENO_ULOZISTE)
-		sklad:GetAsync("test")
+		if veStudiu then
+			sklad:GetAsync("test")
+		end
 		return sklad
 	end)
 	if ok then
 		uloziste = vysledek
-	else
+	elseif veStudiu then
+		bezUkladani = true
 		warn(`[Data] Ukladani je vypnute (hra neni publikovana nebo nema povoleny pristup k API): {vysledek}`)
+	else
+		warn(`[Data] Uloziste se nepodarilo otevrit, hraci nebudou vpusteni: {vysledek}`)
 	end
 end
 
@@ -347,7 +382,7 @@ function Data.start()
 	-- Pri vypnuti serveru ulozit vsechny
 	game:BindToClose(function()
 		for hrac in profily do
-			task.spawn(ulozit, hrac)
+			task.spawn(ulozitNaKonec, hrac)
 		end
 		-- Pockat i na ulozeni, ktera zacala uz pri odchodu hrace
 		local konec = os.clock() + 25

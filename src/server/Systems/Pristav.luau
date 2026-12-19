@@ -8,6 +8,7 @@ local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Studs = require(ReplicatedStorage.Shared.Studs)
 local Tvary = require(ReplicatedStorage.Shared.Tvary)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
@@ -19,7 +20,6 @@ local FOSNY = rgb(196, 134, 70)
 local KERAMIKA = rgb(246, 232, 198)
 local MED = rgb(57, 142, 137)
 local MODRA = rgb(23, 57, 80)
-local NA_VYSKU = CFrame.Angles(0, 0, math.pi / 2)
 local OTOCENI_NAPISU = 270 -- at jsou napisy na deskach citelne pro hrace, ktery prichazi zepredu
 
 local function dil(rodic: Instance, jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3, material: Enum.Material, tvar: Enum.PartType?): Part
@@ -42,11 +42,11 @@ local function postavit()
 	model.Name = "Harbor"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- vsichni ho maji nacteny, i z domova
 	local stred = Molo.STRED
-	local prumer = Molo.POLOMER * 2
 
 	-- Drevena plocha: horni strana ve vysce travy ostrovu, spodek pod hladinou
-	dil(model, "Deck", stred * CFrame.new(0, -1.5, 0) * NA_VYSKU, Vector3.new(3, prumer, prumer), FOSNY, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
-	dil(model, "Rim", stred * CFrame.new(0, -1.9, 0) * NA_VYSKU, Vector3.new(2.6, prumer + 3, prumer + 3), MODRA, Enum.Material.Wood, Enum.PartType.Cylinder)
+	-- Studs styl: kruh je slozeny z rovnych pruhu s vystupky
+	Studs.kruh(model, "Deck", stred, Molo.POLOMER, -3, 0, FOSNY)
+	Studs.kruh(model, "Rim", stred, Molo.POLOMER + 2, -3.4, -0.4, MODRA)
 
 	-- Varhany u zadniho okraje (sada HarborKit). Dekorace neblokuji, pruchod hlida neviditelny blok.
 	local varhany = Tvary.elipsoidy(HarborKit.create("organ", stred * CFrame.new(0, 0, 25), 1.65))

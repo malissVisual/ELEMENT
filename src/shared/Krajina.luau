@@ -2,10 +2,10 @@
 -- Stejna krajina pro lokalni nahled zamceneho ostrova i trvaly ostrov na serveru.
 local Config = require(script.Parent.Config)
 local Pozemky = require(script.Parent.Pozemky)
+local Studs = require(script.Parent.Studs)
 local Krajina = {}
 local rgb = Color3.fromRGB
 local drevo = rgb(130, 77, 52)
-local svisle = CFrame.Angles(0, 0, math.pi / 2)
 
 local function dil(rodic: Instance, jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3, material: Enum.Material, tvar: Enum.PartType?): Part
 	local p = Instance.new("Part")
@@ -18,6 +18,9 @@ local function dil(rodic: Instance, jmeno: string, cf: CFrame, velikost: Vector3
 	p.Material = material
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if p.Shape == Enum.PartType.Block and material ~= Enum.Material.Neon then
+		Studs.povrch(p) -- studs styl: plast s vystupky
+	end
 	p.Parent = rodic
 	return p
 end
@@ -51,10 +54,8 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 	local zima = index == 3
 	local breh = if zima then rgb(113, 181, 218) else rgb(242, 197, 149)
 	local zem = if zima then rgb(213, 237, 248) else rgb(159, 202, 105)
-	dil(model, "Shore", stred * CFrame.new(0, -10.5, 0) * svisle, Vector3.new(19, 118, 118), breh,
-		if zima then Enum.Material.Glacier else Enum.Material.Sand, Enum.PartType.Cylinder)
-	dil(model, "Ground", stred * CFrame.new(0, -1.5, 0) * svisle, Vector3.new(3, 104, 104), zem,
-		if zima then Enum.Material.Snow else Enum.Material.Grass, Enum.PartType.Cylinder)
+	Studs.kruh(model, "Shore", stred, 59, -20, -1, breh)
+	Studs.kruh(model, "Ground", stred, 52, -3, 0, zem)
 	for i, stupne in {27, 55, 85, 116, 154, 206, 244, 275, 305, 333} do
 		local smer = stred * CFrame.Angles(0, math.rad(stupne), 0)
 		local bod = smer * CFrame.new(0, 0, -46)
@@ -65,15 +66,15 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 			local barva = if zima then (if j == 2 then rgb(246, 254, 255) else rgb(39, 114 + j * 34, 128))
 				else (if j == 2 then rgb(255, 201, 219) else rgb(249, 124 + j * 34, 167))
 			local kr = bod * CFrame.new(if zima then 0 else (j - 1) * 2.2, (5 + j * 2) * s, 0)
-			dil(model, "Crown", kr, Vector3.new(velikost, 5 * s, velikost), barva, Enum.Material.SmoothPlastic, Enum.PartType.Ball).CanCollide = false
+			local hrana = math.max(2, math.round(velikost * 0.8))
+			dil(model, "Crown", kr, Vector3.new(hrana, math.round(4 * s), hrana), barva, Enum.Material.Plastic).CanCollide = false
 		end
 		local dekorace = smer * CFrame.new(4, 0.8, -43) * CFrame.Angles(0, 0, 0.32)
 		dil(model, "Accent", dekorace, if zima then Vector3.new(1.6, 5, 1.6) else Vector3.new(3, 2, 3),
-			if zima then rgb(126, 234, 255) else rgb(255, 176, 203), Enum.Material.SmoothPlastic,
-			if zima then Enum.PartType.Block else Enum.PartType.Ball).CanCollide = false
+			if zima then rgb(126, 234, 255) else rgb(255, 176, 203), Enum.Material.Plastic).CanCollide = false
 	end
 	if nahled then
-		for _, p in model:GetChildren() do
+		for _, p in model:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.CanCollide = false
 				p.CanTouch = false

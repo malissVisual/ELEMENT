@@ -23,6 +23,9 @@ local CEKANI = 10 -- po teto necinnosti muze spoluhrac nechat dohrat kolo
 local KONEC_NECINNOSTI = 60 -- po teto necinnosti kolo skonci bez zapisu
 local UKAZAT_VYSLEDEK = 8 -- jak dlouho zustane hotova melodie na tabuli
 local NAPOVEDA_PO = 3 -- po kolika sekundach se rozsviti okraj dalsi spravne desky
+local KOLO_NEJDELE = 180 -- cele kolo smi trvat nejvys tolik sekund (molo je spolecne)
+local PREDNOST = 5 -- tolik sekund po konci kola maji prednost hraci, kteri v nem nebyli
+local PAUZA_VLAJKY = 1 -- nejkratsi doba mezi dvema zmenami vzoru (prestavuje se clun i vlajka)
 -- Hlasy: 1 = vedouci, 2 = druhy hrac, 3 = vodni kolo, 0 = tlumene klapnuti (spatna deska)
 
 type Faze = "volba" | "odpoved" | "zaver" | "hotovo"
@@ -37,6 +40,8 @@ type Kolo = {
 	dalsiTah: number, -- kdy kolo zahraje dalsi znak
 	stoji: string?, -- deska, na ktere hrajici hrac prave stoji (dalsi krok az po opusteni)
 	dohral: { [Player]: boolean }, -- kdo svou cast zahral vlastnimi kroky
+	zacatek: number, -- os.clock() zacatku kola
+	zastoupen: Player?, -- za koho na zadost spoluhrace dohrava kolo (o zapis neprijde, dokud je na mole)
 }
 
 local pristav: Model
@@ -44,6 +49,8 @@ local kolo: Kolo? = nil
 local cisloKola = 0
 local cisloTonu = 0
 local minuleRole: { vedouci: Player?, druhy: Player? } = {}
+local uvolneno = 0 -- os.clock(), kdy skoncilo posledni kolo
+local zmenaVlajky: { [Player]: number } = {}
 local svitici: { [string]: number } = {} -- deska -> cislo posledniho rozsviceni
 local napoveda: string? = nil
 
@@ -132,6 +139,12 @@ local function ukazatNapovedu(id: string?)
 end
 
 local function zrusit()
+	local k = kolo
+	if k and k.faze ~= "hotovo" then
+		-- Kolo skoncilo bez melodie: i tak si pamatujeme, kdo hral, kvuli prednosti pro ostatni
+		minuleRole = { vedouci = k.vedouci, druhy = k.druhy }
+		uvolneno = os.clock()
+	end
 	kolo = nil
 	ukazatNapovedu(nil)
 	ukazat()
@@ -175,6 +188,11 @@ local function plachta(hrac: Player, co: unknown, klic: unknown)
 	end
 	local mam = table.find(data.melodie, klic) ~= nil
 	if co == "vzor" and mam and data.vzor ~= klic then
+		local ted = os.clock()
+		if ted - (zmenaVlajky[hrac] or 0) < PAUZA_VLAJKY then
+			return
+		end
+		zmenaVlajky[hrac] = ted
 		data.vzor = klic
 	elseif co == "cil" and not mam then
 		data.cil = if data.cil == klic then "" else klic
@@ -196,6 +214,7 @@ local function dokoncit(k: Kolo)
 		end
 	end
 	minuleRole = { vedouci = k.vedouci, druhy = k.druhy }
+	uvolneno = os.clock()
 	k.faze = "hotovo"
 	k.koloHraje = false
 	k.naposled = os.clock()
@@ -211,6 +230,7 @@ local function dalsiFaze(k: Kolo)
 	k.naposled = ted
 	k.dalsiTah = ted + TAH_KOLA
 	local hraje = if k.faze == "odpoved" then k.druhy else k.vedouci
+	k.zastoupen = nil
 	k.koloHraje = hraje == nil
 	local bod = hraje and poloha(hraje)
 	k.stoji = bod and Molo.deskaNa(bod)
@@ -249,8 +269,9 @@ local function zahrat(k: Kolo, id: string, hlas: number, kdo: Player?): boolean
 		zaznit(id, hlas)
 		if not chci then
 			table.insert(k.rada, id)
-			if kdo then
-				k.dohral[kdo] = true
+			local komu = kdo or k.zastoupen
+			if komu and naMole(komu) then
+				k.dohral[komu] = true
 			end
 			dalsiFaze(k)
 			return true
@@ -262,8 +283,9 @@ local function zahrat(k: Kolo, id: string, hlas: number, kdo: Player?): boolean
 		k.krok += 1
 		zaznit(id, hlas)
 		if k.krok == Molo.DELKA_MELODIE then
-			if kdo then
-				k.dohral[kdo] = true
+			local komu = kdo or k.zastoupen
+			if komu and naMole(komu) then
+				k.dohral[komu] = true
 			end
 			dokoncit(k)
 			return true
@@ -318,6 +340,10 @@ local function tik()
 		if ted - k.naposled >= UKAZAT_VYSLEDEK then
 			zrusit()
 		end
+		return
+	end
+	if ted - k.zacatek >= KOLO_NEJDELE then
+		zrusit() -- molo je spolecne: jedno kolo ho nesmi drzet donekonecna
 		return
 	end
 	-- Kdo odesel z mola nebo ze hry, toho cast prevezme kolo
@@ -398,6 +424,7 @@ local function noveKolo(vedouci: Player, druhy: Player?)
 		dalsiTah = ted + TAH_KOLA,
 		stoji = bod and Molo.deskaNa(bod),
 		dohral = {},
+		zacatek = ted,
 	}
 	-- Cil vedouciho vidi i spoluhrac, ktery vybira konec
 	local data = Data.data(vedouci)
@@ -415,8 +442,16 @@ local function zprava(hrac: Player, co: unknown)
 		if k and k.faze ~= "hotovo" then
 			return
 		end
-		-- Again prohodi role: kdo minule odpovidal, ted zacina
+		-- Kdo prave dohral, necha chvili prednost hracum, kteri na mole cekaji
 		local minuly = minuleRole
+		if (minuly.vedouci == hrac or minuly.druhy == hrac) and os.clock() - uvolneno < PREDNOST then
+			for _, jiny in Players:GetPlayers() do
+				if jiny ~= minuly.vedouci and jiny ~= minuly.druhy and naMole(jiny) then
+					return
+				end
+			end
+		end
+		-- Again prohodi role: kdo minule odpovidal, ted zacina
 		if k and minuly.vedouci == hrac and minuly.druhy and naMole(minuly.druhy) then
 			noveKolo(minuly.druhy, hrac)
 		elseif k and minuly.druhy == hrac and minuly.vedouci and naMole(minuly.vedouci) then
@@ -437,6 +472,7 @@ local function zprava(hrac: Player, co: unknown)
 		local hraje = herec(k)
 		local ucastnik = hrac == k.vedouci or hrac == k.druhy
 		if ucastnik and hraje ~= hrac and os.clock() - k.naposled >= CEKANI then
+			k.zastoupen = hraje
 			k.koloHraje = true
 			k.dalsiTah = os.clock() + 0.5
 			ukazatNapovedu(nil)
@@ -450,6 +486,9 @@ function Pisen.init()
 end
 
 function Pisen.start()
+	Players.PlayerRemoving:Connect(function(hrac)
+		zmenaVlajky[hrac] = nil
+	end)
 	pristav = workspace:WaitForChild("Harbor") :: Model
 	ukazat("", "")
 	Sit.zprava("Pisen").OnServerEvent:Connect(zprava)

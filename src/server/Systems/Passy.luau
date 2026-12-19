@@ -9,6 +9,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Passy = {}
 
+local POKUSU = 4
+
 local vlastni: { [Player]: { [string]: boolean } } = {}
 local poZiskani: { (hrac: Player, jmeno: string) -> () } = {}
 
@@ -41,11 +43,21 @@ local function nacist(hrac: Player)
 	for jmeno, id in Config.PASSY :: { [string]: number } do
 		if id ~= 0 then
 			task.spawn(function()
-				local ok, ma = pcall(function()
-					return MarketplaceService:UserOwnsGamePassAsync(hrac.UserId, id)
-				end)
-				if ok and ma then
-					ziskal(hrac, jmeno)
+				-- Kdyz kontrola selze (vypadek Robloxu), zkusime to znovu, at platici hrac nezustane bez passu
+				for pokus = 1, POKUSU do
+					local ok, ma = pcall(function()
+						return MarketplaceService:UserOwnsGamePassAsync(hrac.UserId, id)
+					end)
+					if ok then
+						if ma then
+							ziskal(hrac, jmeno)
+						end
+						return
+					end
+					task.wait(2 * pokus)
+					if vlastni[hrac] ~= seznam then
+						return -- hrac mezitim odesel
+					end
 				end
 			end)
 		end
@@ -67,7 +79,18 @@ function Passy.start()
 		end
 		for jmeno, idPassu in Config.PASSY :: { [string]: number } do
 			if idPassu == id then
-				ziskal(hrac, jmeno)
+				-- Udalost pri zavreni okna aktualizuje i odpoved UserOwnsGamePassAsync, proto se ptame jeste Robloxu.
+				-- Kdyz dotaz selze, verime udalosti (na serveru nese konecny vysledek nakupu).
+				task.spawn(function()
+					local ok, ma = pcall(function()
+						return MarketplaceService:UserOwnsGamePassAsync(hrac.UserId, id)
+					end)
+					if not ok or ma then
+						ziskal(hrac, jmeno)
+					else
+						warn(`[Passy] {hrac.Name}: nakup passu {jmeno} se nepotvrdil`)
+					end
+				end)
 			end
 		end
 	end)

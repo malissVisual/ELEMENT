@@ -94,3 +94,29 @@ V kódu je kamera, volba výběhu, líhnutí na vybrané místo, přesun mezi os
 - **Proč vlastní tlačítko:** výchozí okno ProximityPrompt se při kameře shora nevykreslilo (objekt existoval, na snímku nebyl). Výzvy mají styl Custom a kreslí je `client/Controllers/Pisen.luau`. Klávesa E funguje dál.
 - **Neověřeno:** skutečná návštěva druhým hráčem (jméno v tlačítku a v radě „You are visiting …“), dotyk.
 - **První další krok:** nezávislá kontrola zabezpečení zpráv a ukládání, potom uložení místa do Robloxu.
+
+### Nezávislá kontrola zabezpečení a ukládání · 19. 12. ~13:30 (Claude, čtení zdroje druhým agentem, opravy zatím bez Play)
+
+Kontrola prošla všechny zprávy klient → server a ukládání. Kritickou chybu nenašla. Stavba, vejce, křížení, krmení, farma, věž, cestování a zkušební nástroj (jen Studio) jsou v pořádku: náklady, časy a výsledky počítá server a odměnu z věže nejde získat bez výhry.
+
+**Opraveno v kódu (ověřeno jen čtením, Play následuje):**
+- **Ukládání při výpadku:** jediné neúspěšné čtení při startu živého serveru dřív vypnulo ukládání všem až do konce serveru. Teď se zkušební čtení dělá jen ve Studiu, na živém serveru se hráč bez úložiště nevpustí (`Data.init`, `nacist`).
+- **Odchod během průběžného ukládání:** profil se dřív zahodil, i když běžící uložení selhalo. Teď odchod i vypnutí serveru počkají a uloží znovu (`ulozitNaKonec`).
+- **Passy:** kontrola vlastnictví při příchodu se opakuje až 4×. Po zavření nákupního okna se vlastnictví ještě ověří u Robloxu (dokumentace: událost na serveru nese konečný výsledek a aktualizuje odpověď `UserOwnsGamePassAsync`). Bez skutečného nákupu to nejde vyzkoušet.
+- **Společná melodie:** kolo trvá nejvýš 180 s. Kdo právě dohrál, nechá 5 s přednost čekajícím. Když spoluhráč nechá cizí část dohrát vodním kolem, zastoupený hráč o zápis nepřijde, dokud stojí na molu.
+- **Zbytečné přestavby:** přesun výběhu sám na sebe nic nedělá, vzor vlajky jde měnit nejvýš jednou za sekundu.
+
+**Vědomě neopraveno:** profil nemá zámek relace. Při rychlém přeskoku na jiný server během ukládání může hráč přijít o posledních až 120 s postupu. Oprava znamená přepsat ukládání na `UpdateAsync` se zámkem a vyzkoušet ji na odděleném účtu. Připojení k rozehrané melodii zůstává otevřené každému (je to záměr hry ve dvou).
+- **První další krok:** Play po opravách (start serveru, sólo melodie, přesun výběhu) a zápis výsledku průchodu automatickým hráčem.
+
+## 19. 12. · 0.24.0 · Studs styl, Play po opravách a průchod automatickým hráčem (~14:00)
+
+**Zadání autora:** „ve studs stylu“. Svět je teď z plastu s klasickými výstupky Robloxu.
+
+- **Co hráč uvidí:** ostrovy, pláže, další ostrovy (Blossom, Frost), mosty, výběhy, záhony a molo mají výstupky. Stromy jsou hranaté (kmen a koruna ze dvou kostek). Okraj ostrovů je schodovitý, složený z rovných pruhů. Mazlíčci, domovy, varhany a vlajky od Codexu zůstaly oblé.
+- **Jak je to udělané:** výstupky kreslí engine sám (`SurfaceType.Studs`), ale jen na kvádrech, na válci ani kouli ne (zkouška ve Studiu). Nový `shared/Studs.luau`: `Studs.povrch(dil)`, `Studs.dil(...)` a `Studs.kruh(...)`, který složí kruh z pruhů širokých 4 study. Použito ve `Svet.luau`, `Krajina.luau`, `Pristav.luau` a `Farma.luau`. Moře zůstalo terénní voda.
+- **Ověření (Play na PC, jeden klient, zkušební profil):** start serveru bez chyb, 1 517 dílů, 60 snímků za sekundu doma i na molu. Snímky `docs/Studio-studs-home.jpg`, `Studio-studs-harbor.jpg`, `Studio-studs-isles.jpg`. Chůze po ostrově a po molu funguje (postava došla na desky varhan).
+- **Opravy z nezávislé kontroly v Play:** sólo melodie dohrána a zapsána (2/36), tři žádosti o změnu vlajky za 0,4 s změnily vzor jednou a další po 1,8 s prošla, přesun výběhu sám na sebe a mezi dvěma prázdnými neposlal žádnou zprávu, skutečný přesun jednu. Neověřeno: ukládání při výpadku úložiště a nákup passu (nejde vyvolat ve Studiu).
+- **Průchod automatickým hráčem (starší kód 0.23.0, čistý profil, skutečné zprávy, účet se třemi passy):** patra 1–10 za 8:28, boss poražen v 16:29 Bloomtailem L10 na první pokus, 11 soubojů, 0 proher. Bloomtail vznikl křížením Puddlefin + Mossback v 1:22. Od 8:28 do 16:22 robot jen krmil na úroveň 10 (osm minut bez boje). Bez passů bude průchod pomalejší, to zůstává otevřené.
+- **Neověřeno:** telefon (počet dílů vzrostl asi o 330), dva klienti, pohled člověka na nový vzhled.
+- **První další krok:** autor se podívá na studs vzhled v Play. Codex rozhodne, zda oblé sady přiblížit studs stylu.

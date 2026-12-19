@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
+local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 
 local Svet = {}
@@ -19,8 +20,8 @@ export type StavbaOstrova = {
 
 local BARVY = {
 	VODA = Color3.fromRGB(32, 140, 178),
-	PISEK = Color3.fromRGB(236, 214, 158),
-	TRAVA = Color3.fromRGB(110, 178, 74),
+	PISEK = Color3.fromRGB(245, 217, 138),
+	TRAVA = Color3.fromRGB(88, 176, 72),
 	KMEN = Color3.fromRGB(120, 84, 56),
 	LISTI = Color3.fromRGB(70, 148, 60),
 	KAMEN = Color3.fromRGB(128, 128, 122),
@@ -28,9 +29,6 @@ local BARVY = {
 
 -- More se plni po ctvercich teto velikosti a po kazde rade server chvili pocka
 local DLAZDICE_MORE = 512
-
--- Roblox ma osu valce v ose X. Timhle otocenim valec postavime na vysku.
-local NA_VYSKU = CFrame.Angles(0, 0, math.rad(90))
 
 local function novaCast(
 	jmeno: string,
@@ -51,45 +49,30 @@ local function novaCast(
 	cast.Anchored = true
 	cast.TopSurface = Enum.SurfaceType.Smooth
 	cast.BottomSurface = Enum.SurfaceType.Smooth
+	if tvar == Enum.PartType.Block then
+		Studs.povrch(cast) -- studs styl: plast s vystupky
+	end
 	cast.Parent = rodic
 	return cast
 end
 
--- Svisly valec, jehoz osa prochazi bodem "stred". Spodek a vrch jsou vysky vzhledem k "stred".
-local function valec(
-	jmeno: string,
-	stred: CFrame,
-	polomer: number,
-	spodek: number,
-	vrch: number,
-	barva: Color3,
-	material: Enum.Material,
-	rodic: Instance
-): Part
-	local vyska = vrch - spodek
-	return novaCast(
-		jmeno,
-		Enum.PartType.Cylinder,
-		Vector3.new(vyska, polomer * 2, polomer * 2),
-		stred * CFrame.new(0, spodek + vyska / 2, 0) * NA_VYSKU,
-		barva,
-		material,
-		rodic
-	)
-end
-
+-- Strom ve studs stylu: hranaty kmen a koruna ze dvou kostek
 local function strom(misto: CFrame, vyska: number, rodic: Instance)
-	valec("Kmen", misto, 0.8, -0.5, vyska, BARVY.KMEN, Enum.Material.Wood, rodic)
-	local koruna = novaCast(
-		"Koruna",
-		Enum.PartType.Ball,
-		Vector3.one * (vyska * 0.9),
-		misto * CFrame.new(0, vyska * 1.1, 0),
-		BARVY.LISTI,
-		Enum.Material.Grass,
-		rodic
-	)
-	koruna.CanCollide = false
+	local h = math.round(vyska)
+	novaCast("Kmen", Enum.PartType.Block, Vector3.new(2, h + 1, 2), misto * CFrame.new(0, (h - 1) / 2, 0), BARVY.KMEN, Enum.Material.Plastic, rodic)
+	local sirka = math.round(h * 0.8 / 2) * 2
+	for patro, velikost in { sirka, sirka - 2 } do
+		local koruna = novaCast(
+			"Koruna",
+			Enum.PartType.Block,
+			Vector3.new(velikost, if patro == 1 then 4 else 2, velikost),
+			misto * CFrame.new(0, h + (if patro == 1 then 2 else 5), 0),
+			BARVY.LISTI,
+			Enum.Material.Plastic,
+			rodic
+		)
+		koruna.CanCollide = false
+	end
 end
 
 local function kamen(misto: CFrame, velikost: number, otoceni: CFrame, rodic: Instance)
@@ -173,8 +156,8 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	model:SetAttribute("Index", index)
 
 	-- Plaz jde az ke dnu, at ostrov nevisi ve vode
-	valec("Plaz", stred, O.POLOMER_PLAZE, dno, O.VYSKA_PLAZE, BARVY.PISEK, Enum.Material.Sand, model)
-	valec("Trava", stred, O.POLOMER_TRAVY, O.VYSKA_PLAZE - 2, O.VYSKA_TRAVY, BARVY.TRAVA, Enum.Material.Grass, model)
+	Studs.kruh(model, "Plaz", stred, O.POLOMER_PLAZE, dno, O.VYSKA_PLAZE, BARVY.PISEK)
+	Studs.kruh(model, "Trava", stred, O.POLOMER_TRAVY, O.VYSKA_PLAZE - 2, O.VYSKA_TRAVY, BARVY.TRAVA)
 
 	local povrch = stred * CFrame.new(0, O.VYSKA_TRAVY, 0)
 
