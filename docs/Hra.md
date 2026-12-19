@@ -16,6 +16,8 @@ Poznámky a dokumenty zůstávají česky.
 ## Jedna věta
 Jako vlastní Roblox postava chodíš po souostroví, stavíš domovy pro mazlíčky a vychováváš bojovníky pro věž.
 
+Jak má svět působit při hraní rozpracovává [[Zážitek ze hry]]. Konkrétní návrhy chování a vizuálního stylu najdeš v [[Řeč ostrovů|Řeči ostrovů]].
+
 ## Rozhodnutí autora o ostrovech
 
 - Kamera sleduje postavu šikmo shora. V režimu **Build** oddálí pohled na vybraný ostrov. Kliknutím nebo dotykem hráč určí, kde vybuduje výběh.

@@ -7,9 +7,21 @@ aliases: [Start, Dokončení hry]
 
 [[Hra|Co tvoříme]] · [[Plán|Milníky]] · [[Testy|Jak to ověřit]] · [[Deník|Co se změnilo]] · [[Nápady|Po v1]] · [[Čísla|Po vydání]]
 
+## Podle čeho hru ladit
+
+**Hráč si má pamatovat, koho si dal k mostu a proč.** Při práci na konkrétní části si přečti odpovídající poznámku níže. Na konci popiš, co hráč uvidí, jakou volbu získal a jak ji ověříš. Rozdělané testy dokonči podle části **Teď**. Návrhy níže jsou k vyzkoušení, schválený rozsah určuje [[Hra]].
+
+| Když pracuješ na… | Co si přečíst a zkusit |
+|---|---|
+| Celkovém směru | [[Zážitek ze hry]] · Proč má hráč chodit za svými mazlíčky a jak vyzkoušet přivítání u plotu. |
+| Stavbě, líhnutí a nápovědě | [[První výběh]] · První minuta, návrat z mapy, dvě vejce a situace bez volného domova. |
+| Kameře, mapě a modelech | [[Řeč ostrovů]] · Rozdílné obrysy ostrovů, siluety tvorů, projevy chování a zvuk. |
+| Farmě a věži | [[Tempo a souboje]] · Proč jedna sklizeň nestačí k růstu a jak první volba vejce změní obtížnost. |
+| Ověření kvality | [[Zkouška s hráčem]] · Krátká zkouška bez vysvětlování, rozhodnutí o jedné úpravě a opakování. |
+
 ## Teď
 
-**Dokončit ověření verze 0.21.0.** Stavba výběhu, přesun prázdného výběhu, líhnutí na zvolené místo, návrat se starým profilem a tři passy prošly 19. 12. přes Play ve Studiu (viz [[Deník]]). Zbývá dotyk, čistý profil, mosty a druhý hráč. Autor chce stavět z nadhledu a chodit po ostrovech vlastní Roblox postavou. První ostrov je odemčený. Další mají jiný vzhled a přidávají pouze místo. Mazlíčky vymyslí později. Rozhodnutí a pracovní hodnoty jsou oddělené v [[Hra#Rozhodnutí autora o ostrovech|zadání]].
+**Dokončit ověření verze 0.21.0.** Stavba, líhnutí na zvolené místo, návrat se starým profilem, tři passy, ochrana zlata na čistém profilu, odemčení ostrovů, mosty a celá věž včetně bosse prošly 19. 12. přes Play ve Studiu (viz [[Deník]]). Zbývá dotyk, druhý hráč, plných 36 míst a průchod od úrovně 1 vlastním hraním. Zkušební profil se ve Studiu nastavuje přes `ServerStorage.Test` (popis v `server/Systems/Test.luau`) a neukládá se. Autor chce stavět z nadhledu a chodit po ostrovech vlastní Roblox postavou. První ostrov je odemčený. Další mají jiný vzhled a přidávají pouze místo. Mazlíčky vymyslí později. Rozhodnutí a pracovní hodnoty jsou oddělené v [[Hra#Rozhodnutí autora o ostrovech|zadání]].
 
 1. Na čistém testovacím profilu vyzkoušej zbytek [[Testy#T1 Stavba|T1]] a [[Testy#T2 Vejce|T2]]: ochranu zlata na farmě, zrušení volby místa a dotykové ovládání.
 2. Ověř [[Testy#T3 Souostroví|mosty a přesun]] a [[Testy#T5 Návrat do hry|uložení rozložení]]. Zapiš datum, verzi a konkrétní výsledek do [[Deník|deníku]].
@@ -23,7 +35,7 @@ Při „pokračuj“ ověř nejprve stav v kódu a poslední záznam v deníku. 
 |---|---|---|
 | 1 · První výběh a vejce | Kód už hlídá rezervu zlata na první vejce a volný výběh. Ověř i dotykové ovládání. | [[Testy#T1 Stavba|T1]] a [[Testy#T2 Vejce|T2]] |
 | 2 · Souostroví | Stavba a přesun mezi ostrovy jsou v kódu. Zkontroluj plnou kapacitu a souběh dvou hráčů. | [[Testy#T3 Souostroví|T3]] |
-| 3 · Průchod věží | Podle výpočtu je poslední výhra extrémně vzácná. | [[Testy#T4 Věž|T4]] od prvního patra po bosse bez passů |
+| 3 · Průchod věží | Boss má od 19. 12. násobek životů 1,3 a nejlepší kříženci na úrovni 10 ho porazí asi ve 2 pokusech ze 3. Chybí průchod od úrovně 1 vlastním hraním. | [[Testy#T4 Věž|T4]] od prvního patra po bosse bez passů |
 | 4 · Uložení hry | Ztráta postupu může znehodnotit celý průchod. Základ ověřen 19. 12. ve Studiu na „Element Isles“ (viz [[Deník]]): Stop → Play zachoval zlato, vejce i pole. Nové údaje v profilu (pozemky) je potřeba ověřit znovu. | [[Testy#T5 Návrat do hry|T5]] na oddělené testovací hře |
 | 5 · Tři passy | Všechny tři efekty a záložka **Passes** jsou v kódu a prošly Play na účtu autora, který passy vlastní. Chybí ověřit nákupní okno u hráče bez passu a poslední volné místo. | [[Testy#T6 Passy|T6]] včetně návratu se dvěma vejci |
 | 6 · Vydání | Název Element Isles je pracovní. Chybí ikona, náhledy a nezávislý test. | [[Testy#T7 Před vydáním|T7]] a [[Plán#🚀 Vydání|seznam k vydání]] |

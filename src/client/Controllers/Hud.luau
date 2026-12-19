@@ -636,6 +636,7 @@ type ZpravaSouboje = {
 	mujNasobek: number?,
 	dostal: number?,
 	jehoNasobek: number?,
+	mujTyp: string?,
 	konec: string?,
 	odmena: number?,
 	vejce: string?,
@@ -835,6 +836,12 @@ local function postavitSouboj(rodic: Frame)
 			end
 		elseif zprava.konec == "prohra" then
 			table.insert(radkyZapisu, Texty.PROHRA)
+			-- Jedna rada, co zkusit priste
+			if mujDruh and jehoDruh then
+				table.insert(radkyZapisu, if zprava.mujTyp == "element" and Boj.nasobekElementu(mujDruh.elementy, jehoDruh.elementy) < 1 then Texty.radaOdolny(jehoDruh.jmeno)
+					elseif Boj.nasobekElementu(jehoDruh.elementy, mujDruh.elementy) > 1 then Texty.radaSilny(jehoDruh.jmeno)
+					else Texty.RADA_PO_PROHRE_ROST)
+			end
 		end
 		zapis.Text = table.concat(radkyZapisu, "\n")
 		local konec = zprava.konec ~= nil
@@ -1107,7 +1114,26 @@ function Hud.start()
 			napoveda = if not table.find(s.pozemky, 0) then Texty.RADA_STAVET
 				elseif zbyva == nil then Texty.RADA_KUP_VEJCE elseif zbyva > 0 then Texty.RADA_LIHNE_SE else Texty.RADA_VYLIHNI
 		elseif s.patro == 0 then
-			napoveda = Texty.RADA_BOJUJ
+			-- Po vylihnuti vede rada podle toho, co hrac zrovna muze udelat
+			local nejvyssi = 1
+			for _, tvor in s.tvorove do
+				nejvyssi = math.max(nejvyssi, tvor.level)
+			end
+			local roste, zrale = false, false
+			for _, pole in s.farma do
+				if pole.plodina ~= "" then
+					if pole.zbyva - (os.clock() - stavPrijat) > 0 then
+						roste = true
+					else
+						zrale = true
+					end
+				end
+			end
+			napoveda = if nejvyssi > 1 then Texty.RADA_BOJUJ
+				elseif s.jidlo >= Config.TVOROVE.JIDLA_NA_KRMENI then Texty.RADA_NAKRM
+				elseif zrale then Texty.RADA_SKLID
+				elseif roste then Texty.RADA_ROSTE
+				else Texty.RADA_ZASAD
 		end
 		rada.Visible = napoveda ~= nil and not (plocha:FindFirstChild("Okno") :: Frame).Visible
 		rada.Text = napoveda or ""

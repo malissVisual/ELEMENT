@@ -9,6 +9,7 @@
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -54,6 +55,7 @@ export type DataHrace = {
 type Profil = {
 	data: DataHrace,
 	zmeneno: boolean, -- je co ukladat
+	zkusebni: boolean?, -- zkusebni profil ze Studia se nikdy neuklada
 }
 
 local JMENO_ULOZISTE = "Hraci_v1"
@@ -221,10 +223,25 @@ function Data.zmeneno(hrac: Player)
 	end
 end
 
+-- Jen pro zkouseni ve Studiu (system Test): nahradi data hrace zkusebnim profilem.
+-- Projde stejnou kontrolou jako ulozena data a do konce navstevy se uz nic neulozi,
+-- takze skutecny profil hrace zustane, jak byl.
+function Data.zkusebniProfil(hrac: Player, ulozene: any): DataHrace?
+	local profil = profily[hrac]
+	if not profil or not RunService:IsStudio() then
+		return nil
+	end
+	profil.zkusebni = true
+	profil.zmeneno = false
+	profil.data = opravit(ulozene)
+	ukazat(hrac, profil.data)
+	return profil.data
+end
+
 local function ulozit(hrac: Player)
 	local profil = profily[hrac]
 	local sklad = uloziste
-	if not profil or not profil.zmeneno or not sklad then
+	if not profil or not profil.zmeneno or profil.zkusebni or not sklad then
 		return
 	end
 	profil.zmeneno = false

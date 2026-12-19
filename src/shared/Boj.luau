@@ -7,6 +7,15 @@ local Boj = {}
 Boj.POCET_PATER = 11 -- 10 pater a boss
 Boj.CENA_KRIZENI = 200
 
+-- Zivoty souperu proti stejnemu druhu na stejnem levelu.
+-- Boss s nasobkem 2 nesel porazit ani na levelu 10 (simulace: 0 % ze 20 000 pokusu).
+-- S 1.3 ho nejlepsi krizenci na levelu 10 porazi asi ve 2 pokusech ze 3.
+local ZIVOTY_PATRA = 0.8
+-- Prvni patro je na rozehrati: s 0.8 ho vodni mazlicek na levelu 1 vyhral jen v 1 pokusu z 10.
+local ZIVOTY_PRVNIHO_PATRA = 0.5
+local ZIVOTY_BOSSE = 1.3
+local LEVEL_BOSSE = 10
+
 -- Kdo koho porazi: Voda > Ohen > Vzduch > Zeme > Voda
 local PORAZI: { [Druhy.Element]: Druhy.Element } = {
 	Voda = "Ohen",
@@ -70,10 +79,10 @@ local SOUPERI = { "zemni", "ohnivy", "vodni", "vzdusny", "pisek", "para", "priro
 function Boj.souper(patro: number): Bojovnik
 	if patro >= Boj.POCET_PATER then
 		local boss = Druhy.najit("lava") :: Druhy.Druh
-		return Boj.bojovnik(boss, 10, 2)
+		return Boj.bojovnik(boss, LEVEL_BOSSE, ZIVOTY_BOSSE)
 	end
 	local druh = Druhy.najit(SOUPERI[patro]) :: Druhy.Druh
-	return Boj.bojovnik(druh, patro, 0.8)
+	return Boj.bojovnik(druh, patro, if patro == 1 then ZIVOTY_PRVNIHO_PATRA else ZIVOTY_PATRA)
 end
 
 function Boj.odmena(patro: number): number

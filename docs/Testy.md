@@ -18,14 +18,16 @@ Zapiš verzi z Output, zařízení a výsledek každého scénáře do deníku. 
 
 ## T3 Souostroví
 
-- [ ] Na testovacím profilu s mazlíčkem a 2 500 zlatými nejdřív zkus Frost. Musí zůstat zamčený. Odemkni Blossom, potom Frost. Zůstatky po nákupu mají být 2 000 a 0. Dvojklik nesmí strhnout cenu dvakrát.
-- [ ] Přejdi po obou mostech s postavou. V **Build** klikni na obsazený výběh, přepni na jiný ostrov a klikni na **+**. Mazlíček má stejné ID, úroveň i příjem. Původní místo se uvolní.
+- [x] Na testovacím profilu s mazlíčkem a 2 500 zlatými nejdřív zkus Frost. Musí zůstat zamčený. Odemkni Blossom, potom Frost. Zůstatky po nákupu mají být 2 000 a 0. Dvojklik nesmí strhnout cenu dvakrát.
+  - 19. 12., 0.21.0, Play ve Studiu, zkušební profil, požadavky poslané přímo serveru: Frost napřed → 2 500 beze změny, dvojitý požadavek na Blossom → 2 000, Frost → 0. Tlačítka v Build jsem pro tento krok neklikal.
+- [ ] Přejdi po obou mostech s postavou. *(19. 12.: postava došla po středu obou mostů z domovského ostrova až na Frost, výška se cestou nezměnila. Přesun mazlíčka z místa 6 na místo 30 zachoval ID a původní místo zůstalo volným výběhem. Zbývá totéž naklikat v Build.)* V **Build** klikni na obsazený výběh, přepni na jiný ostrov a klikni na **+**. Mazlíček má stejné ID, úroveň i příjem. Původní místo se uvolní.
 - [ ] Při plných 36 místech zkus koupit a křížit. Zlato se nesmí odečíst. Ve dvou klientech ověř, že stavba jednoho hráče nezmění pozemky druhého.
 
 ## T4 Věž
 
 - [ ] Projdi pět pater a poté zbytek věže bez passů. Ověř prohru, odměny, obsazenou líheň a první vítězství nad bossem.
-- [ ] Zkontroluj obtížnost. Pro původní hodnoty má Magmaw na konci 658 HP. Výpočet pro úroveň 10, vždy silnější útok hráče, soupeřovy útoky 50/50 a rozptyl 0,9–1,1 dává nejvyšší šanci Dunerake asi 0,046 % na pokus. Pro porovnání vyzkoušej na testovací kopii násobek HP 1,3 místo 2. Výsledek výpočtu ověř hraním.
+  - 19. 12., Play ve Studiu, zkušební profil s Dunerake na úrovni 10: patra 1–10 vyhraná (jedna prohra na 9.), odměny 60 až 600, vejce po 3. a 6. patře, po 9. už ne (obě líhně plné). Boss padl na 5. pokus (+1 500), opakovaná výhra dala 375. Zbývá průchod od úrovně 1 vlastním hraním a bez passů.
+- [x] Zkontroluj obtížnost. *(19. 12.: boss má násobek životů 1,3, tedy 427 HP. Simulace 20 000 soubojů na druha: Dunerake 67 %, Bloomtail 65 %, Frostnip a Voltail 48 %, na úrovni 9 nejvýš 28 %. První patro má násobek 0,5, aby ho vyhrál každý základní mazlíček na úrovni 1.)* Pro původní hodnoty má Magmaw na konci 658 HP. Výpočet pro úroveň 10, vždy silnější útok hráče, soupeřovy útoky 50/50 a rozptyl 0,9–1,1 dává nejvyšší šanci Dunerake asi 0,046 % na pokus. Pro porovnání vyzkoušej na testovací kopii násobek HP 1,3 místo 2. Výsledek výpočtu ověř hraním.
 
 ## T5 Návrat do hry
 

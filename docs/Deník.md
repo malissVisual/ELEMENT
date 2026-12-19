@@ -36,3 +36,13 @@ V kódu je kamera, volba výběhu, líhnutí na vybrané místo, přesun mezi os
 - **Druhá líheň a záložka Passes (nový kód):** `lihen2` v profilu, `Tvorove.muzeVejce` a `Tvorove.datVejce` pro nákup, křížení i odměnu z věže, druhé hnízdo na ostrově, dva řádky líhně v Shopu, záložka **Passes** s cenou z Robloxu. Výsledky jsou u [[Testy#T6 Passy|T6]].
 - **Zbývá:** nákupní okno u hráče bez passu, poslední volné místo, mosty a druhý ostrov (T3), věž (T4), druhý hráč, dotyk.
 - **První další krok:** T3 na testovacím profilu s 2 500 zlatými (odemčení Blossom a Frost, přechod přes mosty).
+
+### Věž, souostroví a první minuta · 19. 12. ~11:30 (Claude, Play ve Studiu)
+
+- **Zkušební profil:** nový systém `Test` jen pro Studio. `ServerStorage.Test:Invoke("profil", false)` dá nového hráče, s tabulkou přepíše údaje. Takový profil se neukládá. Po zkouškách měl skutečný profil autora dál 43 zlata, dva mazlíčky a vejce.
+- **T2 na čistém profilu:** vejce bez výběhu server odmítl (100 → 100), první meloun 100 → 60, druhý odmítnut, bobule 60 → 50, vejce 50 → 0, druhé vejce bez druhého volného výběhu odmítnuto.
+- **T3:** odemčení v pořadí a za správné ceny, dvojitý požadavek strhl cenu jednou, postava přešla oba mosty až na Frost, přesun mazlíčka na třetí ostrov zachoval ID.
+- **T4:** boss s násobkem životů 2 nešel porazit (0 z 20 000 simulovaných soubojů u každého druhu). Nově 1,3. V Play padl na 5. pokus s Dunerake na úrovni 10. První patro má násobek 0,5.
+- **První minuta:** rada po vylíhnutí se řídí stavem (zasadit → sklidit → nakrmit → věž). Po prohře se ukáže jedna rada, ověřeno hláškou „Puddlefin resists Element Blast. Use Strike instead.“
+- **Zbývá:** kliknout T3 v Build, plných 36 míst, dva hráči, dotyk, průchod věží od úrovně 1.
+- **První další krok:** dotykové ovládání a malé obrazovky (T1).

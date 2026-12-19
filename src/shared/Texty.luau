@@ -88,6 +88,13 @@ local Texty = {
 	UTOK_ELEMENT = "Element Blast",
 	VYHRA = "Victory!",
 	PROHRA = "Defeated...",
+	RADA_PO_PROHRE_ROST = "Tip: feed your pet in Collection to make it stronger.",
+	radaOdolny = function(souper: string): string
+		return `Tip: {souper} resists Element Blast. Use Strike instead.`
+	end,
+	radaSilny = function(souper: string): string
+		return `Tip: {souper} is strong against this pet. Try another one.`
+	end,
 	POKRACOVAT = "Continue",
 	ZADNY_TVOR = "Hatch a creature first!",
 	VYBER_BOJOVNIKA = "Choose your fighter",
@@ -110,7 +117,11 @@ local Texty = {
 	RADA_KUP_VEJCE = "Open the Shop and buy your first egg!",
 	RADA_LIHNE_SE = "Your egg is hatching. Plant some Berries in the Farm meanwhile!",
 	RADA_VYLIHNI = "Open Shop, press Hatch! and choose a home for your pet.",
-	RADA_BOJUJ = "Your creature earns gold. Feed it in Collection, then try the Battle tower!",
+	RADA_BOJUJ = "Your pet is ready. Try the Battle tower!",
+	RADA_ZASAD = "Your pet earns gold. Plant Berries in the Farm to grow food for it!",
+	RADA_ROSTE = "Your crops are growing. Collect your gold meanwhile!",
+	RADA_SKLID = "Your crops are ready. Harvest them in the Farm!",
+	RADA_NAKRM = "You have food! Open Collection and feed your pet.",
 
 	-- Game passy
 	PASSY = "Passes",

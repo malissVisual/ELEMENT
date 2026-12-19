@@ -54,7 +54,7 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [x] **Den 16:** výhody elementů a výhra / prohra
 - [x] **Den 17:** věž s 10 patry a bossem
 - [x] **Den 18:** odměny za výhry
-- [ ] **Kontrola:** dojdu aspoň do 5. patra
+- [x] **Kontrola:** dojdu aspoň do 5. patra *(19. 12. na zkušebním profilu celá věž včetně bosse, viz [[Testy#T4 Věž|T4]])*
 
 ## Fáze 6: Dokončení (dny 19–21)
 - [x] **Den 19:** 3 game passy
