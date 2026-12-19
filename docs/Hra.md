@@ -29,10 +29,12 @@ Jak má svět působit při hraní rozpracovává [[Zážitek ze hry]]. Konkrét
 ## Rozhodnutí autora o ostrovech
 
 - **Kamera je volná (19. 12.).** Při chůzi ji hráč otáčí a přibližuje sám výchozím ovládáním Robloxu. V režimu **Build** se pohled oddálí nad vybraný ostrov. Kliknutím nebo dotykem hráč určí, kde vybuduje výběh. Pevný pohled zůstal ještě při hraní společné melodie.
-- **Začíná se na Farmlandu plném nepořádku (19. 12.).** Ostrov je rozdělený na zóny po čtyřech místech. Zónu hráč koupí, uklidí kus po kusu (dojde k němu postavou a klikne) a teprve pak v ní staví výběhy. Potom mají přijít další budovy, které si hráč postaví. Které to budou, autor ještě neurčil.
+- **Začíná se na Farmlandu plném nepořádku (19. 12.).** Ostrov je rozdělený na zóny po čtyřech místech. Zónu hráč koupí, uklidí kus po kusu (dojde k němu postavou a klikne) a teprve pak v ní staví výběhy. Potom si postaví budovy: nejdřív líheň, bez které nejde koupit vejce, a postupně čtyři záhony farmy (autor návrh potvrdil 19. 12.). Sklad nebo věž jako stavba mohou přijít později.
 - **Společná hra při úklidu.** Kdo připluje na návštěvu, může hostiteli uklízet. Za každý kus dostane zlato pomocník i majitel.
 - Na začátku je přístupný jediný ostrov. Další mají vlastní vzhled a přidávají jen stavební prostor. Nemění sílu, výdělek za mazlíčka, rychlost ani šance.
 - Konkrétní mazlíčky autor vymyslí později. Současných deset druhů, jejich jména a modely slouží k testování.
+
+**Budovy (pracovní hodnoty v `Config.BUDOVY`)** · Staví se v Build po úklidu první zóny. Líheň je zdarma. Záhony stojí 0, 40, 120 a 300 zlatých a staví se popořadě. Hráč bez mazlíčka a bez vejce nemůže za záhon utratit zlato, které potřebuje na první vejce. Hráč, který hrál před budovami, má líheň i všechny čtyři záhony.
 
 **Zóny (pracovní hodnoty v `Config.ZONY`)** · Tři zóny na ostrov, v každé šest kusů nepořádku. Na Farmlandu je první zóna zdarma, druhá stojí 150 a třetí 350 zlatých a kupují se popořadě. Zóny dalších ostrovů jsou v ceně ostrova a jen se uklízejí. Uklizený kus dá 5 zlatých. Hráč, který hrál před zónami, má všechno uklizené.
 

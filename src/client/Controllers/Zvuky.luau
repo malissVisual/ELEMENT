@@ -24,6 +24,8 @@ local ZVUKY: { [string]: Popis } = {
 type Stav = {
 	pozemky: { number },
 	zony: { number }?,
+	lihenStoji: boolean?,
+	zahonu: number?,
 	tvorove: { { id: number, druh: string, level: number, xp: number } },
 	nasbirano: number,
 	jidlo: number,
@@ -124,7 +126,10 @@ function Zvuky.start()
 			Zvuky.hrat("lihnuti")
 		elseif povyseni then
 			Zvuky.hrat("level")
-		elseif pocet(novy.pozemky, -1) < pocet(stary.pozemky, -1) then
+		elseif pocet(novy.pozemky, -1) < pocet(stary.pozemky, -1)
+			or (novy.zahonu or 0) > (stary.zahonu or 0)
+			or (novy.lihenStoji == true and stary.lihenStoji == false)
+		then
 			Zvuky.hrat("stavba")
 		elseif soucet(novy.zony) < soucet(stary.zony) then
 			Zvuky.hrat("sklizen") -- uklizeny kus neporadku (i kdyz ho uklidil host)

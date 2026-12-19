@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.25.0",
+	VERZE = "0.26.0",
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
@@ -36,6 +36,12 @@ local Config = {
 		KUSU = 6, -- kusu neporadku v jedne zone (nejvys 6, polohy jsou v Zony.kus)
 		ODMENA = 5, -- zlato za uklizeny kus. Pomocnik na navsteve i majitel dostanou kazdy tolik.
 		DOSAH = 18, -- z jake vzdalenosti jde kus uklidit (study)
+	},
+
+	-- Budovy, ktere si hrac po uklidu prvni zony postavi (zadani autora 19. 12.). Ceny jsou pracovni navrh.
+	BUDOVY = {
+		LIHEN = 0, -- bez lihne nejde koupit prvni vejce, proto je zdarma
+		ZAHONY = { 0, 40, 120, 300 }, -- cena prvniho az ctvrteho zahonu farmy
 	},
 
 	-- Ostrov hrace (velikosti jsou ve studech)

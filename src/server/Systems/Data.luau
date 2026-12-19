@@ -45,6 +45,8 @@ export type DataHrace = {
 	pozemky: { number },
 	zony: { number }, -- stav zon (viz Shared.Zony): -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
 	dalsiId: number,
+	lihenStoji: boolean, -- hrac si lihen postavil (stary profil ji ma)
+	zahonu: number, -- kolik zahonu farmy ma postavenych (0 az Plodiny.POCET_POLI)
 	lihen: Lihen?,
 	lihen2: Lihen?, -- druha lihen (pass). Ulozene vejce zustava, i kdyz pass zrovna nejde overit.
 	nasbirano: number, -- zlato od tvoru, ktere ceka na vybrani
@@ -92,6 +94,8 @@ local function noveData(): DataHrace
 		zlato = Config.ZLATO.NA_ZACATKU,
 		tvorove = {},
 		dalsiId = 1,
+		lihenStoji = false,
+		zahonu = 0,
 		lihen = nil,
 		nasbirano = 0,
 		vyberOd = os.time(),
@@ -159,6 +163,13 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(l2) == "table" and typeof(l2.druh) == "string" and typeof(l2.konec) == "number" and Druhy.najit(l2.druh) then
 			data.lihen2 = { druh = l2.druh, konec = l2.konec }
 		end
+		-- Budovy: profil ulozeny pred nimi (bez techto poli) ma lihen i vsechny zahony postavene
+		data.lihenStoji = if typeof(ulozene.lihenStoji) == "boolean" then ulozene.lihenStoji else true
+		if #data.tvorove > 0 or data.lihen or data.lihen2 then
+			data.lihenStoji = true
+		end
+		local zahonu = ulozene.zahonu
+		data.zahonu = if typeof(zahonu) == "number" and zahonu % 1 == 0 and zahonu >= 0 and zahonu <= Plodiny.POCET_POLI then zahonu else Plodiny.POCET_POLI
 		if #data.tvorove == 0 and not data.lihen and not data.lihen2 then
 			data.zlato = math.max(data.zlato, Druhy.MIN_CENA)
 		end
@@ -176,6 +187,7 @@ local function opravit(ulozene: any): DataHrace
 				local pole = ulozene.farma[i]
 				if typeof(pole) == "table" and typeof(pole.plodina) == "string" and typeof(pole.hotovo) == "number" and Plodiny.najit(pole.plodina) then
 					data.farma[i] = { plodina = pole.plodina, hotovo = pole.hotovo }
+					data.zahonu = math.max(data.zahonu, i) -- osazeny zahon je vzdy postaveny
 				end
 			end
 		end

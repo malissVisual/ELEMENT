@@ -8,6 +8,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 local Molo = require(ReplicatedStorage.Shared.Molo)
+local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
@@ -39,6 +40,10 @@ local lihen = 1 -- ze ktere lihne se prave vybira domov
 local mamTvora = false
 local zony: {number} = {}
 local tlacitkaZon: {TextButton} = {}
+local lihenStoji = true -- dokud server neposlal stav, nic k postaveni nenabizime
+local zahonu = Plodiny.POCET_POLI
+local tlLihen: TextButton
+local tlZahon: TextButton
 local volnaKamera = false -- kameru prave ovlada hrac (vychozi kamera Robloxu)
 local prvniPohled = false
 local PRVNI_ODDALENI = 38
@@ -124,6 +129,22 @@ local function obnovit()
 	nakup.Active = lzeKoupit
 	nakup.Text = if vybrany > pocet + 1 then Texty.nejdriv(Config.OSTROVY[vybrany - 1].jmeno)
 		elseif not mamTvora then Texty.ZADNY_TVOR else Texty.odemknout(ostrov.cena, zlato)
+	-- Budovy na Farmlandu: lihen a dalsi zahon farmy (stavi se az po uklidu prvni zony)
+	local prvniUklizena = stavZony(1) == 0
+	local cenaZahonu = Config.BUDOVY.ZAHONY[zahonu + 1]
+	tlLihen.Visible = vybrany == 1 and not lihenStoji
+	tlLihen.Text = if prvniUklizena then Texty.STAVET_LIHEN else Texty.BUDOVA_PO_UKLIDU
+	tlLihen.Active = prvniUklizena
+	tlLihen.BackgroundColor3 = if prvniUklizena then zlata else ink
+	tlLihen.TextColor3 = if prvniUklizena then ink else bila
+	tlZahon.Visible = vybrany == 1 and cenaZahonu ~= nil
+	if cenaZahonu then
+		local lze = prvniUklizena and zlato >= cenaZahonu
+		tlZahon.Text = if prvniUklizena then Texty.stavetZahon(cenaZahonu) else Texty.BUDOVA_PO_UKLIDU
+		tlZahon.Active = lze
+		tlZahon.BackgroundColor3 = if lze then zlata else ink
+		tlZahon.TextColor3 = if lze then ink else bila
+	end
 	-- Zony vybraneho ostrova: na prodej, k uklizeni, nebo hotove
 	local volnychMist, neuklizeno, naProdej = 0, false, false
 	for i, t in tlacitkaZon do
@@ -213,9 +234,12 @@ function Stavba.otevrit(vejce: boolean, ktera: number?)
 end
 
 -- vejce a vejce2: je v prvni a ve druhe lihni vejce?
-function Stavba.stav(pozemky: {number}, vejce: boolean, tvor: boolean, vejce2: boolean?, noveZony: {number}?)
+-- stoji a zahony: ma hrac postavenou lihen a kolik zahonu farmy (nil = stary server, vsechno stoji)
+function Stavba.stav(pozemky: {number}, vejce: boolean, tvor: boolean, vejce2: boolean?, noveZony: {number}?, stoji: boolean?, zahony: number?)
 	pole = pozemky
 	zony = noveZony or {}
+	lihenStoji = stoji ~= false
+	zahonu = zahony or Plodiny.POCET_POLI
 	mamTvora = tvor
 	local ceka = if lihen == 2 then vejce2 == true else vejce
 	if gui.Enabled and lihnuti and not ceka then
@@ -307,6 +331,16 @@ local function kamera()
 	if not gui.Enabled then return end
 	local meritko = math.clamp(math.min((okno.X - 20) / 610, okno.Y / 480), 0.1, 1)
 	meritkoMenu.Scale = meritko
+	for _, budova in { { t = tlLihen, misto = zaklad, pul = 6.2 }, { t = tlZahon, misto = zaklad * CFrame.new(Plodiny.misto(math.min(zahonu + 1, Plodiny.POCET_POLI))), pul = 4.4 } } do
+		local t = budova.t
+		if not t.Visible then continue end
+		local bod = cam:WorldToViewportPoint(budova.misto.Position)
+		local okraj = cam:WorldToViewportPoint((budova.misto * CFrame.new(budova.pul, 0, 0)).Position)
+		local sirka = math.max(96, math.abs(okraj.X - bod.X) * 2)
+		t.Position = UDim2.fromOffset(bod.X, bod.Y)
+		t.Size = UDim2.fromOffset(sirka, sirka * 0.6)
+		t.TextSize = math.clamp(sirka * 0.16, 12, 19)
+	end
 	for i, t in tlacitkaZon do
 		if not t.Visible then continue end
 		local misto = Zony.stred(zaklad, indexZony(i))
@@ -357,6 +391,18 @@ function Stavba.start(hlavni: ScreenGui)
 		end)
 		tlacitkaZon[i] = t
 	end
+	tlLihen = tlacitko(gui, "", zlata)
+	tlLihen.Name = "Hatchery"
+	tlLihen.Visible = false
+	tlLihen.Activated:Connect(function()
+		if tlLihen.Active then Sit.zprava("Budova"):FireServer("lihen") end
+	end)
+	tlZahon = tlacitko(gui, "", zlata)
+	tlZahon.Name = "FarmPlot"
+	tlZahon.Visible = false
+	tlZahon.Activated:Connect(function()
+		if tlZahon.Active then Sit.zprava("Budova"):FireServer("zahon") end
+	end)
 	hrac.CameraMaxZoomDistance = NEJVETSI_ODDALENI
 	menu = Instance.new("Frame")
 	menu.Size = UDim2.fromOffset(610, 98)

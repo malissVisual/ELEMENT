@@ -29,8 +29,8 @@ local function zasadit(hrac: Player, pole: unknown, idPlodiny: unknown)
 		return
 	end
 	local plodina = Plodiny.najit(idPlodiny)
-	if not plodina or data.farma[index].plodina ~= "" then
-		return
+	if not plodina or index > data.zahonu or data.farma[index].plodina ~= "" then
+		return -- zahon jeste nestoji, nebo na nem neco roste
 	end
 	if #data.tvorove == 0 and not data.lihen and data.zlato - plodina.cena < Druhy.MIN_CENA then
 		return
@@ -65,9 +65,10 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local model = Instance.new("Model")
 	model.Name = "Farma"
 	for i, pole in data.farma do
-		local sloupec = (i - 1) % 2
-		local rada = math.floor((i - 1) / 2)
-		local misto = ostrov.povrch * CFrame.new(12 + sloupec * 9, 0, -34 + rada * 9)
+		if i > data.zahonu then
+			continue -- zahon si hrac jeste nepostavil
+		end
+		local misto = ostrov.povrch * CFrame.new(Plodiny.misto(i))
 		local zahon = Instance.new("Part")
 		zahon.Name = "Zahon_" .. i
 		zahon.Size = Vector3.new(8, 0.4, 8)

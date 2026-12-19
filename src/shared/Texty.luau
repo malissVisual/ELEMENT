@@ -30,6 +30,18 @@ local Texty = {
 	pomohl = function(jmeno: string, zlato: number): string
 		return `{jmeno} helped! +{zlato} gold each`
 	end,
+	STAVENISTE_LIHNE = "Hatchery goes here\nOpen Build",
+	STAVENISTE_ZAHONU = "Farm plot goes here\nOpen Build",
+	STAVET_LIHEN = "Build Hatchery\nFree",
+	BUDOVA_PO_UKLIDU = "Clear your\nfirst zone",
+	stavetZahon = function(cena: number): string
+		return if cena == 0 then "Farm plot\nFree" else `Farm plot\n{cena} gold`
+	end,
+	LIHEN_NESTOJI = "No Hatchery yet. Open Build and build it, it is free.",
+	ZAHON_NESTOJI = "Not built yet.\nOpen Build.",
+	RADA_LIHEN = "Now open Build and build your Hatchery. It is free!",
+	RADA_ZAHON = "Open Build and add a farm plot, then plant Berries to grow food!",
+	RADA_LIHNE_SE_ZAHON = "Your egg is hatching. Open Build and add your first farm plot meanwhile!",
 	RADA_UKLID = "Your land is messy! Walk to the junk and click it to clear your first zone.",
 	UMISTENI = "Pick a home for your pet. Tap + to build one first.",
 	PRESUN = "Pick a free spot to move here. Tap the selected home to cancel.",

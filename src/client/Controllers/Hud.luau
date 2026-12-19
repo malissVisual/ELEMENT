@@ -21,6 +21,8 @@ type StavLihne = { druh: string, zbyva: number }
 type Stav = {
 	pozemky: {number},
 	zony: {number}?,
+	lihenStoji: boolean?, -- false = hrac si lihen jeste nepostavil
+	zahonu: number?, -- kolik zahonu farmy stoji
 	tvorove: { { id: number, druh: string, level: number, xp: number } },
 	lihen: StavLihne?,
 	lihen2: StavLihne?,
@@ -128,7 +130,7 @@ local function muzeVejce(): boolean
 	if not s then
 		return false
 	end
-	if s.lihen ~= nil and (s.lihen2 ~= nil or not mamPass("DRUHA_LIHEN")) then
+	if s.lihenStoji == false or (s.lihen ~= nil and (s.lihen2 ~= nil or not mamPass("DRUHA_LIHEN"))) then
 		return false
 	end
 	local mist = 0
@@ -344,7 +346,8 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 					radek.lihnout.Visible = true
 				end
 			else
-				radek.popis.Text = if not dve then (if s and not table.find(s.pozemky, 0) then Texty.PLNO else Texty.LIHEN_PRAZDNA)
+				radek.popis.Text = if s and s.lihenStoji == false then Texty.LIHEN_NESTOJI
+					elseif not dve then (if s and not table.find(s.pozemky, 0) then Texty.PLNO else Texty.LIHEN_PRAZDNA)
 					elseif muzeVejce() then Texty.LIHEN_PRAZDNA_KRATCE else Texty.LIHEN_CHCE_VYBEH
 				radek.lihnout.Visible = false
 			end
@@ -446,7 +449,12 @@ local function postavitFarmu(rodic: Frame)
 		for i, prvky in pole do
 			local zasazeno = s.farma[i]
 			local plodina = zasazeno and Plodiny.najit(zasazeno.plodina)
-			if zasazeno and plodina then
+			if i > (s.zahonu or Plodiny.POCET_POLI) then
+				-- Zahon si hrac jeste nepostavil
+				prvky.plod.Visible = false
+				prvky.popis.Text = Texty.ZAHON_NESTOJI
+				prvky.akce.Visible = false
+			elseif zasazeno and plodina then
 				local zbyva = math.max(0, math.ceil(zasazeno.zbyva - ubehlo))
 				prvky.plod.Visible = true
 				prvky.plod.BackgroundColor3 = if zbyva > 0 then Color3.fromRGB(90, 160, 70) else plodina.barva
@@ -1168,7 +1176,10 @@ function Hud.start()
 		elseif #s.tvorove == 0 then
 			local prvniZona = if s.zony then s.zony[1] else 0
 			napoveda = if not table.find(s.pozemky, 0) then (if prvniZona ~= 0 then Texty.RADA_UKLID else Texty.RADA_STAVET)
-				elseif zbyva == nil then Texty.RADA_KUP_VEJCE elseif zbyva > 0 then Texty.RADA_LIHNE_SE else Texty.RADA_VYLIHNI
+				elseif s.lihenStoji == false then Texty.RADA_LIHEN
+				elseif zbyva == nil then Texty.RADA_KUP_VEJCE
+				elseif zbyva > 0 then (if s.zahonu == 0 then Texty.RADA_LIHNE_SE_ZAHON else Texty.RADA_LIHNE_SE)
+				else Texty.RADA_VYLIHNI
 		elseif s.patro == 0 then
 			-- Po vylihnuti vede rada podle toho, co hrac zrovna muze udelat
 			local nejvyssi = 1
@@ -1189,6 +1200,7 @@ function Hud.start()
 				elseif s.jidlo >= Config.TVOROVE.JIDLA_NA_KRMENI then Texty.RADA_NAKRM
 				elseif zrale then Texty.RADA_SKLID
 				elseif roste then Texty.RADA_ROSTE
+				elseif s.zahonu == 0 then Texty.RADA_ZAHON
 				else Texty.RADA_ZASAD
 		elseif (hrac:GetAttribute("Melodii") or 0) == 0 and hrac:GetAttribute("VPristavu") ~= true then
 			-- Po prvni vyhre ve vezi pozveme hrace do pristavu (jen dokud nema zadnou melodii)
@@ -1200,7 +1212,7 @@ function Hud.start()
 
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		stav = novy
-		Stavba.stav(novy.pozemky, novy.lihen ~= nil, #novy.tvorove > 0, novy.lihen2 ~= nil, novy.zony)
+		Stavba.stav(novy.pozemky, novy.lihen ~= nil, #novy.tvorove > 0, novy.lihen2 ~= nil, novy.zony, novy.lihenStoji, novy.zahonu)
 		stavPrijat = os.clock()
 		for _, funkce in poStavu do
 			funkce()

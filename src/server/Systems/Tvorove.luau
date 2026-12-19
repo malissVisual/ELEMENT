@@ -62,6 +62,9 @@ end
 
 -- Cislo volne lihne (1 nebo 2), nebo nil, kdyz jsou plne. Druha lihen je jen s passem.
 local function volnaLihen(hrac: Player, data: Data.DataHrace): number?
+	if not data.lihenStoji then
+		return nil -- lihen si hrac nejdriv postavi (system Budovy)
+	end
 	if not data.lihen then
 		return 1
 	end
@@ -121,6 +124,8 @@ local function poslatStav(hrac: Player)
 		tvorove = data.tvorove,
 		pozemky = data.pozemky,
 		zony = data.zony,
+		lihenStoji = data.lihenStoji,
+		zahonu = data.zahonu,
 		lihen = stavLihne(data.lihen),
 		lihen2 = stavLihne(data.lihen2),
 		nasbirano = data.nasbirano,
@@ -269,8 +274,10 @@ local function obnovitOstrov(hrac: Player)
 	for _, prvek in ostrov.obsah:GetChildren() do
 		if prvek.Name == "Lihen" or prvek.Name == "Lihen2" or prvek.Name == "Farma" then prvek:Destroy() end
 	end
-	postavitLihen(data.lihen, ostrov.povrch, "Lihen", ostrov.obsah)
-	if data.lihen2 or Passy.ma(hrac, "DRUHA_LIHEN") then
+	if data.lihenStoji then
+		postavitLihen(data.lihen, ostrov.povrch, "Lihen", ostrov.obsah)
+	end
+	if data.lihen2 or (data.lihenStoji and Passy.ma(hrac, "DRUHA_LIHEN")) then
 		postavitLihen(data.lihen2, ostrov.povrch * MISTO_DRUHE_LIHNE, "Lihen2", ostrov.obsah)
 	end
 	for i = 2, #data.pozemky / Pozemky.POCET do

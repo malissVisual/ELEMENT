@@ -54,6 +54,22 @@ Zapiš verzi z Output, zařízení a výsledek každého scénáře do deníku. 
 - [ ] **Dva klienti:** host připluje přes molo, uklidí kus na cizím ostrově, oba dostanou 5 zlatých a nad místem se ukáže „<jméno> helped!“. Host nesmí koupit cizí zónu ani stavět. *(Jen čtení kódu, jeden klient to neumí vyvolat.)*
 - [ ] Dotyk: klepnutí na kus nepořádku na telefonu (kolem každého kusu je neviditelný kvádr 8 × 6 × 8, aby se dal trefit).
 
+## T9 Budovy na Farmlandu
+
+- [x] Nový profil nemá líheň ani záhony. Dokud není první zóna uklizená, není na ostrově žádné staveniště. Po úklidu se ukáže místo pro líheň a pro první záhon. Starý profil má líheň i čtyři záhony.
+  - 19. 12., 0.26.0, Play ve Studiu, zkušební profil bez passů: skutečný profil autora `lihenStoji true, zahonu 4`, nový `false, 0`. Před úklidem 0 stavenišť, po úklidu 2.
+- [x] Bez líhně nejde koupit vejce a bez záhonu nejde sázet. Zlato se nezmění.
+  - 19. 12.: `KoupitVejce` i `Zasadit` z klienta nechaly 130 zlatých. Rada říká „Now open Build and build your Hatchery. It is free!“.
+- [x] V **Build** jsou na Farmlandu tlačítka **Build Hatchery · Free** a **Farm plot · cena**. Kliknutí postaví budovu, dvojklik nepostaví dva záhony zdarma.
+  - 19. 12.: skutečné kliknutí myší postavilo líheň, skutečný dvojklik na záhon postavil jeden (zlato 130 beze změny, druhý stojí 40). Ve světě přibyla líheň a jeden záhon, staveniště se posunulo na další místo. Snímek `docs/Studio-farmland-buildings.jpg`.
+- [x] Ceny záhonů 0, 40, 120, 300 strhává server. Hráč bez mazlíčka a bez vejce si musí nechat zlato na první vejce.
+  - 19. 12.: druhý záhon při 85 zlatých bez vejce server odmítl (zbylo by 45), po koupi vejce při 35 odmítl pro nedostatek, při 50 s vejcem prošel (zbylo 10). Třetí za 120 při 10 neprošel. Líheň podruhé, neznámá budova a sadba na nepostavený záhon nic nezměnily.
+  - Při jednom ze tří automatických běhů neprošla první žádost o záhon zdarma, další prošla. Stejné pořadí kroků se záznamem zpráv na serveru už chybu nezopakovalo. **Příčinu neznám.**
+- [x] Okno **Farm** ukazuje u nepostaveného záhonu „Not built yet. Open Build.“ bez tlačítka. *(19. 12.: snímek okna s jedním záhonem a třemi nepostavenými.)*
+- [ ] Nový hráč projde bez vysvětlení: úklid, výběh, líheň, vejce, záhon, sadba. Zapiš, kde zaváhal. *(Rady na každý krok jsou v kódu, člověk to nezkoušel.)*
+- [ ] Dotyk: tlačítka budov v Build na telefonu (nejmenší šířka 96 px).
+- [ ] Profil uložený s jedním záhonem se po návratu načte s jedním záhonem. *(Zkušební profil se neukládá, ověř na odděleném testovacím účtu.)*
+
 ## T7 Před vydáním
 
 - [ ] Nový hráč bez nápovědy od autora postaví domov, vylíhne mazlíčka, sklidí jídlo a najde souboj. Zapiš první místo, kde zaváhal.

@@ -24,6 +24,13 @@ for _, plodina in Plodiny.SEZNAM do
 	podleId[plodina.id] = plodina
 end
 
+-- Kde zahon lezi na ostrove (vzhledem k povrchu travy): ctyri zahony vpravo od spawnu
+function Plodiny.misto(pole: number): Vector3
+	local sloupec = (pole - 1) % 2
+	local rada = math.floor((pole - 1) / 2)
+	return Vector3.new(12 + sloupec * 9, 0, -34 + rada * 9)
+end
+
 function Plodiny.najit(id: string): Plodina?
 	return podleId[id]
 end

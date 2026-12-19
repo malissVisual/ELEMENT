@@ -17,7 +17,8 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 - [x] **Studs styl** (zadání autora 19. 12.) · Svět z plastu s výstupky: ostrovy a molo z pruhů, hranaté stromy, výběhy, mosty, záhony. Play na PC, 60 snímků za sekundu. Chybí telefon a pohled autora.
 - [x] **Farmland a zóny** (zadání autora 19. 12.) · První ostrov se jmenuje Farmland. Zónu hráč koupí, uklidí a pak v ní staví. Host může uklízet s ním a oba dostanou zlato. [[Testy#T8 Farmland, úklid a volná kamera|T8]] prošel v Play na PC s jedním klientem. Chybí dva klienti a dotyk.
 - [x] **Volná kamera** (zadání autora 19. 12.) · Při chůzi ji ovládá hráč. Chybí vyzkoušet otáčení myší a dotykem.
-- [ ] **Budovy, které hráč staví** (zadání autora 19. 12.) · Autor ještě neřekl, které. Návrh k rozhodnutí: záhony farmy (dnes čtyři zdarma), líheň a později sklad nebo věž.
+- [x] **Budovy, které hráč staví** (zadání autora 19. 12., návrh potvrzen) · Líheň (zdarma) a čtyři záhony farmy (0, 40, 120, 300 zlatých) si hráč postaví v Build po úklidu první zóny. [[Testy#T9 Budovy na Farmlandu|T9]] prošel v Play na PC s jedním klientem. Chybí dotyk, uložení na testovacím účtu a zkouška s člověkem.
+- [ ] **Další budovy** · Sklad nebo věž jako stavba. Čeká na rozhodnutí autora po vyzkoušení líhně a záhonů.
 - [ ] Zámek relace v ukládání (`UpdateAsync`), aby přeskok mezi servery nemohl vrátit postup o poslední dvě minuty. Popis rizika je v deníku u kontroly zabezpečení.
 - [ ] Porovnat siluety z herní kamery na úrovni 1 a 10, otestovat 36 nových modelů pohromadě na telefonu a ověřit viditelnost vzoru vlajky druhého hráče.
 

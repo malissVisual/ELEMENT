@@ -135,3 +135,16 @@ Kontrola prošla všechny zprávy klient → server a ukládání. Kritickou chy
 - **Odloženo:** zámek relace v ukládání (rozpracovat jsem ho nestačil, v kódu z něj nic není).
 - **Pozor:** `docs/Nápady.md` je v pracovní kopii vyprázdněný a `docs/Čísla.md` rozšířený změnou, která není moje. Do Gitu jsem je nedával.
 - **První další krok:** autor řekne, které budovy má hráč stavět. Potom dva klienti: úklid na návštěvě.
+
+## 19. 12. · 0.26.0 · Budovy na Farmlandu (Claude)
+
+**Zadání autora:** na návrh „začít záhony farmy a líhní, později sklad nebo věž“ odpověděl „ano“.
+
+- **Co hráč uvidí:** po úklidu první zóny jsou na ostrově dvě světlé desky s nápisem „Hatchery goes here“ a „Farm plot goes here“. V Build jsou na jejich místě žlutá tlačítka s cenou. Po postavení stojí líheň a záhon tam, kde byly dřív od začátku.
+- **Jakou volbu získal:** jestli zlato dát do dalšího záhonu (víc jídla), do zóny (víc míst), nebo do vejce.
+- **Pravidla:** líheň zdarma, záhony 0, 40, 120, 300 zlatých popořadě. Bez líhně nejde koupit vejce, bez záhonu sázet. Hráč bez mazlíčka a vejce si musí nechat 50 zlatých na první vejce. O všem rozhoduje server.
+- **Kód:** `server/Systems/Budovy.luau` (zpráva `Budova`, staveniště), `Config.BUDOVY`, `Plodiny.misto`, pole `lihenStoji` a `zahonu` v profilu (`Data.opravit`: starý profil má všechno postavené), kontroly v `Tvorove.volnaLihen` a `Farma`, tlačítka v `client/Stavba.luau`, texty a rady v `Texty` a `Hud`.
+- **Ověření (Play na PC, jeden klient, zkušební profil bez passů):** [[Testy#T9 Budovy na Farmlandu|T9]]. Skutečné kliknutí postavilo líheň, skutečný dvojklik jeden záhon. Odmítnutí: vejce bez líhně, sadba bez záhonu, záhon pod rezervou na vejce, záhon bez zlata, líheň podruhé, neznámá budova. Start bez chyb skriptů. `rojo build` prošel. Snímek `docs/Studio-farmland-buildings.jpg`.
+- **Nevysvětleno:** v jednom ze tří automatických běhů neprošla první žádost o záhon zdarma (0,4 s po jiné zprávě, ochrana proti zahlcení má 0,15 s). Opakování se záznamem zpráv na serveru prošlo celé. Příčinu neznám.
+- **Neověřeno:** dotyk, uložení profilu s rozestavěnou farmou (zkušební profil se neukládá), průchod člověkem, dva klienti.
+- **První další krok:** autor si zahraje začátek od čistého profilu a řekne, jestli ceny a pořadí sedí. Potom dva klienti: úklid na návštěvě.
