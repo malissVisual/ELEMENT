@@ -138,8 +138,15 @@ local function postavit()
 end
 
 -- Presune postavu na molo nebo zpet domu. Kam hrac smi, rozhoduje server.
-local function cestovat(hrac: Player, kam: unknown)
+local function cestovat(hrac: Player, kam: unknown, koho: unknown)
 	if not Tvorove.prijmout(hrac) then
+		return
+	end
+	if kam == "navsteva" then
+		local hostitel = if typeof(koho) == "number" then Players:GetPlayerByUserId(koho) else nil
+		if hostitel then
+			Pristav.navstivit(hrac, hostitel)
+		end
 		return
 	end
 	local postava = hrac.Character
@@ -160,6 +167,22 @@ local function cestovat(hrac: Player, kam: unknown)
 	postava:PivotTo(cil * CFrame.new(0, 4, 0))
 end
 
+-- Navsteva: hrac odpluje na ostrov jineho hrace (nebo domu, kdyz jde o jeho vlastni clun).
+-- Na cizim ostrove nic menit nemuze: vsechny zpravy pracuji jen s jeho vlastnim profilem.
+function Pristav.navstivit(hrac: Player, hostitel: Player)
+	local postava = hrac.Character
+	local ostrov = Ostrovy.ostrovHrace(hostitel)
+	local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
+	if not postava or not ostrov or not ostrov.platny or not clovek or clovek.Health <= 0 then
+		return
+	end
+	if not Molo.jeNaMole(postava:GetPivot().Position) then
+		return -- nastupuje se jen z mola
+	end
+	clovek.Sit = false
+	postava:PivotTo(ostrov.spawn.CFrame * CFrame.new(0, 4, 0))
+end
+
 function Pristav.init()
 	postavit()
 end
@@ -175,6 +198,11 @@ function Pristav.start()
 				local naMole = postava ~= nil and Molo.jeNaMole(postava:GetPivot().Position)
 				if hrac:GetAttribute("VPristavu") ~= naMole then
 					hrac:SetAttribute("VPristavu", naMole)
+				end
+				-- Na cim souostrovi hrac stoji (klient podle toho otoci kameru a nabidne cestu domu)
+				local naOstrove = if postava then Rozlozeni.ostrovNa(postava:GetPivot().Position) else 0
+				if hrac:GetAttribute("NaOstrove") ~= naOstrove then
+					hrac:SetAttribute("NaOstrove", naOstrove)
 				end
 			end
 		end

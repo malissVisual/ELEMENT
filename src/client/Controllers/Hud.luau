@@ -1122,11 +1122,16 @@ function Hud.start()
 	cesta.Size = UDim2.fromOffset(150, 52)
 	cesta.TextSize = 24
 	obrys(cesta, 3)
+	-- Mimo vlastni souostrovi (molo, navsteva) vede tlacitko domu
+	local function jsemDoma(): boolean
+		local naOstrove = hrac:GetAttribute("NaOstrove")
+		return hrac:GetAttribute("VPristavu") ~= true and (naOstrove == nil or naOstrove == hrac:GetAttribute("Ostrov"))
+	end
 	cesta.Activated:Connect(function()
-		Sit.zprava("Cestovat"):FireServer(if hrac:GetAttribute("VPristavu") == true then "domov" else "pristav")
+		Sit.zprava("Cestovat"):FireServer(if jsemDoma() then "pristav" else "domov")
 	end)
 	table.insert(obnovovace, function()
-		cesta.Text = if hrac:GetAttribute("VPristavu") == true then Texty.DOMU else Texty.PRISTAV
+		cesta.Text = if jsemDoma() then Texty.PRISTAV else Texty.DOMU
 	end)
 	postavitMenu(plocha)
 
@@ -1148,7 +1153,18 @@ function Hud.start()
 		end
 		local zbyva = zbyvaLihnuti()
 		local napoveda: string? = nil
-		if #s.tvorove == 0 then
+		-- Na navsteve: cizi ostrov pozname podle atributu VlastnikId na jeho modelu
+		local naOstrove = hrac:GetAttribute("NaOstrove")
+		local hostitel: Player? = nil
+		if typeof(naOstrove) == "number" and naOstrove > 0 and naOstrove ~= hrac:GetAttribute("Ostrov") then
+			local ostrovy = workspace:FindFirstChild("Ostrovy")
+			local model = ostrovy and ostrovy:FindFirstChild("Ostrov_" .. naOstrove)
+			local vlastnik = model and model:GetAttribute("VlastnikId")
+			hostitel = if typeof(vlastnik) == "number" then Players:GetPlayerByUserId(vlastnik) else nil
+		end
+		if hostitel then
+			napoveda = Texty.navsteva(hostitel.DisplayName)
+		elseif #s.tvorove == 0 then
 			napoveda = if not table.find(s.pozemky, 0) then Texty.RADA_STAVET
 				elseif zbyva == nil then Texty.RADA_KUP_VEJCE elseif zbyva > 0 then Texty.RADA_LIHNE_SE else Texty.RADA_VYLIHNI
 		elseif s.patro == 0 then

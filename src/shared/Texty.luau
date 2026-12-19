@@ -146,6 +146,9 @@ local Texty = {
 	PISEN_HOTOVO = "Song complete!",
 	PISEN_NOVY_VZOR = "New sail pattern!",
 	PISEN_ZNAMY_VZOR = "Known pattern.",
+	NAVSTIVIT = "Visit",
+	PLOUT_DOMU = "Sail home",
+	POSLECH = "Listen",
 	PLACHTY = "Sails",
 	PLACHTY_NAPOVEDA = "Tap a sail you own to fly it. Tap a missing one to make it your goal.",
 	PLACHTA_VLAJE = "Flying",
@@ -175,6 +178,26 @@ local Texty = {
 
 function Texty.pisenZacina(jmeno: string): string
 	return jmeno .. " is starting a song."
+end
+
+function Texty.navstivit(jmeno: string): string
+	return `Visit {jmeno}'s island`
+end
+
+function Texty.poslechnout(jmeno: string): string
+	return `Listen to {jmeno}'s song`
+end
+
+function Texty.ostrovHrace(jmeno: string): string
+	return `{jmeno}'s island`
+end
+
+function Texty.pisenHrace(jmeno: string): string
+	return `{jmeno}'s song`
+end
+
+function Texty.navsteva(jmeno: string): string
+	return `You are visiting {jmeno}'s island. Tap Home to sail back.`
 end
 
 function Texty.plachty(mam: number, celkem: number): string

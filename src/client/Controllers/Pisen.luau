@@ -2,6 +2,7 @@
 -- Panel spolecne melodie na mole, tony desek a otaceni vodniho kola.
 -- Stav kola cte z atributu modelu Harbor (zapisuje ho server v Systems/Pisen).
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -422,6 +423,97 @@ function Pisen.start()
 		prehravac.PlaybackSpeed = deska.ton
 		prehravac.TimePosition = 0
 		prehravac:Play()
+	end)
+
+	-- Vyzvy u clunu (navsteva) a u vlajky (poslech): jedno tlacitko nad menu ve stylu hry.
+	-- Klavesa nebo ovladac spusti stejnou vyzvu pres ProximityPrompt (styl Custom, kreslime ji sami).
+	local akce = Instance.new("TextButton")
+	akce.Name = "Prompt"
+	akce.AnchorPoint = Vector2.new(0.5, 1)
+	akce.Position = UDim2.new(0.5, 0, 1, -92)
+	akce.Size = UDim2.fromOffset(330, 50)
+	akce.BackgroundColor3 = KORAL
+	akce.FontFace = FONT
+	akce.TextSize = 21
+	akce.TextColor3 = Color3.new(1, 1, 1)
+	akce.Visible = false
+	akce.Parent = plocha
+	zaoblit(akce, 14)
+
+	-- Prehrat melodii majitele vlajky (jen mne, server o tom nevi)
+	local hrajeUkazka = false
+	local function zahrat(klic: string)
+		local znaky = Molo.rada(klic)
+		local prehravac = prehravace[1]
+		if not znaky or not prehravac or hrajeUkazka then
+			return
+		end
+		hrajeUkazka = true
+		for _, id in znaky do
+			local deska = Molo.deska(id)
+			if deska then
+				prehravac.PlaybackSpeed = deska.ton
+				prehravac.TimePosition = 0
+				prehravac:Play()
+			end
+			task.wait(0.55)
+		end
+		hrajeUkazka = false
+	end
+
+	-- Majitel clunu nebo vlajky podle modelu, ve kterem vyzva je
+	local function majitel(prompt: ProximityPrompt): Player?
+		local model = prompt.Parent and prompt.Parent.Parent
+		if not model then
+			return nil
+		end
+		local id = tonumber(string.match(model.Name, "^Boat_(%d+)$"))
+		if not id then
+			-- vlajka doma: Ostrov_<n>.Obsah.Dock, vlastnik je v atributu modelu ostrova
+			local ostrov = model.Parent and model.Parent.Parent
+			local vlastnik = ostrov and ostrov:GetAttribute("VlastnikId")
+			id = if typeof(vlastnik) == "number" then vlastnik else nil
+		end
+		return if id then Players:GetPlayerByUserId(id) else nil
+	end
+
+	local aktivni: ProximityPrompt? = nil
+	ProximityPromptService.PromptShown:Connect(function(prompt)
+		if prompt.Name ~= "Visit" and prompt.Name ~= "PlaySong" then
+			return
+		end
+		local kdo = majitel(prompt)
+		local jmenoMajitele = if kdo then kdo.DisplayName else "?"
+		aktivni = prompt
+		akce.Text = if prompt.Name == "PlaySong" then Texty.poslechnout(jmenoMajitele)
+			elseif kdo == hrac then Texty.PLOUT_DOMU
+			else Texty.navstivit(jmenoMajitele)
+		akce.Visible = true
+	end)
+	ProximityPromptService.PromptHidden:Connect(function(prompt)
+		if aktivni == prompt then
+			aktivni = nil
+			akce.Visible = false
+		end
+	end)
+	akce.Activated:Connect(function()
+		local prompt = aktivni
+		if not prompt then
+			return
+		end
+		if prompt.Name == "PlaySong" then
+			zahrat(tostring(prompt:GetAttribute("Vzor") or ""))
+		else
+			local kdo = majitel(prompt)
+			if kdo then
+				Sit.zprava("Cestovat"):FireServer("navsteva", kdo.UserId)
+			end
+		end
+	end)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, kdo)
+		if prompt.Name == "PlaySong" and kdo == hrac then
+			zahrat(tostring(prompt:GetAttribute("Vzor") or ""))
+		end
 	end)
 
 	-- Vodni kolo se pomalu toci porad, pri vlastnim tahu rychleji

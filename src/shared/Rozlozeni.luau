@@ -33,6 +33,18 @@ function Rozlozeni.stredOstrova(index: number): CFrame
 	return CFrame.lookAt(pozice, Vector3.new(0, hladina, 0))
 end
 
+-- Cislo ostrova, na jehoz souostrovi bod lezi (0 = blizko stredu sveta, tam je pristav).
+-- Dalsi ostrovy hrace pokracuji od domovskeho smerem od stredu, proto staci uhel.
+function Rozlozeni.ostrovNa(bod: Vector3): number
+	local vodorovne = Vector3.new(bod.X, 0, bod.Z)
+	if vodorovne.Magnitude < Rozlozeni.POLOMER_KRUHU - Config.OSTROV.POLOMER_PLAZE - 20 then
+		return 0
+	end
+	local uhel = math.atan2(bod.Z, bod.X)
+	local index = math.round(uhel / (2 * math.pi) * Rozlozeni.POCET_OSTROVU) % Rozlozeni.POCET_OSTROVU
+	return index + 1
+end
+
 -- Polovina strany ctverce more, ktery pokryje vsechny ostrovy i okraj za nimi
 function Rozlozeni.polovinaMore(): number
 	return Rozlozeni.POLOMER_KRUHU + Config.OSTROV.POLOMER_PLAZE + Config.MORE.OKRAJ

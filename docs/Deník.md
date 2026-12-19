@@ -85,3 +85,12 @@ V kódu je kamera, volba výběhu, líhnutí na vybrané místo, přesun mezi os
 - **Zjištění k rozhodnutí:** zlato po 10. patře nemá kam jít (po čtyřech hodinách simulace přes 130 000, ostrovy stojí 500 a 2 000). Hodnoty jsem neměnil.
 - **Neověřeno:** poslech zvuků, dva klienti, dotyk, průchod vlastním hraním, nákupní okno bez passu.
 - **První další krok:** uložit místo do Robloxu (bez publikace) a projít seznam k vydání v [[Plán]].
+
+### Návštěvy ostrovů a poslech melodie u vlajky · 19. 12. ~13:00 (Claude, Play ve Studiu, zkušební profil, jeden klient)
+
+- **Návštěva:** u každého člunu na molu je výzva. U cizího člunu tlačítko „Visit <jméno>'s island“ přenese hráče na ostrov majitele, u vlastního „Sail home“ domů. Nastupuje se jen z mola, cíl ověřuje server (`Pristav.navstivit`). Na cizím ostrově nejde nic změnit, všechny zprávy pracují jen s vlastním profilem.
+- **Poslech:** u vlajky doma tlačítko „Listen to <jméno>'s song“ přehraje tři tóny vzoru jen tomu, kdo ho stiskl. V Play zazněly tóny Sun, Wave, Shell (rychlosti 1 · 1,125 · 1,25). Snímek `docs/Studio-listen.jpg`.
+- **Kamera a tlačítko domů:** server hlásí atribut `NaOstrove`. Po přenesení na ostrov 4 se kamera otočila podle něj, tlačítko vpravo nahoře ukázalo „Home“ a vrátilo mě na ostrov 1.
+- **Proč vlastní tlačítko:** výchozí okno ProximityPrompt se při kameře shora nevykreslilo (objekt existoval, na snímku nebyl). Výzvy mají styl Custom a kreslí je `client/Controllers/Pisen.luau`. Klávesa E funguje dál.
+- **Neověřeno:** skutečná návštěva druhým hráčem (jméno v tlačítku a v radě „You are visiting …“), dotyk.
+- **První další krok:** nezávislá kontrola zabezpečení zpráv a ukládání, potom uložení místa do Robloxu.

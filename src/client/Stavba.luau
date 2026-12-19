@@ -227,7 +227,10 @@ local function kamera()
 		if not koren or not koren:IsA("BasePart") then return end
 		-- Na verejnem mole maji vsichni stejny pohled (varhany vzadu), doma kazdy podle sveho ostrova
 		local naMole = hrac:GetAttribute("VPristavu") == true
-		local smer = if naMole then CFrame.identity else zaklad
+		-- Na navsteve se kamera ridi ostrovem, na kterem hrac stoji
+		local naOstrove = hrac:GetAttribute("NaOstrove")
+		local mistni = if typeof(naOstrove) == "number" and naOstrove > 0 then Rozlozeni.stredOstrova(naOstrove) else zaklad
+		local smer = if naMole then CFrame.identity else mistni
 		if naMole and hrajuPisen() then
 			-- Pri spolecne melodii kamera drzi vsechny desky i spoluhrace
 			cil = Molo.STRED:PointToWorldSpace(Molo.STRED_DESEK + Vector3.new(0, 0, 9))

@@ -12,7 +12,9 @@ local Molo = require(ReplicatedStorage.Shared.Molo)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Tvary = require(ReplicatedStorage.Shared.Tvary)
 local Data = require(script.Parent.Data)
+local Texty = require(ReplicatedStorage.Shared.Texty)
 local Ostrovy = require(script.Parent.Ostrovy)
+local Pristav = require(script.Parent.Pristav)
 
 local Vlajky = {}
 
@@ -20,6 +22,30 @@ local MERITKO_VLAJKY = 1.8
 -- Kousek pred mistem, kde se hrac doma objevi (latka miri od farmy, pod ni zustava volna trava)
 local MISTO_VLAJKY = CFrame.new(0, 0, -(Config.OSTROV.SPAWN_OD_STREDU + 13))
 local uMola: { [Player]: Model } = {}
+
+-- Neviditelny dil s vyzvou (ProximityPrompt). Hrac ji spusti klavesou, klepnutim nebo ovladacem.
+local function vyzva(rodic: Instance, jmeno: string, misto: CFrame, akce: string, predmet: string, drzet: number): ProximityPrompt
+	local dil = Instance.new("Part")
+	dil.Name = jmeno .. "Spot"
+	dil.Anchored = true
+	dil.CanCollide = false
+	dil.CanQuery = false
+	dil.CanTouch = false
+	dil.Transparency = 1
+	dil.Size = Vector3.one
+	dil.CFrame = misto
+	dil.Parent = rodic
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = jmeno
+	prompt.ActionText = akce
+	prompt.ObjectText = predmet
+	prompt.HoldDuration = drzet
+	prompt.MaxActivationDistance = 13
+	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- tlacitko kresli klient ve stylu hry (Controllers/Pisen)
+	prompt.Parent = dil
+	return prompt
+end
 
 -- Clun na hladine a vlajka se vzorem hrace. Bez vzoru vlajka chybi.
 local function postavit(jmeno: string, hladina: CFrame, zerd: CFrame, vzor: string): Model
@@ -53,7 +79,13 @@ local function obnovit(hrac: Player)
 	end
 	-- Clun kotvi u brehu, vlajka stoji hned u mista, kde se hrac doma objevi (je videt z herni kamery)
 	local doma = ostrov.povrch * CFrame.new(0, -Config.OSTROV.VYSKA_TRAVY, -(Config.OSTROV.POLOMER_PLAZE + 7))
-	postavit("Dock", doma, ostrov.povrch * MISTO_VLAJKY, vzor).Parent = ostrov.obsah
+	local domaModel = postavit("Dock", doma, ostrov.povrch * MISTO_VLAJKY, vzor)
+	if vzor ~= "" then
+		-- Kdokoli u vlajky si muze prehrat melodii majitele (zahraje ji klient jen tomu, kdo vyzvu spustil)
+		local poslech = vyzva(domaModel, "PlaySong", ostrov.povrch * MISTO_VLAJKY * CFrame.new(0, 3, 0), Texty.POSLECH, Texty.pisenHrace(hrac.DisplayName), 0)
+		poslech:SetAttribute("Vzor", vzor)
+	end
+	domaModel.Parent = ostrov.obsah
 	-- U mola: za mistem, kde hrac vystupuje
 	local minuly = uMola[hrac]
 	if minuly then
@@ -66,6 +98,14 @@ local function obnovit(hrac: Player)
 		local bod = Molo.STRED.Position + odStredu.Unit * (Molo.POLOMER + 8)
 		local hladina = CFrame.new(bod.X, Config.MORE.HLADINA, bod.Z)
 		local uMolaModel = postavit("Boat_" .. hrac.UserId, hladina, hladina * CFrame.new(3.6, 0.5, 0), vzor)
+		-- U clunu na mole: ostatni odplouvaji na navstevu, majitel domu
+		local kMolu = Molo.STRED.Position + odStredu.Unit * (Molo.POLOMER - 2) + Vector3.new(0, 3, 0)
+		local nastup = vyzva(uMolaModel, "Visit", CFrame.new(kMolu), Texty.NAVSTIVIT, Texty.ostrovHrace(hrac.DisplayName), 0.4)
+		nastup.Triggered:Connect(function(navstevnik)
+			if hrac.Parent == Players then
+				Pristav.navstivit(navstevnik, hrac)
+			end
+		end)
 		uMolaModel.Parent = pristav
 		uMola[hrac] = uMolaModel
 	end
