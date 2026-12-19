@@ -53,6 +53,7 @@ export type DataHrace = {
 	objevene: { [string]: boolean }, -- druhy, ktere hrac uz nekdy mel
 	melodie: { string }, -- dokoncene melodie z pristavu ("slunce-vlna-musle")
 	vzor: string, -- melodie vybrana jako vzor plachty ("" = zadna)
+	cil: string, -- melodie, kterou chce hrac priste zahrat ("" = zadna)
 }
 
 type Profil = {
@@ -95,6 +96,7 @@ local function noveData(): DataHrace
 		objevene = {},
 		melodie = {},
 		vzor = "",
+		cil = "",
 	}
 end
 
@@ -193,6 +195,9 @@ local function opravit(ulozene: any): DataHrace
 		end
 		if typeof(ulozene.vzor) == "string" and table.find(data.melodie, ulozene.vzor) then
 			data.vzor = ulozene.vzor
+		end
+		if typeof(ulozene.cil) == "string" and Molo.rada(ulozene.cil) and not table.find(data.melodie, ulozene.cil) then
+			data.cil = ulozene.cil
 		end
 	end
 	return data

@@ -63,6 +63,21 @@ function Molo.rada(klic: string): { string }?
 	return rada
 end
 
+-- Vsech 36 melodii v pevnem poradi (podle prvniho znaku, pak druheho a tretiho)
+function Molo.vsechny(): { string }
+	local seznam = {}
+	for _, a in Molo.DESKY do
+		for _, b in Molo.DESKY do
+			for _, c in Molo.DESKY do
+				if a.id ~= b.id and b.id ~= c.id then
+					table.insert(seznam, Molo.klic({ a.id, b.id, c.id }))
+				end
+			end
+		end
+	end
+	return seznam
+end
+
 -- "☀️ 🌊 🐚" (chybejici znaky jako tecky)
 function Molo.znaky(rada: { string }): string
 	local casti = {}

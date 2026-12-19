@@ -65,3 +65,13 @@ V kódu je kamera, volba výběhu, líhnutí na vybrané místo, přesun mezi os
 - **Neověřeno:** dva klienti (Join, výměna rolí, odchod partnera, předání vedení), zvuk poslechem (tóny jsou tři krátké zvuky z knihovny Roblox, nikdo je zatím neslyšel), telefon na molu, uložení melodie po Stop → Play na skutečném profilu.
 - **Pozor:** první zkušební melodii jsem dohrál na skutečném profilu autora, má tedy zapsaný vzor Wave–Sun–Star.
 - **První další krok:** přivítání mazlíčka u plotu podle [[Zážitek ze hry]] a průchod hrou od úrovně 1 bez zkratek.
+
+### Přivítání u plotu, okno Sails a cíl melodie · 19. 12. ~12:15 (Claude, Play ve Studiu, zkušební profil)
+
+- **Přivítání (Pozdrav.luau od Codexu):** po příchodu k plotu nejbližší mazlíček poskočil o 0,72 studu, otočil se o 26° za hráčem a vrátil se přesně na místo. Jen na klientovi, nic se neukládá.
+- **Okno Sails:** tlačítko „Sails 4/36“ pod Harbor otevře přehled všech 36 melodií ve čtyřech stránkách po devíti. Klepnutí na vlastněnou melodii ji dalo na vlajku (vlajka u domu se hned přestavěla), klepnutí na chybějící ji označilo jako cíl. Snímek `docs/Studio-sails.jpg`.
+- **Cíl:** ukládá se do profilu (`cil`), panel na molu ho ukazuje („Goal: ☀ 🌊 ⭐“) v klidu i během kola, takže ho vidí spoluhráč. Vodní kolo v sólu cíl zahraje, když sedí první dva znaky. Po dohrání se cíl sám zruší.
+- **Nový hráč:** stavba výběhu, vejce, vylíhnutí s novým modelem, sadba a sklizeň prošly přes zprávy na čistém zkušebním profilu. Po první výhře ve věži a bez melodie zve rada do přístavu.
+- **Uložení melodie:** vzor Wave–Sun–Star z první zkoušky byl po Stop → Play na skutečném profilu zpět (atribut `Vzor` při startu). Další zkoušky už jen na zkušebním profilu.
+- **Neověřeno:** dva klienti, dotyk, poslech zvuků, průchod od úrovně 1 vlastním hraním.
+- **První další krok:** zvuky hlavních činností (zlato, vylíhnutí, výhra) a odhad času od prvního vejce po bosse výpočtem.

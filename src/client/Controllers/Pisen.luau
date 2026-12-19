@@ -16,6 +16,8 @@ local FONT = Font.fromEnum(Enum.Font.FredokaOne)
 local MODRA = Color3.fromRGB(23, 57, 80)
 local KORAL = Color3.fromRGB(237, 101, 75)
 local KERAMIKA = Color3.fromRGB(246, 232, 198)
+local MED = Color3.fromRGB(57, 142, 137)
+local TMAVA_MODRA = Color3.fromRGB(38, 78, 104)
 
 -- Zvuky z knihovny Roblox (Pro Sound Effects). Hlas 1 = vedouci, 2 = druhy hrac, 3 = vodni kolo, 0 = spatna deska.
 local HLASY: { [number]: { zvuk: string, hlasitost: number } } = {
@@ -24,6 +26,215 @@ local HLASY: { [number]: { zvuk: string, hlasitost: number } } = {
 	[2] = { zvuk = "rbxassetid://9120223935", hlasitost = 0.8 },
 	[3] = { zvuk = "rbxassetid://9120914507", hlasitost = 0.7 },
 }
+
+local function zaoblit(prvek: GuiObject, polomer: number)
+	local roh = Instance.new("UICorner")
+	roh.CornerRadius = UDim.new(0, polomer)
+	roh.Parent = prvek
+end
+
+-- Plocha pres celou obrazovku se stejnym meritkem, jake ma HUD
+local function plochaVMeritku(gui: ScreenGui, poZmene: ((sirka: number) -> ())?): Frame
+	local plocha = Instance.new("Frame")
+	plocha.BackgroundTransparency = 1
+	plocha.Parent = gui
+	local meritko = Instance.new("UIScale")
+	meritko.Parent = plocha
+	local function prizpusobit()
+		local velikost = gui.AbsoluteSize
+		local pomer = math.clamp(math.min(velikost.X / 790, velikost.Y / 500), 0.25, 1)
+		meritko.Scale = pomer
+		plocha.Size = UDim2.fromOffset(velikost.X / pomer, velikost.Y / pomer)
+		if poZmene then
+			poZmene(velikost.X / pomer)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit)
+	prizpusobit()
+	return plocha
+end
+
+-- Okno Sails: vsech 36 melodii po strankach podle prvniho znaku.
+-- Dohranou melodii jde dat na vlajku, chybejici oznacit jako pristi cil.
+local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Sails"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 5
+	gui.Parent = rodic
+	local plocha = plochaVMeritku(gui)
+
+	local otevrit = Instance.new("TextButton")
+	otevrit.Name = "Sails"
+	otevrit.AnchorPoint = Vector2.new(1, 0)
+	otevrit.Position = UDim2.new(1, -16, 0, 70)
+	otevrit.Size = UDim2.fromOffset(150, 36)
+	otevrit.BackgroundColor3 = MODRA
+	otevrit.FontFace = FONT
+	otevrit.TextSize = 17
+	otevrit.TextColor3 = KERAMIKA
+	otevrit.Parent = plochaHudu
+	zaoblit(otevrit, 12)
+
+	local okno = Instance.new("Frame")
+	okno.Name = "Window"
+	okno.AnchorPoint = Vector2.new(0.5, 0.5)
+	okno.Position = UDim2.fromScale(0.5, 0.5)
+	okno.Size = UDim2.fromOffset(548, 372)
+	okno.BackgroundColor3 = MODRA
+	okno.Visible = false
+	okno.Parent = plocha
+	zaoblit(okno, 18)
+
+	local nadpis = Instance.new("TextLabel")
+	nadpis.BackgroundTransparency = 1
+	nadpis.Position = UDim2.fromOffset(20, 10)
+	nadpis.Size = UDim2.fromOffset(300, 36)
+	nadpis.FontFace = FONT
+	nadpis.TextSize = 26
+	nadpis.TextColor3 = KERAMIKA
+	nadpis.TextXAlignment = Enum.TextXAlignment.Left
+	nadpis.Parent = okno
+
+	local zavrit = Instance.new("TextButton")
+	zavrit.Name = "Close"
+	zavrit.AnchorPoint = Vector2.new(1, 0)
+	zavrit.Position = UDim2.new(1, -12, 0, 10)
+	zavrit.Size = UDim2.fromOffset(44, 40)
+	zavrit.BackgroundColor3 = KORAL
+	zavrit.FontFace = FONT
+	zavrit.TextSize = 22
+	zavrit.TextColor3 = Color3.new(1, 1, 1)
+	zavrit.Text = "X"
+	zavrit.Parent = okno
+	zaoblit(zavrit, 12)
+
+	local rada = Instance.new("TextLabel")
+	rada.BackgroundTransparency = 1
+	rada.Position = UDim2.new(0, 20, 1, -40)
+	rada.Size = UDim2.new(1, -40, 0, 32)
+	rada.FontFace = FONT
+	rada.TextSize = 14
+	rada.TextWrapped = true
+	rada.TextColor3 = KERAMIKA
+	rada.Text = Texty.PLACHTY_NAPOVEDA
+	rada.Parent = okno
+
+	local vsechny = Molo.vsechny()
+	local stranka = Molo.DESKY[1].id
+	local zalozky: { [string]: TextButton } = {}
+	local bunky: { TextButton } = {}
+	local stitky: { TextLabel } = {}
+	local obrysy: { UIStroke } = {}
+	local klice: { string } = {}
+	local prekreslit: () -> ()
+
+	for i, deska in Molo.DESKY do
+		local zalozka = Instance.new("TextButton")
+		zalozka.Name = "Tab_" .. deska.id
+		zalozka.Position = UDim2.fromOffset(20 + (i - 1) * 128, 56)
+		zalozka.Size = UDim2.fromOffset(120, 40)
+		zalozka.FontFace = FONT
+		zalozka.TextSize = 18
+		zalozka.TextColor3 = Color3.new(1, 1, 1)
+		zalozka.Parent = okno
+		zaoblit(zalozka, 10)
+		zalozka.Activated:Connect(function()
+			stranka = deska.id
+			prekreslit()
+		end)
+		zalozky[deska.id] = zalozka
+	end
+	for i = 1, 9 do
+		local bunka = Instance.new("TextButton")
+		bunka.Name = "Cell_" .. i
+		bunka.Position = UDim2.fromOffset(20 + ((i - 1) % 3) * 172, 108 + math.floor((i - 1) / 3) * 72)
+		bunka.Size = UDim2.fromOffset(164, 64)
+		bunka.FontFace = FONT
+		bunka.TextSize = 26
+		bunka.TextColor3 = MODRA
+		bunka.Parent = okno
+		zaoblit(bunka, 12)
+		local obrys = Instance.new("UIStroke")
+		obrys.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		obrys.Thickness = 4
+		obrys.Parent = bunka
+		local stitek = Instance.new("TextLabel")
+		stitek.BackgroundTransparency = 1
+		stitek.AnchorPoint = Vector2.new(1, 1)
+		stitek.Position = UDim2.new(1, -6, 1, -1)
+		stitek.Size = UDim2.fromOffset(80, 16)
+		stitek.FontFace = FONT
+		stitek.TextSize = 12
+		stitek.TextXAlignment = Enum.TextXAlignment.Right
+		stitek.Parent = bunka
+		bunka.Activated:Connect(function()
+			local klic = klice[i]
+			if not klic then
+				return
+			end
+			local mam = string.split(tostring(hrac:GetAttribute("Melodie") or ""), ";")
+			Sit.zprava("Plachta"):FireServer(if table.find(mam, klic) then "vzor" else "cil", klic)
+		end)
+		bunky[i], stitky[i], obrysy[i] = bunka, stitek, obrys
+	end
+
+	prekreslit = function()
+		local mam = string.split(tostring(hrac:GetAttribute("Melodie") or ""), ";")
+		if mam[1] == "" then
+			mam = {}
+		end
+		local vzor = hrac:GetAttribute("Vzor")
+		local cil = hrac:GetAttribute("Cil")
+		otevrit.Text = Texty.plachty(#mam, #vsechny)
+		otevrit.Visible = #mam > 0 or hrac:GetAttribute("VPristavu") == true
+		nadpis.Text = Texty.plachty(#mam, #vsechny)
+		for _, deska in Molo.DESKY do
+			local pocet = 0
+			for _, klic in mam do
+				if string.split(klic, "-")[1] == deska.id then
+					pocet += 1
+				end
+			end
+			local zalozka = zalozky[deska.id]
+			zalozka.Text = `{deska.znak} {pocet}/9`
+			zalozka.BackgroundColor3 = if deska.id == stranka then MED else TMAVA_MODRA
+		end
+		local i = 0
+		for _, klic in vsechny do
+			local znaky = Molo.rada(klic)
+			if not znaky or znaky[1] ~= stranka then
+				continue
+			end
+			i += 1
+			local bunka = bunky[i]
+			if not bunka then
+				break
+			end
+			local moje = table.find(mam, klic) ~= nil
+			klice[i] = klic
+			bunka.Text = Molo.znaky(znaky)
+			bunka.BackgroundColor3 = if moje then KERAMIKA else TMAVA_MODRA
+			bunka.TextTransparency = if moje then 0 else 0.6
+			obrysy[i].Enabled = klic == vzor or klic == cil
+			obrysy[i].Color = if klic == vzor then KORAL else MED
+			stitky[i].Text = if klic == vzor then Texty.PLACHTA_VLAJE elseif klic == cil then Texty.PLACHTA_CIL else ""
+			stitky[i].TextColor3 = if klic == vzor then KORAL else KERAMIKA
+		end
+	end
+
+	otevrit.Activated:Connect(function()
+		okno.Visible = not okno.Visible
+		prekreslit()
+	end)
+	zavrit.Activated:Connect(function()
+		okno.Visible = false
+	end)
+	for _, atribut in { "Melodie", "Vzor", "Cil", "VPristavu" } do
+		hrac:GetAttributeChangedSignal(atribut):Connect(prekreslit)
+	end
+	prekreslit()
+end
 
 local function jmeno(userId: number): string
 	local kdo = Players:GetPlayerByUserId(userId)
@@ -38,21 +249,11 @@ function Pisen.start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = -1 -- pod okny HUDu
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	local plocha = Instance.new("Frame")
-	plocha.BackgroundTransparency = 1
-	plocha.Parent = gui
 	local sirka = 790 -- sirka plochy po prepoctu meritkem
-	local meritko = Instance.new("UIScale")
-	meritko.Parent = plocha
-	local function prizpusobit()
-		local velikost = gui.AbsoluteSize
-		local pomer = math.clamp(math.min(velikost.X / 790, velikost.Y / 500), 0.25, 1)
-		meritko.Scale = pomer
-		plocha.Size = UDim2.fromOffset(velikost.X / pomer, velikost.Y / pomer)
-		sirka = velikost.X / pomer
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit)
-	prizpusobit()
+	local plocha = plochaVMeritku(gui, function(nova)
+		sirka = nova
+	end)
+	postavitPlachty(gui.Parent :: Instance, plocha)
 
 	local panel = Instance.new("Frame")
 	panel.Name = "Song"
@@ -132,6 +333,8 @@ function Pisen.start()
 			znaky = {}
 		end
 		local ucastnik = vedouci == ja or druhy == ja
+		-- Cil: v klidu muj vlastni, behem kola cil vedouciho (vidi ho i spoluhrac, ktery vybira konec)
+		local cil = Molo.rada(tostring((if faze == "" then hrac:GetAttribute("Cil") else pristav:GetAttribute("Cil")) or ""))
 		local napis = Texty.PISEN_KLID
 		local tlacitko: string? = Texty.PISEN_HRAT
 		prikaz = "hrat"
@@ -175,6 +378,9 @@ function Pisen.start()
 				tlacitko = Texty.PISEN_ZNOVU
 			end
 		end
+		if cil and faze ~= "hotovo" and faze ~= "zaver" then
+			napis ..= " " .. Texty.pisenCil(Molo.znaky(cil))
+		end
 		stav.Text = napis
 		rada.Text = Molo.znaky(znaky)
 		akce.Visible = tlacitko ~= nil
@@ -183,6 +389,7 @@ function Pisen.start()
 	end
 	pristav.AttributeChanged:Connect(prekreslit)
 	hrac:GetAttributeChangedSignal("VPristavu"):Connect(prekreslit)
+	hrac:GetAttributeChangedSignal("Cil"):Connect(prekreslit)
 	prekreslit()
 
 	-- Tony: jeden prehravac na hlas, vyska podle desky

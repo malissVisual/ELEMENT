@@ -1149,6 +1149,9 @@ function Hud.start()
 				elseif zrale then Texty.RADA_SKLID
 				elseif roste then Texty.RADA_ROSTE
 				else Texty.RADA_ZASAD
+		elseif (hrac:GetAttribute("Melodii") or 0) == 0 and hrac:GetAttribute("VPristavu") ~= true then
+			-- Po prvni vyhre ve vezi pozveme hrace do pristavu (jen dokud nema zadnou melodii)
+			napoveda = Texty.RADA_PRISTAV
 		end
 		rada.Visible = napoveda ~= nil and not (plocha:FindFirstChild("Okno") :: Frame).Visible
 		rada.Text = napoveda or ""

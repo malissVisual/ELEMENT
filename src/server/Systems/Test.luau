@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Data = require(script.Parent.Data)
+local Pisen = require(script.Parent.Pisen)
 local Tvorove = require(script.Parent.Tvorove)
 
 local Test = {}
@@ -34,8 +35,7 @@ local function prikaz(jmeno: unknown, hodnota: unknown): any
 			return "zkusebni profil se nepodarilo nastavit"
 		end
 		Tvorove.obnovit(hrac)
-		hrac:SetAttribute("Vzor", nova.vzor)
-		hrac:SetAttribute("Melodii", #nova.melodie)
+		Pisen.ukazatHrace(hrac, nova)
 		data = nova
 	elseif jmeno ~= "stav" then
 		return "neznamy prikaz"

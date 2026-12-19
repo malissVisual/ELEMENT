@@ -137,6 +137,15 @@ local function zrusit()
 	ukazat()
 end
 
+-- Co o melodiich hrace vidi klient (vlajka, okno Sails, panel na mole)
+local function ukazatHrace(hrac: Player, data: Data.DataHrace)
+	hrac:SetAttribute("Vzor", data.vzor)
+	hrac:SetAttribute("Cil", data.cil)
+	hrac:SetAttribute("Melodie", table.concat(data.melodie, ";"))
+	hrac:SetAttribute("Melodii", #data.melodie)
+end
+Pisen.ukazatHrace = ukazatHrace
+
 -- Zapise dokoncenou melodii hraci. Vraci true, kdyz ji jeste nemel.
 local function zapsat(hrac: Player, klic: string): boolean
 	local data = Data.data(hrac)
@@ -149,11 +158,31 @@ local function zapsat(hrac: Player, klic: string): boolean
 		if data.vzor == "" then
 			data.vzor = klic
 		end
+		if data.cil == klic then
+			data.cil = ""
+		end
 		Data.zmeneno(hrac)
 	end
-	hrac:SetAttribute("Vzor", data.vzor)
-	hrac:SetAttribute("Melodii", #data.melodie)
+	ukazatHrace(hrac, data)
 	return nova
+end
+
+-- Vyber vzoru na vlajku (jen z dohranych melodii) a pristiho cile (jen z chybejicich)
+local function plachta(hrac: Player, co: unknown, klic: unknown)
+	local data = Tvorove.prijmout(hrac)
+	if not data or typeof(klic) ~= "string" or not Molo.rada(klic) then
+		return
+	end
+	local mam = table.find(data.melodie, klic) ~= nil
+	if co == "vzor" and mam and data.vzor ~= klic then
+		data.vzor = klic
+	elseif co == "cil" and not mam then
+		data.cil = if data.cil == klic then "" else klic
+	else
+		return
+	end
+	Data.zmeneno(hrac)
+	ukazatHrace(hrac, data)
 end
 
 local function dokoncit(k: Kolo)
@@ -260,7 +289,12 @@ local function tahKola(k: Kolo)
 		for _, deska in Molo.DESKY do
 			if deska.id ~= posledni then
 				table.insert(moznosti, deska.id)
-				if data and not table.find(data.melodie, Molo.klic({ k.rada[1], k.rada[2], deska.id })) then
+				local klic = data and Molo.klic({ k.rada[1], k.rada[2], deska.id })
+				if data and klic == data.cil then
+					-- Hrac si tenhle konec vybral jako cil
+					nove = { deska.id }
+					break
+				elseif data and klic and not table.find(data.melodie, klic) then
 					table.insert(nove, deska.id)
 				end
 			end
@@ -365,6 +399,9 @@ local function noveKolo(vedouci: Player, druhy: Player?)
 		stoji = bod and Molo.deskaNa(bod),
 		dohral = {},
 	}
+	-- Cil vedouciho vidi i spoluhrac, ktery vybira konec
+	local data = Data.data(vedouci)
+	pristav:SetAttribute("Cil", if data then data.cil else "")
 	ukazatNapovedu(nil)
 	ukazat("", "")
 end
@@ -409,16 +446,14 @@ local function zprava(hrac: Player, co: unknown)
 end
 
 function Pisen.init()
-	Data.poNacteni(function(hrac, data)
-		hrac:SetAttribute("Vzor", data.vzor)
-		hrac:SetAttribute("Melodii", #data.melodie)
-	end)
+	Data.poNacteni(ukazatHrace)
 end
 
 function Pisen.start()
 	pristav = workspace:WaitForChild("Harbor") :: Model
 	ukazat("", "")
 	Sit.zprava("Pisen").OnServerEvent:Connect(zprava)
+	Sit.zprava("Plachta").OnServerEvent:Connect(plachta)
 	local naposled = 0
 	RunService.Heartbeat:Connect(function()
 		local ted = os.clock()

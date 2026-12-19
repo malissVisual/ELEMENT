@@ -331,7 +331,16 @@ function Kit.create(id: string, floor: CFrame, scale: number?): Model?
         local d = row :: any
         local p = Instance.new("Part")
         p.Name = d[1]
-        p.Shape = shapes[d[2] + 1]
+        -- Native Ball can render at its smallest diameter. Preserve the designed axes.
+        local size = Vector3.new(d[4],d[5],d[6])*s
+        if d[2] == 0 and (math.abs(size.X-size.Y) > 0.01 or math.abs(size.Y-size.Z) > 0.01) then
+            p.Shape = Enum.PartType.Block
+            local mesh = Instance.new("SpecialMesh")
+            mesh.MeshType = Enum.MeshType.Sphere
+            mesh.Parent = p
+        else
+            p.Shape = shapes[d[2] + 1]
+        end
         p.Color = Color3.fromRGB(math.floor(d[3]/65536), math.floor(d[3]/256)%256, d[3]%256)
         p.Material = Enum.Material.SmoothPlastic
         p.Anchored = true
@@ -340,7 +349,7 @@ function Kit.create(id: string, floor: CFrame, scale: number?): Model?
         p.CanQuery = false
         p.TopSurface = Enum.SurfaceType.Smooth
         p.BottomSurface = Enum.SurfaceType.Smooth
-        p.Size = Vector3.new(d[4],d[5],d[6])*s
+        p.Size = size
         p.CFrame = floor * CFrame.new(d[7]*s,d[8]*s,d[9]*s,d[10],d[11],d[12],d[13],d[14],d[15],d[16],d[17],d[18])
         p.Parent = model
     end

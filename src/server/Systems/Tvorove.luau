@@ -10,6 +10,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local TideKit = require(ReplicatedStorage.Shared.TideKit)
+local HomeKit = require(ReplicatedStorage.Shared.HomeKit)
 local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
 local Tvary = require(ReplicatedStorage.Shared.Tvary)
 local Data = require(script.Parent.Data)
@@ -161,6 +162,10 @@ local function stitek(text: string, vyska: number, rodic: BasePart)
 	napis.TextColor3 = Color3.new(1, 1, 1)
 	napis.Text = text
 	napis.Parent = tabule
+	local velikostPisma = Instance.new("UITextSizeConstraint")
+	velikostPisma.MinTextSize = 8
+	velikostPisma.MaxTextSize = 21
+	velikostPisma.Parent = napis
 	local obrys = Instance.new("UIStroke")
 	obrys.Thickness = 2
 	obrys.Color = Color3.fromRGB(30, 30, 30)
@@ -177,9 +182,14 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 	local velikost = 1 + (tvor.level - 1) * 0.06
 	local s = 3.2 * velikost
 
-	-- Podstavec vybehu
-	local podstavec = cast(Enum.PartType.Cylinder, Vector3.new(0.3, 8, 8), misto * CFrame.new(0, 0.15, 0) * NA_VYSKU, Druhy.BARVY_ELEMENTU[druh.elementy[1]], Enum.Material.SmoothPlastic, model)
-	podstavec.Name = "Vybeh"
+	-- Okoli podle prvniho zivlu. Horni plocha je pro vsechny druhy ve vysce 0.3.
+	local domov = HomeKit.create(druh.elementy[1], misto, 1)
+	if domov then
+		domov.Parent = model
+	else
+		local podstavec = cast(Enum.PartType.Cylinder, Vector3.new(0.3, 8, 8), misto * CFrame.new(0, 0.15, 0) * NA_VYSKU, Druhy.BARVY_ELEMENTU[druh.elementy[1]], Enum.Material.SmoothPlastic, model)
+		podstavec.Name = "Vybeh"
+	end
 
 	local vzhled = Tvary.elipsoidy(TideKit.create(druh.id, misto * CFrame.new(0, 0.3, 0), MERITKO_VZHLEDU * velikost))
 	local hlavaVzhledu = vzhled and vzhled:FindFirstChild("Head")

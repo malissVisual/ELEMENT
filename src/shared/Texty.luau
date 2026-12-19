@@ -141,6 +141,11 @@ local Texty = {
 	PISEN_HOTOVO = "Song complete!",
 	PISEN_NOVY_VZOR = "New sail pattern!",
 	PISEN_ZNAMY_VZOR = "Known pattern.",
+	PLACHTY = "Sails",
+	PLACHTY_NAPOVEDA = "Tap a sail you own to fly it. Tap a missing one to make it your goal.",
+	PLACHTA_VLAJE = "Flying",
+	PLACHTA_CIL = "Goal",
+	RADA_PRISTAV = "Nice win! Sail to the Harbor (top right) and play a song to earn your flag.",
 	PISEN_BEZ_ZAPISU = "The wheel finished your part. Play it yourself to keep the pattern.",
 
 	-- Game passy
@@ -165,6 +170,14 @@ local Texty = {
 
 function Texty.pisenZacina(jmeno: string): string
 	return jmeno .. " is starting a song."
+end
+
+function Texty.plachty(mam: number, celkem: number): string
+	return `Sails {mam}/{celkem}`
+end
+
+function Texty.pisenCil(znaky: string): string
+	return "Goal: " .. znaky
 end
 
 function Texty.pisenHraje(jmeno: string): string
