@@ -351,3 +351,13 @@ Zadání autora přes Zed: habitaty mají být hezčí a na první pohled jiné 
 - **Ověřeno:** čtením zdroje a sestavením `py tools/studio_test.py` (56 shodných skriptů, [sestavení 063250](../builds/Element-Isles-0.32.0-20261220-063250/LocalTest.rbxl)). Analyzátor `--!strict` neběžel.
 - **Neověřeno, Play je otevřený:** jak to vypadá ve hře. Hlavně jestli lopatky při otáčení neprocházejí obláčkem na úrovni 3 (výpočet vychází s rezervou 0,01 násobku měřítka), jestli se plamen neodlepuje od kůlu a jestli kývání květu sedí na stonku.
 - **První další krok:** Play na PC s ukázkovým profilem (`--pets`), projít Fire, Water úrovně 3 a Air habitat zblízka.
+
+## 20. 12. 2026 · 06:40 · Pomocná relace Claude · 0.32.0 · Kulisy na moři
+
+- **Co:** nový systém `server/Systems/Kulisy.luau` postaví při startu serveru v `init` bez čekání model `Scenery` (trvale načtený všem): tři skalnaté ostrůvky s majákem, dvě kotvící plachetnice, dvě bóje u trasy člunu ke každému z devíti míst ostrovů a třináct skupin skal. Jiné soubory jsem neměnil.
+- **Kde co stojí (svět X, Z):** majáky 165 studů od středu světa mezi ostrovy 3–4 (−29, 163), 7–8 (−29, −163) a 9–1 (155, −56). Plachetnice 111 studů za kruhem domovských ostrovů mezi ostrovy 1–2 (423, 154) a 5–6 (−450, 0). Skály v šesti skupinách 174 až 196 studů od středu a v sedmi 98 až 132 studů za kruhem ostrovů. Bóje 130 a 205 studů od středu, 10 studů vedle trasy (vlevo červená, vpravo tyrkysová).
+- **Díly:** 149 (majáky 3 × 14, lodě 2 × 16, skály 13 × 3, bóje 18 × 2). Všechny ukotvené, `CanTouch` a `CanQuery` vypnuté. Kolidují skály, ostrůvky a čtyři díly věže majáku; lodě, bóje, lucerny a střechy ne.
+- **Výpočet v Pythonu pro všech 9 míst ostrovů (hrana od hrany):** od domovského ostrova s pláží nejméně 49 studů (bóje), 55 (skály), 72 (loď), 91 (maják). Od míst Blossom a Frost nejméně 62 (skály). Od mostů nejméně 105 (skály). Od přístavu s čluny nejméně 76 (bóje). Od trasy člunu majáky i skály nejméně 38, bóje 7,9. Dvě kulisy jsou od sebe nejméně 32.
+- **Sestavení:** `py tools/studio_test.py` prošlo, 56 skriptů, složka `builds/Element-Isles-0.32.0-20261220-063351`.
+- **Neověřeno:** Play ani kontrola typů neproběhly (autor na PC hrál, Studio zůstalo zavřené). Jak je obzor vidět přes opar z ostrova (nejbližší maják nebo loď je 175 až 193 studů od středu ostrova), jsem neviděl.
+- **První další krok:** v Play se rozhlédnout z domovského ostrova a z přístavu, doplavat k majáku a zkontrolovat konzoli (`[Kulisy] Postaveno 149 dilu na mori`).
