@@ -16,9 +16,9 @@ export type Vzhled = {
 
 -- Farmland, Blossom, Frost
 Ozdoby.OSTROVY = {
-	{ cesta = { rgb(228, 203, 152), rgb(216, 189, 138) }, kvety = { rgb(255, 221, 120), rgb(255, 150, 170), rgb(255, 255, 255), rgb(170, 140, 255) }, stonek = rgb(64, 140, 60) },
-	{ cesta = { rgb(248, 228, 216), rgb(238, 212, 200) }, kvety = { rgb(255, 176, 203), rgb(255, 120, 160), rgb(255, 240, 200) }, stonek = rgb(110, 170, 90) },
-	{ cesta = { rgb(196, 220, 236), rgb(178, 204, 226) }, kvety = { rgb(126, 234, 255), rgb(240, 250, 255), rgb(170, 200, 255) }, stonek = rgb(90, 150, 160) },
+	{ cesta = { rgb(214, 178, 120), rgb(198, 160, 104) }, kvety = { rgb(255, 221, 120), rgb(255, 150, 170), rgb(255, 255, 255), rgb(170, 140, 255) }, stonek = rgb(64, 140, 60) },
+	{ cesta = { rgb(244, 190, 200), rgb(232, 170, 184) }, kvety = { rgb(255, 176, 203), rgb(255, 120, 160), rgb(255, 240, 200) }, stonek = rgb(110, 170, 90) },
+	{ cesta = { rgb(150, 196, 226), rgb(128, 178, 214) }, kvety = { rgb(126, 234, 255), rgb(240, 250, 255), rgb(170, 200, 255) }, stonek = rgb(90, 150, 160) },
 } :: { Vzhled }
 
 Ozdoby.SIRKA_CESTY = 6
