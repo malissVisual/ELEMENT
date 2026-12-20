@@ -2568,7 +2568,7 @@ function Hud.start()
 	plocha:GetPropertyChangedSignal("Size"):Connect(sirkaRady)
 	sirkaRady()
 	Obrazky.limit(pokyn, 19)
-	rada.BackgroundTransparency = 0.2
+	rada.BackgroundTransparency = 0 -- plny podklad: cedule parcel a jmenovky ze sveta skrz radu neprosvitaji
 	rada.BackgroundColor3 = TMAVA
 	rada.Visible = false
 	zaoblit(rada, 14)
@@ -2615,12 +2615,65 @@ function Hud.start()
 		end
 		return Texty.radaSetri(co, cena), "Zlato"
 	end
-	-- Vejde se stavba `typ` nekam na hracovu zem? Prochazi stejnou mrizku jako nahled ve Stavbe (najitMisto).
+	-- Vejde se stavba `typ` nekam na zem v rozlozeni `r`? Prochazi stejnou mrizku jako nahled ve Stavbe (najitMisto)
+	-- a jako on chce misto, ktere necha volno pred dvermi areny a chovny (Stavby.volnoPredDvermi).
 	-- "ano" = misto je hned, "uklid" = bylo by po odklizeni neporadku na vlastni zemi, "zeme" = je potreba dalsi parcela.
+	-- U "uklid" vraci i kusy, ktere prekazi na miste, kde jich je nejmin (pri shode bliz hradu): ty rada rozsviti.
+	-- Kdyz volno u dveri nejde zaridit ani uklidem a stavba se pritom nekam vejde, je to "ano" (hrac nesmi uviznout).
+	local STRED_HLEDANI = Vector2.new(-12, -12) -- odtud radi mista i nahled ve Stavbe
+	local function hledatMisto(r: any, typ: string): (string, { Stavby.Kus })
+		local volne = table.clone(r) :: any
+		volne.zony = table.clone(r.zony)
+		for i, stavZony in volne.zony do
+			if stavZony > 0 then
+				volne.zony[i] = 0
+			end
+		end
+		local nouzove = false
+		local uDveri: { Stavby.Kus }? = nil -- nejlepsi misto, kde po uklidu zustane volno u dveri
+		local uDveriDaleko = math.huge
+		local jakekoli: { Stavby.Kus }? = nil -- nejlepsi misto, kam se stavba po uklidu aspon vejde
+		local jakekoliDaleko = math.huge
+		for o = 1, Stavby.ostrovu(r.zony) do
+			for x = -70, 70, 2 do
+				for z = -70, 70, 2 do
+					if not Stavby.lze(volne, typ, o, x, z) then
+						continue
+					end
+					local hned = Stavby.lze(r, typ, o, x, z)
+					if hned and Stavby.volnoPredDvermi(r, typ, o, x, z) then
+						return "ano", {}
+					end
+					nouzove = nouzove or hned
+					local dvere = Stavby.volnoPredDvermi(volne, typ, o, x, z)
+					if dvere or not hned then
+						local kusy = Stavby.kusyVCeste(r, typ, o, x, z)
+						local daleko = (o - 1) * 1000 + (Vector2.new(x, z) - STRED_HLEDANI).Magnitude
+						if dvere then
+							if not uDveri or #kusy < #uDveri or (#kusy == #uDveri and daleko < uDveriDaleko) then
+								uDveri, uDveriDaleko = kusy, daleko
+							end
+						elseif not jakekoli or #kusy < #jakekoli or (#kusy == #jakekoli and daleko < jakekoliDaleko) then
+							jakekoli, jakekoliDaleko = kusy, daleko
+						end
+					end
+				end
+			end
+		end
+		if uDveri then
+			return "uklid", uDveri
+		elseif nouzove then
+			return "ano", {}
+		elseif jakekoli then
+			return "uklid", jakekoli
+		end
+		return "zeme", {}
+	end
 	-- Hledani projde tisice mist a rada se obnovuje casto, proto si vysledek pamatuje, dokud se rozlozeni nezmeni.
-	local pametMista: { [string]: string } = {}
+	-- koupena = parcela, kterou si hrac teprve koupi: jak by to dopadlo s ni (plna neporadku).
+	local pametMista: { [string]: { kde: string, kusy: { Stavby.Kus } } } = {}
 	local otiskMista = ""
-	local function kdeStavet(s: Stav, typ: string): string
+	local function kdeStavet(s: Stav, typ: string, koupena: number?): (string, { Stavby.Kus })
 		local casti = { table.concat(s.zony, ",") }
 		for _, h in s.habitaty do
 			table.insert(casti, `h{h.o}:{h.x}:{h.z}:{h.uroven}`)
@@ -2637,57 +2690,89 @@ function Hud.start()
 			otiskMista = otisk
 			table.clear(pametMista)
 		end
-		local znam = pametMista[typ]
+		local klic = if koupena then `{typ}+{koupena}` else typ
+		local znam = pametMista[klic]
 		if znam then
-			return znam
+			return znam.kde, znam.kusy
 		end
-		local volne = table.clone(s) :: any
-		volne.zony = table.clone(s.zony)
-		for i, stav in volne.zony do
-			if stav > 0 then
-				volne.zony[i] = 0
-			end
+		local r = s :: any
+		if koupena then
+			r = table.clone(s) :: any
+			r.zony = table.clone(s.zony)
+			r.zony[koupena] = Zony.PLNA
 		end
-		local vysledek = "zeme"
-		for o = 1, Stavby.ostrovu(s.zony) do
-			for x = -70, 70, 2 do
-				for z = -70, 70, 2 do
-					if Stavby.lze(s :: any, typ, o, x, z) then
-						vysledek = "ano"
-						break
-					elseif vysledek == "zeme" and Stavby.lze(volne, typ, o, x, z) then
-						vysledek = "uklid"
+		local kde, kusy = hledatMisto(r, typ)
+		pametMista[klic] = { kde = kde, kusy = kusy }
+		return kde, kusy
+	end
+	-- Kusy neporadku, ktere rada prave chce odklidit, sviti (jen u tohoto hrace). Ostatni kusy nechava byt.
+	local svitici: { [Instance]: Highlight } = {}
+	local kusyRady: { Stavby.Kus } = {}
+	local function oznacitKusy()
+		local chci: { [Instance]: boolean } = {}
+		if #kusyRady > 0 then
+			local cislo = hrac:GetAttribute("Ostrov")
+			local ostrovy = workspace:FindFirstChild("Ostrovy")
+			local model = if ostrovy and typeof(cislo) == "number" then ostrovy:FindFirstChild("Ostrov_" .. cislo) else nil
+			local obsah = model and model:FindFirstChild("Obsah")
+			local zonyVeSvete = obsah and obsah:FindFirstChild("Zones")
+			if zonyVeSvete then
+				for _, k in kusyRady do
+					local zona = zonyVeSvete:FindFirstChild("Zone_" .. k.zona)
+					local vec = zona and zona:FindFirstChild("Junk_" .. k.kus)
+					if vec then
+						chci[vec] = true
 					end
 				end
-				if vysledek == "ano" then
-					break
-				end
-			end
-			if vysledek == "ano" then
-				break
 			end
 		end
-		pametMista[typ] = vysledek
-		return vysledek
+		for vec, svetlo in svitici do
+			if not chci[vec] or svetlo.Parent == nil then
+				svetlo:Destroy()
+				svitici[vec] = nil
+			end
+		end
+		for vec in chci do
+			if not svitici[vec] then
+				local svetlo = Instance.new("Highlight")
+				svetlo.Name = "Needed"
+				svetlo.Adornee = vec
+				svetlo.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				svetlo.FillColor = Color3.fromRGB(255, 214, 92)
+				svetlo.FillTransparency = 0.5
+				svetlo.OutlineColor = Color3.fromRGB(255, 244, 190)
+				svetlo.OutlineTransparency = 0
+				svetlo.Parent = vec
+				TweenService:Create(svetlo, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { FillTransparency = 0.85 }):Play()
+				svitici[vec] = svetlo
+			end
+		end
 	end
-	-- Rada, kdyz se stavba nevejde: uklidit vlastni zem, nebo koupit dalsi parcelu (nil = misto je)
-	local function radaMisto(s: Stav, typ: string): (string?, string?)
-		local kde = kdeStavet(s, typ)
+	-- Rada, kdyz se stavba nevejde: uklidit vlastni zem, nebo koupit dalsi parcelu (nil = misto je).
+	-- co = jak stavbu jmenuje rada ("a Water Habitat").
+	local function radaMisto(s: Stav, typ: string, co: string): (string?, string?)
+		local kde, kusy = kdeStavet(s, typ)
 		if kde == "ano" then
 			return nil, nil
 		elseif kde == "uklid" then
-			return Texty.RADA_MISTO_UKLID, "Build"
+			kusyRady = kusy
+			return Texty.radaMistoUklid(co), "Build"
 		end
 		for zona = 1, #s.zony do
 			if Zony.lzeKoupit(s.zony, zona) then
 				local cena = Zony.cena(zona) or 0
 				if zlato() >= cena then
-					return Texty.radaParcela(cena), "Zamek"
+					return Texty.radaParcela(cena, kdeStavet(s, typ, zona) ~= "ano"), "Zamek"
 				end
 				return setrit(s, cena, Texty.CIL_PARCELA)
 			end
 		end
 		return nil, nil
+	end
+	-- Krizenec smi do habitatu obou svych zivlu, rada jmenuje oba
+	local function chybiDomov(druh: Druhy.Druh): string
+		local druhy = druh.elementy[2]
+		return Texty.chybiHabitat(Druhy.JMENA_ELEMENTU[druh.elementy[1]], if druhy then Druhy.JMENA_ELEMENTU[druhy] else nil)
 	end
 	-- Rada pro hrace, ktery uz ma mazlicka (zadani 20. 12.: v kazde chvili prave jedna dalsi vec a ta jde udelat).
 	-- Poradi: 1. co uz ceka hotove (vejce na vezi, vejce v chovne, plna pokladna, zaplaceny usek mostu,
@@ -2697,6 +2782,7 @@ function Hud.start()
 	-- Vraci text a obrazek rady.
 	local function radaSMazlickem(s: Stav, zbyva: number?): (string?, string?)
 		local mam = zlato()
+		local lihneSe = zbyva ~= nil and zbyva > 0
 		local nejvyssi, dorostlych, mladat, jdeKrmit = 1, 0, 0, false
 		for _, tvor in s.tvorove do
 			nejvyssi = math.max(nejvyssi, tvor.level)
@@ -2718,7 +2804,7 @@ function Hud.start()
 					if maDomov(s, druh) then
 						return Texty.RADA_VYLIHNI, "Hrad"
 					end
-					return Texty.chybiHabitat(Druhy.JMENA_ELEMENTU[druh.elementy[1]]), "Build"
+					return chybiDomov(druh), "Build"
 				end
 			end
 		end
@@ -2729,7 +2815,7 @@ function Hud.start()
 			if druh and muzeVejce(druh) then
 				return Texty.RADA_VEJCE_V_CHOVNE, "Krizeni"
 			elseif druh and volneHnizdo() then
-				return Texty.chybiHabitat(Druhy.JMENA_ELEMENTU[druh.elementy[1]]), "Build"
+				return chybiDomov(druh), "Build"
 			end
 		end
 		if plnyHabitat(s) then
@@ -2743,6 +2829,11 @@ function Hud.start()
 		local cenaUseku = if usek then Mosty.cena(usek) else nil
 		if ostrov and usek and mosty[usek] > 0 then
 			return Texty.radaMostUklid(ostrov.jmeno), "Most"
+		end
+		-- Arena stoji, mazlicek je junior a hrac jeste nebojoval: prvni souboj ma prednost pred sklizni a krmenim
+		-- (hrac za arenu prave zaplatil a ceka na ni). Mladsi mazlicek jde nejdriv pres farmu.
+		if s.patro == 0 and s.arena and nejvyssi >= Druhy.LEVEL_KRIZENI then
+			return Texty.RADA_BOJUJ, "Souboj"
 		end
 		-- Farma: sklidit a nakrmit jde hned
 		local roste, zrale = false, false
@@ -2772,7 +2863,7 @@ function Hud.start()
 				if mam < cena then
 					return setrit(s, cena, Texty.CIL_ARENA)
 				end
-				local misto, obrazekMista = radaMisto(s, "arena")
+				local misto, obrazekMista = radaMisto(s, "arena", Texty.CIL_ARENA)
 				if misto then
 					return misto, obrazekMista
 				end
@@ -2811,7 +2902,7 @@ function Hud.start()
 						if mam < cena then
 							return setrit(s, cena, Texty.cilHabitat(zivel))
 						end
-						local misto, obrazekMista = radaMisto(s, "habitat")
+						local misto, obrazekMista = radaMisto(s, "habitat", Texty.cilHabitat(zivel))
 						if misto then
 							return misto, obrazekMista
 						end
@@ -2830,7 +2921,7 @@ function Hud.start()
 					if mam < cena then
 						return setrit(s, cena, Texty.CIL_CHOVNA)
 					end
-					local misto, obrazekMista = radaMisto(s, "chovna")
+					local misto, obrazekMista = radaMisto(s, "chovna", Texty.CIL_CHOVNA)
 					if misto then
 						return misto, obrazekMista
 					end
@@ -2842,7 +2933,9 @@ function Hud.start()
 				return setrit(s, Boj.CENA_KRIZENI, Texty.CIL_KRIZENI)
 			end
 			-- Dokud hrac ma mlade, vede ho farma niz (vykrmit ho na juniora). Teprve potom dalsi useky mostu a pristav.
-			if mladat == 0 then
+			-- Stejne tak dokud se lihne vejce a hrac jeste nema dva dorostle: za par vterin bude mit mlade,
+			-- most ani pristav ho nemaji odvest od veze a utratit mu zlato.
+			if mladat == 0 and not (lihneSe and dorostlych < 2) then
 				-- Dalsi usek mostu, kdyz na nej hrac ma
 				if ostrov and usek and cenaUseku and mam >= cenaUseku then
 					return Texty.radaMostHud(ostrov.jmeno), "Most"
@@ -2864,6 +2957,9 @@ function Hud.start()
 			return Texty.RADA_ZAHON, "Build"
 		end
 		if mam >= Plodiny.SEZNAM[1].cena then
+			if lihneSe and mladat == 0 then
+				return Texty.RADA_LIHNE_SE, "Farma" -- jidlo pro mlade, ktere se za chvili vylihne
+			end
 			return if mladat > 0 then Texty.RADA_ZASAD else Texty.RADA_ZASAD_DAL, "Farma"
 		end
 		if cekaZlata(s) >= Plodiny.SEZNAM[1].cena then
@@ -2879,6 +2975,7 @@ function Hud.start()
 		local zbyva = zbyvaLihnuti()
 		local napoveda: string? = nil
 		local obrazek: string? = nil -- obrazek rady, kdyz ho neurcuje tabulka obrazkyRad
+		kusyRady = {}
 		-- Na navsteve: cizi ostrov pozname podle atributu VlastnikId na jeho modelu
 		local naOstrove = hrac:GetAttribute("NaOstrove")
 		local hostitel: Player? = nil
@@ -2910,6 +3007,10 @@ function Hud.start()
 			pokyn.Text = napoveda
 			Obrazky.nastav(obrazekRady, if hostitel then "Domu" else obrazek or obrazkyRad[napoveda] or "Build")
 		end
+		if hostitel or hrac:GetAttribute("VPristavu") == true then
+			kusyRady = {}
+		end
+		oznacitKusy()
 	end)
 
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)

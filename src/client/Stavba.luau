@@ -698,10 +698,12 @@ local function obnovit()
 	bezDomova:SetAttribute("Tvor", bezdomovec)
 
 	local zivel = if druh then Druhy.JMENA_ELEMENTU[druh.elementy[1]] else ""
+	-- Krizenec smi do habitatu obou svych zivlu, text jmenuje oba
+	local druhyZivel = if druh and druh.elementy[2] then Druhy.JMENA_ELEMENTU[druh.elementy[2]] else nil
 	rada.Text = if zamceno then (if vybrany == pocet + 1 then Texty.radaMost(Config.OSTROVY[vybrany].jmeno) else Texty.ZAMCENO)
 		elseif u then (duvod or (if u.x and u.z then Texty.STAVBA_MISTO else Texty.STAVBA_PLNO))
-		elseif presazuji then (if volnyCil then Texty.PRESADIT else Texty.chybiHabitat(zivel))
-		elseif lihnuti then (if volnyCil then Texty.umistitDo(zivel) else Texty.chybiHabitat(zivel))
+		elseif presazuji then (if volnyCil then Texty.PRESADIT else Texty.chybiHabitat(zivel, druhyZivel))
+		elseif lihnuti then (if volnyCil then Texty.umistitDo(zivel, druhyZivel) else Texty.chybiHabitat(zivel, druhyZivel))
 		elseif volba then (if oz and oz.typ == "arena" then Texty.STAVBA_ARENA elseif oz and oz.typ == "chovna" then Texty.STAVBA_CHOVNA else Texty.STAVBA_KARTA)
 		elseif nabidka and vyberZivlu then (if #s.tvorove == 0 and zivelVejce(s) then Texty.stavbaZivelVejce(zivelVejce(s) :: string) else Texty.STAVBA_ZIVEL)
 		elseif not uklizeno and naProdej then Texty.STAVBA_KOUPIT

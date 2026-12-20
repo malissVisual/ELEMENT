@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
 local Molo = require(ReplicatedStorage.Shared.Molo)
+local Nabrezi = require(ReplicatedStorage.Shared.Nabrezi)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
@@ -45,7 +46,9 @@ local function postavit()
 
 	-- Drevena plocha: horni strana ve vysce travy ostrovu, spodek pod hladinou
 	-- Studs styl: kruh je slozeny z rovnych pruhu s vystupky
-	Studs.kruh(model, "Deck", stred, Molo.POLOMER, -3, 0, FOSNY)
+	-- Prkna lezi na lemu a nesahaji pod jeho vrch: bocni steny pruhu prken a lemu jsou ve stejnych
+	-- rovinach (x po 4 studech) a pri spolecne vysce se na schodech okraje prekryvaly a blikaly.
+	Studs.kruh(model, "Deck", stred, Molo.POLOMER, -0.4, 0, FOSNY)
 	Studs.kruh(model, "Rim", stred, Molo.POLOMER + 2, -3.4, -0.4, MODRA)
 
 	-- Varhany u zadniho okraje (sada HarborKit). Dekorace neblokuji, pruchod hlida neviditelny blok.
@@ -60,7 +63,7 @@ local function postavit()
 	-- Ctyri desky se znakem. Znak ma vlastni tvar i jmeno, at jde poznat bez barev.
 	local velikost = Molo.VELIKOST_DESKY
 	for _, deska in Molo.DESKY do
-		local misto = stred * CFrame.new(deska.misto)
+		local misto = stred * CFrame.new(deska.misto) * CFrame.new(0, Nabrezi.VRCH_PODIA, 0) -- lezi na podiu
 		local plocha = dil(model, "Plate_" .. deska.id, misto * CFrame.new(0, 0.12, 0), Vector3.new(velikost, 0.24, velikost), KERAMIKA, Enum.Material.SmoothPlastic)
 		dil(model, "Edge_" .. deska.id, misto * CFrame.new(0, 0.05, 0), Vector3.new(velikost + 1, 0.1, velikost + 1), MED, Enum.Material.Metal)
 		local gui = Instance.new("SurfaceGui")
@@ -124,7 +127,7 @@ local function postavit()
 	-- Vodni kolo na kraji mola (hraje za chybejiciho spoluhrace). Toci s nim klient.
 	local kolo = Instance.new("Model")
 	kolo.Name = "Wheel"
-	local osa = stred * CFrame.new(-Molo.POLOMER - 3, 2.5, 6)
+	local osa = stred * CFrame.new(Nabrezi.KOLO)
 	local naboj = dil(kolo, "Hub", osa, Vector3.new(4, 3, 3), MODRA, Enum.Material.Wood, Enum.PartType.Cylinder)
 	kolo.PrimaryPart = naboj
 	for i = 1, 8 do
@@ -133,6 +136,9 @@ local function postavit()
 		lopatka.CanCollide = false
 	end
 	kolo.Parent = model
+
+	-- Kuly s lucernami a praporky, kamenna hradba za varhanami, podium a naklad
+	Nabrezi.postavit(model, stred)
 
 	model.Parent = workspace
 end
@@ -152,7 +158,7 @@ local function cestovat(hrac: Player, kam: unknown, koho: unknown)
 	local postava = hrac.Character
 	local ostrov = Ostrovy.ostrovHrace(hrac)
 	local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
-	if not postava or not ostrov or not clovek or clovek.Health <= 0 then
+	if not postava or not ostrov or not ostrov.platny or not clovek or clovek.Health <= 0 then
 		return
 	end
 	local cil: CFrame

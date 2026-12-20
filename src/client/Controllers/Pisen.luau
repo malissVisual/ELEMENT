@@ -35,6 +35,33 @@ local function zaoblit(prvek: GuiObject, polomer: number)
 	roh.Parent = prvek
 end
 
+-- Vetsi plocha pro prst: neviditelne pruhy nad a pod tlacitkem (a po stranach), ktere delaji totez.
+-- Na iPhonu 16 ma plocha meritko asi 0,66: tlacitko vysoke 36 meri na obrazovce 23 px, s pruhy 40.
+local function proPrst(tlacitko: GuiButton, akce: () -> (), nahore: number, dole: number, strany: number)
+	local function pruh(jmeno: string, pozice: UDim2, velikost: UDim2)
+		local p = Instance.new("TextButton")
+		p.Name = jmeno
+		p.Text = ""
+		p.BackgroundTransparency = 1
+		p.AutoButtonColor = false
+		p.Position = pozice
+		p.Size = velikost
+		p.ZIndex = tlacitko.ZIndex
+		p.Parent = tlacitko
+		p.Activated:Connect(akce)
+	end
+	if nahore > 0 then
+		pruh("Dotyk1", UDim2.new(0, -strany, 0, -nahore), UDim2.new(1, 2 * strany, 0, nahore))
+	end
+	if dole > 0 then
+		pruh("Dotyk2", UDim2.new(0, -strany, 1, 0), UDim2.new(1, 2 * strany, 0, dole))
+	end
+	if strany > 0 then
+		pruh("Dotyk3", UDim2.new(0, -strany, 0, 0), UDim2.new(0, strany, 1, 0))
+		pruh("Dotyk4", UDim2.new(1, 0, 0, 0), UDim2.new(0, strany, 1, 0))
+	end
+end
+
 -- Plocha pres celou obrazovku se stejnym meritkem, jake ma HUD
 local function plochaVMeritku(gui: ScreenGui, poZmene: ((sirka: number) -> ())?): Frame
 	local plocha = Instance.new("Frame")
@@ -226,13 +253,17 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 		end
 	end
 
-	otevrit.Activated:Connect(function()
+	local function prepnout()
 		okno.Visible = not okno.Visible
 		prekreslit()
-	end)
-	zavrit.Activated:Connect(function()
+	end
+	local function schovat()
 		okno.Visible = false
-	end)
+	end
+	otevrit.Activated:Connect(prepnout)
+	zavrit.Activated:Connect(schovat)
+	proPrst(otevrit, prepnout, 0, 28, 0) -- nad nim je tlacitko Harbor, plocha roste dolu
+	proPrst(zavrit, schovat, 10, 0, 10) -- pod krizkem zacinaji zalozky
 	for _, atribut in { "Melodie", "Vzor", "Cil", "VPristavu" } do
 		hrac:GetAttributeChangedSignal(atribut):Connect(prekreslit)
 	end
@@ -312,14 +343,18 @@ function Pisen.start()
 	rohAkce.Parent = akce
 
 	local prikaz: string? = nil
-	akce.Activated:Connect(function()
+	local function poslat()
 		if prikaz then
 			Sit.zprava("Pisen"):FireServer(prikaz)
 		end
-	end)
+	end
+	akce.Activated:Connect(poslat)
+	proPrst(akce, poslat, 10, 10, 0)
 
+	-- Souboj spusteny z pristavu ukazuje kameru v arene doma: panel melodie by tam prekryval jmenovky
+	local kameraJinde = false
 	local function prekreslit()
-		local naMole = hrac:GetAttribute("VPristavu") == true
+		local naMole = hrac:GetAttribute("VPristavu") == true and not kameraJinde
 		panel.Visible = naMole
 		if not naMole then
 			return
@@ -472,7 +507,9 @@ function Pisen.start()
 		if not model then
 			return nil
 		end
-		local id = tonumber(string.match(model.Name, "^Boat_(%d+)$"))
+		-- Zaporne id maji hraci v mistnim testu Studia se dvema klienty (-1, -2): bez nej vyzva psala
+		-- "Visit ?'s island" i u vlastniho clunu a navsteva tlacitkem neodesla zpravu
+		local id = tonumber(string.match(model.Name, "^Boat_(%-?%d+)$"))
 		if not id then
 			-- vlajka doma: Ostrov_<n>.Obsah.Dock, vlastnik je v atributu modelu ostrova
 			local ostrov = model.Parent and model.Parent.Parent
@@ -501,7 +538,7 @@ function Pisen.start()
 			akce.Visible = false
 		end
 	end)
-	akce.Activated:Connect(function()
+	local function spustit()
 		local prompt = aktivni
 		if not prompt then
 			return
@@ -514,11 +551,68 @@ function Pisen.start()
 				Sit.zprava("Cestovat"):FireServer("navsteva", kdo.UserId)
 			end
 		end
-	end)
+	end
+	akce.Activated:Connect(spustit)
+	proPrst(akce, spustit, 12, 0, 0) -- pod vyzvou jsou dlazdice menu
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, kdo)
 		if prompt.Name == "PlaySong" and kdo == hrac then
 			zahrat(tostring(prompt:GetAttribute("Vzor") or ""))
 		end
+	end)
+
+	-- Po plavbe (pristav, domov, navsteva) se volna kamera postavi za postavu. Server postavu natoci
+	-- celem k varhanam nebo do ostrova, ale kamera drzela smer z mista, odkud hrac odplul: z krajniho
+	-- vystupu na mole pak mirila pres vodni kolo a desky se znaky byly bokem (Play 20. 12.).
+	-- Totez po souboji spustenem z pristavu: kamera se z areny doma vraci k postave na mole a drzela
+	-- by smer zaberu areny.
+	-- Na dotyku ma vychozi kamera Robloxu rezim Follow: po skoku postavy zustane na strane, odkud
+	-- hrac priplul, a otoci se za postavou (hrac prijel celem od varhan). Pouhe nastaveni CFrame hned
+	-- v dalsim snimku prepise. Kamera se proto na jeden snimek prepne na Scriptable: po navratu na
+	-- Custom zacne vychozi ovladani z naseho pohledu a necha priblizeni hrace (Play, iPhone 16).
+	local SKOK_PLAVBY = 60 -- o tolik studu se postava mezi dvema snimky pesky nepresune
+	local minule: Vector3? = nil
+	local bylaVolna = true
+	local bylaDaleko = false
+	local vratit = false
+	local pohled = CFrame.identity
+	RunService.RenderStepped:Connect(function()
+		local postava = hrac.Character
+		local koren = postava and postava:FindFirstChild("HumanoidRootPart")
+		local kamera = workspace.CurrentCamera
+		if not koren or not koren:IsA("BasePart") or not kamera then
+			minule = nil
+			return
+		end
+		local ted = koren.Position
+		local pred = minule
+		minule = ted
+		if vratit then
+			vratit = false
+			if kamera.CameraType == Enum.CameraType.Scriptable then
+				kamera.CFrame = pohled
+				kamera.CameraType = Enum.CameraType.Custom
+			end
+			bylaVolna = true -- vlastni prepnuti neni navrat ze sceny
+			bylaDaleko = false
+			return
+		end
+		local volna = kamera.CameraType == Enum.CameraType.Custom
+		local navrat = volna and not bylaVolna and bylaDaleko and hrac:GetAttribute("VPristavu") == true
+		bylaVolna = volna
+		bylaDaleko = (kamera.CFrame.Position - ted).Magnitude > 100
+		local plavba = pred ~= nil and (ted - pred).Magnitude >= SKOK_PLAVBY
+		if not volna or not (plavba or navrat) then
+			return -- stavba, melodie a sceny si kameru ridi samy
+		end
+		local smer = koren.CFrame.LookVector * Vector3.new(1, 0, 1)
+		if smer.Magnitude < 0.1 then
+			return
+		end
+		smer = smer.Unit
+		pohled = CFrame.lookAt(ted - smer * 24 + Vector3.new(0, 13, 0), ted + smer * 8 + Vector3.new(0, 2, 0))
+		kamera.CameraType = Enum.CameraType.Scriptable
+		kamera.CFrame = pohled
+		vratit = true
 	end)
 
 	-- Vodni kolo se pomalu toci porad, pri vlastnim tahu rychleji
@@ -528,6 +622,12 @@ function Pisen.start()
 	RunService.RenderStepped:Connect(function(dt)
 		if hrac:GetAttribute("VPristavu") ~= true then
 			return
+		end
+		local kamera = workspace.CurrentCamera
+		local jinde = kamera ~= nil and (kamera.CFrame.Position - Molo.STRED.Position).Magnitude > 180
+		if jinde ~= kameraJinde then
+			kameraJinde = jinde
+			prekreslit()
 		end
 		uhel += dt * (if os.clock() < roztoceni then 2.6 else 0.35)
 		kolo:PivotTo(osa * CFrame.Angles(uhel, 0, 0))

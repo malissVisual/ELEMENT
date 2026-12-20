@@ -88,9 +88,36 @@ end
 -- Farmy stoji tam, kam je hrac postavil. Kazda ma vzadu domecek podle urovne (Dum_i s atributem
 -- Uroven), vpredu zoranou hlinu s radky, cedulku v barve plodiny a rostliny podle faze rustu
 -- (seminko, vyhonek, nezraly plod, zrala).
+-- Model se stavi znovu jen tehdy, kdyz se zmenil jeho podpis (kde ktera farma stoji a jakou ma uroven).
+-- Pri zasazeni a sklizni se vymeni jen rostliny a cedulka (Cedule_i), pri krmeni ani to: cely ostrov se
+-- obnovuje po kazde zmene stavu a farma by jinak pokazde zmizela a vznikla znovu.
+-- Controllers/Vystavba pozna novou nebo vylepsenou farmu prave podle toho, ze model pribyl znovu.
+local function podpisFarmy(data: Data.DataHrace): string
+	local casti: { string } = {}
+	for i in data.farma do
+		local kde = data.zahony[i]
+		if kde then
+			table.insert(casti, `{i}:{kde.o},{kde.x},{kde.z},{Plodiny.urovenFarmy(kde)}`)
+		end
+	end
+	return table.concat(casti, ";")
+end
+
+local prerust: (data: Data.DataHrace, ostrov: Ostrovy.Ostrov) -> ()
+
 local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
+	local podpis = podpisFarmy(data)
+	local stary = ostrov.obsah:FindFirstChild("Farma")
+	if stary and stary:GetAttribute("Podpis") == podpis then
+		prerust(data, ostrov)
+		return
+	end
+	if stary then
+		stary:Destroy()
+	end
 	local model = Instance.new("Model")
 	model.Name = "Farma"
+	model:SetAttribute("Podpis", podpis)
 	local ted = os.time()
 	for i, pole in data.farma do
 		local kde = data.zahony[i]
@@ -109,7 +136,11 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		zahon.Parent = model
 		Ploty.ohrada(model, misto, Stavby.ZAHON, 3, Ploty.ZAHON) -- nizka ohradka s brankou
 		Uroda.radky(model, misto)
-		Uroda.cedule(model, misto, Plodiny.najit(pole.plodina))
+		local cedule = Instance.new("Model")
+		cedule.Name = "Cedule_" .. i
+		cedule:SetAttribute("Plodina", pole.plodina)
+		Uroda.cedule(cedule, misto, Plodiny.najit(pole.plodina))
+		cedule.Parent = model
 
 		local dum = Instance.new("Model")
 		dum.Name = "Dum_" .. i
@@ -126,8 +157,9 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	model.Parent = ostrov.obsah
 end
 
--- Vymeni rostliny jen na zahonech, kde se zmenila faze rustu. Zbytek ostrova zustava stat.
-local function prerust(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
+-- Vymeni rostliny jen na zahonech, kde se zmenila faze rustu, a cedulku tam, kde se zmenila plodina.
+-- Zbytek ostrova zustava stat.
+function prerust(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local model = ostrov.obsah:FindFirstChild("Farma")
 	if not model then
 		return
@@ -135,6 +167,12 @@ local function prerust(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local ted = os.time()
 	for i, pole in data.farma do
 		local kde = data.zahony[i]
+		local cedule = model:FindFirstChild("Cedule_" .. i)
+		if kde and cedule and cedule:GetAttribute("Plodina") ~= pole.plodina then
+			cedule:ClearAllChildren()
+			cedule:SetAttribute("Plodina", pole.plodina)
+			Uroda.cedule(cedule, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z), Plodiny.najit(pole.plodina))
+		end
 		local uroda = model:FindFirstChild("Uroda_" .. i)
 		if kde and uroda then
 			local _, _, stav = stavPole(pole, ted)

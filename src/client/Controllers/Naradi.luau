@@ -358,57 +358,73 @@ end
 
 -- U dveri vlastni veze, areny a chovny ma prednost vyzva budovy pred vyzvou uklidu. Roblox z vyzev na stejne
 -- klavese ukaze jen jednu a vybira podle pohledu kamery, ne podle vzdalenosti: s prekazkou vedle dveri by hrac
--- misto Breed videl Dig. Kdo stoji do U_DVERI studu od dveri, tomu se proto vyzvy uklidu v dosahu mistne vypnou
--- a po odchodu zase zapnou. Uklid to nerozbije: o par kroku dal od dveri jde prekazka odklidit jako vzdy.
+-- misto Breed videl Dig. Proto se vyzvy uklidu v dosahu mistne vypinaji a po odchodu zase zapinaji:
+--   kdo stoji do U_DVERI studu od dveri, tomu vsechny;
+--   kdo stoji dal, ale jeste v dosahu vyzvy budovy (arena 10 studu), tomu ty, ke kterym ma dal nez ke dverim.
+-- Plati tedy "bliz vyhrava": u prekazky, ktera lezi bliz nez dvere, zustava vyzva uklidu.
+-- Uklid to nerozbije: o par kroku dal od dveri jde prekazka odklidit jako vzdy.
 -- Vyzva, kterou hrac prave drzi, se nevypina. Server o tom nevi a nic se neposila.
 local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDen", "DenDoor" } }
 local U_DVERI = 6
 local potlacene: { [ProximityPrompt]: boolean } = {}
 local drzena: ProximityPrompt? = nil
 
-local function uDveri(kde: Vector3): boolean
+-- Jak daleko jsou nejblizsi dvere vlastni budovy, jejichz vyzva je zapnuta a v dosahu (nil = zadne)
+local function dvereVDosahu(kde: Vector3): number?
 	local cislo = Players.LocalPlayer:GetAttribute("Ostrov")
 	local ostrovy = workspace:FindFirstChild("Ostrovy")
 	if typeof(cislo) ~= "number" or not ostrovy then
-		return false
+		return nil
 	end
 	local ostrov = ostrovy:FindFirstChild("Ostrov_" .. cislo)
 	local obsah = ostrov and ostrov:FindFirstChild("Obsah")
 	if not obsah then
-		return false
+		return nil
 	end
+	local nejbliz: number? = nil
 	for _, jmena in DVERE do
 		local budova = obsah:FindFirstChild(jmena[1])
 		local dil = budova and budova:FindFirstChild(jmena[2])
-		if dil and dil:IsA("BasePart") and (dil.Position - kde).Magnitude <= U_DVERI then
+		if dil and dil:IsA("BasePart") then
 			local vyzva = dil:FindFirstChildWhichIsA("ProximityPrompt", true) -- u veze visi na kotve v dilu
-			if vyzva and vyzva.Enabled then
-				return true
+			local daleko = (dil.Position - kde).Magnitude
+			if vyzva and vyzva.Enabled and daleko <= math.max(U_DVERI, vyzva.MaxActivationDistance) and (not nejbliz or daleko < nejbliz) then
+				nejbliz = daleko
 			end
 		end
 	end
-	return false
+	return nejbliz
 end
 
 local function prednostBudov()
 	local postava = Players.LocalPlayer.Character
 	local kde = if postava then postava:GetPivot().Position else nil
-	if kde and uDveri(kde) then
+	local dvere = if kde then dvereVDosahu(kde) else nil
+	local vypnout: { [ProximityPrompt]: boolean } = {}
+	if kde and dvere then
 		for _, dil in CollectionService:GetTagged(Prekazky.STITEK) do
 			local vyzva = dil:FindFirstChild("Work")
-			if vyzva and vyzva:IsA("ProximityPrompt") and vyzva.Enabled and vyzva ~= drzena and dil:IsA("BasePart")
-				and (dil.Position - kde).Magnitude <= vyzva.MaxActivationDistance + 4 then
-				potlacene[vyzva] = true
-				vyzva.Enabled = false
+			if vyzva and vyzva:IsA("ProximityPrompt") and (vyzva.Enabled or potlacene[vyzva]) and vyzva ~= drzena and dil:IsA("BasePart") then
+				local daleko = (dil.Position - kde).Magnitude
+				if daleko <= vyzva.MaxActivationDistance + 4 and (dvere <= U_DVERI or dvere < daleko) then
+					vypnout[vyzva] = true
+				end
 			end
 		end
-	elseif next(potlacene) then
-		for vyzva in potlacene do
+	end
+	for vyzva in potlacene do
+		if not vypnout[vyzva] then
 			if vyzva.Parent then
 				vyzva.Enabled = true
 			end
+			potlacene[vyzva] = nil
 		end
-		table.clear(potlacene)
+	end
+	for vyzva in vypnout do
+		if not potlacene[vyzva] then
+			potlacene[vyzva] = true
+			vyzva.Enabled = false
+		end
 	end
 end
 

@@ -284,9 +284,15 @@ local Texty = {
 	CIL_ARENA = "an Arena",
 	CIL_PARCELA = "more land",
 	-- Stavba se na hracovu zem nevejde: uklidit vlastni neporadek, nebo koupit dalsi parcelu
-	RADA_MISTO_UKLID = "No room to build yet. Clear the junk on your land with your tools!",
-	radaParcela = function(cena: number): string
-		return `Your land is full. Walk to a "Buy land" sign, buy the next parcel ({cena} gold) and clear it!`
+	-- co = "a Water Habitat", "an Arena"... Kusy, ktere prekazi, klient rozsviti (Controllers/Hud, oznacitKusy)
+	radaMistoUklid = function(co: string): string
+		return `No room for {co} yet. Clear the glowing junk on your land with your tools!`
+	end,
+	-- uklid = po koupi bude jeste potreba parcelu uklidit, nez se stavba vejde
+	radaParcela = function(cena: number, uklid: boolean): string
+		return if uklid
+			then `Your land is full. Walk to a "Buy land" sign, buy the next parcel ({cena} gold) and clear it!`
+			else `Your land is full. Walk to a "Buy land" sign and buy the next parcel ({cena} gold)!`
 	end,
 	STAVBA_PLNO = "No room on your land. Clear junk with your tools or buy more land first.",
 	CIL_MOST = "the first bridge part",
@@ -436,11 +442,16 @@ local Texty = {
 	NEJDE_OBSAZENO = "Something already stands here.",
 	NEJDE_ZLATO = "Not enough gold.",
 	NEJDE_ZIVEL = "Build a habitat for your egg first.",
-	umistitDo = function(zivel: string): string
-		return `Pick {clen(zivel)} {zivel} habitat with a free spot for your pet.`
+	-- druhy = druhy zivel krizence: ten muze bydlet v habitatu kterehokoli ze svych dvou zivlu
+	umistitDo = function(zivel: string, druhy: string?): string
+		return if druhy
+			then `Pick {clen(zivel)} {zivel} or {druhy} habitat with a free spot for your pet.`
+			else `Pick {clen(zivel)} {zivel} habitat with a free spot for your pet.`
 	end,
-	chybiHabitat = function(zivel: string): string
-		return `No free {zivel} habitat. Build one or upgrade one first.`
+	chybiHabitat = function(zivel: string, druhy: string?): string
+		return if druhy
+			then `No free {zivel} or {druhy} habitat. Build one or upgrade one first.`
+			else `No free {zivel} habitat. Build one or upgrade one first.`
 	end,
 	PRESADIT = "Pick another habitat for this pet.",
 	radaHabitat = function(zivel: string): string

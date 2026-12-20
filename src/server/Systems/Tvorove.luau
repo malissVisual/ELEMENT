@@ -438,10 +438,7 @@ local function obnovitOstrov(hrac: Player)
 		return
 	end
 	-- Vybehy nemenime pri kazde sklizni. Model prestavime jen po presunu,
-	-- vylihnuti nebo zvyseni levelu. Farma a lihen maji vlastni obnovu.
-	for _, prvek in ostrov.obsah:GetChildren() do
-		if prvek.Name == "Farma" then prvek:Destroy() end
-	end
+	-- vylihnuti nebo zvyseni levelu. Farma (Systems/Farma, podle podpisu) a lihen maji vlastni obnovu.
 	postavitHrad(hrac, data, ostrov.povrch * CFrame.new(0, 0, Config.HRAD.Z), ostrov.obsah)
 	for i = 2, Stavby.ostrovu(data.zony) do
 		if not ostrov.rozsireni:FindFirstChild(Config.OSTROVY[i].jmeno) then

@@ -141,15 +141,19 @@ local function namirit()
 				nahore = math.max(nahore, b.vrch + 0.2)
 				doStran = math.max(doStran, math.abs(misto:PointToObjectSpace(b.zaklad.Position).X) + b.nos + 1.2)
 			end
-			local NOHY = 0.58 -- kde na vysce obrazovky stoji bojovnici (0 nahore, 1 dole)
-			local POD_HUDEM = 0.2 -- horni petina obrazovky patri HUDu (na telefonu je vyssi nez na PC)
+			-- Na nizke obrazovce (telefon) konci horni rada HUDu az ve ctvrtine vysky a pruh okna Battle
+			-- zacina az pod tremi ctvrtinami: bojovnici tam stoji niz a zaber konci pod horni radou,
+			-- jinak jmeno nad vysokym bojovnikem (boss) lezelo v horni rade vedle gemu.
+			local nizka = okno.Y < 500
+			local NOHY = if nizka then 0.69 else 0.58 -- kde na vysce obrazovky stoji bojovnici (0 nahore, 1 dole)
+			local POD_HUDEM = if nizka then 0.24 else 0.2 -- horni cast obrazovky patri HUDu
 			local vyskaZaberu = math.max(nahore / (NOHY - POD_HUDEM), 2 * doStran / (0.92 * pomer))
 			local fov = 60
 			local dal = vyskaZaberu / (2 * math.tan(math.rad(fov / 2)))
 			if dal > Arena.POHLED_NEJDAL then
 				-- Dal uz je zed s branou: misto couvani se rozsiri zaber
 				dal = Arena.POHLED_NEJDAL
-				fov = math.min(78, math.deg(2 * math.atan(vyskaZaberu / (2 * dal))))
+				fov = math.min(if nizka then 80 else 78, math.deg(2 * math.atan(vyskaZaberu / (2 * dal))))
 			end
 			dal = math.max(dal, 5.5)
 			local polovina = math.tan(math.rad(fov / 2))

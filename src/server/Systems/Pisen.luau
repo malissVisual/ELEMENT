@@ -183,7 +183,8 @@ end
 -- Vyber vzoru na vlajku (jen z dohranych melodii) a pristiho cile (jen z chybejicich)
 local function plachta(hrac: Player, co: unknown, klic: unknown)
 	local data = Tvorove.prijmout(hrac)
-	if not data or typeof(klic) ~= "string" or not Molo.rada(klic) then
+	-- Nejdelsi klic melodie ma 20 znaku; delsi text se ani nezacne delit
+	if not data or typeof(klic) ~= "string" or #klic > 32 or not Molo.rada(klic) then
 		return
 	end
 	local mam = table.find(data.melodie, klic) ~= nil
@@ -488,6 +489,13 @@ end
 function Pisen.start()
 	Players.PlayerRemoving:Connect(function(hrac)
 		zmenaVlajky[hrac] = nil
+		-- Role z minuleho kola nedrzi hrace, ktery odesel
+		if minuleRole.vedouci == hrac then
+			minuleRole.vedouci = nil
+		end
+		if minuleRole.druhy == hrac then
+			minuleRole.druhy = nil
+		end
 	end)
 	pristav = workspace:WaitForChild("Harbor") :: Model
 	ukazat("", "")

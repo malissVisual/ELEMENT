@@ -254,6 +254,30 @@ function Stavby.volnoPredDvermi(r: Rozlozeni, typ: string, o: number, x: number,
 	return true
 end
 
+-- Kusy neporadku, ktere brani stavbe `typ` na miste o, x, z: lezi pod ni, nebo (u areny a chovny) ve ctverci
+-- pred jejimi dvermi. Napoveda podle nich hraci ukaze, co presne ma odklidit (Controllers/Hud).
+export type Kus = { zona: number, kus: number }
+function Stavby.kusyVCeste(r: Rozlozeni, typ: string, o: number, x: number, z: number, uroven: number?): { Kus }
+	local s = Stavby.strana(typ, uroven)
+	local d = Stavby.PRED_DVERMI
+	local uDveri = typ == "arena" or typ == "chovna"
+	local zd = z - s / 2 - d / 2
+	local kusy: { Kus } = {}
+	for zona, stav in r.zony do
+		if stav > 0 and Zony.ostrov(zona) == o then
+			for kus = 1, Zony.KUSU do
+				if Zony.lezi(stav, kus) then
+					local kx, kz = Zony.mistoKusu(zona, kus)
+					if prekryv(x, z, s, kx, kz, Stavby.KUS) or (uDveri and prekryv(x, zd, d, kx, kz, Stavby.KUS)) then
+						table.insert(kusy, { zona = zona, kus = kus })
+					end
+				end
+			end
+		end
+	end
+	return kusy
+end
+
 -- Po nacteni profilu: kde uz stavba stoji, tam parcela hraci patri a pod stavbou nic nelezi.
 -- Rozlozeni parcel a prekazek se muze mezi verzemi zmenit, stavby hrace maji prednost.
 function Stavby.uvolnitZony(r: Rozlozeni)

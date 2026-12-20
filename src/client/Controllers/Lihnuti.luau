@@ -539,6 +539,13 @@ local function zacit(z: Zprava)
 	if not moje and daleko > DOHLED then
 		return
 	end
+	-- Majitel v pristavu nebo na navsteve: kamera mu k vezi neodleti (bylo to 310 studu od postavy),
+	-- zustane zvuk a hvezdy u noveho mazlicka
+	local kde = hrac:GetAttribute("NaOstrove")
+	if moje and typeof(kde) == "number" and kde ~= z.ostrov then
+		bezSceny(z, druh, obsah)
+		return
+	end
 	local stara = scena
 	if stara then
 		ukoncit(stara) -- dve lihnuti tesne po sobe: prvni scena skonci hned

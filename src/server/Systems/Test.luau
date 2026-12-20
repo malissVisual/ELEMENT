@@ -7,6 +7,8 @@
 --   game.ServerStorage.Test:Invoke("uklid", { zona = 1, kus = 2 }) -> uklidi kus neporadku jako kliknuti
 --   game.ServerStorage.Test:Invoke("uklid", { most = 1, kus = 2 }) -> totez na useku zastaveneho mostu (Shared.Mosty)
 --   game.ServerStorage.Test:Invoke("passy", false)         -> hrac bez passu (true = se vsemi), jen do konce navstevy
+--   game.ServerStorage.Test:Invoke("nakup", { ProductId = 111, PurchaseId = "a1", balicky = { { id = 111, gemy = 50 } } })
+--                                                          -> zpracuje vymyslenou uctenku, vraci rozhodnuti (zadny skutecny nakup)
 -- Po prikazu "profil" je hrac na zkusebnim profilu, ktery se neuklada (viz Data.zkusebniProfil).
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -14,6 +16,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Data = require(script.Parent.Data)
+local Nakupy = require(script.Parent.Nakupy)
 local Passy = require(script.Parent.Passy)
 local Pisen = require(script.Parent.Pisen)
 local Tvorove = require(script.Parent.Tvorove)
@@ -55,6 +58,12 @@ local function prikaz(jmeno: unknown, hodnota: unknown): any
 	elseif jmeno == "passy" then
 		Passy.zkusebne(hrac, hodnota == true)
 		Tvorove.obnovit(hrac)
+	elseif jmeno == "nakup" then
+		local u = hodnota :: any
+		if typeof(u) ~= "table" or typeof(u.balicky) ~= "table" then
+			return "nakup potrebuje { ProductId = cislo, PurchaseId = text, balicky = { { id = cislo, gemy = cislo } } }"
+		end
+		return Nakupy.zkusebne({ PlayerId = hrac.UserId, ProductId = u.ProductId, PurchaseId = u.PurchaseId }, u.balicky)
 	elseif jmeno ~= "stav" then
 		return "neznamy prikaz"
 	end
