@@ -517,3 +517,33 @@ Zadání autora přes Zed: habitaty mají být hezčí a na první pohled jiné 
 **20. 12. 07:55 · Claude · 0.32.0 · křížení nepropadne naprázdno** · Nález z dotykové zkoušky: Breed byl aktivní, i když server křížení odmítl (vylosoval druh bez místa), a stisk neudělal nic. Server teď losuje jen z kříženců dvojice, kteří mají kde bydlet (`Boj.moznosti`, `Tvorove.luau`), a tlačítko Breed se řídí stejným pravidlem pro vybranou dvojici (`Hud.luau`). **Play, jeden klient, PC, sestavení `073511`**, profil se čtyřmi habitaty a jediným volným místem ve Water: zpráva `Krizit` pro Mossback + Zephyrl nic nezměnila (zlato 3000, hnízdo prázdné); Vapurr + Dunerake dvanáctkrát za sebou po obnovení profilu dalo vejce pokaždé (7× priroda, 5× led, zlato vždy 2800), dřív by polovina pokusů propadla. V okně Collection: Dunerake + Zephyrl → Breed šedý a nápověda `No free habitat spot…`; Vapurr + Dunerake → Breed fialový, klik dal vejce priroda za 200 zlata. Konzole bez chyb skriptu hry. **Nezkoušeno:** dotyk, dva klienti. Téhož dne pomocná relace potvrdila opravu posunu v Build na simulovaném iPhonu 16 (záznam 07:45 výše).
 
 **20. 12. 08:05 · Claude · 0.32.0 · verze místa 8 v Robloxu** · Commit `aaba50b` vyvezený přes `git archive` do samostatné složky (aby Rojo nevzal rozdělaný soubor pomocné relace) a synchronizovaný do cloudové hry Element Isles: Rojo ukázal změnu právě pěti skriptů (Boj, Dominanty, Tvorove, Hud, Stavba), po přijetí jsou ve zdroji místa `Boj.moznosti`, `vejdouSe`, `bodGui`, `nejvicDole` a `HLADINA`. Play se skutečným profilem autora naběhl bez chyb skriptu (zlato 21 653, verze 0.32.0), **uloženo jako verze místa 8**. Zveřejnění nedělám, to provádí autor. Tlačítko nad osamělým záhonem v Build: Play, jeden klient, PC, okno 634 × 420, sestavení `073939`: osamělý záhon 40 × 40 (text se vejde), dva sousedící 17 × 16, habitat 42 × 40, žádný průnik. **Nezkoušeno:** záhony na simulovaném telefonu a trám brány nad jmenovkami vajec (běží v pomocné relaci).
+
+## 20. 12. 2026 · 08:00 · Pomocná relace Claude · Tlačítka nad záhony na telefonu a vyšší vítací brána
+
+**Jak:** Play ve vlastním procesu Studia, jeden klient. Záhony na kopii sestavení `073939` na simulovaném iPhonu 16 (733 × 391), dočasný profil s habitatem Earth (−22, −10), záhonem těsně u něj (−22, 0), dvěma sousedícími záhony (14, 20) a (22, 20) a osamělým záhonem (−20, 32). Obdélníky tlačítek z `AbsolutePosition` a `AbsoluteSize`, vybranou stavbu jsem poznal podle zlatého tlačítka. Brána na novém sestavení `074539`, čistý začátek: jmenovky vajec jsem promítl z rohů `BillboardGui` (6,5 × 2,4 studu, posun 6,5 nahoru), trám z 81 bodů podél spodních hran přes `WorldToScreenPoint`.
+
+**Tlačítka nad záhony (iPhone 16, `073939`):**
+- **Osamělý záhon:** 40 × 40 px, `Farm Plot` se vejde. Dotyk 2 px od levého i pravého okraje a 13 px pod středem ho vybral. Dotyk 2 px od rohu ne, roh je zaoblený.
+- **Dva sousedící záhony** (středy 18 px od sebe): každé 18 × 18 px, bez průniku, text se nevejde. Dotyk na střed i 1 až 2 px od společné hrany vybral vždy ten záhon, na který jsem mířil. Je to méně než 24 px, neopravoval jsem.
+- **Záhon u habitatu** (středy 22 px nad sebou): záhon 16 × 13 px, habitat 40 × 33 px, obdélníky se překrývají pruhem 16 × 1 px (y 88,5 až 89,5). Dotyk na střed záhonu i 2 px nad jeho spodní hranou vybral záhon, dotyk na střed habitatu i 3 px pod jeho horní hranou vybral habitat.
+- Všechna tlačítka leží do 1,3 px od středu své stavby.
+
+**Vítací brána (`shared/Prijezd.luau`, soubor mi svěřil Zed):** spodek trámu je o stud výš, 11,6 místo 10,6 (`Prijezd.VYSKA_TRAMU`), a s ním vrch sloupů, stříška a praporky. Šířka ani poloha se nemění. Sestavení `074539`, 62 shodných skriptů.
+
+| Pohled | Spodek trámu nad jmenovkami | Vrch jmenovek | Mezera | Sloupky od jmenovek | Nápověda |
+|---|---|---|---|---|---|
+| iPhone 16, 733 × 391, před změnou | 99,0 | 93,0 | −5,9 px (překryv) | 12,5 px | 45–83 |
+| iPhone 16, 733 × 391 | 86,7 | 93,0 | 6,3 px | 12,5 px | 45–83 |
+| PC 634 × 420 | 97,5 | 104,2 | 6,8 px | 13,4 px | 49–90 |
+| PC 844 × 420 | 97,5 | 104,2 | 6,8 px | 13,4 px | 49–90 |
+| PC 1261 × 399 | 89,7 | 96,1 | 6,4 px | 12,8 px | 46–85 |
+| PC 1894 × 742 | 216,5 | 228,6 | 12,1 px | 23,7 px | 68–124 |
+
+- **Jmenovky:** trám ani sloupky do nich nezasahují v žádném z pěti pohledů.
+- **Nápověda:** na širokém okně 1894 × 742 leží celá brána pod ní (stříška od 171, nápověda do 124). Na telefonu a v nízkých oknech PC je vršek brány za pruhem nápovědy (telefon: trám 68–89, nápověda do 83), stejně jako před změnou stříška. Nápověda se kreslí přes svět, takže její text brána zakrýt nemůže. Mezi nápovědou a jmenovkami je jen 10 až 14 px, trám se tam celý nevejde.
+- Praporky brány se dál třepetají (výkyv 0,23 a 0,31 rad), sloupky nekolidují. Konzole bez chyby skriptu.
+- Snímky `Brana-074539-iphone16.jpg`, `Brana-074539-pc.jpg` (844 × 420), `Brana-074539-siroke.jpg`.
+
+**Pozor na okno Studia:** když jsem své okno zvětšil na celou obrazovku (`ShowWindowAsync`), dostalo se do popředí a postava se v něm začala hýbat skutečným vstupem z klávesnice a myši. Měření z toho pokusu jsem zahodil a okno dál měnil jen přes `SetWindowPos` bez aktivace na druhém monitoru.
+
+**První další krok:** rozhodnout, jestli dva těsně sousedící záhony (18 × 18 px) stačí, nebo jim dát jedno společné větší tlačítko; potom skutečný telefon.

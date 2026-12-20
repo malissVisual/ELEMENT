@@ -17,6 +17,9 @@ local rgb = Color3.fromRGB
 -- Molo zacina tam, kde konci dlazdena cesta (Svet: 4 study pred spawnem smerem k vode)
 Prijezd.ZACATEK = -(Config.OSTROV.SPAWN_OD_STREDU + 4)
 Prijezd.POSUN_BRANY = 1.6 -- o kolik stoji sloupy brany pred kuly plotu smerem k vode
+-- Spodek tramu brany nad travou. Pri 10,6 zakryval tram v uvodnim pohledu horni okraj jmenovek
+-- vajec na stojanech (iPhone 16: 5,9 px z 17, Play 20. 12.). O stud vys je nad nimi s rezervou.
+Prijezd.VYSKA_TRAMU = 11.6
 
 local DREVO = rgb(120, 84, 56)
 local DREVO_TMAVE = rgb(96, 66, 46)
@@ -120,6 +123,7 @@ end
 -- Vitaci brana (10 dilu): dva sloupy tesne pred krajnimi kuly plotu, tram se striskou a dva praporky.
 -- Stoji sikmo jako branka v plotu a je sirsi nez ona, pruchod nezuzuje. Visici prkno tu neni:
 -- v uvodnim pohledu zakryvalo jmenovky vajec na stojanech a branu hradu (Play 20. 12.).
+-- Vsechny vysky nad sloupy se odvozuji od spodku tramu (Prijezd.VYSKA_TRAMU).
 local function brana(rodic: Instance, povrch: CFrame)
 	local a, b = kulBranky(1), kulBranky(-1)
 	if a.X > b.X then
@@ -131,15 +135,17 @@ local function brana(rodic: Instance, povrch: CFrame)
 	-- Mistni X vede od leveho kulu k pravemu, mistni -Z k vode
 	local ram = povrch * CFrame.fromMatrix(Vector3.new(stred.X, 0, stred.Y), Vector3.new(smer.X, 0, smer.Y), Vector3.yAxis)
 	local z = -Prijezd.POSUN_BRANY
+	local spodek = Prijezd.VYSKA_TRAMU
+	local vrch = spodek + 1 -- vrch tramu a sloupu
 	for _, s in { -1, 1 } do
 		local x = s * pul
 		ozdoba(kvadr(rodic, "GateBase", ram, x, z, -1.4, 0.8, 1.8, 1.8, DREVO_TMAVE))
-		ozdoba(kvadr(rodic, "GatePost", ram, x, z, 0.8, 11.6, 1.2, 1.2, DREVO))
-		ozdoba(kvadr(rodic, "GateFlagPole", ram, x, z, 12, 13.8, 0.3, 0.3, DREVO))
-		ozdoba(kvadr(rodic, "GateFlag", ram, x + 0.85, z, 12.9, 13.8, 1.4, 0.16, Ploty.PRAPOREK))
+		ozdoba(kvadr(rodic, "GatePost", ram, x, z, 0.8, vrch, 1.2, 1.2, DREVO))
+		ozdoba(kvadr(rodic, "GateFlagPole", ram, x, z, vrch + 0.4, vrch + 2.2, 0.3, 0.3, DREVO))
+		ozdoba(kvadr(rodic, "GateFlag", ram, x + 0.85, z, vrch + 1.3, vrch + 2.2, 1.4, 0.16, Ploty.PRAPOREK))
 	end
-	ozdoba(kvadr(rodic, "GateBeam", ram, 0, z, 10.6, 11.6, 2 * pul + 3, 1.4, TRAM))
-	ozdoba(kvadr(rodic, "GateRoof", ram, 0, z, 11.6, 12, 2 * pul + 4.4, 2.4, STRISKA))
+	ozdoba(kvadr(rodic, "GateBeam", ram, 0, z, spodek, vrch, 2 * pul + 3, 1.4, TRAM))
+	ozdoba(kvadr(rodic, "GateRoof", ram, 0, z, vrch, vrch + 0.4, 2 * pul + 4.4, 2.4, STRISKA))
 end
 
 -- Postavi prijezd do modelu dekoraci domovskeho ostrova. povrch = stred travy na jejim povrchu.
