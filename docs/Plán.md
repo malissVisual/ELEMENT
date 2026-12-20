@@ -98,12 +98,12 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
   - Tutoriál (rady nahoře na obrazovce) je hotový. Název je zatím pracovní: „Element Isles“ (jde změnit v Experience Settings).
 - [ ] **Vzhled světa (0.32.0, 20. 12.):** světlo a obloha, cesta, lucerny, květiny, stromy a pláž, značky nářadí, konfety, habitaty podle živlu, fáze plodin, drobný život, pohyb ozdob, kulisy na moři.
   - V Play s jedním klientem na PC prošlo 20. 12. ([[Deník]] 07:20 a 07:45), kód je v cloudové hře jako verze místa 7. Otevřené zůstává do zkoušky dotyku ([[Testy#T15 Vzhled světa|T15]] krok 18) a dvou klientů.
-- [ ] **Zadání autora z 20. 12. (po 0.32.0):**
+- [x] **Zadání autora z 20. 12. (po 0.32.0):** všech devět bodů je v cloudu jako verze místa 11. Zbývá ověřit dotyk u nových staveb, dva klienty, skutečný telefon a uložení na testovacím účtu.
   - [x] Kamenná věž místo hradu, hnízda po stranách za vylepšení, okno Nests s obrázky hnízd a výzva u věže (commity 2918985 a 8c85473; Play na PC a simulovaném iPhonu, [[Testy]] T11).
   - [x] Farmy jako domečky se třemi úrovněmi, každá úroveň odemkne další plodinu (commit 8c85473, Play na PC, [[Testy]] T16; dotyk neověřen).
   - [x] Blossom a Frost zarostlé: vlastní překážky podle biomu, potoky, které se odklízejí lopatou (commit bf12b1f, Play na PC, v cloudu verze 9).
   - [x] Aréna: budova na souboje, kterou si hráč koupí a postaví v Build (commit 8c85473, Play na PC, [[Testy]] T17; dotyk a dva klienti neověřeni).
-  - [ ] O něco větší Farmland a ostatní ostrovy, ať věci nejsou scvrklé (nepřehánět): měřítko 1,2 s přepočtem uložených staveb, rozpracováno ([[Testy]] T21).
+  - [x] O něco větší Farmland a ostatní ostrovy, ať věci nejsou scvrklé (nepřehánět): měřítko 1,2 s přepočtem uložených staveb (commit f447033, Play na PC, [[Testy]] T21, v cloudu verze 11).
   - [x] Mosty mezi ostrovy zastavěné překážkami: hráč se musí prouklízet a prokoupit (commit 8c85473, Play na PC, [[Testy]] T18; dva klienti se ověřují).
   - [x] Budova na křížení: hráč do ní dá dva mazlíčky a čeká; doba křížení podle vzácnosti výsledku (20 s až 5 min), šance podle vzácnosti, vejce se vyzvedne do hnízda věže (commity d9d3f58, 8c85473, 2b1fa35; Play na PC, [[Testy]] T20; dotyk neověřen).
   - [x] Nová vejce: hranatá z vrstev s výstupky, pruhem, skvrnami a znaky živlu, v ruce větší (`shared/Vajicko.luau`, commit ed6de3f, Play na PC).
