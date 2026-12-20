@@ -3,13 +3,32 @@
 -- Stara kamenna arena ve stejnem duchu jako vez lihne: nizke zarostle zdi kolem piskoveho kolbiste,
 -- brana se zkrizenymi meci, ctyri rohove pilire (dva s ohnistem, dva s praporcem), stojan s kopimi
 -- a cvicny panak. Tady je jen vzhled; koupi, stavbu a souboje ridi server.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Studs = require(ReplicatedStorage.Shared.Studs)
+local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 
 local Arena = {}
 
 Arena.STRANA = 22 -- strana pudorysu ve studech
+-- Kde pri souboji stoji bojovnici (vzhledem ke stredu areny, na pisku): pri pohledu od brany (-Z)
+-- je mazlicek hrace vlevo (+X) a souper z veze vpravo, stejne jako v pruhu okna Battle. Divaji se
+-- na sebe pres kamenny znak, od brany jsou oba videt z boku.
+Arena.BOJOVNIK = {
+	CFrame.new(3.2, 0.37, 0) * CFrame.Angles(0, math.pi / 2, 0),
+	CFrame.new(-3.4, 0.37, 0) * CFrame.Angles(0, -math.pi / 2, 0),
+}
+Arena.JMENO_SOUBOJE = "Fight" -- model s podobami bojovniku uvnitr modelu Arena
+Arena.STITEK_SOUBOJE = "ArenaFight" -- stitek modelu Fight, podle ktereho ho klient najde (Controllers/Zapas)
+-- Odkud se na souboj diva majitel (okno Battle se pri souboji zmensi na pruh dole): kamera stoji
+-- uvnitr za branou, bojovnici jsou z boku a za nimi zadni zed s praporci.
+Arena.POHLED_ODKUD = Vector3.new(0, 4, -7.8)
+Arena.POHLED_KAM = Vector3.new(0, 1.1, 0.4)
+Arena.JMENA_BOJOVNIKU = { "Mine", "Foe" }
+
+-- Podoba jednoho bojovnika: druh, krok mrizky (velikost), faze rustu a jestli je to boss veze
+export type Podoba = { druh: string, krok: number, faze: number, boss: boolean? }
 
 local KAMEN = Color3.fromRGB(116, 118, 124)
 local KAMEN_SVETLY = Color3.fromRGB(142, 142, 138)
@@ -149,6 +168,67 @@ function Arena.postavit(rodic: Instance, misto: CFrame): Model
 	model.WorldPivot = misto
 	model.Parent = rodic
 	return model
+end
+
+-- Zlata korunka s rubinem nad hlavou bosse (6 dilu). Stoji na nejvyssim dilu podoby nad hlavou.
+local function korunka(tvor: Model)
+	local hlava = tvor:FindFirstChild("Head")
+	if not hlava or not hlava:IsA("BasePart") then
+		return
+	end
+	local vrch = -math.huge
+	local dosah = math.max(hlava.Size.X, hlava.Size.Z) / 2 -- podoba je otocena, sirka a delka hlavy se ve svete prohodi
+	for _, d in tvor:GetChildren() do
+		if d:IsA("BasePart") and math.abs(d.Position.X - hlava.Position.X) < dosah and math.abs(d.Position.Z - hlava.Position.Z) < dosah then
+			vrch = math.max(vrch, d.Position.Y + d.Size.Y / 2)
+		end
+	end
+	local s = math.max(hlava.Size.X, hlava.Size.Z) * 0.62
+	local stred = tvor:GetPivot().Rotation + Vector3.new(hlava.Position.X, vrch, hlava.Position.Z)
+	local function kus(jmeno: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, barva: Color3): Part
+		local p = Studs.dil(tvor, jmeno, stred * CFrame.new(x * s, (y + sy / 2) * s, z * s), Vector3.new(sx, sy, sz) * s, barva)
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+		return p
+	end
+	kus("BossCrown", 0, 0, 0, 1, 0.26, 1, ZLATA)
+	for _, k in { { -0.38, -0.38 }, { 0.38, -0.38 }, { -0.38, 0.38 }, { 0.38, 0.38 } } do
+		kus("BossCrown", k[1], 0.26, k[2], 0.24, 0.34, 0.24, ZLATA)
+	end
+	local rubin = kus("BossGem", 0, 0.04, -0.53, 0.3, 0.2, 0.08, Color3.fromRGB(235, 64, 72))
+	rubin.Material = Enum.Material.Neon
+end
+
+-- Ukaze v arene, kdo spolu bojuje: `ja` stoji vlevo od brany, `souper` vpravo (Arena.BOJOVNIK).
+-- Stare podoby se vzdy smazou. Bez bojovniku je kolbiste prazdne a vraci nil, jinak vraci model Fight
+-- s modely Mine a Foe. Jen vzhled: pohyb, cisla a pruhy zivotu pridava klient (Controllers/Zapas).
+function Arena.obsadit(model: Model, ja: Podoba?, souper: Podoba?): Model?
+	local stary = model:FindFirstChild(Arena.JMENO_SOUBOJE)
+	if stary then
+		stary:Destroy()
+	end
+	if not ja or not souper then
+		return nil
+	end
+	local souboj = Instance.new("Model")
+	souboj.Name = Arena.JMENO_SOUBOJE
+	local misto = model:GetPivot()
+	for i, podoba in { ja, souper } do
+		local tvor = StudsPets.create(podoba.druh, misto * Arena.BOJOVNIK[i], podoba.krok, podoba.faze)
+		if tvor then
+			tvor.Name = Arena.JMENA_BOJOVNIKU[i]
+			if podoba.boss then
+				korunka(tvor)
+			end
+			tvor.Parent = souboj
+		end
+	end
+	souboj.WorldPivot = misto
+	CollectionService:AddTag(souboj, Arena.STITEK_SOUBOJE)
+	souboj.Parent = model
+	return souboj
 end
 
 return Arena

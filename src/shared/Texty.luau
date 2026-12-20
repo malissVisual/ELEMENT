@@ -201,6 +201,7 @@ local Texty = {
 	BOJ_DOSTAVA_VIC = "Takes extra damage",
 	BOJ_ODOLAVA = "Resists",
 	POKRACOVAT = "Continue",
+	SOUBOJ_ZACINA = "Pick an attack!",
 	ZADNY_TVOR = "Hatch a creature first!",
 	VYBER_BOJOVNIKA = "Choose your fighter",
 	BOSS = "Tower Boss",
@@ -222,7 +223,7 @@ local Texty = {
 	RADA_KUP_VEJCE = "Open the Shop and buy your first egg!",
 	RADA_LIHNE_SE = "Your egg is hatching. Plant some Berries in the Farm meanwhile!",
 	RADA_VYLIHNI = "Your egg is ready! Open Nests, press Hatch! and pick a habitat.",
-	RADA_BOJUJ = "Your pet is ready. Try the Battle tower!",
+	RADA_BOJUJ = "Your pet is ready to fight! Open Battle and beat Tower Floor 1.",
 	RADA_ZASAD = "Feed your baby with food from the farm. Plant Berries in the Farm!",
 	RADA_ROSTE = "Your crops are growing. Collect your gold meanwhile!",
 	RADA_SKLID = "Your crops are ready. Harvest them in the Farm!",
@@ -232,7 +233,23 @@ local Texty = {
 	RADA_ZASAD_DAL = "Your pets need food to grow. Plant crops in the Farm!",
 	RADA_VYBER_ZLATO = "You are out of gold. Tap Collect (top left) to grab what your pets earned.",
 	RADA_CEKEJ = "Your pets are earning gold. Clear junk with your tools for a quick bonus!",
-	RADA_DRUHE_VEJCE = "Two pets can make a new kind. Open the Shop and buy another egg!",
+	-- Druhy mazlicek ma byt jineho zivlu (jen tak z krizeni vznikne novy druh): nejdriv habitat, pak vejce
+	radaDruhyHabitat = function(zivel: string, cena: number): string
+		return `Two different pets can make a new kind. Open Build and add a {zivel} Habitat ({cena} gold)!`
+	end,
+	radaDruheVejce = function(zivel: string): string
+		return `Your {zivel} Habitat is waiting. Open the Shop and buy a {zivel} egg!`
+	end,
+	cilHabitat = function(zivel: string): string
+		return `a {zivel} Habitat`
+	end,
+	cilVejce = function(zivel: string): string
+		return `a {zivel} egg`
+	end,
+	-- Karta vejce v obchode, kdyz ho nejde koupit jen proto, ze nema kde bydlet
+	vejceChceHabitat = function(zivel: string): string
+		return `Needs a free spot\nin a {zivel} Habitat`
+	end,
 	RADA_KRIZ = "Two of your pets are grown up. Walk to your Breeding Den and breed them!",
 	RADA_VEJCE_V_CHOVNE = "Your new egg is ready! Walk to your Breeding Den and collect it.",
 	radaChovna = function(cena: number): string
@@ -249,8 +266,14 @@ local Texty = {
 		return `Your pets earned enough for {co}. Tap Collect (top left)!`
 	end,
 	CIL_ARENA = "an Arena",
+	CIL_PARCELA = "more land",
+	-- Stavba se na hracovu zem nevejde: uklidit vlastni neporadek, nebo koupit dalsi parcelu
+	RADA_MISTO_UKLID = "No room to build yet. Clear the junk on your land with your tools!",
+	radaParcela = function(cena: number): string
+		return `Your land is full. Walk to a "Buy land" sign, buy the next parcel ({cena} gold) and clear it!`
+	end,
+	STAVBA_PLNO = "No room on your land. Clear junk with your tools or buy more land first.",
 	CIL_MOST = "the first bridge part",
-	CIL_VEJCE = "a second egg",
 	CIL_CHOVNA = "a Breeding Den",
 	CIL_KRIZENI = "breeding",
 

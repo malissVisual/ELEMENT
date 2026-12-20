@@ -290,6 +290,13 @@ local MERITKA_VZHLEDU = { 0.12, 0.16, 0.2 }
 -- Uvnitr faze mazlicek roste jen mirne, skok je az mezi fazemi
 local RUST_VE_FAZI = 0.03
 
+-- Krok mrizky a faze podoby mazlicka na dane urovni: stejna velikost jako ve vybehu.
+-- Pouziva ji i arena (Systems/Souboje), at bojovnik vypada jako mazlicek, ktereho hrac zna.
+function Tvorove.krokVzhledu(level: number): (number, number)
+	local faze = Druhy.faze(level)
+	return MERITKA_VZHLEDU[faze] * (1 + (level - Config.TVOROVE.FAZE[faze]) * RUST_VE_FAZI), faze
+end
+
 -- Druh bez modelu dostane zalozni vzhled. Pocet sousedu nema vliv na velikost.
 local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance)
 	local model = Instance.new("Model")

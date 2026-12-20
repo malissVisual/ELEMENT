@@ -195,6 +195,7 @@ Zadání autora z 20. 12.: farma je domeček, který hráč postaví a vylepšuj
 8. **Starý profil:** profil se záhony bez pole `uroven` má po načtení všechny farmy na úrovni 3 a jeho rostoucí plodiny běží dál se stejným časem. Hodnota mimo rozsah se ořízne na 1 až 3.
 9. **Souběh:** přesun farmy v Build zachová úroveň i plodinu. Kolize při stavbě (`Stavby.ZAHON` = 8) se nezměnily, na místo vedle farmy jde stavět stejně jako dřív.
 10. **Konzole:** po krocích 1 až 9 není v konzoli chyba skriptu.
+11. **Telefon (simulovaný iPhone 16, 733 × 391):** v okně Farm má každá plodina nahoře tlačítko aspoň 121 × 40 px se dvěma řádky (`Berries · 10 gold` / `20s · +15 food`), Plant má plochu pro prst aspoň 40 px a žádné dva cíle se nepřekrývají (ani pruh křížku okna s řadou plodin). Klepnutí na zamčenou plodinu a potom na šedé `Farm Lv 3` i na jeho okraj nepošle na server nic. V Build má karta farmy tlačítko Upgrade široké přes 200 px se dvěma čitelnými řádky (`Upgrade · 600 gold` / `Unlocks Pumpkin`) a jedno klepnutí vylepší jednou.
 
 ## T17 Aréna
 
@@ -203,7 +204,7 @@ Zadání autora z 20. 12.: „na útočení vytvoř budovu aréna, kterou si mus
 1. **Bez arény se nebojuje:** hráč s mazlíčkem a bez arény otevře Battle. Místo seznamu je jedna karta s mečem, textem `Build an Arena to battle · 400 gold` a tlačítkem Build Arena. Zpráva `SoubojStart` z klienta nic nespustí.
 2. **Nápověda:** ve chvíli, kdy by rada nahoře poprvé poslala do věže (mazlíček na úrovni 2 a víc, žádné poražené patro), říká `Open Build and add an Arena (400 gold)!` s obrázkem Build. S arénou zůstává původní rada o věži.
 3. **Z karty do Build:** Build Arena zavře okno a otevře Build se zeleným půdorysem 22 × 22 na prvním volném místě. Cestou myši přes nabídku k Build here půdorys neujede. Build here arénu postaví a odečte 400.
-4. **Nabídka staveb:** v řádku je šest tlačítek, poslední je Arena s cenou. S postavenou arénou ukazuje `Built` a nereaguje. Bez zlata nereaguje a server stavbu odmítne. Hráč bez mazlíčka a bez vejce arénu nepostaví, kdyby mu zbylo méně než cena nejlevnějšího vejce.
+4. **Nabídka staveb:** v řadě staveb je dlaždice Arena s cenou (řada má od 20. 12. čtyři dlaždice, viz T20 krok 13). S postavenou arénou ukazuje `Built` a nereaguje. Bez zlata nereaguje a server stavbu odmítne. Hráč bez mazlíčka a bez vejce arénu nepostaví, kdyby mu zbylo méně než cena nejlevnějšího vejce.
 5. **Jedna na hráče:** druhou arénu server odmítne. Aréna nejde postavit přes habitat, farmu, hrad, cestu, břeh, nekoupenou parcelu ani ležící překážku, a ostatní stavby nejdou postavit přes ni.
 6. **Karta a přesun:** klepnutí na arénu v Build ukáže kartu Arena bez hvězdiček a bez Upgrade, nápověda říká `Move your Arena, or walk to its gate to battle.` Move ji přesune zdarma na platné místo, model se postaví na novém místě a na starém zmizí. Zbourat nejde.
 7. **Výzva u brány:** na vlastním ostrově se do 10 studů od brány arény ukáže výzva `Battle` (E, na telefonu klepnutí), která otevře okno Battle. Host na cizím ostrově výzvu nemá.
@@ -211,6 +212,7 @@ Zadání autora z 20. 12.: „na útočení vytvoř budovu aréna, kterou si mus
 9. **Starý profil:** profil uložený před arénou s mazlíčkem nebo s vyhraným patrem má po načtení arénu postavenou zdarma na platném místě (nejblíž středu levé strany Farmlandu, jinak jinde na jeho zemi). Když se nikam nevejde, má `arenaZdarma = true`: karta v Battle říká `Your Arena is waiting · Free to build`, tlačítko v Build `Arena · Free` a stavba nic nestojí. Starý profil bez mazlíčka a bez vyhraného patra arénu nedostane. Profil uložený po této verzi bez arény nedostane nic.
 10. **Uložení:** po Stop a Play na testovacím účtu stojí aréna na stejném místě a nestaví se podruhé.
 11. **Konzole:** po krocích 1 až 9 není v konzoli chyba skriptu.
+12. **Telefon (simulovaný iPhone 16):** karta `Build an Arena to battle · 400 gold` se vejde do okna, tlačítko Build Arena má plochu aspoň 134 × 40 px a klepnutí (i na jeho spodní okraj) otevře umisťování. Klepnutí na trávník přesune půdorys, Build here postaví jednou. Klepnutí na zhasnuté Build here, na řádek s radou nebo do prázdného místa nabídky půdorys neposune a na server nepošle nic. Move na kartě a klepnutí na nové místo arénu přesune. Výzva Battle u brány jde spustit klepnutím (tlačítko výzvy 139 × 72 px). V Build není vidět joystick ani tlačítko skoku, po Back se vrátí.
 
 ## T18 Zastavěné mosty
 
@@ -228,6 +230,7 @@ Zadání autora z 20. 12.: mosty mezi ostrovy jsou zastavěné a hráč se přes
 10. **Host (dva klienti):** host na cizím ostrově výzvu ke koupi úseku nevidí a koupit ho nemůže; koupený úsek může pomoct uklidit a oba dostanou +5 zlata.
 11. **Sníh na Frostu (k T15 kroku 19):** plocha pod překážkou na Frostu je modřejší a tmavší než zem a má nízký ledově modrý lem.
 12. **Výkon a konzole:** u obou mostů zůstává plynulost stejná jako jinde a v konzoli není chyba skriptu.
+13. **Telefon (simulovaný iPhone 16):** výzva `Buy bridge part · 100 gold` u cedule má tlačítko 209 × 72 px. Krátké klepnutí nekoupí nic, podržení prstu aspoň 0,6 s úsek koupí jednou. Kus na mostě se odklidí držením prstu 2,2 s (tlačítko výzvy 157 × 72 px), kratší držení neudělá nic a postava se při držení nehne.
 
 ## T19 Růst mazlíčka
 
@@ -244,13 +247,14 @@ Zadání autora z 20. 12.: „z vajíčka lýhneš mazlíčky, kteří pak jsou 
 9. **Starý profil:** profil s mazlíčky na úrovních 1, 5 a 10 ukáže mládě, juniora a dospělého bez jakékoli úpravy uložených dat.
 10. **Souboje:** síla v boji se fází nemění, seznam v okně Battle ukazuje portréty juniora.
 11. **Výkon a konzole:** se 12 mazlíčky ve třech výbězích zůstává 60 snímků za sekundu a v konzoli není chyba skriptu.
+12. **Okna na telefonu (simulovaný iPhone 16):** otevřené okno (Shop, Farm, Collection, Battle, Passes, Nests, Breed) schová dolní dlaždice a zabere jejich místo: má 501 × 278 px (měřítko 0,70 místo 0,56), končí nad spodním okrajem a nepřekrývá horní pruh ani Harbor. Křížek okno zavře a dlaždice se vrátí; tlačítka uvnitř okna, která vedou do jiného okna (Breed v Collection, Shop v Nests), přepnou obsah a dlaždice zůstanou schované. Řádek v Collection je vysoký 68, Feed má plochu pro prst aspoň 97 × 40 px a klepnutí pošle jednu zprávu `Nakrmit`. S myší (PC 634 × 420) dlaždice zůstávají vidět a z okna se dá kliknout rovnou na jinou dlaždici; Feed tam má 85 × 40 px. Žádné dva cíle se nepřekrývají a žádný text nepřetéká.
 
 ## T20 Chovna a křížení
 
 Zadání autora z 20. 12.: „budovu na breedovani postavit nějakou pěknou, kde dáš mazlíčky a musíš počkat" a „podle toho, jestli ti padne vzácnější kombinace elementů, tak podle toho trvá breedování a líhnutí vajec". Chovna stojí 300 zlata (`Config.BUDOVY.CHOVNA`), půdorys 20 × 20 (`Stavby.CHOVNA`), jedna na hráče. Křížení stojí 200 (`Boj.CENA_KRIZENI`), čekání podle vzácnosti výsledku 20, 60, 150 a 300 s (`Shared.Krizeni`). Profil má `chovna`, `chovnaZdarma` a `krizeni = { a, b, druh, konec, cas }`. Zkušební profil bez chovny: `chovna = false, chovnaZdarma = false, krizeni = false`; starý profil se napodobí hodnotou `chovnaZdarma = "stary"`; hotové vejce se napodobí `krizeni.konec` v minulosti. Model je `Obsah.BreedingDen` s atributy `Misto`, `Stav` a `Vejce`.
 
 1. **Bez chovny se nekříží:** hráč se dvěma juniory otevře Collection. Místo výběru rodičů je tam věta o chovně a tlačítko Breed, které otevře okno Breed s kartou `Build a Breeding Den · 300 gold`. Zpráva `Krizit` z klienta nic nezmění.
-2. **Z karty do Build:** Build Den zavře okno a otevře Build se zeleným půdorysem 20 × 20, Build here chovnu postaví a odečte 300. V řadě staveb je sedmé tlačítko Breeding Den (s postavenou `Built`, ze zásoby `Free`). S 299 zlata, přes arénu nebo habitat a hráči bez mazlíčka, kterému by nezbylo na vejce, server stavbu odmítne. Aréna nejde přesunout přes chovnu.
+2. **Z karty do Build:** Build Den zavře okno a otevře Build se zeleným půdorysem 20 × 20, Build here chovnu postaví a odečte 300. V řadě staveb je dlaždice Breeding Den (s postavenou `Built`, ze zásoby `Free`). S 299 zlata, přes arénu nebo habitat a hráči bez mazlíčka, kterému by nezbylo na vejce, server stavbu odmítne. Aréna nejde přesunout přes chovnu.
 3. **Karta a přesun:** klepnutí na chovnu v Build ukáže kartu Breeding Den bez hvězdiček a bez Upgrade. Move ji přesune zdarma, i když v ní právě běží křížení (rodiče i čas zůstanou).
 4. **Výzva u chovny:** na vlastním ostrově je do 10 studů od dvorku výzva `Breed` (E, na telefonu klepnutí), která otevře okno Breed.
 5. **Výběr a šance:** v okně jsou nahoře dva rámečky s otazníkem a pod nimi mazlíčci se živly a vzácností. Mládě má místo Pick šedé `Grows up at Lv 4`. Po výběru dvou se v rámečcích objeví jejich portréty a místo textu šance na druhy v barvě vzácnosti (Common šedá, Uncommon zelená, Rare modrá, Epic fialová), součet 100 %. Druh, který by neměl kde bydlet, v šancích není; když se nevejde žádný (plná hnízda), jsou tam všechny.
@@ -260,6 +264,10 @@ Zadání autora z 20. 12.: „budovu na breedovani postavit nějakou pěknou, kd
 9. **Starý profil:** profil uložený před chovnou se dvěma a více mazlíčky má po načtení chovnu zdarma na platném místě, které se nepřekrývá s darovanou arénou (i na ostrově plném překážek, ty pod ní zmizí). S jedním mazlíčkem nedostane nic. Když se nikam nevejde nebo uložené místo neplatí, má `chovnaZdarma = true` a postaví ji za 0.
 10. **Návrat:** uložené běžící křížení po návratu pokračuje, čas běží i bez hráče. Záznam s neznámým druhem se zahodí, konec posunutý do daleké budoucnosti se zkrátí na délku čekání.
 11. **Konzole:** po krocích 1 až 10 není v konzoli chyba skriptu.
+12. **Host (dva klienti):** host u cizí chovny výzvu `Breed` ani `Collect egg` nemá (stojí přímo u dvorku). Zprávy `VyzvednoutVejce` a `Krizit` poslané hostem z cizího ostrova stav majitele nezmění: hotové vejce v chovně zůstane a majitel si ho potom vyzvedne sám.
+13. **Řada staveb (PC 634 × 420 i simulovaný iPhone 16):** hlavní řada v Build má čtyři dlaždice s obrázkem, názvem a cenou: Habitat, Farm House, Arena a Breeding Den. Každá je aspoň 109 × 40 px, všechny mají stejně velké písmo a text se do nich vejde. Habitat rozbalí výběr živlu (šipka zpět a Fire, Water, Earth, Air s cenou), rada říká `Pick an element for the new habitat.` Při líhnutí a stěhování je výběr živlu vidět rovnou a bez šipky. Po umístění nebo Cancel se řada vrátí do hlavní podoby.
+14. **Telefon (simulovaný iPhone 16):** karta `Build a Breeding Den · 300 gold` i okno Breed se vejdou bez přetékajícího textu. Řádek mazlíčka má Pick s plochou pro prst aspoň 74 × 40 px, Breed a Collect egg aspoň 85 × 40 px, žádné dva cíle se nepřekrývají. Klepnutí na šedý Breed a na šedé `Grows up at Lv 4` nepošle nic, dva Pick ukážou šance, Breed pošle jednu zprávu a ukáže pruh čekání. Výzvy `Breed` a `Collect egg` u chovny jdou spustit klepnutím (tlačítko 170 až 178 × 72 px), Collect egg v okně i u chovny pošle vejce do hnízda jednou. Karta chovny v Build má popis na jednom řádku.
+15. **Karta stavby na malé obrazovce (simulovaný iPhone 16 i PC 634 × 420):** klepnutí na habitat, farmu, arénu nebo chovnu v Build ukáže kartu na jednom řádku přes šířku nabídky (název, hvězdičky, popis a u habitatu pokladna) a pod ní jen radu a tlačítka Move, Upgrade, mazlíčky a Done; řada ostrovů se po dobu výběru schová. Karta s nabídkou zakrývá na iPhonu spodních 110 px (dřív 188) a celý ostrov je nad ní vidět. Stavba, jejíž štítek by ležel pod kartou, se sama odsune nad ni: kamera k ní plynule dojede a po Done se vrátí. Move vrátí plnou nabídku s řadou ostrovů. V okně bez zmenšení (měřítko nabídky 1) zůstává původní karta 430 × 84 nad nabídkou.
 
 ## T21 Větší ostrovy
 
@@ -278,3 +286,4 @@ Zadání autora z 20. 12.: „o trochu větší ten Farmland a celkově islandy,
 11. **Starý profil s kolizí:** stavba, která by po přepočtu stála ve věži, na cestě, za břehem, ve vodě nebo přes jinou stavbu, se posune na nejbližší volné místo. Po načtení platí všechny stavby podle `Stavby.lze`, žádné dvě se nepřekrývají a žádná nezmizela.
 12. **Profil ze světa 2:** souřadnice zůstávají přesně, jak byly uloženy.
 13. **Výkon a konzole:** počet dílů světa a snímky za vteřinu se proti dřívějšku zásadně nezměnily (viz deník) a v konzoli není chyba skriptu.
+14. **Dva klienti po zvětšení:** mezi plážemi sousedních domovských ostrovů je nejméně 104 studů vody a mezi nimi žádná pevná zem. Pěšky se postava k sousedovi nedostane (zastaví ji plot). Doplavat se dá, hráč je tam pak ve stejném postavení jako po návštěvě přes molo (`NaOstrove` ukazuje cizí ostrov, nic nemění, může pomoct s úklidem). Oba klienti vidí stejný počet dílů kulis, stejné parcely, mosty a náhled Blossomu u obou ostrovů a u cizích mazlíčků stejnou fázi a velikost.

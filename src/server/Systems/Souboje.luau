@@ -1,14 +1,21 @@
 --!strict
 -- Souboje (dny 14 az 18): vez s 10 patry a bossem, tahovy souboj 1 na 1 proti pocitaci.
 -- Cely souboj pocita server, klient jen posila, jaky utok chce.
+-- Souboj je videt v arene (zadani autora 20. 12.): na pisku stoji podoba mazlicka a proti ni souper
+-- z veze (model Fight v modelu Arena, stavi Shared.Arena.obsadit). Vidi je majitel i host. Kazdy tah
+-- zapise server do atributu modelu a zvysi Tah; pohyb, cisla poskozeni a pruhy zivotu z nich dela
+-- klient (Controllers/Zapas), takze za snimek nic po siti neleti. Podoby zmizi, az hrac souboj zavre
+-- (SoubojKonec), zacne dalsi, nebo odejde. Skutecny mazlicek zustava ve svem vybehu.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Arena = require(ReplicatedStorage.Shared.Arena)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Data = require(script.Parent.Data)
+local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
 
 local Souboje = {}
@@ -21,6 +28,86 @@ type Souboj = {
 
 local souboje: { [Player]: Souboj } = {}
 local nahoda = Random.new()
+
+-- Podoby v arene. Zustavaji i po poslednim tahu (vyhra, prohra), dokud hrac souboj nezavre.
+-- souboj a konec si pamatujeme, at jdou podoby postavit znovu, kdyz hrac arenu behem souboje presune.
+type Podoby = { model: Model?, souboj: Souboj, konec: string }
+local podoby: { [Player]: Podoby } = {}
+-- Souper je o neco vetsi nez stejne stary mazlicek hrace a s kazdym patrem roste, boss je obr
+local SOUPER_ZA_PATRO = 0.025
+local MERITKO_BOSSE = 1.6
+
+local function uklidit(hrac: Player)
+	local zaznam = podoby[hrac]
+	podoby[hrac] = nil
+	if zaznam and zaznam.model then
+		zaznam.model:Destroy()
+	end
+end
+
+-- Stav zivotu a posledni tah do atributu modelu. Tah se zvysuje az nakonec: klient ceka na nej.
+local function zapsat(model: Model, souboj: Souboj, zprava: { [string]: any }?)
+	model:SetAttribute("ZivotyJa", souboj.ja.zivoty)
+	model:SetAttribute("ZivotySouper", souboj.souper.zivoty)
+	if zprava then
+		model:SetAttribute("Dal", zprava.dal or 0)
+		model:SetAttribute("MujNasobek", zprava.mujNasobek or 1)
+		model:SetAttribute("MujTyp", zprava.mujTyp or "")
+		model:SetAttribute("Dostal", zprava.dostal or 0)
+		model:SetAttribute("JehoNasobek", zprava.jehoNasobek or 1)
+		model:SetAttribute("JehoTyp", zprava.jehoTyp or "")
+		model:SetAttribute("Konec", zprava.konec or "")
+		model:SetAttribute("Tah", ((model:GetAttribute("Tah") :: number?) or 0) + 1)
+	end
+end
+
+-- Postavi podoby obou bojovniku v arene hrace. Kdyz uz stoji (a arena se mezitim neprestavela), nic nedela.
+local function ukazat(hrac: Player, zaznam: Podoby)
+	local stary = zaznam.model
+	if stary and stary:IsDescendantOf(workspace) then
+		return
+	end
+	zaznam.model = nil
+	local souboj = zaznam.souboj
+	local ostrov = Ostrovy.ostrovHrace(hrac)
+	local arena = ostrov and ostrov.obsah:FindFirstChild("Arena")
+	if not arena or not arena:IsA("Model") then
+		return
+	end
+	local boss = souboj.patro >= Boj.POCET_PATER
+	local krok, faze = Tvorove.krokVzhledu(souboj.ja.level)
+	local jehoKrok, jehoFaze = Tvorove.krokVzhledu(souboj.souper.level)
+	jehoKrok *= if boss then MERITKO_BOSSE else 1 + SOUPER_ZA_PATRO * souboj.patro
+	local model = Arena.obsadit(
+		arena,
+		{ druh = souboj.ja.druh, krok = krok, faze = faze },
+		{ druh = souboj.souper.druh, krok = jehoKrok, faze = jehoFaze, boss = boss }
+	)
+	if not model then
+		return
+	end
+	model:SetAttribute("Majitel", hrac.UserId)
+	model:SetAttribute("Patro", souboj.patro)
+	model:SetAttribute("Boss", boss)
+	model:SetAttribute("DruhJa", souboj.ja.druh)
+	model:SetAttribute("LevelJa", souboj.ja.level)
+	model:SetAttribute("MaxJa", souboj.ja.maxZivoty)
+	model:SetAttribute("DruhSouper", souboj.souper.druh)
+	model:SetAttribute("LevelSouper", souboj.souper.level)
+	model:SetAttribute("MaxSouper", souboj.souper.maxZivoty)
+	model:SetAttribute("Tah", 0)
+	model:SetAttribute("Konec", zaznam.konec) -- po presunu areny uz muze byt dobojovano: klient porazeneho neukaze
+	zapsat(model, souboj, nil)
+	zaznam.model = model
+	-- Presun areny v Build smaze starou arenu i s podobami: hned je postavime v nove
+	model.Destroying:Connect(function()
+		task.defer(function()
+			if podoby[hrac] == zaznam and zaznam.model == model and hrac.Parent then
+				ukazat(hrac, zaznam)
+			end
+		end)
+	end)
+end
 
 -- Patro, na ktere hrac prave utoci (po bossovi se boss opakuje)
 local function dalsiPatro(data: Data.DataHrace): number
@@ -53,10 +140,28 @@ local function zacit(hrac: Player, idTvora: unknown)
 					souper = Boj.souper(patro),
 				}
 				souboje[hrac] = souboj
+				uklidit(hrac) -- podoby z minuleho souboje, ktery hrac nezavrel
+				local zaznam: Podoby = { model = nil, souboj = souboj, konec = "" }
+				podoby[hrac] = zaznam
+				ukazat(hrac, zaznam)
 				poslat(hrac, souboj, { udalost = "zacatek" })
 			end
 			return
 		end
+	end
+end
+
+-- Tah do areny: atributy modelu Fight, ze kterych klient udela pohyb a cisla
+local function zapsatTah(hrac: Player, souboj: Souboj, zprava: { [string]: any })
+	local zaznam = podoby[hrac]
+	if not zaznam or zaznam.souboj ~= souboj then
+		return
+	end
+	zaznam.konec = zprava.konec or ""
+	ukazat(hrac, zaznam)
+	local model = zaznam.model
+	if model then
+		zapsat(model, souboj, zprava)
 	end
 end
 
@@ -102,6 +207,7 @@ local function utok(hrac: Player, typ: unknown)
 		Data.zmeneno(hrac)
 		poslat(hrac, souboj, zprava)
 		Tvorove.obnovit(hrac)
+		zapsatTah(hrac, souboj, zprava)
 		return
 	end
 
@@ -117,10 +223,13 @@ local function utok(hrac: Player, typ: unknown)
 		zprava.konec = "prohra"
 	end
 	poslat(hrac, souboj, zprava)
+	zapsatTah(hrac, souboj, zprava)
 end
 
+-- Hrac souboj zavrel (tlacitko Continue, krizek okna, jina zalozka) nebo odesel: kolbiste je zase prazdne
 local function vzdat(hrac: Player)
 	souboje[hrac] = nil
+	uklidit(hrac)
 end
 
 function Souboje.start()

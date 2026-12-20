@@ -275,6 +275,15 @@ local function hybat(z: Zaznam, ted: number)
 		-- Ohynek roste a klesa od sve spodni hrany, poskakuje a natace se
 		local m = 1 + 0.16 * math.sin(ted * 9 + f) + 0.06 * math.sin(ted * 23 + f * 2)
 		local skok = 0.1 + 0.1 * math.sin(ted * 5.5 + f * 3)
+		-- Pri souboji (v arene stoji podoby bojovniku, model Fight) hori ohne vys a divoceji
+		local rodic = dil.Parent
+		if rodic and rodic.Name == "Arena" and rodic:FindFirstChild("Fight") then
+			local vys = m * (2.1 + 0.35 * math.sin(ted * 14 + f))
+			m *= 1.25
+			dil.Size = Vector3.new(z.velikost.X * m, z.velikost.Y * vys, z.velikost.Z * m)
+			dil.CFrame = z.cf * CFrame.new(0, skok + z.velikost.Y * (vys - 1) / 2, 0) * CFrame.Angles(0, 0.6 * math.sin(ted * 5 + f), 0)
+			return
+		end
 		dil.Size = z.velikost * m
 		dil.CFrame = z.cf * CFrame.new(0, skok + z.velikost.Y * (m - 1) / 2, 0) * CFrame.Angles(0, 0.35 * math.sin(ted * 3 + f), 0)
 	elseif druh == "krystal" then

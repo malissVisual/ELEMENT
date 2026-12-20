@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -16,10 +17,12 @@ local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Stavba = require(script.Parent.Parent.Stavba)
+local Zapas = require(script.Parent.Zapas)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 
 local Hud = {}
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Zony = require(ReplicatedStorage.Shared.Zony)
 
 type StavLihne = { druh: string, zbyva: number, cas: number? } -- cas = celkova doba lihnuti (stare vejce ji nema)
 
@@ -161,7 +164,8 @@ local function obnovitDotyky(okno: Frame, celek: number, vOkne: number)
 				pruhy[cislo] = p
 			end
 		end
-		local pulX, pulY = navicX / 2, navicY / 2
+		-- Nahoru na cele body navrhu: UDim bere jen cela cisla a zlomek by odrizl, plocha pak mela 39 px misto 40
+		local pulX, pulY = math.ceil(navicX / 2), math.ceil(navicY / 2)
 		-- Tlacitko uvnitr vyssiho ramecku (radek seznamu, hnizdo, karta): pruh nad a pod nim presahne
 		-- ramecek nejvys o PRES_RADEK, jinak by pruh dalsiho radku prekryl pruh nebo i tlacitko radku
 		-- nad sebou (pozdejsi radek lezi vys). Tlacitko, ktere vyplnuje celou vysku rodice (rada plodin,
@@ -185,10 +189,10 @@ local function obnovitDotyky(okno: Frame, celek: number, vOkne: number)
 		end
 		pruhy[1].Visible = nahore > 0
 		pruhy[1].Position = UDim2.new(0, -pulX, 0, -nahore)
-		pruhy[1].Size = UDim2.new(1, navicX, 0, nahore)
+		pruhy[1].Size = UDim2.new(1, pulX * 2, 0, nahore)
 		pruhy[2].Visible = dole > 0
 		pruhy[2].Position = UDim2.new(0, -pulX, 1, 0)
-		pruhy[2].Size = UDim2.new(1, navicX, 0, dole)
+		pruhy[2].Size = UDim2.new(1, pulX * 2, 0, dole)
 		pruhy[3].Visible = navicX > 0
 		pruhy[3].Position = UDim2.new(0, -pulX, 0, 0)
 		pruhy[3].Size = UDim2.new(0, pulX, 1, 0)
@@ -506,7 +510,7 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 	rada.Padding = UDim.new(0, 10)
 	rada.Parent = mrizka
 
-	local koupit: { { tlacitko: TextButton, cena: number, druh: Druhy.Druh } } = {}
+	local koupit: { { tlacitko: TextButton, cena: number, druh: Druhy.Druh, info: TextLabel, popis: string } } = {}
 	local poradi = 0
 	for _, id in Druhy.PORADI do
 		local druh = Druhy.najit(id)
@@ -545,7 +549,7 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 			prst(kup, function()
 				Sit.zprava("KoupitVejce"):FireServer(druh.id)
 			end)
-			table.insert(koupit, { tlacitko = kup, cena = cena, druh = druh })
+			table.insert(koupit, { tlacitko = kup, cena = cena, druh = druh, info = info, popis = info.Text })
 		end
 	end
 
@@ -589,10 +593,15 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 		local mam = zlato()
 		for _, polozka in koupit do
 			-- Vejce jde koupit, kdyz ma volne hnizdo a misto v habitatu sveho zivlu
-			local jde = muzeVejce(polozka.druh) and mam >= polozka.cena
+			local vejdeSe = muzeVejce(polozka.druh)
+			local jde = vejdeSe and mam >= polozka.cena
 			polozka.tlacitko.Active = jde
 			polozka.tlacitko.AutoButtonColor = jde
 			polozka.tlacitko.BackgroundColor3 = if jde then ZELENA else VYPNUTA
+			-- Sede tlacitko bez duvodu hrace zastavi: karta rekne, ze vejce potrebuje misto v habitatu sveho zivlu
+			local chybiDomov = not vejdeSe and volneHnizdo()
+			polozka.info.Text = if chybiDomov then Texty.vejceChceHabitat(Druhy.JMENA_ELEMENTU[polozka.druh.elementy[1]]) else polozka.popis
+			polozka.info.TextColor3 = if chybiDomov then Color3.fromRGB(255, 205, 96) else Color3.fromRGB(170, 178, 200)
 		end
 	end)
 end
@@ -662,8 +671,8 @@ local function postavitFarmu(rodic: Frame)
 
 		local akce = tlacitko(karta, Texty.ZASADIT, ZELENA)
 		akce.AnchorPoint = Vector2.new(0.5, 1)
-		akce.Position = UDim2.new(0.5, 0, 1, -10)
-		akce.Size = UDim2.new(1, -20, 0, 40)
+		akce.Position = UDim2.new(0.5, 0, 1, -12) -- 12 od spodu karty: pruh pro prst pod tlacitkem se vejde cely
+		akce.Size = UDim2.new(1, -20, 0, 44)
 		prst(akce, function()
 			if not akce.Active then
 				return -- zamcena plodina: tlacitko jen rika, jakou uroven farma potrebuje
@@ -892,7 +901,8 @@ local function postavitSbirku(rodic: Frame, otevritKrizeni: () -> ())
 			if druh then
 				local radek = Instance.new("Frame")
 				radek.LayoutOrder = poradi
-				radek.Size = UDim2.new(1, -10, 0, 52)
+				-- Radek 68 + mezera 6: Feed ma na telefonu plochu pro prst 40 px (s radkem 52 jen 32)
+				radek.Size = UDim2.new(1, -10, 0, 68)
 				radek.BackgroundColor3 = SEDA
 				radek.Parent = seznam
 				zaoblit(radek, 12)
@@ -901,16 +911,16 @@ local function postavitSbirku(rodic: Frame, otevritKrizeni: () -> ())
 				local faze = Druhy.faze(tvor.level)
 				local dalsiFaze = Druhy.dalsiFaze(tvor.level)
 				radek:SetAttribute("Faze", faze)
-				local jmeno = text(radek, 18, Enum.TextXAlignment.Left)
+				local jmeno = text(radek, 21, Enum.TextXAlignment.Left)
 				jmeno.Name = "Jmeno"
-				jmeno.Position = UDim2.fromOffset(54, 3)
-				jmeno.Size = UDim2.new(0.36, -58, 0, 28)
-				Obrazky.limit(jmeno, 18)
+				jmeno.Position = UDim2.fromOffset(58, 8)
+				jmeno.Size = UDim2.new(0.38, -62, 0, 30)
+				Obrazky.limit(jmeno, 21)
 				jmeno.Text = Texty.stitekTvora(faze, druh.jmeno, tvor.level)
 				local rust = Instance.new("Frame")
 				rust.Name = "Rust"
-				rust.Position = UDim2.fromOffset(54, 35)
-				rust.Size = UDim2.new(0.36, -62, 0, 10)
+				rust.Position = UDim2.fromOffset(58, 44)
+				rust.Size = UDim2.new(0.38, -66, 0, 12)
 				rust.BackgroundColor3 = TMAVA
 				rust.BorderSizePixel = 0
 				rust.Parent = radek
@@ -922,12 +932,12 @@ local function postavitSbirku(rodic: Frame, otevritKrizeni: () -> ())
 				vyplnRustu.BorderSizePixel = 0
 				vyplnRustu.Parent = rust
 				zaoblit(vyplnRustu, 5)
-				local info = text(radek, 15, Enum.TextXAlignment.Left)
+				local info = text(radek, 18, Enum.TextXAlignment.Left)
 				info.Name = "Info"
-				info.Position = UDim2.new(0.36, 0, 0, 4)
-				info.Size = UDim2.new(0.3, -4, 1, -8)
+				info.Position = UDim2.new(0.38, 0, 0, 8)
+				info.Size = UDim2.new(0.62, -160, 1, -16)
 				info.TextColor3 = Color3.fromRGB(170, 178, 200)
-				Obrazky.limit(info, 15)
+				Obrazky.limit(info, 18)
 				local naMaximu = tvor.level >= Config.TVOROVE.MAX_LEVEL
 				local kFazi = if dalsiFaze then Texty.doFaze(dalsiFaze - tvor.level, faze + 1) else Texty.FAZE_HOTOVA
 				info.Text = kFazi .. "\n" .. (if naMaximu
@@ -939,9 +949,9 @@ local function postavitSbirku(rodic: Frame, otevritKrizeni: () -> ())
 					krmit.Name = "Feed"
 					krmit.AnchorPoint = Vector2.new(1, 0.5)
 					krmit.Position = UDim2.new(1, -8, 0.5, 0)
-					krmit.Size = UDim2.fromOffset(130, 38)
-					krmit.TextSize = 18
-					Obrazky.vedle(krmit, "bobule", 24)
+					krmit.Size = UDim2.fromOffset(140, 48)
+					krmit.TextSize = 21
+					Obrazky.vedle(krmit, "bobule", 28)
 					prst(krmit, function()
 						Sit.zprava("Nakrmit"):FireServer(tvor.id)
 					end)
@@ -949,7 +959,7 @@ local function postavitSbirku(rodic: Frame, otevritKrizeni: () -> ())
 					local max = text(radek, 20)
 					max.AnchorPoint = Vector2.new(1, 0.5)
 					max.Position = UDim2.new(1, -8, 0.5, 0)
-					max.Size = UDim2.fromOffset(130, 38)
+					max.Size = UDim2.fromOffset(140, 48)
 					max.TextColor3 = Color3.fromRGB(255, 200, 40)
 					max.Text = Texty.MAX
 				end
@@ -1101,7 +1111,7 @@ local function postavitKrizeni(rodic: Frame, stavetChovnu: () -> ())
 	local obnovitPortrety = portretySeznamu(rodic, seznam, radky)
 	seznam:GetPropertyChangedSignal("Visible"):Connect(obnovitPortrety)
 	-- Behem cekani je misto seznamu jen veta, co se deje
-	local cekani = text(rodic, 22)
+	local cekani = text(rodic, 26)
 	cekani.Name = "Waiting"
 	cekani.Position = UDim2.fromOffset(40, 112)
 	cekani.Size = UDim2.new(1, -80, 1, -112)
@@ -1175,8 +1185,8 @@ local function postavitKrizeni(rodic: Frame, stavetChovnu: () -> ())
 			end
 			local radek = Instance.new("Frame")
 			radek.LayoutOrder = poradi
-			-- Radek 66 + mezera 6: na telefonu (okno v meritku 0,56) vyjde plocha Pick pro prst na 40 px
-			radek.Size = UDim2.new(1, -10, 0, 66)
+			-- Radek 68 + mezera 6: na telefonu (okno v meritku 0,56) vyjde plocha Pick pro prst na 40 px
+			radek.Size = UDim2.new(1, -10, 0, 68)
 			radek.BackgroundColor3 = SEDA
 			radek.Parent = seznam
 			zaoblit(radek, 12)
@@ -1185,7 +1195,7 @@ local function postavitKrizeni(rodic: Frame, stavetChovnu: () -> ())
 			radek:SetAttribute("Faze", faze)
 			local jmeno = text(radek, 22, Enum.TextXAlignment.Left)
 			jmeno.Name = "Jmeno"
-			jmeno.Position = UDim2.fromOffset(58, 6)
+			jmeno.Position = UDim2.fromOffset(58, 7)
 			jmeno.Size = UDim2.new(1, -210, 0, 28)
 			Obrazky.limit(jmeno, 22)
 			jmeno.Text = Texty.stitekTvora(faze, druh.jmeno, tvor.level)
@@ -1195,7 +1205,7 @@ local function postavitKrizeni(rodic: Frame, stavetChovnu: () -> ())
 			end
 			local info = text(radek, 18, Enum.TextXAlignment.Left)
 			info.Name = "Info"
-			info.Position = UDim2.fromOffset(58, 36)
+			info.Position = UDim2.fromOffset(58, 37)
 			info.Size = UDim2.new(1, -210, 0, 22)
 			info.TextColor3 = Krizeni.popis(druh.id).barva
 			info.Text = `{table.concat(zivly, " + ")} · {Krizeni.popis(druh.id).jmeno}`
@@ -1425,7 +1435,8 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 				local ja = Boj.bojovnik(druh, tvor.level)
 				local radek = Instance.new("Frame")
 				radek.LayoutOrder = poradi
-				radek.Size = UDim2.new(1, -10, 0, 52)
+				-- Radek 68: na telefonu (okno zmensene asi na 0,56) ma tlacitko Fight i s pruhy pro prst 40 px
+				radek.Size = UDim2.new(1, -10, 0, 68)
 				radek.BackgroundColor3 = SEDA
 				radek.Parent = seznam
 				zaoblit(radek, 12)
@@ -1456,12 +1467,13 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 				end
 				info.RichText = true
 				info.TextSize = if #znamky > 0 then 14 else 16
-				info.Size = UDim2.new(0.55, -126, 1, 0)
+				info.Size = UDim2.new(0.55, -140, 1, 0)
 				info.Text = `HP {ja.maxZivoty} · ATK {ja.sila}` .. (if #znamky > 0 then "\n" .. table.concat(znamky, " · ") else "")
 				local bojovat = tlacitko(radek, Texty.BOJOVAT, Color3.fromRGB(235, 100, 90))
+				bojovat.Name = "Fight"
 				bojovat.AnchorPoint = Vector2.new(1, 0.5)
 				bojovat.Position = UDim2.new(1, -8, 0.5, 0)
-				bojovat.Size = UDim2.fromOffset(110, 38)
+				bojovat.Size = UDim2.fromOffset(124, 52)
 				prst(bojovat, function()
 					Sit.zprava("SoubojStart"):FireServer(tvor.id)
 				end)
@@ -1469,39 +1481,44 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		end
 	end)
 
-	-- 2) Souboj
+	-- 2) Souboj. Je videt v arene (Controllers/Zapas: podoby, skoky, cisla poskozeni), okno se proto
+	-- zmensi na pruh u dolniho okraje: zivoty obou, posledni tah a dve velka tlacitka utoku.
+	-- Kamera se po dobu souboje diva do areny (Zapas.sledovat).
 	local arena = Instance.new("Frame")
+	arena.Name = "Fight"
 	arena.Size = UDim2.fromScale(1, 1)
 	arena.BackgroundTransparency = 1
 	arena.Visible = false
 	arena.Parent = rodic
 
-	local function panel(vpravo: boolean)
+	local LEVY = 342 -- sirka leveho sloupce (zivoty a zapis); vpravo od nej jsou tlacitka
+	local function panel(x: number): (Frame, (b: Boj.Bojovnik) -> ())
 		local ramecek = Instance.new("Frame")
-		ramecek.Position = if vpravo then UDim2.new(0.5, 6, 0, 0) else UDim2.new(0, 0, 0, 0)
-		ramecek.Size = UDim2.new(0.5, -6, 0, 130)
+		ramecek.Position = UDim2.fromOffset(x, 0)
+		ramecek.Size = UDim2.fromOffset(168, 52)
 		ramecek.BackgroundColor3 = SEDA
 		ramecek.Parent = arena
-		zaoblit(ramecek, 14)
-		local portret = Obrazky.misto(ramecek, UDim2.fromOffset(43, 42), 76)
-		local jmeno = text(ramecek, 22, Enum.TextXAlignment.Left)
-		jmeno.Position = UDim2.fromOffset(82, 14)
-		jmeno.Size = UDim2.new(1, -92, 0, 56)
+		zaoblit(ramecek, 12)
+		local portret = Obrazky.misto(ramecek, UDim2.fromOffset(27, 26), 44)
+		local jmeno = text(ramecek, 16, Enum.TextXAlignment.Left)
+		jmeno.Position = UDim2.fromOffset(54, 4)
+		jmeno.Size = UDim2.new(1, -60, 0, 20)
+		Obrazky.limit(jmeno, 16)
 		local pozadi = Instance.new("Frame")
-		pozadi.Position = UDim2.new(0, 14, 1, -44)
-		pozadi.Size = UDim2.new(1, -28, 0, 28)
+		pozadi.Position = UDim2.fromOffset(54, 27)
+		pozadi.Size = UDim2.new(1, -62, 0, 19)
 		pozadi.BackgroundColor3 = TMAVA
 		pozadi.Parent = ramecek
-		zaoblit(pozadi, 10)
+		zaoblit(pozadi, 8)
 		local pruh = Instance.new("Frame")
 		pruh.Size = UDim2.fromScale(1, 1)
 		pruh.BackgroundColor3 = ZELENA
 		pruh.Parent = pozadi
-		zaoblit(pruh, 10)
-		local cislo = text(pozadi, 16)
+		zaoblit(pruh, 8)
+		local cislo = text(pozadi, 13)
 		cislo.Size = UDim2.fromScale(1, 1)
 		cislo.ZIndex = 2
-		return function(b: Boj.Bojovnik)
+		return ramecek, function(b: Boj.Bojovnik)
 			local druh = Druhy.najit(b.druh)
 			Obrazky.portret(portret, b.druh, false)
 			jmeno.Text = Texty.level(if druh then druh.jmeno else "?", b.level)
@@ -1511,30 +1528,106 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 			cislo.Text = `{b.zivoty} / {b.maxZivoty}`
 		end
 	end
-	local ukazMe = panel(false)
-	local ukazSoupere = panel(true)
+	local panelMuj, ukazMe = panel(0)
+	local panelJeho, ukazSoupere = panel(174)
 
-	local zapis = text(arena, 18)
-	zapis.Position = UDim2.fromOffset(0, 138)
-	zapis.Size = UDim2.new(1, 0, 1, -200)
+	local zapis = text(arena, 16)
+	zapis.Name = "Log"
 	zapis.TextWrapped = true
 	zapis.TextColor3 = Color3.fromRGB(210, 216, 235)
+	Obrazky.limit(zapis, 16)
 
-	local zakladni = tlacitko(arena, Texty.UTOK_ZAKLADNI, Color3.fromRGB(80, 150, 235))
-	zakladni.AnchorPoint = Vector2.new(0, 1)
-	zakladni.Position = UDim2.new(0, 0, 1, 0)
-	zakladni.Size = UDim2.new(0.5, -6, 0, 52)
-	Obrazky.vedle(zakladni, "Souboj", 36)
-	local element = tlacitko(arena, Texty.UTOK_ELEMENT, Color3.fromRGB(235, 100, 90))
-	element.AnchorPoint = Vector2.new(1, 1)
-	element.Position = UDim2.new(1, 0, 1, 0)
-	element.Size = UDim2.new(0.5, -6, 0, 52)
-	local zivel = Obrazky.vedle(element, "Ohen", 36)
+	-- Tlacitko utoku pres celou vysku pruhu: obrazek nahore, napis pod nim. Na telefonu ma i po
+	-- zmenseni okna vic nez 40 px v obou smerech.
+	local function utok(jmeno: string, x: number, popis: string, barva: Color3, klic: string): (TextButton, Frame)
+		local t = tlacitko(arena, "", barva)
+		t.Name = jmeno
+		t.Position = UDim2.fromOffset(x, 0)
+		t.Size = UDim2.new(0, 143, 1, 0)
+		local obrazek = Obrazky.ikona(t, klic, UDim2.new(0.5, 0, 0, 44), 56)
+		local napis = text(t, 20)
+		napis.Name = "Caption"
+		napis.Position = UDim2.new(0, 6, 1, -40)
+		napis.Size = UDim2.new(1, -12, 0, 30)
+		napis.Text = popis
+		Obrazky.limit(napis, 20)
+		return t, obrazek
+	end
+	local zakladni = utok("Strike", LEVY + 8, Texty.UTOK_ZAKLADNI, Color3.fromRGB(80, 150, 235), "Souboj")
+	local element, zivel = utok("Element", LEVY + 157, Texty.UTOK_ELEMENT, Color3.fromRGB(235, 100, 90), "Ohen")
 	local dal = tlacitko(arena, Texty.POKRACOVAT, ZELENA)
-	dal.AnchorPoint = Vector2.new(0.5, 1)
-	dal.Position = UDim2.new(0.5, 0, 1, 0)
-	dal.Size = UDim2.new(0.5, 0, 0, 52)
+	dal.Name = "Continue"
+	dal.AnchorPoint = Vector2.new(0, 0.5)
+	dal.Position = UDim2.new(0, LEVY + 8, 0.5, 0)
+	dal.Size = UDim2.fromOffset(292, 76)
+	dal.TextSize = 26
 	dal.Visible = false
+
+	-- Pruh dole: okno si po dobu souboje vypujci jine rozmery a po nem je vrati
+	local okno = rodic.Parent :: Frame
+	local puvodni: { kotva: Vector2, pozice: UDim2, velikost: UDim2, obsahKde: UDim2, obsahJak: UDim2 }? = nil
+	local hlidamListu = false
+	local jePruh = false
+	local function pruhDole(zapnout: boolean)
+		jePruh = zapnout
+		local plocha = okno.Parent
+		local lista = plocha and plocha:FindFirstChild("Menu")
+		if zapnout then
+			if not puvodni then
+				puvodni = { kotva = okno.AnchorPoint, pozice = okno.Position, velikost = okno.Size, obsahKde = rodic.Position, obsahJak = rodic.Size }
+			end
+			-- Nad dolni radou dlazdic; kdyz je schovana (telefon), az u okraje
+			local odSpodu = 10
+			if lista and lista:IsA("GuiObject") and lista.Visible then
+				odSpodu = lista.Size.Y.Offset + 20
+				if not hlidamListu then
+					hlidamListu = true
+					lista:GetPropertyChangedSignal("Visible"):Connect(function()
+						if jePruh then
+							pruhDole(true)
+						end
+					end)
+				end
+			end
+			okno.AnchorPoint = Vector2.new(0.5, 1)
+			okno.Position = UDim2.new(0.5, 0, 1, -odSpodu)
+			okno.Size = UDim2.fromOffset((puvodni :: any).velikost.X.Offset, 140)
+			-- Vpravo nahore zustava krizek okna (zavrenim souboj konci)
+			rodic.Position = UDim2.fromOffset(14, 12)
+			rodic.Size = UDim2.new(1, -78, 1, -24)
+		else
+			local p = puvodni
+			if p then
+				okno.AnchorPoint = p.kotva
+				okno.Position = p.pozice
+				okno.Size = p.velikost
+				rodic.Position = p.obsahKde
+				rodic.Size = p.obsahJak
+				puvodni = nil
+			end
+		end
+		for _, jmeno in { "Nadpis", "Art" } do
+			local hlavicka = okno:FindFirstChild(jmeno)
+			if hlavicka and hlavicka:IsA("GuiObject") then
+				hlavicka.Visible = not zapnout
+			end
+		end
+	end
+
+	local vArene = false
+	local function doAreny(zapnout: boolean)
+		if vArene ~= zapnout then
+			vArene = zapnout
+			pruhDole(zapnout)
+			Zapas.sledovat(zapnout)
+		end
+	end
+	local function naVyber()
+		souboj = nil
+		arena.Visible = false
+		vyber.Visible = true
+		doAreny(false)
+	end
 
 	prst(zakladni, function()
 		Sit.zprava("SoubojUtok"):FireServer("zakladni")
@@ -1543,16 +1636,27 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		Sit.zprava("SoubojUtok"):FireServer("element")
 	end)
 	prst(dal, function()
-		souboj = nil
 		Sit.zprava("SoubojKonec"):FireServer()
-		arena.Visible = false
-		vyber.Visible = true
+		naVyber()
+	end)
+	-- Zavrene okno nebo jina zalozka uprostred souboje: souboj konci a podoby z areny zmizi
+	rodic:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not rodic.Visible and arena.Visible then
+			Sit.zprava("SoubojKonec"):FireServer()
+			naVyber()
+		end
 	end)
 
 	Sit.zprava("Souboj").OnClientEvent:Connect(function(zprava: ZpravaSouboje)
+		if not rodic.Visible then
+			-- Okno se mezitim zavrelo: souboj nema kdo ridit, at v arene nikdo nezustane stat
+			Sit.zprava("SoubojKonec"):FireServer()
+			return
+		end
 		souboj = zprava
 		vyber.Visible = false
 		arena.Visible = true
+		doAreny(true)
 		ukazMe(zprava.ja)
 		ukazSoupere(zprava.souper)
 		local mujDruh = Druhy.najit(zprava.ja.druh)
@@ -1582,11 +1686,27 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 					else Texty.RADA_PO_PROHRE_ROST)
 			end
 		end
+		if #radkyZapisu == 0 then
+			table.insert(radkyZapisu, Texty.SOUBOJ_ZACINA)
+		end
 		zapis.Text = table.concat(radkyZapisu, "\n")
+		-- Po konci uz zivoty nejsou potreba (jsou nad bojovniky): vysledek dostane cely levy sloupec
 		local konec = zprava.konec ~= nil
+		panelMuj.Visible = not konec
+		panelJeho.Visible = not konec
+		zapis.Position = UDim2.fromOffset(0, if konec then 0 else 58)
+		zapis.Size = UDim2.new(0, LEVY, 1, if konec then 0 else -58)
 		zakladni.Visible = not konec
 		element.Visible = not konec
-		dal.Visible = konec
+		-- Continue az po chvili, at je videt, jak souboj v arene dopadl
+		dal.Visible = false
+		if konec then
+			task.delay(1.1, function()
+				if souboj == zprava then
+					dal.Visible = true
+				end
+			end)
+		end
 	end)
 end
 
@@ -2124,8 +2244,22 @@ local function postavitMenu(gui: Frame): Frame
 	local symbol = Obrazky.misto(okno, UDim2.fromOffset(40, 34), 36)
 	local mera = Instance.new("UIScale")
 	mera.Parent = okno
+	local lista: Frame -- dolni dlazdice, stavi se niz
+	-- Na telefonu s nizkou obrazovkou se okno mezi horni pruh a dolni dlazdice veslo jen v meritku 0,84
+	-- (na iPhonu 16 je to 0,56 skutecne velikosti a tlacitka i pismo byly drobne). Otevrene okno proto
+	-- dlazdice schova a zabere i jejich misto. Zavira se krizkem, dlazdice se pak vrati.
+	-- S mysi dlazdice zustavaji: z okna se da kliknout rovnou na jine.
+	local function presDlazdice(): boolean
+		return UserInputService.PreferredInput == Enum.PreferredInput.Touch and (gui.Size.Y.Offset - 164) / 400 < 0.95
+	end
 	local function meritkoOkna(): number
-		return math.clamp((gui.Size.Y.Offset - 164) / 400, 0.5, 1)
+		local uzke = okno.Visible and presDlazdice()
+		if lista then -- pri stavbe HUDu jeste neexistuje
+			lista.Visible = not uzke
+		end
+		okno.Position = UDim2.new(0.5, 0, 0.5, if uzke then 25 else -16)
+		-- Pres dlazdice smi okno nepatrne prerust navrzenou velikost (iPhone 16: 1,045, skutecne 0,70)
+		return math.clamp((gui.Size.Y.Offset - (if uzke then 82 else 164)) / 400, 0.5, if uzke then 1.05 else 1)
 	end
 	local animace: Tween? = nil
 	gui:GetPropertyChangedSignal("Size"):Connect(function()
@@ -2216,9 +2350,9 @@ local function postavitMenu(gui: Frame): Frame
 			end
 		end
 		okno.Visible = jmeno ~= nil
+		local cil = meritkoOkna() -- take schova nebo vrati dolni dlazdice
 		if okno.Visible and not byloOtevrene then
 			if animace then animace:Cancel() end
-			local cil = meritkoOkna()
 			mera.Scale = cil * 0.94
 			animace = TweenService:Create(mera, TweenInfo.new(0.14, Enum.EasingStyle.Quad), { Scale = cil })
 			animace:Play()
@@ -2235,7 +2369,7 @@ local function postavitMenu(gui: Frame): Frame
 	end
 	postavitObchod(zalozky[1].obsah, vybratDomov)
 
-	local lista = Instance.new("Frame")
+	lista = Instance.new("Frame")
 	lista.Name = "Menu"
 	lista.AnchorPoint = Vector2.new(0.5, 1)
 	lista.Position = UDim2.new(0.5, 0, 1, -12)
@@ -2469,6 +2603,80 @@ function Hud.start()
 		end
 		return Texty.radaSetri(co, cena), "Zlato"
 	end
+	-- Vejde se stavba `typ` nekam na hracovu zem? Prochazi stejnou mrizku jako nahled ve Stavbe (najitMisto).
+	-- "ano" = misto je hned, "uklid" = bylo by po odklizeni neporadku na vlastni zemi, "zeme" = je potreba dalsi parcela.
+	-- Hledani projde tisice mist a rada se obnovuje casto, proto si vysledek pamatuje, dokud se rozlozeni nezmeni.
+	local pametMista: { [string]: string } = {}
+	local otiskMista = ""
+	local function kdeStavet(s: Stav, typ: string): string
+		local casti = { table.concat(s.zony, ",") }
+		for _, h in s.habitaty do
+			table.insert(casti, `h{h.o}:{h.x}:{h.z}:{h.uroven}`)
+		end
+		for _, m in s.zahony do
+			table.insert(casti, `z{m.o}:{m.x}:{m.z}`)
+		end
+		local arena, chovna = s.arena, s.chovna
+		table.insert(casti, if arena then `a{arena.o}:{arena.x}:{arena.z}` else "a")
+		table.insert(casti, if chovna then `c{chovna.o}:{chovna.x}:{chovna.z}` else "c")
+		table.insert(casti, tostring(s.startHotov))
+		local otisk = table.concat(casti, "|")
+		if otisk ~= otiskMista then
+			otiskMista = otisk
+			table.clear(pametMista)
+		end
+		local znam = pametMista[typ]
+		if znam then
+			return znam
+		end
+		local volne = table.clone(s) :: any
+		volne.zony = table.clone(s.zony)
+		for i, stav in volne.zony do
+			if stav > 0 then
+				volne.zony[i] = 0
+			end
+		end
+		local vysledek = "zeme"
+		for o = 1, Stavby.ostrovu(s.zony) do
+			for x = -70, 70, 2 do
+				for z = -70, 70, 2 do
+					if Stavby.lze(s :: any, typ, o, x, z) then
+						vysledek = "ano"
+						break
+					elseif vysledek == "zeme" and Stavby.lze(volne, typ, o, x, z) then
+						vysledek = "uklid"
+					end
+				end
+				if vysledek == "ano" then
+					break
+				end
+			end
+			if vysledek == "ano" then
+				break
+			end
+		end
+		pametMista[typ] = vysledek
+		return vysledek
+	end
+	-- Rada, kdyz se stavba nevejde: uklidit vlastni zem, nebo koupit dalsi parcelu (nil = misto je)
+	local function radaMisto(s: Stav, typ: string): (string?, string?)
+		local kde = kdeStavet(s, typ)
+		if kde == "ano" then
+			return nil, nil
+		elseif kde == "uklid" then
+			return Texty.RADA_MISTO_UKLID, "Build"
+		end
+		for zona = 1, #s.zony do
+			if Zony.lzeKoupit(s.zony, zona) then
+				local cena = Zony.cena(zona) or 0
+				if zlato() >= cena then
+					return Texty.radaParcela(cena), "Zamek"
+				end
+				return setrit(s, cena, Texty.CIL_PARCELA)
+			end
+		end
+		return nil, nil
+	end
 	-- Rada pro hrace, ktery uz ma mazlicka (zadani 20. 12.: v kazde chvili prave jedna dalsi vec a ta jde udelat).
 	-- Poradi: 1. co uz ceka hotove (vejce na vezi, vejce v chovne, plna pokladna, zaplaceny usek mostu,
 	-- sklizen, krmeni), 2. dalsi cil hry popořadě (arena a prvni souboj od juniora, prvni usek mostu, druhe
@@ -2547,13 +2755,16 @@ function Hud.start()
 				if nejvyssi > 1 then
 					return Texty.RADA_BOJUJ, "Souboj"
 				end
-			elseif s.arenaZdarma then
-				return Texty.radaArena(0), "Build"
-			elseif nejvyssi >= Druhy.LEVEL_KRIZENI then
-				if mam >= Config.BUDOVY.ARENA then
-					return Texty.radaArena(Config.BUDOVY.ARENA), "Build"
+			elseif s.arenaZdarma or nejvyssi >= Druhy.LEVEL_KRIZENI then
+				local cena = if s.arenaZdarma then 0 else Config.BUDOVY.ARENA
+				if mam < cena then
+					return setrit(s, cena, Texty.CIL_ARENA)
 				end
-				return setrit(s, Config.BUDOVY.ARENA, Texty.CIL_ARENA)
+				local misto, obrazekMista = radaMisto(s, "arena")
+				if misto then
+					return misto, obrazekMista
+				end
+				return Texty.radaArena(cena), "Build"
 			end
 		else
 			-- Po prvni vyhre: prvni usek mostu na druhy ostrov
@@ -2564,44 +2775,70 @@ function Hud.start()
 				end
 				return setrit(s, cenaUseku, Texty.CIL_MOST)
 			end
-			-- Druhy mazlicek, at je s kym krizit: nejlevnejsi vejce, ktere ma kde bydlet
+			-- Druhy mazlicek, at je s kym krizit. Novy druh vznikne jen ze dvou ruznych zivlu, proto radime
+			-- nejlevnejsi vejce jineho zivlu, nez ma prvni mazlicek. Obchod ho proda, az ma kde bydlet:
+			-- nejdriv habitat jeho zivlu, potom vejce.
 			if #s.tvorove == 1 and vajec(s) == 0 and not k then
-				local nejlevnejsi: number? = nil
+				local prvni = Druhy.najit(s.tvorove[1].druh)
+				local druhe: Druhy.Druh? = nil
 				for _, id in Druhy.PORADI do
 					local druh = Druhy.najit(id)
 					local cena = druh and druh.cenaVejce
-					if druh and cena and (not nejlevnejsi or cena < nejlevnejsi) and muzeVejce(druh) then
-						nejlevnejsi = cena
+					if druh and cena and not (prvni and table.find(prvni.elementy, druh.elementy[1])) then
+						local nejlepsi = druhe and druhe.cenaVejce
+						if not nejlepsi or cena < nejlepsi then
+							druhe = druh
+						end
 					end
 				end
-				if nejlevnejsi then
-					if mam >= nejlevnejsi then
-						return Texty.RADA_DRUHE_VEJCE, "Obchod"
+				local cenaVejce = druhe and druhe.cenaVejce
+				if druhe and cenaVejce and volneHnizdo() then
+					local zivel = Druhy.JMENA_ELEMENTU[druhe.elementy[1]]
+					if not maDomov(s, druhe) then
+						local cena = Stavby.cenaHabitatu(#s.habitaty)
+						if mam < cena then
+							return setrit(s, cena, Texty.cilHabitat(zivel))
+						end
+						local misto, obrazekMista = radaMisto(s, "habitat")
+						if misto then
+							return misto, obrazekMista
+						end
+						return Texty.radaDruhyHabitat(zivel, cena), "Build"
 					end
-					return setrit(s, nejlevnejsi, Texty.CIL_VEJCE)
+					if mam >= cenaVejce then
+						return Texty.radaDruheVejce(zivel), "Obchod"
+					end
+					return setrit(s, cenaVejce, Texty.cilVejce(zivel))
 				end
 			end
 			-- Chovna a prvni krizeni: az jsou dva mazlicci aspon junior a hrac jeste nema tretiho
 			if dorostlych >= 2 and not k and #s.tvorove + vajec(s) <= 2 then
 				if not s.chovna then
 					local cena = if s.chovnaZdarma then 0 else Config.BUDOVY.CHOVNA
-					if mam >= cena then
-						return Texty.radaChovna(cena), "Build"
+					if mam < cena then
+						return setrit(s, cena, Texty.CIL_CHOVNA)
 					end
-					return setrit(s, cena, Texty.CIL_CHOVNA)
+					local misto, obrazekMista = radaMisto(s, "chovna")
+					if misto then
+						return misto, obrazekMista
+					end
+					return Texty.radaChovna(cena), "Build"
 				end
 				if mam >= Boj.CENA_KRIZENI then
 					return Texty.RADA_KRIZ, "Krizeni"
 				end
 				return setrit(s, Boj.CENA_KRIZENI, Texty.CIL_KRIZENI)
 			end
-			-- Dalsi usek mostu, kdyz na nej hrac ma
-			if ostrov and usek and cenaUseku and mam >= cenaUseku then
-				return Texty.radaMostHud(ostrov.jmeno), "Zamek"
-			end
-			-- Pozvanka do pristavu (jen dokud hrac nema zadnou melodii)
-			if (hrac:GetAttribute("Melodii") or 0) == 0 then
-				return Texty.RADA_PRISTAV, "Pristav"
+			-- Dokud hrac ma mlade, vede ho farma niz (vykrmit ho na juniora). Teprve potom dalsi useky mostu a pristav.
+			if mladat == 0 then
+				-- Dalsi usek mostu, kdyz na nej hrac ma
+				if ostrov and usek and cenaUseku and mam >= cenaUseku then
+					return Texty.radaMostHud(ostrov.jmeno), "Zamek"
+				end
+				-- Pozvanka do pristavu (jen dokud hrac nema zadnou melodii)
+				if (hrac:GetAttribute("Melodii") or 0) == 0 then
+					return Texty.RADA_PRISTAV, "Pristav"
+				end
 			end
 		end
 		-- Farma: jidlo na dalsi rust

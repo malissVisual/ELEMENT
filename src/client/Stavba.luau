@@ -98,6 +98,11 @@ local kartaHvezdy: TextLabel
 local kartaPopis: TextLabel
 local kartaPlneni: Frame
 local kartaZlato: TextLabel
+local konecStavby: TextButton -- Back v rade ostrovu
+-- Mala obrazovka (telefon, male okno): karta vybrane stavby ma jeden radek pres sirku nabidky a nabidka pod ni
+-- je bez rady ostrovu. Dohromady zakryvaji asi 110 px misto 190 a ostrov zustane videt (nalez z iPhonu 16, 20. 12.).
+local uzkaKarta = false
+local posunKamery = 0 -- o kolik studu je kamera v Build posunuta, aby vybrana stavba nebyla pod kartou
 local stavPrijat = 0 -- os.clock(), kdy prisel posledni stav
 
 local lihnuti = false
@@ -168,6 +173,47 @@ local function zapnout(t: TextButton, lze: boolean, barva: Color3)
 	t.AutoButtonColor = lze
 	t.BackgroundColor3 = if lze then barva else ink
 	t.TextColor3 = if lze and barva == zlata then ink else bila
+end
+
+-- Rozmery karty vybrane stavby a nabidky pod ni podle velikosti obrazovky (viz uzkaKarta)
+local function rozlozitKartu()
+	local uzka = uzkaKarta
+	local sKartou = uzka and karta.Visible
+	local pokladna = kartaPlneni.Parent :: Frame
+	local sPokladnou = pokladna.Visible
+	menu.Size = UDim2.fromOffset(SIRKA_MENU, if sKartou then 98 else 156)
+	for _, t in karty do
+		t.Visible = not sKartou
+	end
+	konecStavby.Visible = not sKartou
+	if uzka then
+		-- Jeden radek: jmeno, hvezdicky, popis a u habitatu pokladna vpravo
+		karta.Size = UDim2.fromOffset(SIRKA_MENU, 40)
+		kartaPruh.Position = UDim2.fromOffset(8, 6)
+		kartaPruh.Size = UDim2.fromOffset(12, 28)
+		kartaJmeno.Position = UDim2.fromOffset(30, 8)
+		kartaJmeno.Size = UDim2.fromOffset(190, 24)
+		kartaHvezdy.Position = UDim2.fromOffset(222, 8)
+		kartaHvezdy.Size = UDim2.fromOffset(76, 24)
+		kartaHvezdy.TextXAlignment = Enum.TextXAlignment.Left
+		kartaPopis.Position = UDim2.fromOffset(306, 8)
+		kartaPopis.Size = UDim2.fromOffset(if sPokladnou then 196 else 384, 24)
+		pokladna.Position = UDim2.fromOffset(510, 10)
+		pokladna.Size = UDim2.fromOffset(180, 20)
+	else
+		karta.Size = UDim2.fromOffset(430, 84)
+		kartaPruh.Position = UDim2.fromOffset(8, 8)
+		kartaPruh.Size = UDim2.fromOffset(12, 68)
+		kartaJmeno.Position = UDim2.fromOffset(30, 6)
+		kartaJmeno.Size = UDim2.fromOffset(250, 24)
+		kartaHvezdy.Position = UDim2.fromOffset(300, 6)
+		kartaHvezdy.Size = UDim2.fromOffset(118, 24)
+		kartaHvezdy.TextXAlignment = Enum.TextXAlignment.Right
+		kartaPopis.Position = UDim2.fromOffset(30, 29)
+		kartaPopis.Size = UDim2.fromOffset(388, 24)
+		pokladna.Position = UDim2.fromOffset(30, 54)
+		pokladna.Size = UDim2.fromOffset(388, 20)
+	end
 end
 
 local function uklidit()
@@ -601,6 +647,7 @@ local function obnovit()
 		end
 		kartaPlneni.Parent.Visible = ozHabitat ~= nil
 	end
+	rozlozitKartu()
 	tlUmistit.Visible = u ~= nil
 	tlZrusit.Visible = u ~= nil or presazuji ~= nil
 	local duvod: string? = nil
@@ -629,7 +676,7 @@ local function obnovit()
 
 	local zivel = if druh then Druhy.JMENA_ELEMENTU[druh.elementy[1]] else ""
 	rada.Text = if zamceno then (if vybrany == pocet + 1 then Texty.radaMost(Config.OSTROVY[vybrany].jmeno) else Texty.ZAMCENO)
-		elseif u then (duvod or Texty.STAVBA_MISTO)
+		elseif u then (duvod or (if u.x and u.z then Texty.STAVBA_MISTO else Texty.STAVBA_PLNO))
 		elseif presazuji then (if volnyCil then Texty.PRESADIT else Texty.chybiHabitat(zivel))
 		elseif lihnuti then (if volnyCil then Texty.umistitDo(zivel) else Texty.chybiHabitat(zivel))
 		elseif volba then (if oz and oz.typ == "arena" then Texty.STAVBA_ARENA elseif oz and oz.typ == "chovna" then Texty.STAVBA_CHOVNA else Texty.STAVBA_KARTA)
@@ -808,7 +855,7 @@ local function hrajuPisen(): boolean
 	return pristav:GetAttribute("Vedouci") == hrac.UserId or pristav:GetAttribute("Druhy") == hrac.UserId
 end
 
-local function kamera()
+local function kamera(dt: number?)
 	local cam = workspace.CurrentCamera
 	local zaklad = domov()
 	if not cam or not zaklad then return end
@@ -823,6 +870,8 @@ local function kamera()
 		-- (Cisla jsou pro ostrov ze sveta 1, s vetsim ostrovem kamera stoupa stejnym meritkem.)
 		local vyska = math.max(158, 124 / pomer) * Obrys.MERITKO
 		cil = (stred * CFrame.new(0, 0, -24 * Obrys.MERITKO)).Position
+		-- Vybrana stavba pod kartou: kamera se posune po ostrove k ni (na obrazovce stavba vyjede nahoru)
+		cil += zaklad:VectorToWorldSpace(Vector3.new(0, 0, -posunKamery))
 		odkud = cil + zaklad:VectorToWorldSpace(Vector3.new(0, vyska, -0.20 * vyska))
 	elseif hrac:GetAttribute("VPristavu") == true and hrajuPisen() then
 		-- Pri spolecne melodii kamera drzi vsechny desky i spoluhrace
@@ -875,6 +924,33 @@ local function kamera()
 	meritkoMenu.Scale = math.clamp(math.min((okno.X - 20) / SIRKA_MENU, okno.Y / 520), 0.1, 1)
 	-- Na zmensene nabidce jsou tlacitka vyssi, at maji na obrazovce aspon 40 px
 	local zmenseno = meritkoMenu.Scale < 0.999
+	if zmenseno ~= uzkaKarta then
+		uzkaKarta = zmenseno
+		rozlozitKartu()
+	end
+	-- Stitek vybrane stavby ma zustat cely nad kartou. Kdyz by lezel pod ni, kamera k nemu plynule dojede.
+	local chciPosun = 0
+	local vybrana = oznacena
+	if vybrana and karta.Visible then
+		for _, zaznam in tlStavby do
+			if zaznam.typ == vybrana.typ and zaznam.id == vybrana.id then
+				local misto = Stavby.svet(zaklad, vybrany, zaznam.x, zaznam.z)
+				local bod = bodGui(cam, misto.Position)
+				local nize = bodGui(cam, (misto * CFrame.new(0, 0, -10)).Position)
+				local naStud = math.abs(nize.Y - bod.Y) / 10
+				local strop = karta.AbsolutePosition.Y - gui.AbsolutePosition.Y - 30 -- pul stitku a mezera
+				if naStud > 0.01 then
+					-- bod.Y uz pocita s dnesnim posunem, proto ho pricitame zpet
+					chciPosun = math.max(0, (bod.Y + posunKamery * naStud - strop) / naStud)
+				end
+				break
+			end
+		end
+	end
+	posunKamery += (chciPosun - posunKamery) * math.min(1, (dt or 0.016) * 10)
+	if math.abs(posunKamery) < 0.01 then
+		posunKamery = 0
+	end
 	local nejmene = if zmenseno then math.min(NEJVYSSI_RADEK, math.ceil(PRST / meritkoMenu.Scale)) else 0
 	if nejmene ~= vyskaPrst then
 		vyskaPrst = nejmene
@@ -963,19 +1039,26 @@ function Stavba.start(hlavni: ScreenGui)
 	plocha.ZIndex = 0
 	plocha.Parent = gui
 	local zamknuto = false -- po klepnuti nahled uz nenasleduje mys, dokud hrac neklepne jinam
+	-- Nad nabidkou nahled za mysi ani za prstem nejde: cestou k tlacitku Build here by ujel z mista,
+	-- ktere mu hra sama nasla, pod nabidku a tlacitko by zhaslo (nalez z 20. 12. u areny). Totez delalo
+	-- klepnuti na zhasnute Build here: propadlo na plochu a nahled skocil pod nabidku (nalez z iPhonu 16).
+	-- Poloha vstupu i AbsolutePosition jsou ve stejnych souradnicich (od okraje pod horni listou).
+	local function nadNabidkou(pozice: Vector3): boolean
+		local roh, velikost = menu.AbsolutePosition, menu.AbsoluteSize
+		return pozice.X >= roh.X and pozice.X <= roh.X + velikost.X and pozice.Y >= roh.Y
+	end
 	plocha.InputBegan:Connect(function(vstup: InputObject)
 		if vstup.UserInputType == Enum.UserInputType.MouseButton1 or vstup.UserInputType == Enum.UserInputType.Touch then
+			if nadNabidkou(vstup.Position) then
+				return
+			end
 			zamknuto = true
 			ukazatNa(vstup.Position)
 		end
 	end)
 	plocha.InputChanged:Connect(function(vstup: InputObject)
 		if vstup.UserInputType == Enum.UserInputType.MouseMovement and not zamknuto then
-			-- Nad nabidkou nahled za mysi nejde: cestou k tlacitku Build here by ujel z mista,
-			-- ktere mu hra sama nasla, pod nabidku a tlacitko by zhaslo (nalez z 20. 12. u areny).
-			-- Poloha mysi i AbsolutePosition jsou ve stejnych souradnicich (od okraje pod horni listou).
-			local roh, velikost = menu.AbsolutePosition, menu.AbsoluteSize
-			if vstup.Position.X >= roh.X and vstup.Position.X <= roh.X + velikost.X and vstup.Position.Y >= roh.Y then
+			if nadNabidkou(vstup.Position) then
 				return
 			end
 			ukazatNa(vstup.Position)
@@ -1002,6 +1085,7 @@ function Stavba.start(hlavni: ScreenGui)
 	menu.Position = UDim2.new(0.5, 0, 1, -12)
 	menu.BackgroundColor3 = ink
 	menu.ZIndex = 3
+	menu.Active = true -- klepnuti do nabidky mimo tlacitka (nebo na zhasnute) nema propadnout na ostrov pod ni
 	menu.Parent = gui
 	meritkoMenu = Instance.new("UIScale", menu)
 	Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 18)
@@ -1072,6 +1156,7 @@ function Stavba.start(hlavni: ScreenGui)
 	kartaHvezdy.TextColor3 = zlata
 	kartaPopis = textKarty("Info", 30, 29, 388, 15, Enum.TextXAlignment.Left)
 	kartaPopis.TextTransparency = 0.15
+	Obrazky.limit(kartaPopis, 15) -- delsi popis se zmensi, misto aby pretekl (jednoradkova karta na telefonu)
 	local pokladna = Instance.new("Frame")
 	pokladna.Name = "Storage"
 	pokladna.Position = UDim2.fromOffset(30, 54)
@@ -1238,6 +1323,7 @@ function Stavba.start(hlavni: ScreenGui)
 	local konec = vMenu("Back", Texty.ZPET, modra, SIRKA_MENU - 62, 124, 106, 50)
 	konec.TextSize = 18
 	konec.Activated:Connect(zavrit)
+	konecStavby = konec
 	nakup = vMenu("Unlock", "", ink, SIRKA_MENU / 2, -40, 330, 48)
 	bezDomova = vMenu("Homeless", "", rgb(124, 92, 170), SIRKA_MENU / 2, -40, 330, 48)
 	bezDomova.Visible = false
