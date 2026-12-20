@@ -28,6 +28,12 @@ local BARVY = {
 	KMEN = Color3.fromRGB(120, 84, 56),
 	LISTI = Color3.fromRGB(70, 148, 60),
 	KAMEN = Color3.fromRGB(128, 128, 122),
+	LISTI_SVETLE = Color3.fromRGB(104, 184, 80),
+	JEHLICI = Color3.fromRGB(44, 120, 70),
+	KVET = Color3.fromRGB(255, 176, 203),
+	PALMA = Color3.fromRGB(156, 116, 74),
+	HVEZDICE = Color3.fromRGB(255, 138, 92),
+	MUSLE = Color3.fromRGB(255, 244, 228),
 }
 
 -- More se plni po ctvercich teto velikosti a po kazde rade server chvili pocka
@@ -59,23 +65,53 @@ local function novaCast(
 	return cast
 end
 
--- Strom ve studs stylu: hranaty kmen a koruna ze dvou kostek
-local function strom(misto: CFrame, vyska: number, rodic: Instance)
+-- Kus koruny nebo jina ozdoba stromu: nestoji v ceste a neprekazi klikani
+local function list(jmeno: string, velikost: Vector3, misto: CFrame, barva: Color3, rodic: Instance): Part
+	local cast = novaCast(jmeno, Enum.PartType.Block, velikost, misto, barva, Enum.Material.Plastic, rodic)
+	cast.CanCollide = false
+	cast.CanTouch = false
+	return cast
+end
+
+-- Strom ve studs stylu. druh 1 = listnaty se svetlym trsem, 2 = jehlican, 3 = kvetouci.
+local function strom(misto: CFrame, vyska: number, rodic: Instance, druh: number)
 	local h = math.round(vyska)
+	if druh == 2 then
+		novaCast("Kmen", Enum.PartType.Block, Vector3.new(2, 4, 2), misto * CFrame.new(0, 1, 0), BARVY.KMEN, Enum.Material.Plastic, rodic)
+		for patro, strana in { 8, 6, 4, 2 } do
+			list("Koruna", Vector3.new(strana, 2, strana), misto * CFrame.new(0, 2 + patro * 2, 0), if patro == 4 then BARVY.LISTI_SVETLE else BARVY.JEHLICI, rodic)
+		end
+		return
+	end
 	novaCast("Kmen", Enum.PartType.Block, Vector3.new(2, h + 1, 2), misto * CFrame.new(0, (h - 1) / 2, 0), BARVY.KMEN, Enum.Material.Plastic, rodic)
 	local sirka = math.round(h * 0.8 / 2) * 2
-	for patro, velikost in { sirka, sirka - 2 } do
-		local koruna = novaCast(
-			"Koruna",
-			Enum.PartType.Block,
-			Vector3.new(velikost, if patro == 1 then 4 else 2, velikost),
-			misto * CFrame.new(0, h + (if patro == 1 then 2 else 5), 0),
-			BARVY.LISTI,
-			Enum.Material.Plastic,
-			rodic
-		)
-		koruna.CanCollide = false
+	list("Koruna", Vector3.new(sirka, 4, sirka), misto * CFrame.new(0, h + 2, 0), BARVY.LISTI, rodic)
+	list("Koruna", Vector3.new(sirka - 2, 2, sirka - 2), misto * CFrame.new(0, h + 5, 0), BARVY.LISTI, rodic)
+	-- Svetly trs z boku a cepicka nahore, at koruna neni jedna kostka
+	list("Koruna", Vector3.new(2, 2, 4), misto * CFrame.new(sirka / 2 + 1, h + 1.5, 0), BARVY.LISTI_SVETLE, rodic)
+	list("Koruna", Vector3.new(2, 1, 2), misto * CFrame.new(0, h + 6.5, 0), BARVY.LISTI_SVETLE, rodic)
+	if druh == 3 then
+		local kraj = sirka / 2 - 0.5
+		for _, kde in { Vector3.new(kraj, h + 4.5, kraj), Vector3.new(-kraj, h + 4.5, -kraj), Vector3.new(-kraj, h + 4.5, kraj) } do
+			list("Kvet", Vector3.new(1, 1, 1), misto * CFrame.new(kde), BARVY.KVET, rodic).CanQuery = false
+		end
 	end
+end
+
+-- Palma na plazi: naklonene kmen ze tri dilu, ctyri listy a dva kokosy
+local function palma(misto: CFrame, rodic: Instance)
+	local posun = 0
+	for i = 1, 3 do
+		novaCast("Kmen", Enum.PartType.Block, Vector3.new(2, 3, 2), misto * CFrame.new(posun, i * 3 - 1.5, 0), BARVY.PALMA, Enum.Material.Plastic, rodic)
+		posun += 0.6
+	end
+	local vrch = misto * CFrame.new(posun - 0.6, 9.3, 0)
+	for k = 0, 3 do
+		local smer = vrch * CFrame.Angles(0, k * math.pi / 2 + 0.4, 0) * CFrame.Angles(-0.35, 0, 0) * CFrame.new(0, 0, -3.2)
+		list("List", Vector3.new(2, 0.6, 6), smer, if k % 2 == 0 then BARVY.LISTI_SVETLE else BARVY.LISTI, rodic).CanQuery = false
+	end
+	list("Kokos", Vector3.new(1, 1, 1), vrch * CFrame.new(1, -0.9, 0.6), BARVY.KMEN, rodic).CanQuery = false
+	list("Kokos", Vector3.new(1, 1, 1), vrch * CFrame.new(-0.8, -0.9, -0.8), BARVY.KMEN, rodic).CanQuery = false
 end
 
 local function kamen(misto: CFrame, velikost: number, otoceni: CFrame, rodic: Instance)
@@ -234,7 +270,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 		local sx, sz = math.sin(uhel), -math.cos(uhel)
 		local vzdalenost = Obrys.polomer(1, sx, sz) - nahoda:NextNumber(3, 5.5)
 		local misto = povrch * CFrame.new(sx * vzdalenost, 0, sz * vzdalenost)
-		strom(misto, nahoda:NextNumber(7, 10), dekorace)
+		strom(misto, nahoda:NextNumber(7, 10), dekorace, (i - 1) % 3 + 1)
 	end
 
 	-- Plot kolem ostrova (zadani autora 20. 12.) s brankou u mostu (uhel 0) a u clunu (uhel 180)
@@ -261,6 +297,25 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 		local misto = stred * CFrame.new(kx * vzdalenost, O.VYSKA_PLAZE, kz * vzdalenost)
 		local otoceni = CFrame.Angles(nahoda:NextNumber(0, 0.6), nahoda:NextNumber(0, math.pi), nahoda:NextNumber(0, 0.6))
 		kamen(misto, nahoda:NextNumber(2, 3.5), otoceni, dekorace)
+	end
+
+	-- Plaz: dve palmy po stranach a par hvezdic a musli v pisku
+	for _, stupne in { 68, 292 } do
+		local uhel = math.rad(stupne + nahoda:NextNumber(-8, 8))
+		local px, pz = math.sin(uhel), -math.cos(uhel)
+		local vzdalenost = Obrys.polomer(1, px, pz) + Obrys.PLAZ * 0.55
+		palma(stred * CFrame.new(px * vzdalenost, O.VYSKA_PLAZE, pz * vzdalenost) * CFrame.Angles(0, uhel + math.pi / 2, 0), dekorace)
+	end
+	for i = 1, 6 do
+		local uhel = math.rad(30 + (i - 1) * 60 + nahoda:NextNumber(-12, 12))
+		local hx, hz = math.sin(uhel), -math.cos(uhel)
+		local vzdalenost = Obrys.polomer(1, hx, hz) + nahoda:NextNumber(2.5, Obrys.PLAZ - 2)
+		local misto = stred * CFrame.new(hx * vzdalenost, O.VYSKA_PLAZE, hz * vzdalenost) * CFrame.Angles(0, nahoda:NextNumber(0, math.pi), 0)
+		if i % 2 == 1 then
+			list("Hvezdice", Vector3.new(1.4, 0.3, 1.4), misto * CFrame.new(0, 0.15, 0), BARVY.HVEZDICE, dekorace).CanQuery = false
+		else
+			list("Musle", Vector3.new(1, 0.6, 1), misto * CFrame.new(0, 0.3, 0), BARVY.MUSLE, dekorace).CanQuery = false
+		end
 	end
 
 	model.WorldPivot = povrch
