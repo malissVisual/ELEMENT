@@ -88,6 +88,13 @@ local PRVNI_ODDALENI = 32 -- bliz nez driv: hrad je hned u clunu a na telefonu m
 local smerVolne: Vector3? = nil -- kam se hrac dival, nez kameru prevzala stavba nebo melodie
 local NEJVETSI_ODDALENI = 130
 local SIRKA_MENU = 700
+-- Plocha pro prst (nalez z iPhonu 16, 20. 12.): kdyz je nabidka zmensena (telefon), maji tlacitka
+-- na obrazovce aspon 40 px. Pri meritku 1 (PC) zustava vsechno, jak bylo.
+local PRST = 40
+local NEJVYSSI_RADEK = 56 -- vys uz by se dva radky nabidky nevesly pod sebe
+local NEJMENSI_PISMO = 11 -- stitek parcely na telefonu
+local tlMenu: { { t: TextButton, vyska: number } } = {} -- tlacitka nabidky a jejich navrzena vyska
+local vyskaPrst = 0 -- nejmensi vyska tlacitek nabidky, ktera je prave nastavena
 
 local function domov(): CFrame?
 	local index = hrac:GetAttribute("Ostrov")
@@ -736,6 +743,15 @@ local function kamera()
 	cam.Focus = CFrame.new(cil)
 	if not gui.Enabled then return end
 	meritkoMenu.Scale = math.clamp(math.min((okno.X - 20) / SIRKA_MENU, okno.Y / 520), 0.1, 1)
+	-- Na zmensene nabidce jsou tlacitka vyssi, at maji na obrazovce aspon 40 px
+	local zmenseno = meritkoMenu.Scale < 0.999
+	local nejmene = if zmenseno then math.min(NEJVYSSI_RADEK, math.ceil(PRST / meritkoMenu.Scale)) else 0
+	if nejmene ~= vyskaPrst then
+		vyskaPrst = nejmene
+		for _, zaznam in tlMenu do
+			zaznam.t.Size = UDim2.new(zaznam.t.Size.X, UDim.new(0, math.max(zaznam.vyska, nejmene)))
+		end
+	end
 	for i, t in tlacitkaZon do
 		if not t.Visible then continue end
 		local misto = Zony.stred(zaklad, indexZony(i))
@@ -743,12 +759,13 @@ local function kamera()
 		local bod = cam:WorldToViewportPoint(misto.Position)
 		local okraj = cam:WorldToViewportPoint((misto * CFrame.new(sirkaZony * 0.42, 0, 0)).Position)
 		local dolu = cam:WorldToViewportPoint((misto * CFrame.new(0, 0, math.min(5.5, hloubkaZony * 0.25))).Position)
-		local sirka = math.abs(okraj.X - bod.X) * 2
+		local znaku = math.max(1, utf8.len(t.Text) or 8)
+		-- Nejmensi sirka: text se musi vejit i nejmensim pismem (na telefonu je parcela na obrazovce uzka)
+		local sirka = math.max(math.abs(okraj.X - bod.X) * 2, znaku * 0.5 * NEJMENSI_PISMO + 8)
 		local vyska = math.max(26, math.abs(dolu.Y - bod.Y) * 2)
 		t.Position = UDim2.fromOffset(bod.X, bod.Y)
 		t.Size = UDim2.fromOffset(sirka, vyska)
-		-- Na telefonu je tlacitko uzke: pismo se vejde na sirku
-		t.TextSize = math.clamp(math.min(vyska * 0.42, sirka / math.max(1, (utf8.len(t.Text) or 8) * 0.5)), 8, 24)
+		t.TextSize = math.clamp(math.min(vyska * 0.42, sirka / (znaku * 0.5)), NEJMENSI_PISMO, 24)
 	end
 	-- Pokladna oznaceneho habitatu se plni prubezne
 	local oz, s = oznacena, stav
@@ -769,7 +786,10 @@ local function kamera()
 		local okraj = cam:WorldToViewportPoint((misto * CFrame.new(pul, 0, 0)).Position)
 		local sirka = math.abs(okraj.X - bod.X) * 2
 		t.Position = UDim2.fromOffset(bod.X, bod.Y)
-		t.Size = UDim2.fromOffset(sirka, sirka * 0.83)
+		-- Na telefonu vychazi habitat na obrazovce maly, tlacitko nad nim ma aspon plochu pro prst.
+		-- Zahony lezi tesne vedle sebe, tam by se vetsi tlacitka prekryvala.
+		local prst = if zmenseno and zaznam.typ == "habitat" then PRST else 0
+		t.Size = UDim2.fromOffset(math.max(sirka, prst), math.max(sirka * 0.83, prst))
 		t.TextSize = math.clamp(sirka * 0.2, 9, 20)
 	end
 end
@@ -850,6 +870,7 @@ function Stavba.start(hlavni: ScreenGui)
 		t.Position = UDim2.fromOffset(x, y)
 		t.TextSize = 16
 		t.ZIndex = 4
+		table.insert(tlMenu, { t = t, vyska = vyska })
 		return t
 	end
 

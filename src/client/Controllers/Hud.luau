@@ -94,6 +94,79 @@ local function tlacitko(rodic: Instance, popis: string, barva: Color3): TextButt
 	return t
 end
 
+-- Plocha pro prst (nalez z iPhonu 16, 20. 12.): na telefonu je HUD zmenseny a tlacitka vychazeji
+-- mensi nez 40 px. Vzhled ani rozlozeni se nemeni. Tlacitko dostane kolem sebe pruhledne pruhy
+-- Dotyk1 az Dotyk4 (nahore, dole, vlevo, vpravo), ktere delaji totez co ono, takze plocha pro prst
+-- ma aspon 40 px v obou smerech. Jeji velikost v pixelech je v atributech DotykX a DotykY.
+-- Pri meritku 1 (PC) pruhy vubec nevzniknou.
+local PRST = 40
+type Dotyk = { tlacitko: GuiButton, akce: () -> (), pruhy: { TextButton } }
+local dotyky: { Dotyk } = {}
+
+local function prst(t: GuiButton, akce: () -> ())
+	t.Activated:Connect(akce)
+	table.insert(dotyky, { tlacitko = t, akce = akce, pruhy = {} })
+end
+
+-- okno = okno se zalozkami, celek = meritko celeho HUDu, vOkne = meritko obsahu okna
+local function obnovitDotyky(okno: Frame, celek: number, vOkne: number)
+	for i = #dotyky, 1, -1 do
+		local d = dotyky[i]
+		local t = d.tlacitko
+		if t.Parent == nil then
+			table.remove(dotyky, i) -- radek seznamu zanikl i s tlacitkem a pruhy
+			continue
+		end
+		local m = if t:IsDescendantOf(okno) then vOkne else celek
+		local velikost = t.AbsoluteSize
+		local navicX, navicY = 0, 0
+		if m < 0.999 and t.Visible and velikost.X >= 1 and velikost.Y >= 1 then
+			navicX = math.max(0, PRST - velikost.X) / m
+			navicY = math.max(0, PRST - velikost.Y) / m
+		end
+		local pruhy = d.pruhy
+		if navicX <= 0 and navicY <= 0 then
+			for _, p in pruhy do
+				p.Visible = false
+			end
+			continue
+		end
+		if #pruhy == 0 then
+			for cislo = 1, 4 do
+				local p = Instance.new("TextButton")
+				p.Name = "Dotyk" .. cislo
+				p.BackgroundTransparency = 1
+				p.Text = ""
+				p.AutoButtonColor = false
+				p.ZIndex = t.ZIndex
+				p.Parent = t
+				-- Vypnute tlacitko (Active = false) nereaguje, jeho okraj take ne
+				p.Activated:Connect(function()
+					if t.Active then
+						d.akce()
+					end
+				end)
+				pruhy[cislo] = p
+			end
+		end
+		local pulX, pulY = navicX / 2, navicY / 2
+		pruhy[1].Visible = navicY > 0
+		pruhy[1].Position = UDim2.new(0, -pulX, 0, -pulY)
+		pruhy[1].Size = UDim2.new(1, navicX, 0, pulY)
+		pruhy[2].Visible = navicY > 0
+		pruhy[2].Position = UDim2.new(0, -pulX, 1, 0)
+		pruhy[2].Size = UDim2.new(1, navicX, 0, pulY)
+		pruhy[3].Visible = navicX > 0
+		pruhy[3].Position = UDim2.new(0, -pulX, 0, 0)
+		pruhy[3].Size = UDim2.new(0, pulX, 1, 0)
+		pruhy[4].Visible = navicX > 0
+		pruhy[4].Position = UDim2.new(1, 0, 0, 0)
+		pruhy[4].Size = UDim2.new(0, pulX, 1, 0)
+		t:SetAttribute("DotykX", math.floor(velikost.X + navicX * m + 0.5))
+		t:SetAttribute("DotykY", math.floor(velikost.Y + navicY * m + 0.5))
+	end
+end
+
 -- 1234567 -> "1,234,567"
 local function sCarkami(cislo: number): string
 	local vysledek = tostring(math.floor(cislo))
@@ -318,7 +391,7 @@ local function postavitZlato(gui: Frame, okno: Frame)
 	Obrazky.limit(vyber, 21)
 	vyber.Visible = false
 	obrys(vyber, 2)
-	vyber.Activated:Connect(function()
+	prst(vyber, function()
 		Sit.zprava("Vybrat"):FireServer()
 	end)
 
@@ -368,7 +441,7 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 		lihnout.Position = UDim2.new(1, -8, 0.5, 0)
 		lihnout.Size = UDim2.fromOffset(110, 40)
 		lihnout.Visible = false
-		lihnout.Activated:Connect(function()
+		prst(lihnout, function()
 			local s = stav
 			if s and zbyvaV(vHnizde(s, cislo)) == 0 then
 				vybratMisto(cislo)
@@ -426,7 +499,7 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 			kup.Position = UDim2.new(0.5, 0, 1, -10)
 			kup.Size = UDim2.new(1, -20, 0, 40)
 			Obrazky.vedle(kup, "Zlato", 24)
-			kup.Activated:Connect(function()
+			prst(kup, function()
 				Sit.zprava("KoupitVejce"):FireServer(druh.id)
 			end)
 			table.insert(koupit, { tlacitko = kup, cena = cena, druh = druh })
@@ -500,7 +573,7 @@ local function postavitFarmu(rodic: Frame)
 		t.LayoutOrder = poradi
 		t.Size = UDim2.new(1 / #Plodiny.SEZNAM, -7, 1, 0)
 		t.TextSize = 16
-		t.Activated:Connect(function()
+		prst(t, function()
 			vybrana = plodina
 		end)
 		Obrazky.vedle(t, plodina.id, 36)
@@ -538,7 +611,7 @@ local function postavitFarmu(rodic: Frame)
 		akce.AnchorPoint = Vector2.new(0.5, 1)
 		akce.Position = UDim2.new(0.5, 0, 1, -10)
 		akce.Size = UDim2.new(1, -20, 0, 40)
-		akce.Activated:Connect(function()
+		prst(akce, function()
 			local s = stav
 			local zasazeno = s and s.farma[i]
 			if zasazeno and zasazeno.plodina ~= "" then
@@ -682,7 +755,7 @@ local function postavitSbirku(rodic: Frame)
 	krizit.Position = UDim2.new(1, 0, 0, 78)
 	krizit.Size = UDim2.fromOffset(160, 36)
 	krizit.TextSize = 18
-	krizit.Activated:Connect(function()
+	prst(krizit, function()
 		if #rodice == 2 then
 			Sit.zprava("Krizit"):FireServer(rodice[1], rodice[2])
 			table.clear(rodice)
@@ -765,7 +838,7 @@ local function postavitSbirku(rodic: Frame)
 					krmit.Size = UDim2.fromOffset(130, 38)
 					krmit.TextSize = 18
 					Obrazky.vedle(krmit, "bobule", 24)
-					krmit.Activated:Connect(function()
+					prst(krmit, function()
 						Sit.zprava("Nakrmit"):FireServer(tvor.id)
 					end)
 				else
@@ -782,7 +855,7 @@ local function postavitSbirku(rodic: Frame)
 				pick.Position = UDim2.new(1, -146, 0.5, 0)
 				pick.Size = UDim2.fromOffset(76, 38)
 				pick.TextSize = 16
-				pick.Activated:Connect(function()
+				prst(pick, function()
 					local kde = table.find(rodice, tvor.id)
 					if kde then
 						table.remove(rodice, kde)
@@ -918,7 +991,7 @@ local function postavitSouboj(rodic: Frame)
 				bojovat.AnchorPoint = Vector2.new(1, 0.5)
 				bojovat.Position = UDim2.new(1, -8, 0.5, 0)
 				bojovat.Size = UDim2.fromOffset(110, 38)
-				bojovat.Activated:Connect(function()
+				prst(bojovat, function()
 					Sit.zprava("SoubojStart"):FireServer(tvor.id)
 				end)
 			end
@@ -992,13 +1065,13 @@ local function postavitSouboj(rodic: Frame)
 	dal.Size = UDim2.new(0.5, 0, 0, 52)
 	dal.Visible = false
 
-	zakladni.Activated:Connect(function()
+	prst(zakladni, function()
 		Sit.zprava("SoubojUtok"):FireServer("zakladni")
 	end)
-	element.Activated:Connect(function()
+	prst(element, function()
 		Sit.zprava("SoubojUtok"):FireServer("element")
 	end)
-	dal.Activated:Connect(function()
+	prst(dal, function()
 		souboj = nil
 		Sit.zprava("SoubojKonec"):FireServer()
 		arena.Visible = false
@@ -1076,7 +1149,7 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 		lihnout.Size = UDim2.fromOffset(88, 38)
 		lihnout.TextSize = 19
 		lihnout.Visible = false
-		lihnout.Activated:Connect(function()
+		prst(lihnout, function()
 			local s = stav
 			if s and zbyvaV(vHnizde(s, n)) == 0 then
 				vybratMisto(n)
@@ -1119,7 +1192,7 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 		kup.Size = UDim2.fromOffset(120, 56)
 		kup.TextSize = 18
 		Obrazky.vedle(kup, "Gemy", 24)
-		kup.Activated:Connect(function()
+		prst(kup, function()
 			if kup.Active then
 				Sit.zprava("Vylepsit"):FireServer(co)
 			end
@@ -1162,7 +1235,7 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 					kup.Text = Texty.PASS_NEDOSTUPNY
 				end
 			end)
-			kup.Activated:Connect(function()
+			prst(kup, function()
 				if kup.Active then
 					MarketplaceService:PromptProductPurchase(hrac, balicek.id)
 				end
@@ -1281,7 +1354,7 @@ local function postavitPassy(rodic: Frame)
 			end)
 		end
 
-		kup.Activated:Connect(function()
+		prst(kup, function()
 			if id ~= 0 and cena and not mamPass(pass.klic) then
 				MarketplaceService:PromptGamePassPurchase(hrac, id)
 			end
@@ -1396,7 +1469,7 @@ local function postavitMenu(gui: Frame): Frame
 			animace:Play()
 		end
 	end
-	zavrit.Activated:Connect(function()
+	prst(zavrit, function()
 		prepnout(nil)
 	end)
 	postavitObchod(zalozky[1].obsah, vybratDomov)
@@ -1450,7 +1523,7 @@ local function postavitMenu(gui: Frame): Frame
 		return t
 	end
 	local stavet = dlazdice("Build", Texty.STAVET, Color3.fromRGB(28, 178, 181), 0)
-	stavet.Activated:Connect(function()
+	prst(stavet, function()
 		prepnout(nil)
 		Stavba.otevrit(false)
 	end)
@@ -1475,7 +1548,7 @@ local function postavitMenu(gui: Frame): Frame
 		if zalozka.jmeno == "Hrad" or zalozka.jmeno == "Farma" then
 			odznaky[zalozka.jmeno] = oznaceni(t)
 		end
-		t.Activated:Connect(function()
+		prst(t, function()
 			prepnout(zalozka.jmeno)
 		end)
 	end
@@ -1518,6 +1591,12 @@ function Hud.start()
 	prizpusobit()
 	local okno = postavitMenu(plocha)
 	postavitZlato(plocha, okno)
+	-- Plochy pro prst kolem malych tlacitek: jen kdyz je HUD zmenseny (telefon), viz prst()
+	local meraOkna = okno:FindFirstChildOfClass("UIScale")
+	table.insert(obnovovace, function()
+		local celek = meritko.Scale
+		obnovitDotyky(okno, celek, celek * (if meraOkna then meraOkna.Scale else 1))
+	end)
 
 	-- Cesta na verejne molo a zpet (vpravo nahore)
 	local cesta = tlacitko(plocha, Texty.PRISTAV, Color3.fromRGB(57, 142, 137))
@@ -1533,7 +1612,7 @@ function Hud.start()
 		local naOstrove = hrac:GetAttribute("NaOstrove")
 		return hrac:GetAttribute("VPristavu") ~= true and (naOstrove == nil or naOstrove == hrac:GetAttribute("Ostrov"))
 	end
-	cesta.Activated:Connect(function()
+	prst(cesta, function()
 		Sit.zprava("Cestovat"):FireServer(if jsemDoma() then "pristav" else "domov")
 	end)
 	table.insert(obnovovace, function()
