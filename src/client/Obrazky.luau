@@ -2,7 +2,8 @@
 -- Male pixelove znacky a staticke portrety ze stejnych dilu jako na ostrove.
 local Shared = game:GetService("ReplicatedStorage").Shared
 local StudsPets = require(Shared.StudsPets)
-local HarborKit = require(Shared.HarborKit)
+local Druhy = require(Shared.Druhy)
+local Vajicko = require(Shared.Vajicko)
 
 local Obrazky = {}
 local barvy: {[string]: Color3} = {
@@ -128,7 +129,8 @@ end
 function Obrazky.portret(f: Frame, id: string, vejce: boolean)
 	local klic = if vejce then "egg_" .. id else id
 	if f:GetAttribute("Icon") == klic then return end
-	local model = if vejce then HarborKit.create(klic, CFrame.identity, 1)
+	local druhVejce = if vejce then Druhy.najit(id) else nil
+	local model: Model? = if vejce then (if druhVejce then Vajicko.postavit(druhVejce, CFrame.identity, 1) else nil)
 		else StudsPets.create(id, CFrame.identity, 0.25)
 	if not model then
 		Obrazky.nastav(f, "Zamek")

@@ -8,9 +8,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
-local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
-local Tvary = require(ReplicatedStorage.Shared.Tvary)
+local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
 
 local Hrad = {}
 
@@ -141,20 +140,9 @@ local function hnizdo(model: Model, misto: CFrame, n: number, pul: number, velke
 end
 
 local function vejce(model: Model, n: number, druh: Druhy.Druh, misto: CFrame, meritko: number)
-	local vzhled = Tvary.elipsoidy(HarborKit.create("egg_" .. druh.id, misto, meritko))
-	if vzhled then
-		vzhled.Name = "Vejce_" .. n
-		for _, prvek in vzhled:GetDescendants() do
-			if prvek:IsA("BasePart") then
-				prvek.CanCollide = false
-			end
-		end
-		vzhled.Parent = model
-	else
-		-- Druh bez modelu dostane hranate vejce v barve druhu
-		local nahradni = Studs.dil(model, "Vejce_" .. n, misto * CFrame.new(0, 2 * meritko, 0), Vector3.new(3, 4, 3) * meritko, druh.barva)
-		nahradni.CanCollide = false
-	end
+	local vzhled = Vajicko.postavit(druh, misto, meritko)
+	vzhled.Name = "Vejce_" .. n
+	vzhled.Parent = model
 end
 
 -- Kde lezi dno hnizda n (vzhledem k povrchu), jak je velke a kolikrat se zvetsuje model misky

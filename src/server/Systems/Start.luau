@@ -8,11 +8,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
-local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
-local Tvary = require(ReplicatedStorage.Shared.Tvary)
+local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
@@ -20,25 +19,14 @@ local Tvorove = require(script.Parent.Tvorove)
 local Start = {}
 
 local NESENE = "CarriedEgg"
-local MERITKO_V_RUKOU = 0.42
-local MERITKO_NA_STOJANU = 0.6
+local MERITKO_V_RUKOU = 0.65 -- autor 20. 12.: vejce bylo v ruce moc male
+local MERITKO_NA_STOJANU = 0.8
 local DOSAH_VYBERU = 14 -- studu od stojanu; vyzva sama pusti hrace jen z 10
 local DOSAH_BRANY = Config.HRAD.PUL_HLOUBKY - 1 -- vejce se odevzda az v brane, at ho hrac od stojanu par kroku nese
 
 -- Vejce druhu jako model s jednim korenem. Dily nekoliduji a nic nevazi, aby neprekazely postave.
 local function vejce(druh: Druhy.Druh, misto: CFrame, meritko: number, ukotvit: boolean): (Model, BasePart)
-	local model = Tvary.elipsoidy(HarborKit.create("egg_" .. druh.id, misto, meritko))
-	if not model then
-		local nahradni = Instance.new("Model")
-		local koule = Instance.new("Part")
-		koule.Shape = Enum.PartType.Ball
-		koule.Size = Vector3.new(4, 4, 4) * meritko
-		koule.CFrame = misto * CFrame.new(0, 2 * meritko, 0)
-		koule.Color = druh.barva
-		koule.Material = Enum.Material.SmoothPlastic
-		koule.Parent = nahradni
-		model = nahradni
-	end
+	local model = Vajicko.postavit(druh, misto, meritko)
 	local koren: BasePart? = nil
 	for _, prvek in model:GetDescendants() do
 		if prvek:IsA("BasePart") then
@@ -98,7 +86,7 @@ local function nasadit(hrac: Player, idDruhu: string)
 		return
 	end
 	-- Spodek vejce je kousek pod stredem hrudniku, vejce pred telem
-	local misto = trup.CFrame * CFrame.new(0, -0.9, -(trup.Size.Z / 2 + 1.0))
+	local misto = trup.CFrame * CFrame.new(0, -1.2, -(trup.Size.Z / 2 + 0.3 + Vajicko.SIRKA / 2 * MERITKO_V_RUKOU))
 	local model, koren = vejce(druh, misto, MERITKO_V_RUKOU, false)
 	model.Name = NESENE
 	model:SetAttribute("Druh", idDruhu)
