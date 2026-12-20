@@ -1,5 +1,6 @@
 --!strict
--- Souboje (dny 14 az 18): vez s 10 patry a bossem, tahovy souboj 1 na 1 proti pocitaci.
+-- Souboje (dny 14 az 18): tahovy souboj 1 na 1 proti pocitaci. Od 20. 12. (napad autora N6) jde
+-- o pribeh: tri kapitoly se zkouskami a strazcem ostrova, na konci kral (etapy v Shared.Boj).
 -- Cely souboj pocita server, klient jen posila, jaky utok chce.
 -- Souboj je videt v arene (zadani autora 20. 12.): na pisku stoji podoba mazlicka a proti ni souper
 -- z veze (model Fight v modelu Arena, stavi Shared.Arena.obsadit). Vidi je majitel i host. Kazdy tah
@@ -35,7 +36,9 @@ type Podoby = { model: Model?, souboj: Souboj, konec: string }
 local podoby: { [Player]: Podoby } = {}
 -- Souper je o neco vetsi nez stejne stary mazlicek hrace a s kazdym patrem roste, boss je obr
 local SOUPER_ZA_PATRO = 0.025
-local MERITKO_BOSSE = 1.3
+local MERITKO_STRAZCE = 1.2
+local MERITKO_KRALE = 1.3
+local GEMY_ZA_STRAZCE = 3
 
 local function uklidit(hrac: Player)
 	local zaznam = podoby[hrac]
@@ -74,10 +77,11 @@ local function ukazat(hrac: Player, zaznam: Podoby)
 	if not arena or not arena:IsA("Model") then
 		return
 	end
-	local boss = souboj.patro >= Boj.POCET_PATER
+	local etapa = Boj.etapa(souboj.patro)
+	local boss = etapa.strazce
 	local krok, faze = Tvorove.krokVzhledu(souboj.ja.level)
 	local jehoKrok, jehoFaze = Tvorove.krokVzhledu(souboj.souper.level)
-	jehoKrok *= if boss then MERITKO_BOSSE else 1 + SOUPER_ZA_PATRO * souboj.patro
+	jehoKrok *= if etapa.kral then MERITKO_KRALE elseif boss then MERITKO_STRAZCE else 1 + SOUPER_ZA_PATRO * souboj.patro
 	local model = Arena.obsadit(
 		arena,
 		{ druh = souboj.ja.druh, krok = krok, faze = faze },
@@ -89,6 +93,7 @@ local function ukazat(hrac: Player, zaznam: Podoby)
 	model:SetAttribute("Majitel", hrac.UserId)
 	model:SetAttribute("Patro", souboj.patro)
 	model:SetAttribute("Boss", boss)
+	model:SetAttribute("Jmeno", etapa.jmeno or "") -- strazce ma nad hlavou jmeno, zkouska druh a level
 	model:SetAttribute("DruhJa", souboj.ja.druh)
 	model:SetAttribute("LevelJa", souboj.ja.level)
 	model:SetAttribute("MaxJa", souboj.ja.maxZivoty)
@@ -191,15 +196,16 @@ local function utok(hrac: Player, typ: unknown)
 		zprava.odmena = odmena
 		if poprve then
 			data.patro = souboj.patro
-			-- Gemy jsou vzacne: jen za patro porazene poprve
-			local gemy = if souboj.patro == Boj.POCET_PATER then Config.GEMY.ZA_BOSSE else Config.GEMY.ZA_PATRO
+			-- Gemy jsou vzacne: jen za etapu vyhranou poprve
+			local etapa = Boj.etapa(souboj.patro)
+			local gemy = if etapa.kral then Config.GEMY.ZA_BOSSE elseif etapa.strazce then GEMY_ZA_STRAZCE else Config.GEMY.ZA_PATRO
 			Data.pridatGemy(hrac, gemy)
 			zprava.gemy = gemy
-			-- Za kazde treti patro a za bosse vajicko zdarma (kdyz je v lihni misto)
-			if souboj.patro % 3 == 0 or souboj.patro == Boj.POCET_PATER then
-				local zakladni = { "ohnivy", "vodni", "zemni", "vzdusny" }
-				local druh = Druhy.najit(zakladni[nahoda:NextInteger(1, #zakladni)]) :: Druhy.Druh
-				if Tvorove.datVejce(hrac, data, druh, true) then
+			zprava.titul = etapa.porazen
+			-- Porazeny strazce da vejce sveho druhu (kdyz je v hnizdech misto)
+			if etapa.strazce then
+				local druh = Druhy.najit(etapa.druh)
+				if druh and Tvorove.datVejce(hrac, data, druh, true) then
 					zprava.vejce = druh.jmeno
 				end
 			end

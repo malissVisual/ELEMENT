@@ -237,7 +237,7 @@ local Texty = {
 	PRESKOCIT_KLIK = "Click to skip",
 	ZADNY_TVOR = "Hatch a creature first!",
 	VYBER_BOJOVNIKA = "Choose your fighter",
-	BOSS = "Tower Boss",
+	BOSS = "Guardian",
 	patro = function(cislo: number): string
 		return `Tower Floor {cislo}`
 	end,
@@ -256,7 +256,7 @@ local Texty = {
 	RADA_KUP_VEJCE = "Open the Shop and buy your first egg!",
 	RADA_LIHNE_SE = "Your egg is hatching. Plant some Berries in the Farm meanwhile!",
 	RADA_VYLIHNI = "Your egg is ready! Open Nests, press Hatch! and pick a habitat.",
-	RADA_BOJUJ = "Your pet is ready to fight! Open Battle and beat Tower Floor 1.",
+	RADA_BOJUJ = "Your pet is ready to fight! Open Battle and win your first trial.",
 	RADA_ZASAD = "Feed your baby with food from the farm. Plant Berries in the Farm!",
 	RADA_ROSTE = "Your crops are growing. Collect your gold meanwhile!",
 	RADA_SKLID = "Your crops are ready. Harvest them in the Farm!",
@@ -371,12 +371,12 @@ local Texty = {
 	-- Arena: budova, kterou si hrac koupi a postavi, aby mohl bojovat ve vezi
 	ARENA = "Arena",
 	ARENA_STOJI = "Built",
-	KARTA_ARENY = "Pick a pet at the gate and climb the Battle tower.",
+	KARTA_ARENY = "Pick a pet at the gate and take on the next trial.",
 	STAVBA_ARENA = "Move your Arena, or walk to its gate to battle.",
 	arenaChybi = function(cena: number): string
 		return if cena > 0 then `Build an Arena to battle · {cena} gold` else "Your Arena is waiting · Free to build"
 	end,
-	ARENA_POPIS = "Your pets fight the tower in their own arena. Pick a spot for it on your island.",
+	ARENA_POPIS = "Your pets face the guardians of the Isles in their own arena. Pick a spot for it on your island.",
 	STAVET_ARENU = "Build Arena",
 	radaArena = function(cena: number): string
 		return if cena > 0 then `Your pet is ready to fight. Open Build and add an Arena ({cena} gold)!` else "Your pet is ready to fight. Open Build and place your free Arena!"
@@ -511,7 +511,7 @@ local Texty = {
 	cenaGemy = function(gemy: number): string
 		return gemu(gemy)
 	end,
-	GEMY_RADA = "Gems are rare. Win new tower floors, hatch new species and clear whole zones.",
+	GEMY_RADA = "Gems are rare. Win new trials, beat guardians, hatch new species and clear whole zones.",
 	balicekGemu = function(gemy: number, robux: number): string
 		return `+{gemu(gemy)}\n{robux} Robux`
 	end,

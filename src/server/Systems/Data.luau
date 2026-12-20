@@ -16,6 +16,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Boj = require(ReplicatedStorage.Shared.Boj)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
@@ -70,6 +71,7 @@ export type DataHrace = {
 	dalsiId: number,
 	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
 	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)
+	pribeh: number, -- 1 = patro se pocita v etapach pribehu (Shared.Boj); profil bez znacky je z doby veze
 	skalky: { [string]: number }, -- hnizda na skalkach v mori (Shared.Skalky): zivel -> os.time, od kdy je hraci zase plne
 	lihenStoji: boolean, -- hrad lihne stoji od zacatku (od 0.28.0 vzdy true)
 	lihen: Lihen?,
@@ -164,6 +166,7 @@ local function noveData(): DataHrace
 		dalsiId = 1,
 		startHotov = false,
 		nese = "",
+		pribeh = 1,
 		skalky = {},
 		lihenStoji = true,
 		lihen = nil,
@@ -411,8 +414,13 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(ulozene.nasbirano) == "number" then
 			data.nasbirano = math.max(0, ulozene.nasbirano)
 		end
-		if typeof(ulozene.patro) == "number" then
-			data.patro = math.clamp(math.floor(ulozene.patro), 0, 11)
+		if typeof(ulozene.patro) == "number" and ulozene.patro == ulozene.patro then
+			local patro = math.max(0, math.floor(ulozene.patro))
+			-- Profil z doby veze (10 pater a boss) nema znacku pribeh: patra se prepocitaji na etapy pribehu
+			if ulozene.pribeh ~= 1 then
+				patro = Boj.PREVOD_VEZE[math.min(patro, #Boj.PREVOD_VEZE)] or 0
+			end
+			data.patro = math.clamp(patro, 0, Boj.POCET_PATER)
 		end
 		if typeof(ulozene.jidlo) == "number" then
 			data.jidlo = math.max(0, math.floor(ulozene.jidlo))

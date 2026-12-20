@@ -436,3 +436,52 @@ Nápad autora N7. Pravidla `shared/Skalky.luau`, stavba a vydání vejce `server
 7. Na skalku se dá vyplavat po šikmém nájezdu bez skoku; vejce jde vzít i z vody u břehu. Na vzdušném útesu stačí vylézt na spodní stupeň.
 8. Starý profil bez pole `skalky` má všechna hnízda plná. Nesmyslné hodnoty v profilu se zahodí, čekání delší než hodina se zkrátí na hodinu.
 9. Simulovaný iPhone 16 a skutečný telefon: výzva jde stisknout prstem při plavání.
+
+## T32 Ikony sběru nad budovami, Collect All a výloha farmy
+
+Zadání autora z 20. 12. (N1 a N5a): nad budovou se ukáže ikona, jakmile jde něco sebrat, a po kliknutí přiletí obrázky k počítadlu. Hromadný sběr tlačítkem `Collect` je pass `Collect All` (`Config.PASSY.SBER_VSEHO`, dokud je ID 0, platí všem). Klik na farmu otevře výlohu s plodinami podle úrovně farmy. Soubory: `Controllers/Sber.luau`, `Controllers/Vyloha.luau`, `Systems/Farma.luau`, `Systems/Tvorove.luau` (mince), `Systems/Passy.luau`. Zkušební profil: 6 výběhů úrovně 2 se dvěma mazlíčky a zlatem 0, 100, 500, 3 000, 6 000 a 12 000, 4 farmy úrovní 1, 2, 3, 1, aréna, chovna s hotovým křížením (`krizeni.konec` v minulosti) a vejce ve věži (`lihen.konec` v minulosti). Snímky foť z okna Studia: nástroj pro snímky vynechává popisky „vždy navrchu" (štítek s časem) a obrysy.
+
+1. **Ikony:** nad zralou farmou poskakuje kostičková plodina s bílým obrysem, nad prázdnou farmou pytlík se sazenicí, nad rostoucí štítek s plodinou a časem. Nad chovnou s hotovým křížením a před branou věže s vejcem k líhnutí se vznáší vejce. Aréna ikonu nemá.
+2. **Sklizeň:** klik na ikonu, na domek, hlínu nebo rostliny farmy, klepnutí prstem i `E` u záhonu sklidí. Obrázky plodiny přiletí obloukem k počítadlu `Food`, počítadlo poskočí a pod ním se ukáže štítek `+N`. Jídlo připisuje server (`Sklidit`), ikona zmizí hned a vrátí se, kdyby server sklizeň odmítl.
+3. **Sousední farmy:** z dálky se plochy pro prst překrývají. Platí ikona nejblíž místu kliknutí.
+4. **Mince:** výběh má minci až po dvou minutách výdělku (nejméně 10 zlata), dvě mince od 40 % pokladny, tři při plné. Klik na minci vybere jen ten výběh, mince přiletí k `Gold` se štítkem `+N`.
+5. **Collect bez passu** (sestavení s nenulovým ID a `Test:Invoke("passy", false)`): tlačítko je fialové se zámkem a otevře záložku `Passes` s kartou `Collect All`. Zpráva `Vybrat` bez čísla výběhu na serveru nic nevybere.
+6. **Collect s passem** (`passy`, true) nebo s ID 0: jedno klepnutí vybere zlato ze všech výběhů a sklidí všechny zralé farmy, obrázky přiletí k oběma počítadlům.
+7. **Výloha:** klik na prázdnou farmu otevře panel `Farm N · Level X` se scénou skleníku (domek té úrovně, pult, tři plodiny). Pod každou plodinou je karta s cenou, časem a jídlem. Co úroveň farmy neumí, je šedé se zámkem a `Farm Lv 2` nebo `Farm Lv 3`. Jedno klepnutí na kartu zasadí a panel se zavře. Na rostoucí farmě panel ukáže zbývající čas a pruh. Zavře se křížkem, klepnutím vedle, odchodem, otevřením okna a stavbou.
+8. **Okno Farm:** za kartami je skleník podle nejvyšší úrovně farmy. `Plant <plodina> xN · cena` osází všechny prázdné farmy, které plodinu umějí a na které zlato stačí. `Harvest all (N)` sklidí všechny zralé farmy a je zdarma.
+9. **Blíž vyhrává:** u dveří arény otočených k farmě (postava 4 study ode dveří, 5 studů od záhonu) otevře `E` okno `Battle`. U záhonu dál ode dveří sklidí farmu. Totéž platí u dveří věže a chovny, u branky výběhu a u překážky.
+10. **Host:** na cizím ostrově vidí zralé plodiny a mince bez obrysu, bez ploch pro prst a bez výzvy `E`. Klik na cizí minci nic nevybere (server porovná hráče s majitelem).
+11. **Telefon:** na simulovaném iPhonu 16 mají ikony plochu aspoň 44 px, výloha leží mezi horní řadou počítadel a dlaždicemi, její křížek, karty a `Harvest` mají aspoň 44 px. V okně Farm mají hromadná tlačítka aspoň 44 px.
+12. **Starý profil:** farmy bez úrovně a výběhy s původním půdorysem ukážou ikony i mince stejně. Otočená farma nebo výběh (`r`) má ikonu a minci nad sebou.
+13. **Dva klienti a skutečný telefon:** host na ostrově druhého hráče a klepnutí rukou.
+
+## T31 Panel výběhu, okno My Pets a kniha sbírky
+
+Nápady autora N5b a N5d z 20. 12. ([[Nápady]]). Klientské soubory `Controllers/VybehPanel.luau`, `Controllers/Mazlicci.luau`, `Controllers/Kniha.luau`, hod jídla v `Controllers/Krmeni.luau`. O dávce, jídle a úrovni rozhoduje dál server (`Tvorove.nakrmit`), čísla se neměnila.
+
+1. **Otevření panelu:** klik myší nebo klepnutí kamkoli do vlastního výběhu otevře u kraje obrazovky panel `<živel> Habitat`. Stojí na opačné straně, než je výběh, a domek výběhu dostane bílý obrys. Totéž udělá `E` u branky (výzva `Pets`). Panel se neotevře, když je otevřené okno, stavba, výloha farmy nebo běží scéna s vlastní kamerou. Na cizím ostrově výzva ani klik nejsou.
+2. **Řádek mazlíčka:** portrét, jméno s fází (`Junior Vapurr`), `Lv 5`, pruh s čísly `120 / 500 XP` a tlačítko `Feed (100)`, kde číslo je dávka jídla (`20 × úroveň`, nejvýš tolik, kolik hráč má). Mazlíček na úrovni 10 má zlatý pruh `MAX LEVEL` a místo tlačítka nápis. Hlavička ukazuje zásobu jídla, patička `Pets 3/4` a `Upgrade`, které panel zavře a otevře kartu výběhu v Build (u nejvyšší úrovně `Max level`).
+3. **Hod:** po `Feed` vyletí bobule z pravé ruky postavy obloukem do výběhu, mazlíček se k ní otočí, dojde, sní ji (zvuk, drobky, srdce) a zůstane stát tam, kde dojedl. Pruh v panelu se posune, při nové úrovni začne od nuly.
+4. **Držení:** držené tlačítko krmí znovu každých 0,5 s, dokud hráč nepustí nebo nedojde jídlo. Další bobule dopadají vedle první, najednou jsou ve vzduchu nejvýš tři. Bez jídla je tlačítko šedé a patička na chvíli řekne, že jídlo roste na farmě.
+5. **Hranice fáze z panelu:** Baby na úrovni 3 těsně před 4 a Junior na úrovni 6 těsně před 7. Jedno `Feed` spustí dorůstání (`Grew up!`, karta `<jméno> grew into a Junior!` nebo `an Adult!`), řádek v panelu změní jméno fáze a dávku.
+6. **Mince:** klik na minci nad plným výběhem vybere zlato jako dřív, i když je panel otevřený. Panel se sám zavře, když hráč odejde dál než 55 studů, otevře okno nebo stavbu.
+7. **Okno My Pets:** dlaždice `Pets` (dřív Collection) otevře okno `My Pets`. Nahoře počet mazlíčků a jídlo, tlačítko `Breed` (s hotovým vejcem `Collect`) a tlačítko `Book 7/10`. Karta má portrét, `Junior Vapurr · Lv 5`, pruh s čísly, kolik úrovní chybí do další fáze, domov, terčík a `Feed`. Terčík okno zavře, natočí kameru k mazlíčkovi, ukáže nad ním na 5 s šipku a do 45 studů otevře jeho panel. Seznam s 24 mazlíčky drží jen 6 karet a při posunu je přepisuje.
+8. **Kniha:** `Book` otevře dvoustranu knihy. Objevený druh je barevně s dospělou podobou, vzácností, živly, `You have N`, způsobem získání a čísly. Neobjevený je tmavá silueta `???` s `Not discovered yet`, vzácnost, živly a způsob získání zůstávají: u základních druhů `Shop or the sea nests`, u kříženců `Breed a Fire pet with an Air pet at the Breeding Den`. Šipky listují po dvou stranách (5 dvoustran), `< My Pets` vrací na seznam. Počítadlo zkus s 0, 4 a 10 objevenými.
+9. **Nový objev:** po vylíhnutí druhu, který hráč ještě neměl, má dlaždice `Pets` 20 s odznak, tlačítko knihy žlutě pulzuje se štítkem `NEW!`, kniha se otevře na jeho straně a strana má razítko `NEW!`. Po prohlédnutí zvýraznění zmizí. První stav po připojení nic nezvýrazní.
+10. **Rady:** rady o krmení říkají `Tap a habitat or open Pets`. Hráč s vejcem v náruči, který už má mazlíčky, čte `Carry your egg to the tower!`, s plnými hnízdy `All tower nests are busy…`. Hráč s aspoň jedním Juniorem, prázdnými hnízdy a vejcem čekajícím na některé skalce čte `Egg nests wait on the rocks in the sea…` vždy, když jiná rada není, a 15 s z každých 45 s, když rada jen říká čekat (zlato, úroda, šetření). Nový hráč bez Juniora ji nevidí.
+11. **Telefon:** na simulovaném iPhonu 16 má `Feed`, křížek panelu, terčík a šipky knihy aspoň 44 px, panel se vejde nad dolní okraj a kniha do okna.
+12. **Výkon:** s 24 mazlíčky a otevřeným oknem My Pets nesmí snímek po zprávě `Stav` na PC přesáhnout 20 ms; totéž s 1 mazlíčkem.
+13. **Starý profil a host:** profil bez `objevene` otevře knihu s 0 objevenými. Na cizím ostrově host vidí hod jídla majitele, panel ani výzvu nemá.
+14. **Skutečný telefon a dva klienti:** klepnutí rukou a pohled hosta na krmení.
+
+## T35 Příběh se strážci
+
+Nápad autora N6. Etapy a strážci jsou v `shared/Boj.luau` (`Boj.etapa`, `Boj.nazev`), souboj v `server/Systems/Souboje.luau`, trofeje v `server/Systems/Pribeh.luau`. Postup je v profilu jako `patro` (číslo poslední vyhrané etapy, 0 až 13) se značkou `pribeh = 1`.
+
+1. Okno Battle píše u další etapy kapitolu a zkoušku (`Farmland 2/4 · Trial 2`), u čtvrté, osmé a dvanácté etapy jméno strážce (`Old Thornback · Guardian of Farmland`), u třinácté `The Ember King · The Old Tower`.
+2. Po stisku Fight stojí v pruhu souboje jedna věta příběhu. Strážce má v aréně korunku, je větší a nad hlavou má své jméno místo druhu a úrovně.
+3. První výhra nad strážcem: krátká věta (`Old Thornback bows!`) s odměnou, 3 gemy (král 5), vejce druhu strážce do volného hnízda. Zkouška dává 1 gem a zlato 60 × číslo etapy. Opakovaná výhra dává čtvrtinu zlata a nic dalšího.
+4. Na zadní zdi arény stojí čtyři podstavce. Po výhře nad strážcem na jeden přibude zlatý pohár s kamenem v barvě strážce a jeho jménem; po přesunu arény se trofeje přesunou s ní. Návštěva je vidí.
+5. Starý profil z doby věže (bez `pribeh`): patra 1 až 3 zůstanou, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, boss (11) → 13. Profil se značkou se nepřepočítává.
+6. Síla strážců podle simulace (`Boj.luau`, komentář): na Old Thornbacka stačí ohnivý na úrovni 4 nebo jakýkoli vzdušný, vodní nestačí; Lady Petalwing chce křížence na úrovni 7; Frostjaw křížence na úrovni 10; král je stejný jako dřívější boss.
+7. Telefon: název etapy a věty v pruhu souboje se vejdou (`TextFits`), jméno strážce nepřekrývá horní řadu.

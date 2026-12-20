@@ -118,7 +118,7 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
   - [ ] N5b, N5d · Krmení z panelu u výběhu s jídlem házeným od hráče, okno Pets a kniha sbírky.
   - [x] N5c · Animace dorůstání (commit d16985f, verze 14, [[Testy]] T25).
   - [ ] N2, N3 · Kopec s terasami na konci Farmlandu, na vrcholu rozcestník; hráč si vybere ostrov a most se po zaplacení staví sám.
-  - [ ] N6 · Příběh: strážci ostrovů a kapitoly soubojů místo holé věže.
+  - [x] N6 · Příběh: tři kapitoly se zkouškami a strážci, král na konci, trofeje na zdi arény (`Boj.etapa`, `server/Systems/Pribeh.luau`, [[Testy]] T35, Play s jedním klientem na PC u prvního strážce). Zbývá telefon, ostatní strážci v Play a mapa příběhu.
   - [x] N7 · Vejce z hnízd na skalkách v moři: doplavat, vzít do náruče a donést do věže (`shared/Skalky.luau`, [[Testy]] T34, Play s jedním klientem na PC). Zbývá dotyk, dva klienti a plavba člunem.
   - [ ] N8 · Aréna a chovna jako zarostlé ruiny na vlastních parcelách Farmlandu: hráč je objeví koupí a úklidem parcely, potom je smí přesunout.
 

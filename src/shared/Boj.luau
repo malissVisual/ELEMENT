@@ -4,17 +4,108 @@ local Druhy = require(script.Parent.Druhy)
 
 local Boj = {}
 
-Boj.POCET_PATER = 11 -- 10 pater a boss
 Boj.CENA_KRIZENI = 200
 
--- Zivoty souperu proti stejnemu druhu na stejnem levelu.
--- Boss s nasobkem 2 nesel porazit ani na levelu 10 (simulace: 0 % ze 20 000 pokusu).
--- S 1.3 ho nejlepsi krizenci na levelu 10 porazi asi ve 2 pokusech ze 3.
-local ZIVOTY_PATRA = 0.8
--- Prvni patro je na rozehrati: s 0.8 ho vodni mazlicek na levelu 1 vyhral jen v 1 pokusu z 10.
-local ZIVOTY_PRVNIHO_PATRA = 0.5
-local ZIVOTY_BOSSE = 1.3
-local LEVEL_BOSSE = 10
+-- Pribeh (napad autora N6, 20. 12.: "storymode s bossy, at mazlicci k necemu jsou"). Byvala vez
+-- s deseti patry a bossem je ted cesta pres tri ostrovy: kazda kapitola ma tri zkousky a strazce
+-- ostrova se jmenem, na konci ceka kral ve stare vezi. Poradi a sila zkousek zustaly jako u pater,
+-- strazci jsou navic. Postup je dal v profilu jako data.patro (cislo posledni vyhrane etapy);
+-- profil z doby veze se pri nacteni prepocita pres Boj.PREVOD_VEZE.
+-- zivoty = nasobek zivotu proti stejnemu druhu na stejnem levelu. Zkouska ma 0.8 (prvni 0.5, je na
+-- rozehrati: s 0.8 ji vodni mazlicek na levelu 1 vyhral jen v 1 pokusu z 10). Kral ma 1.3: s 2 nesel
+-- porazit ani na levelu 10 (0 % ze 20 000 pokusu), s 1.3 ho nejlepsi krizenci porazi asi ve 2 ze 3.
+-- Strazci (simulace 1500 pokusu na dvojici, hrac voli lepsi utok): Old Thornback pada pred
+-- ohnivym na levelu 4 v 81 % a pred vzdusnym vzdy, vodni na nej nestaci (0 % na levelu 4, 32 % na 6);
+-- Lady Petalwing chce krizence na levelu 7 (91 az 100 %) nebo zemniho ci vzdusneho na 8 (71 a 79 %);
+-- Frostjaw krizence na levelu 10 (79 az 100 %).
+export type Etapa = {
+	druh: string,
+	level: number,
+	zivoty: number,
+	kapitola: number,
+	strazce: boolean, -- strazce ostrova nebo kral: korunka, vetsi podoba, vejce jeho druhu
+	kral: boolean?, -- posledni etapa
+	jmeno: string?, -- jmeno strazce
+	uvod: string, -- jedna veta pred soubojem (okno Battle)
+	porazen: string?, -- kratka veta po prvni vyhre nad strazcem (stoji na radku s odmenou, na telefonu se musi vejit)
+	zlato: number,
+}
+export type Kapitola = { jmeno: string, podtitul: string }
+
+Boj.KAPITOLY = {
+	{ jmeno = "Farmland", podtitul = "The Overgrown Path" },
+	{ jmeno = "Blossom", podtitul = "The Petal Court" },
+	{ jmeno = "Frost", podtitul = "The Frozen Stair" },
+	{ jmeno = "The Old Tower", podtitul = "Heart of the Isles" },
+} :: { Kapitola }
+
+local ETAPY: { Etapa } = {
+	{ druh = "zemni", level = 1, zivoty = 0.5, kapitola = 1, strazce = false, zlato = 60, uvod = "A grumpy Mossback blocks the garden path." },
+	{ druh = "ohnivy", level = 2, zivoty = 0.8, kapitola = 1, strazce = false, zlato = 120, uvod = "Something is scorching the berry fields." },
+	{ druh = "vodni", level = 3, zivoty = 0.8, kapitola = 1, strazce = false, zlato = 180, uvod = "A Puddlefin splashes everyone who walks by." },
+	{ druh = "zemni", level = 4, zivoty = 1, kapitola = 1, strazce = true, zlato = 300, jmeno = "Old Thornback", uvod = "Old Thornback has guarded Farmland for a hundred years. Air pets shake him.", porazen = "Old Thornback bows!" },
+	{ druh = "vzdusny", level = 4, zivoty = 0.8, kapitola = 2, strazce = false, zlato = 300, uvod = "Petals swirl. A Zephyrl wants a race." },
+	{ druh = "pisek", level = 5, zivoty = 0.8, kapitola = 2, strazce = false, zlato = 360, uvod = "A Dunerake buried the bridge in sand." },
+	{ druh = "para", level = 6, zivoty = 0.8, kapitola = 2, strazce = false, zlato = 420, uvod = "Warm mist hides the blossom trees." },
+	{ druh = "priroda", level = 7, zivoty = 1.1, kapitola = 2, strazce = true, zlato = 700, jmeno = "Lady Petalwing", uvod = "Lady Petalwing rules the Petal Court. Earth and Air break her guard.", porazen = "Lady Petalwing yields!" },
+	{ druh = "led", level = 8, zivoty = 0.8, kapitola = 3, strazce = false, zlato = 540, uvod = "The first frost bites." },
+	{ druh = "blesk", level = 9, zivoty = 0.8, kapitola = 3, strazce = false, zlato = 600, uvod = "Lightning dances over the ice." },
+	{ druh = "lava", level = 10, zivoty = 0.8, kapitola = 3, strazce = false, zlato = 660, uvod = "The ice is melting. Something hot waits ahead." },
+	{ druh = "led", level = 10, zivoty = 1.15, kapitola = 3, strazce = true, zlato = 1100, jmeno = "Frostjaw", uvod = "Frostjaw sleeps under the glacier. Fire and Earth wake him.", porazen = "Frostjaw melts away!" },
+	{ druh = "lava", level = 10, zivoty = 1.3, kapitola = 4, strazce = true, kral = true, zlato = 1500, jmeno = "The Ember King", uvod = "The Ember King waits in the heart of the old tower. Bring Water and Air.", porazen = "The Ember King kneels!" },
+}
+
+Boj.POCET_PATER = #ETAPY -- 13 etap; jmeno zustalo z doby veze
+
+-- Cislo etapy, kterou ma za sebou hrac, ktery ve stare vezi (10 pater a boss) vyhral patro n.
+-- Strazce, pres ktereho by se k dalsi etape nedostal, se pocita jako porazeny.
+Boj.PREVOD_VEZE = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13 }
+
+function Boj.etapa(patro: number): Etapa
+	return ETAPY[math.clamp(patro, 1, #ETAPY)]
+end
+
+-- Kolikata je etapa ve sve kapitole a kolik jich kapitola ma
+function Boj.vKapitole(patro: number): (number, number)
+	local etapa = Boj.etapa(patro)
+	local poradi, celkem = 0, 0
+	for i, e in ETAPY do
+		if e.kapitola == etapa.kapitola then
+			celkem += 1
+			if i <= patro then
+				poradi += 1
+			end
+		end
+	end
+	return poradi, celkem
+end
+
+-- Nadpis etapy: "Farmland 2/4 · Trial 2" nebo "Old Thornback · Guardian of Farmland"
+function Boj.nazev(patro: number): string
+	local etapa = Boj.etapa(patro)
+	local kapitola = Boj.KAPITOLY[etapa.kapitola]
+	if etapa.strazce and etapa.jmeno then
+		return if etapa.kral then `{etapa.jmeno} · {kapitola.jmeno}` else `{etapa.jmeno} · Guardian of {kapitola.jmeno}`
+	end
+	local poradi, celkem = Boj.vKapitole(patro)
+	return `{kapitola.jmeno} {poradi}/{celkem} · Trial {poradi}`
+end
+
+-- Jmeno soupere nad jeho hlavou v arene (strazce jmenem, jinak nil = druh a level)
+function Boj.jmenoSoupere(patro: number): string?
+	return Boj.etapa(patro).jmeno
+end
+
+-- Kolik strazcu (vcetne krale) uz hrac porazil; trofeje v arene
+function Boj.porazenychStrazcu(patro: number): number
+	local pocet = 0
+	for i, e in ETAPY do
+		if e.strazce and i <= patro then
+			pocet += 1
+		end
+	end
+	return pocet
+end
 
 -- Kdo koho porazi: Voda > Ohen > Vzduch > Zeme > Voda
 local PORAZI: { [Druhy.Element]: Druhy.Element } = {
@@ -73,20 +164,14 @@ function Boj.poskozeni(utocnik: Bojovnik, obrance: Bojovnik, typ: string, nahoda
 	return math.max(1, math.floor(zaklad * nahoda)), nasobek
 end
 
--- Souper na danem patre veze (1 az 10, 11 = boss)
-local SOUPERI = { "zemni", "ohnivy", "vodni", "vzdusny", "pisek", "para", "priroda", "led", "blesk", "lava" }
-
+-- Souper v dane etape pribehu (1 az Boj.POCET_PATER)
 function Boj.souper(patro: number): Bojovnik
-	if patro >= Boj.POCET_PATER then
-		local boss = Druhy.najit("lava") :: Druhy.Druh
-		return Boj.bojovnik(boss, LEVEL_BOSSE, ZIVOTY_BOSSE)
-	end
-	local druh = Druhy.najit(SOUPERI[patro]) :: Druhy.Druh
-	return Boj.bojovnik(druh, patro, if patro == 1 then ZIVOTY_PRVNIHO_PATRA else ZIVOTY_PATRA)
+	local etapa = Boj.etapa(patro)
+	return Boj.bojovnik(Druhy.najit(etapa.druh) :: Druhy.Druh, etapa.level, etapa.zivoty)
 end
 
 function Boj.odmena(patro: number): number
-	return if patro >= Boj.POCET_PATER then 1500 else 60 * patro
+	return Boj.etapa(patro).zlato
 end
 
 -- Jaky druh vznikne z dvou elementu

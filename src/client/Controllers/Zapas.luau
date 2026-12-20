@@ -660,6 +660,7 @@ local function pridat(model: Instance)
 		return
 	end
 	local boss = model:GetAttribute("Boss") == true
+	local jmenoStrazce = retezec(model:GetAttribute("Jmeno")) -- strazce z pribehu (Shared.Boj)
 	local function jmeno(druhId: unknown, level: unknown): string
 		local druh = if typeof(druhId) == "string" then Druhy.najit(druhId) else nil
 		return Texty.level(if druh then druh.jmeno else "?", cislo(level, 1))
@@ -667,7 +668,7 @@ local function pridat(model: Instance)
 	local ja = novyBojovnik(mujModel, jmeno(model:GetAttribute("DruhJa"), model:GetAttribute("LevelJa")), cislo(model:GetAttribute("MaxJa"), 1), retezec(model:GetAttribute("DruhJa")), false, 1)
 	local souper = novyBojovnik(
 		jehoModel,
-		if boss then Texty.BOSS else jmeno(model:GetAttribute("DruhSouper"), model:GetAttribute("LevelSouper")),
+		if jmenoStrazce ~= "" then jmenoStrazce elseif boss then Texty.BOSS else jmeno(model:GetAttribute("DruhSouper"), model:GetAttribute("LevelSouper")),
 		cislo(model:GetAttribute("MaxSouper"), 1),
 		retezec(model:GetAttribute("DruhSouper")),
 		boss,

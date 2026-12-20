@@ -1329,6 +1329,8 @@ type ZpravaSouboje = {
 	odmena: number?,
 	vejce: string?,
 	gemy: number?,
+	titul: string?, -- veta po prvni vyhre nad strazcem (pribeh)
+	udalost: string?,
 }
 
 -- Obsah okna Battle: vyber bojovnika a samotny souboj. Bez postavene areny (zadani autora 20. 12.)
@@ -1411,7 +1413,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		local souper = Boj.souper(patro)
 		local druhSoupere = Druhy.najit(souper.druh)
 		Obrazky.portret(protivnik, souper.druh, false)
-		local nazev = if patro >= Boj.POCET_PATER then Texty.BOSS else Texty.patro(patro)
+		local nazev = Boj.nazev(patro) -- etapa pribehu: kapitola a zkouska, nebo jmeno strazce
 		local elementySoupere = {}
 		for _, element in if druhSoupere then druhSoupere.elementy else {} do
 			table.insert(elementySoupere, Druhy.JMENA_ELEMENTU[element])
@@ -1680,8 +1682,12 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		if zprava.dostal and jehoDruh then
 			table.insert(radkyZapisu, Texty.zasah(jehoDruh.jmeno, zprava.dostal, zprava.jehoNasobek or 1))
 		end
+		if zprava.udalost == "zacatek" then
+			-- Pribeh: jedna veta, proc se tu bojuje
+			table.insert(radkyZapisu, Boj.etapa(zprava.patro).uvod)
+		end
 		if zprava.konec == "vyhra" then
-			table.insert(radkyZapisu, `{Texty.VYHRA}  {Texty.odmena(zprava.odmena or 0)}`)
+			table.insert(radkyZapisu, `{zprava.titul or Texty.VYHRA}  {Texty.odmena(zprava.odmena or 0)}`)
 			if zprava.vejce then
 				table.insert(radkyZapisu, Texty.vejceZdarma(zprava.vejce))
 			end
