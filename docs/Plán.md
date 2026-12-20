@@ -99,13 +99,15 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [ ] **Vzhled světa (0.32.0, 20. 12.):** světlo a obloha, cesta, lucerny, květiny, stromy a pláž, značky nářadí, konfety, habitaty podle živlu, fáze plodin, drobný život, pohyb ozdob, kulisy na moři.
   - V Play s jedním klientem na PC prošlo 20. 12. ([[Deník]] 07:20 a 07:45), kód je v cloudové hře jako verze místa 7. Otevřené zůstává do zkoušky dotyku ([[Testy#T15 Vzhled světa|T15]] krok 18) a dvou klientů.
 - [ ] **Zadání autora z 20. 12. (po 0.32.0):**
-  - [ ] Kamenná věž místo hradu, hnízda po stranách za vylepšení (věž v Play prošla, viz [[Deník]] 08:20; okno hnízd s obrázkem a výzva u věže rozpracované).
-  - [ ] Farmy jako domečky se třemi úrovněmi, každá úroveň odemkne další plodinu (rozpracováno, [[Testy]] T16).
-  - [ ] Blossom a Frost zarostlé: vlastní překážky podle biomu, potoky, které se odklízejí lopatou (rozpracováno).
-  - [ ] Aréna: budova na souboje, kterou si hráč koupí a postaví v Build.
-  - [ ] O něco větší Farmland a ostatní ostrovy, ať věci nejsou scvrklé (nepřehánět).
-  - [ ] Mosty mezi ostrovy zastavěné překážkami: hráč se musí prouklízet a prokoupit.
-  - [ ] Budova na křížení: hráč do ní dá dva mazlíčky a čeká; doba křížení i líhnutí podle vzácnosti kombinace živlů. Nová vejce se získávají hlavně křížením.
+  - [ ] Kamenná věž místo hradu, hnízda po stranách za vylepšení (věž v Play prošla a je v cloudu jako verze 9; okno Nests s obrázky hnízd a výzva u věže prošly v Play na PC i simulovaném iPhonu, čekají na společný commit, viz [[Deník]] 08:15 a 08:30).
+  - [ ] Farmy jako domečky se třemi úrovněmi, každá úroveň odemkne další plodinu ([[Testy]] T16 prošel v Play na PC, čeká na společný commit; dotyk neověřen).
+  - [x] Blossom a Frost zarostlé: vlastní překážky podle biomu, potoky, které se odklízejí lopatou (commit bf12b1f, Play na PC, v cloudu verze 9).
+  - [ ] Aréna: budova na souboje, kterou si hráč koupí a postaví v Build (model `shared/Arena.luau` hotový, stavba a pravidla rozpracované, T17).
+  - [ ] O něco větší Farmland a ostatní ostrovy, ať věci nejsou scvrklé (nepřehánět). Až nakonec.
+  - [ ] Mosty mezi ostrovy zastavěné překážkami: hráč se musí prouklízet a prokoupit (rozpracováno, T18).
+  - [ ] Budova na křížení: hráč do ní dá dva mazlíčky a čeká; doba křížení i líhnutí podle vzácnosti kombinace živlů. Nová vejce se získávají hlavně křížením (model `shared/Chovna.luau` hotový, pravidla po aréně).
+  - [x] Nová vejce: hranatá z vrstev s výstupky, pruhem, skvrnami a znaky živlu, v ruce větší (`shared/Vajicko.luau`, commit ed6de3f, Play na PC, v cloudu verze 9).
+  - [ ] Růst mazlíčka: Baby, Junior, Adult podle úrovně, krmí se jídlem z farmy, fáze je vidět na modelu (rozpracováno, T19).
 - [ ] **Den 21:** ikona a thumbnaily (Higgsfield), závěrečný test
 - [ ] **Kontrola:** kamarád hru zahraje bez vysvětlování
 

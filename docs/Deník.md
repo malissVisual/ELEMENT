@@ -588,3 +588,42 @@ Zadání autora přes Zed: habitaty mají být hezčí a na první pohled jiné 
 - **Testy:** do [[Testy#T15 Vzhled světa|T15]] přibyl krok 19.
 - **Neměřeno:** dotyk na telefonu, dva klienti a kontrola typů ve Studiu (analyzátor mimo Studio není).
 - **První další krok:** pohled autora na oba biomy; kdyby chtěl hustší porost, zvětšit plochu `Wild` nebo přidat trs na kus (každý trs je +48 dílů na ostrov).
+
+## 20. 12. 2026 · 08:15 · Pomocná relace Claude · Okno Nests s kartami hnízd a výzva u věže
+
+Zadání autora přes hlavní relaci: vejce se má dát do hnízda přes menu, „obrázek jak je hezky na hnízdě", boční hnízda se přikupují.
+
+- **Co hráč uvidí:** okno **Nests** (dřív Castle) má vlevo tři karty. Velká karta hlavního hnízda ukazuje ve 3D náhledu vejce na hnízdě z větví na kamenné římse (`Hrad.nahledHnizda`), jméno druhu, pruh se zbývajícím časem a **Hatch!**. Dvě menší karty jsou boční hnízda: zamčené ukazuje holou římsu se zámkem a tlačítko `Unlock · 10 gems` (pak 30), odemčené prázdné má misku a **Shop**. Vejce se v náhledu kolébá, posledních 10 s víc, hotové poskakuje a karta má zlatý okraj. Karta More nests vpravo zmizela, zůstala rychlost hnízd, rada ke gemům a řádek balíčků. U věže je výzva **Nests / Hatchery** (E nebo klepnutí), která okno otevře.
+- **Kód:** `client/Controllers/Hud.luau` (`postavitHrad`, `nahledHnizda`, typ `KartaHnizda`, `Hud.otevrit`), nový `client/Controllers/Hnizda.luau` (výzva u dílu `NestDoor`, jen vlastní ostrov, skrytá před prvním vejcem a s vejcem v náručí, obnovuje se po přestavbě věže), `shared/Texty.luau` (`HRAD = "Nests"`, `VEZ`, `HNIZDO_KUP_VEJCE`, `HNIZDO_HOTOVE`, `HNIZDO_ODEMKNOUT`, `hnizdoNejdriv`, `casLihnuti`, upravená `RADA_VYLIHNI`), `server/Systems/Tvorove.luau` (stav líhně posílá navíc celkový čas `cas`, jen pro pruh). O ceně a líhnutí dál rozhoduje server přes `Vylepsit("hrad")` a `Vylihnout`.
+- **Sestavení:** `py tools/studio_test.py` prošel, 66 skriptů, `builds/Element-Isles-0.32.0-20261220-080934` (PC část na 080357, které se liší jen odsazením textu v tlačítku Unlock).
+- **Play, jeden klient, vlastní Studio, PC 1894 × 742 (sestavení 080357):**
+  - Obdélníky: karty 236 × 308, 190 × 150 a 190 × 150, pravý sloupec od x 442; žádný průnik mezi šesti bloky, žádný prvek mimo svou kartu, všechny texty `TextFits`.
+  - Druh v náhledu: tři hnízda s Cindrake, Puddlefin a Mossback mají v náhledu vejce barvy 255,145,64, 75,133,222 a 152,205,86 a správné jméno. Zamčená karta má v náhledu 6 dílů (jen římsa), prázdná 19 až 30 (římsa s miskou), s vejcem 45.
+  - Pohyb: běžící vejce se naklání do 4,8°, hotové do 5,4° a poskakuje o 0,45 studu.
+  - Bez gemů: čtyři kliknutí (Unlock 2, Unlock 3, Upgrade, Hatch! u běžícího vejce) = 0 zpráv, gemy 0, `hrad` 0.
+  - Se 40 gemy: Unlock u Nest 3 před Nest 2 nic; Unlock Nest 2 → jedna zpráva `Vylepsit("hrad")`, gemy 40 → 30; Unlock Nest 3 → jedna zpráva, 30 → 0, `hrad` 2.
+  - Hatch! na kartě 2: výběr vodního habitatu, po potvrzení jedna zpráva `Vylihnout(2, 2)`, `lihen2` prázdné, `lihen` a `lihen3` beze změny, Puddlefin v habitatu 2.
+  - Prázdné hlavní hnízdo: **Empty nest · buy an egg in the Shop**, tlačítko **Shop** přepne okno na Shop.
+  - Výzva: nový hráč ji má vypnutou; po prvním vejci je ze vzdálenosti 6,5 studu vidět **Nests / Hatchery** a klávesa E otevře okno; s `nese = "vodni"` je vypnutá; na ostatních ostrovech žádná; po dvou přestavbách věže je ve světě právě jedna.
+  - 120 snímků za 2 s s otevřeným oknem a třemi náhledy.
+- **Play, simulovaný iPhone 16 (733 × 391, sestavení 080934):**
+  - Klepnutí na výzvu u věže otevřelo okno. Karty 132 × 172 a 106 × 84 px, žádný průnik, texty `TextFits`.
+  - Tlačítka 25 px vysoká mají pruh pro prst 7 px nad sebou a pod sebou přes celou šířku (dohromady 39 až 40 px). Na 080357 byl pruh u Unlock o 17 px užší kvůli odsazení textu, na 080934 je opravený.
+  - Bez gemů: šest klepnutí na tlačítka a pruhy = 0 zpráv. Se 40 gemy: pruh pod kartou 3 nic, pruh pod kartou 2 koupil hnízdo (40 → 30), pruh nad kartou 3 koupil třetí (30 → 0).
+  - Hatch! přes pruh nad tlačítkem karty 2: `Vylihnout(2, 2)` jednou, Puddlefin v habitatu 2.
+  - 121 snímků za 2 s s otevřeným oknem (výkon PC, ne telefonu).
+- **Konzole:** bez chyby skriptu, jen známé `ContentId: rbxassetid://203785492`.
+- **Snímky:** `docs/Hnizda-080357-pc.jpg`, `docs/Hnizda-080934-iphone16.jpg`.
+- **Testy:** [[Testy#T11 Hrad, hnízda a gemy|T11]] má upravené kroky 3, 4 a 8 a nové kroky 9 a 10.
+- **Neměřeno:** dva klienti (host u cizí věže; ověřeno jen to, že výzva vzniká místně a jen u vlastní věže), skutečný telefon, balíčky gemů (id v `Config.GEMY.BALICKY` jsou 0), vejce v náručí a tlačítko Shop na telefonu (ověřeno jen na PC), kontrola typů analyzátorem.
+- **První další krok:** T11 krok 10 se dvěma klienty přes `StudioTestService:ExecuteMultiplayerTestAsync(2, "x")`: host u věže majitele nesmí vidět výzvu.
+
+### 20. 12. 2026 08:30 · Claude · nová vejce, modely arény a chovny, verze 9 v cloudu
+- **Zadání autora:** vejce byla „moc uhlazená a obyčejná, bez textury" a v ruce malá; mazlíčci mají růst Baby → Junior → Adult krmením z farmy; aréna a budova na křížení.
+- **Vejce:** nový `shared/Vajicko.luau` (`Vajicko.postavit(druh, misto, meritko)`), hranaté vejce ze sedmi vrstev s výstupky, pruh se zubky v barvě druhého živlu, skvrny a znaky živlu (žhavé praskliny, bubliny, mech a kořeny, pírka). Používá ho věž (`Hrad.luau`), stojany a nošení (`Start.luau`) i obrázky (`Obrazky.portret`). Měřítko v ruce 0,42 → 0,65, na stojanu 0,6 → 0,8.
+- **Play, jeden klient, PC, sestavení 081051 (HEAD + soubory vejce, bez rozpracovaných změn ostatních):** deset druhů postaveno vedle sebe (39 až 44 dílů), vejce na stojanu 2,7 × 3,6 studu, v ruce 2,2 × 2,9, převzetí ze stojanu výzvou, odevzdání v bráně věže (`startHotov` true, `lihen.druh` ohnivy, model `Vejce_1` v hnízdě), obrázek vejce v okně Castle, konzole bez chyb skriptů.
+- **Modely budov:** `shared/Arena.luau` (74 dílů, strana 22) a `shared/Chovna.luau` (96 dílů, strana 20) postavené skriptem na trávníku v Play, snímky v pořádku. Zatím jen vzhled, stavba v Build a pravidla jsou zadané pomocné relaci (aréna) a čekají (křížení).
+- **Cloud:** kód z commitu ed6de3f (věž, brána, překážky podle biomu, modely budov, vejce) synchronizován přes Rojo z exportu HEAD do místa Element Isles, rozdíl odpovídal commitům od verze 8, zdroje ověřeny podle řetězců, krátký Play na profilu autora (věž 234 dílů, `NestDoor` je, konzole bez chyb skriptů), uloženo jako **verze místa 9**. Zveřejnění dělá autor.
+- **Pomocné relace:** farmy s úrovněmi (T16) a okno Nests (T11) prošly v jejich Play a čekají v pracovní složce na společný commit s arénou, protože sdílejí `Hud.luau`, `Stavba.luau`, `Data.luau` a `Texty.luau`. Zadáno: aréna jako kupovaná stavba (T17), zastavěné mosty (T18), růst mazlíčka ve třech fázích (T19).
+- **Neověřeno:** nová vejce na telefonu a se dvěma klienty, kolébání vejce v kartě okna Nests s novým modelem.
+- **První další krok:** po hlášení o aréně sestavit pracovní složku, projít v jednom Play farmy, okno Nests a arénu dohromady, commitnout a uložit verzi 10.

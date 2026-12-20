@@ -90,12 +90,14 @@ Od 0.28.0. Hrad stojí od začátku, vejce se líhnou v hnízdech nahoře, vylep
 
 1. **Nový hráč:** hrad stojí uprostřed Farmlandu, i když je první zóna neuklizená. V Build není tlačítko na stavbu líhně. Vlevo nahoře je počet gemů 0.
 2. **První vejce:** vezmi vejce ze stojanu a dojdi k hradu z kterékoli strany. Vejce se objeví ve velkém hnízdě na věži, kameny v okraji se postupně rozsvítí, hotové svítí zlatě.
-3. **Okno Castle bez gemů:** hnízdo 1 ukazuje vejce, hnízda 2 a 3 jsou **Locked**, obě tlačítka **Upgrade** jsou šedá. Zpráva `Vylepsit` bez gemů nic nezmění.
-4. **Vylepšení:** s 15 gemy kup **More nests** (10) a **Faster nests** (5). Na přední věžičce přibude malé hnízdo, další vejce se líhne za 85 % času. Gemy klesnou na 0.
+3. **Okno Nests bez gemů** (od 20. 12., dřív Castle): vlevo jsou tři karty hnízd s obrázkem. Velká karta **Nest 1** ukazuje vejce na hnízdě z větví na kamenné římse, jméno druhu, pruh se zbývajícím časem a šedé **Hatch!**. Malé karty **Nest 2** (**Locked**, `Unlock · 10 gems`) a **Nest 3** (**Unlock Nest 2 first**, `Unlock · 30 gems`) ukazují holou římsu se zámkem v rohu. Vpravo zůstala jen karta **Faster nests** a rada ke gemům. Všechna tlačítka jsou šedá a klepnutí na ně ani na pruh kolem nich neodešle zprávu `Vylepsit`.
+4. **Vylepšení:** se 45 gemy klepni na **Unlock** u Nest 3 (nic, nejdřív Nest 2), potom u Nest 2 (−10) a u Nest 3 (−30) a na **Upgrade** u Faster nests (−5). Po každé koupi má karta prázdnou misku z větví, text **Empty. Buy an egg!** a zelené **Shop**, které otevře okno Shop. Na boční vížce věže přibude hnízdo, další vejce se líhne za 85 % času. Gemy klesnou na 0.
 5. **Dvě vejce naráz:** se dvěma volnými domovy kup dvě vejce, každé jde do svého hnízda a každé se líhne zvlášť. Třetí vejce nejde koupit.
 6. **Zdroje gemů:** celá uklizená zóna +1, první vylíhnutí nového druhu +1, poprvé poražené patro +1, boss +5. Opakované patro nic.
 7. **Starý profil:** hráč s vejcem v `lihen2` bez passu ho po návratu vidí v druhém hnízdě a vylíhne ho. Hráč s passem Extra Nest má dvě hnízda bez gemů.
-8. **Robuxy:** po doplnění id developer produktů do `Config.GEMY.BALICKY` se v okně Castle ukážou balíčky s cenou. Nákup připíše gemy jednou, i když Roblox pošle účtenku znovu. Zkoušet jen se souhlasem autora.
+8. **Robuxy:** po doplnění id developer produktů do `Config.GEMY.BALICKY` se v okně Nests ukážou balíčky s cenou. Nákup připíše gemy jednou, i když Roblox pošle účtenku znovu. Zkoušet jen se souhlasem autora.
+9. **Karty hnízd s vejci** (od 20. 12.): se třemi hnízdy a třemi různými vejci ukazuje každá karta vejce svého druhu (barva podle živlu) a jeho jméno. Vejce se v obrázku pomalu kolébá, posledních 10 s rychleji a s poskokem, hotové poskakuje, karta má zlatý okraj, pruh je plný s nápisem **Ready!** a **Hatch!** je zelené. **Hatch!** na kartě 2 otevře výběr habitatu a po potvrzení zmizí vejce z hnízda 2 (zpráva `Vylihnout` s hnízdem 2), ostatní hnízda zůstanou. Prázdné hlavní hnízdo píše **Empty nest · buy an egg in the Shop**. Karty a pravý sloupec se nepřekrývají na PC ani na telefonu.
+10. **Výzva u věže** (od 20. 12.): před průjezdem vlastní věže se do 10 studů ukáže výzva **Nests / Hatchery**. Klávesa E nebo klepnutí otevře okno Nests. Nový hráč před prvním vejcem a hráč s vejcem v náručí ji nevidí. U věží na cizích ostrovech výzva není. Po koupi hnízda nebo po vylíhnutí (věž se staví znovu) je výzva zpět do půl sekundy.
 
 ## T12 Habitaty a volná stavba
 
