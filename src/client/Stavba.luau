@@ -161,9 +161,12 @@ local RADA_ZAMCENY = 70 -- totez u ostrova, ktery hrac nema: hned pod radou (tla
 -- Plocha pro prst (nalez z iPhonu 16, 20. 12.): kdyz je nabidka zmensena (telefon), maji tlacitka
 -- na obrazovce aspon 40 px. Pri meritku 1 (PC) zustava vsechno, jak bylo.
 local PRST = 44
-local NEJVYSSI_RADEK = 56 -- vys uz by se dva radky nabidky nevesly pod sebe
+local NEJVYSSI_RADEK = 72 -- strop vysky tlacitek nabidky na zmensene obrazovce: 44 px az po meritko 0,61 (obrazovka vysoka 320 px)
+local RADEK_BEZ_POSUNU = 56 -- do teto vysky se dva radky vejdou do puvodniho rozlozeni; vyssi radky nabidku roztahnou
+local RADA_STAVEB = 64 -- stred rady tlacitek staveb od vrchu nabidky
+local navicRadek = 0 -- o kolik bodu jsou radky vyssi nez RADEK_BEZ_POSUNU (jen zmensena nabidka na telefonu)
 local NEJMENSI_PISMO = 11 -- stitek parcely na telefonu
-local tlMenu: { { t: TextButton, vyska: number } } = {} -- tlacitka nabidky a jejich navrzena vyska
+local tlMenu: { { t: TextButton, vyska: number, y: number } } = {} -- tlacitka nabidky, jejich navrzena vyska a stred radku
 local vyskaPrst = 0 -- nejmensi vyska tlacitek nabidky, ktera je prave nastavena
 -- Stredy a sirky viditelnych tlacitek nad stavbami v poslednim snimku (px), pro omezeni plochy pro prst
 local videtTl: { TextButton } = {}
@@ -227,8 +230,13 @@ local function rozlozitKartu()
 	-- Prazdny pruh po tlacitkach staveb mizi, rada ostrovu se posune pod radu.
 	local s = stav
 	local zamceny = not pokladam and not sKartou and oznacena == nil and presazuji == nil and s ~= nil and not Stavby.ma(s.zony, vybrany)
-	local radaOstrovu = UDim.new(0, if zamceny then RADA_ZAMCENY else RADA_OSTROVU)
-	menu.Size = UDim2.fromOffset(SIRKA_MENU, if pokladam then 36 elseif sKartou then 98 elseif zamceny then RADA_ZAMCENY + 34 else 156)
+	-- Vyssi radky (navicRadek) rostou od sveho horniho okraje dolu: prvni radek ma stred o pulku niz,
+	-- druhy o jeden a pul, nabidka je o tolik vyssi, kolik radku ukazuje.
+	local radaOstrovu = UDim.new(0, if zamceny then RADA_ZAMCENY + navicRadek / 2 else RADA_OSTROVU + navicRadek * 1.5)
+	menu.Size = UDim2.fromOffset(
+		SIRKA_MENU,
+		if pokladam then 36 elseif sKartou then 98 + navicRadek elseif zamceny then RADA_ZAMCENY + 34 + navicRadek else 156 + 2 * navicRadek
+	)
 	for _, t in karty do
 		t.Visible = not sKartou and not pokladam
 		t.Position = UDim2.new(t.Position.X, radaOstrovu)
@@ -839,8 +847,8 @@ local function obnovit()
 		vylepsit.Visible = ozHabitat ~= nil or ozFarma ~= nil
 		-- Farma nema vedle sebe tlacitka mazlicku, proto je Upgrade sirsi a s vetsim pismem (citelne i na telefonu)
 		vylepsit.Size = UDim2.new(0, if ozFarma then 300 else 190, 0, vylepsit.Size.Y.Offset)
-		vylepsit.Position = UDim2.fromOffset(if ozFarma then 261 else 206, 64)
-		vylepsit.TextSize = if ozFarma then 17 else 14
+		vylepsit.Position = UDim2.fromOffset(if ozFarma then 261 else 206, RADA_STAVEB + navicRadek / 2)
+		vylepsit.TextSize = if ozFarma then 17 else 16 -- 16 bodu = 11 px i na nejmensim telefonu (meritko nabidky 0,69)
 		if ozFarma then
 			-- Farma: vylepseni odemkne dalsi plodinu, pudorys se nemeni. O cene rozhoduje server.
 			local uroven = Plodiny.urovenFarmy(ozFarma)
@@ -961,7 +969,7 @@ local function obnovit()
 	-- Zalomi se na dva radky mensim pismem: dva radky po 15 bodech se vejdou nad tlacitka a na telefonu
 	-- (nabidka v meritku 0,75) je to porad 11 px.
 	if TextService:GetTextSize(rada.Text, RADA_PISMO, Enum.Font.FredokaOne, Vector2.new(10000, 100)).X > SIRKA_MENU - 24 then
-		rada.TextSize = RADA_PISMO - 2
+		rada.TextSize = RADA_PISMO - 1 -- 16 bodu: 11 px i na nejmensim telefonu (meritko nabidky 0,69); dva radky maji 32 bodu z 38
 		rada.Size = UDim2.new(1, -16, 0, 38)
 		rada.Position = UDim2.fromOffset(8, 0)
 	else
@@ -1273,6 +1281,66 @@ local function rozmistitOvladani(cam: Camera, zaklad: CFrame)
 	stitekStavby.Position = UDim2.fromOffset(x, y - prumer / 2 - 6 - vyskaStitku / 2)
 end
 
+-- Prehled Farmlandu (T47, nalez 8): ostrov ma kopec s terasami a vrchol s rozcestnikem, pevna vyska kamery
+-- ho nahore orizla. Kamera drzi sklon (diva se dolu, 0,2 vysky zpet) a zorny uhel 54 stupnu; tady se
+-- spocita, jak vysoko a kam ma mirit, aby nejvyssi bod (rozcestnik na vrcholu) lezel tesne pod hornim okrajem
+-- obrazovky a predni okraj travy tesne nad nabidkou. Plaz u clunu smi pod nabidku, nestavi se na ni.
+-- Na vysku (uzky telefon) rozhoduje sirka ostrova: kamera pak couvne po smeru pohledu.
+-- pomer = sirka / vyska obrazovky, dole = jak vysoko nad dolnim okrajem obrazovky nabidka konci (podil vysky).
+-- Vraci vysku kamery nad travou a mistni z bodu na trave, na ktery miri.
+local ZABER_NAHORE = 0.95 -- 1 = horni okraj obrazovky
+local ZABER_SIRKA = 0.96 -- 1 = bocni okraj obrazovky
+local NAD_VRCHOLEM = 9 -- o tolik precniva rozcestnik nad plosinu vrcholu
+local zaberKlic = ""
+local zaberVyska, zaberZ = 0, 0
+local function zaberFarmlandu(pomer: number, dole: number): (number, number)
+	local klic = string.format("%.3f %.3f", pomer, dole)
+	if klic == zaberKlic then
+		return zaberVyska, zaberZ
+	end
+	local t = math.tan(math.rad(27)) -- pulka zorneho uhlu kamery v Build
+	local dopredu = Vector3.new(0, -1, 0.2).Unit
+	local nahoru = Vector3.new(0, 0.2, 1).Unit
+	local horni = nahoru - dopredu * (ZABER_NAHORE * t)
+	local dolni = nahoru - dopredu * ((2 * dole - 1) * t)
+	local nejHorni, nejDolni, nejBocni = -math.huge, math.huge, math.huge
+	local function bod(p: Vector3)
+		nejHorni = math.max(nejHorni, p:Dot(horni))
+		nejDolni = math.min(nejDolni, p:Dot(dolni))
+		nejBocni = math.min(nejBocni, p:Dot(dopredu) - math.abs(p.X) / (ZABER_SIRKA * t * pomer))
+	end
+	for k = 0, 47 do
+		local uhel = k / 48 * 2 * math.pi
+		local sx, sz = math.sin(uhel), math.cos(uhel)
+		local r = Obrys.polomer(1, sx, sz)
+		bod(Vector3.new(sx * r, 0, sz * r))
+		local terasa = 0
+		for _, popis in Obrys.TERASY do
+			if sz * r >= popis.z then
+				terasa = popis.vyska
+			end
+		end
+		if terasa > 0 then
+			bod(Vector3.new(sx * r, terasa, sz * r))
+		end
+	end
+	local vr = Obrys.VRCHOL
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			bod(Vector3.new(sx * vr.polomer, vr.vyska + NAD_VRCHOLEM, vr.z + sz * vr.polomer))
+		end
+	end
+	-- Kamera (0, y, z): nejvyssi bod na horni mezi a nejnizsi na dolni jsou dve rovnice o dvou neznamych
+	local det = horni.Y * dolni.Z - horni.Z * dolni.Y
+	local misto = Vector3.new(0, (nejHorni * dolni.Z - horni.Z * nejDolni) / det, (horni.Y * nejDolni - nejHorni * dolni.Y) / det)
+	local couvnout = misto:Dot(dopredu) - nejBocni
+	if couvnout > 0 then
+		misto -= dopredu * couvnout
+	end
+	zaberKlic, zaberVyska, zaberZ = klic, misto.Y, misto.Z + 0.2 * misto.Y
+	return zaberVyska, zaberZ
+end
+
 local function kamera(dt: number?)
 	local cam = workspace.CurrentCamera
 	local zaklad = domov()
@@ -1291,8 +1359,14 @@ local function kamera(dt: number?)
 		-- Ostrov je videt cely nad spodni nabidkou: kamera je vys a miri kus pred hrad
 		-- (Cisla jsou pro ostrov ze sveta 1, s vetsim ostrovem kamera stoupa stejnym meritkem.)
 		local vyskaCelku = math.max(158, 124 / pomer) * Obrys.MERITKO
+		local zCelku = -24 * Obrys.MERITKO
+		if vybrany == 1 then
+			-- Farmland s kopcem: zaber podle skutecneho tvaru ostrova a vysky nabidky s rady ostrovu
+			local nabidka = 12 + (156 + 2 * navicRadek) * meritkoMenu.Scale + 6
+			vyskaCelku, zCelku = zaberFarmlandu(pomer, math.clamp(nabidka / math.max(okno.Y, 1), 0, 0.6))
+		end
 		local chciVysku = vyskaCelku
-		local chciCil = (stred * CFrame.new(0, 0, -24 * Obrys.MERITKO)).Position
+		local chciCil = (stred * CFrame.new(0, 0, zCelku)).Position
 		-- Vybrana stavba pod kartou: kamera se posune po ostrove k ni (na obrazovce stavba vyjede nahoru)
 		-- Smery se berou z vybraneho ostrova: dalsi ostrovy jsou natocene k rozcesti (Pozemky.stred)
 		chciCil += stred:VectorToWorldSpace(Vector3.new(0, 0, -posunKamery))
@@ -1437,9 +1511,14 @@ local function kamera(dt: number?)
 	local nejmene = if zmenseno then math.min(NEJVYSSI_RADEK, math.ceil(PRST / meritkoMenu.Scale)) else 0
 	if nejmene ~= vyskaPrst then
 		vyskaPrst = nejmene
+		navicRadek = math.max(0, nejmene - RADEK_BEZ_POSUNU)
 		for _, zaznam in tlMenu do
 			zaznam.t.Size = UDim2.new(zaznam.t.Size.X, UDim.new(0, math.max(zaznam.vyska, nejmene)))
+			if zaznam.y == RADA_STAVEB then
+				zaznam.t.Position = UDim2.new(zaznam.t.Position.X, UDim.new(0, RADA_STAVEB + navicRadek / 2))
+			end
 		end
+		rozlozitKartu() -- vyska nabidky a rada ostrovu podle navicRadek
 	end
 	for i, t in tlacitkaZon do
 		if not t.Visible then continue end
@@ -1735,9 +1814,9 @@ function Stavba.start(hlavni: ScreenGui)
 		t.Name = jmeno
 		t.Size = UDim2.fromOffset(sirka, vyska)
 		t.Position = UDim2.fromOffset(x, y)
-		t.TextSize = 16
+		t.TextSize = 17 -- 11 px i pri meritku nabidky 0,65 (telefon vysoky 338 px)
 		t.ZIndex = 4
-		table.insert(tlMenu, { t = t, vyska = vyska })
+		table.insert(tlMenu, { t = t, vyska = vyska, y = y })
 		return t
 	end
 
@@ -1806,7 +1885,7 @@ function Stavba.start(hlavni: ScreenGui)
 	kartaZlato.Size = UDim2.fromScale(1, 1)
 	kartaZlato.BackgroundTransparency = 1
 	kartaZlato.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	kartaZlato.TextSize = 14
+	kartaZlato.TextSize = 16
 	kartaZlato.TextColor3 = bila
 	kartaZlato.ZIndex = 6
 	kartaZlato.Parent = pokladna
@@ -1880,7 +1959,7 @@ function Stavba.start(hlavni: ScreenGui)
 	end)
 	local vylepsit = vMenu("Upgrade", "", list, 206, 64, 190, 52)
 	vylepsit.TextWrapped = true
-	vylepsit.TextSize = 14
+	vylepsit.TextSize = 16
 	vylepsit.Activated:Connect(function()
 		local oz = oznacena
 		if vylepsit.Active and oz and oz.typ == "habitat" then
@@ -1897,7 +1976,7 @@ function Stavba.start(hlavni: ScreenGui)
 	tlVolba = { presunout, vylepsit, hotovo }
 	for i = 1, 4 do
 		local t = vMenu("Pet_" .. i, "", rgb(124, 92, 170), 343 + (i - 1) * 78, 64, 72, 52)
-		t.TextSize = 13
+		t.TextSize = 16 -- nejdelsi jmeno druhu (Mossback) ma v tomto pismu 66 bodu, tlacitko 72
 		t.TextWrapped = true
 		t.Activated:Connect(function()
 			local id = t:GetAttribute("Tvor")

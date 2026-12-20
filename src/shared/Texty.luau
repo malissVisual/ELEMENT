@@ -78,13 +78,13 @@ local Texty = {
 		return `Bridge parts built: {uklizeno}/{celkem}`
 	end,
 	radaMost = function(ostrov: string): string
-		return `Walk to the signpost at the far end of Farmland. Pay for each part of the bridge to {ostrov} and it builds itself.`
+		return `Climb to the top of Farmland's hill. Pay at the {ostrov} sign for each part of the bridge and it builds itself.`
 	end,
 	radaMostFarmland = function(ostrov: string, zbyva: number): string
-		return `Unlock all of Farmland first ({zbyva} {if zbyva == 1 then "plot" else "plots"} to go). Then the signpost at its far end opens the bridge to {ostrov}.`
+		return `Unlock all of Farmland first ({zbyva} {if zbyva == 1 then "plot" else "plots"} to go). Then the {ostrov} sign on top of the hill opens the bridge.`
 	end,
 	radaMostHud = function(ostrov: string): string
-		return `Walk to the signpost at the far end of Farmland and pay for the next part of the bridge to {ostrov}!`
+		return `Climb to the top of Farmland's hill and pay at the {ostrov} sign for the next part of the bridge!`
 	end,
 	PRACE = { krumpac = "Mine", sekera = "Chop", lopata = "Dig" },
 	pomohl = function(jmeno: string, zlato: number): string
@@ -357,7 +357,7 @@ local Texty = {
 	PLACHTY_NAPOVEDA = "Tap a sail you own to fly it. Tap a missing one to make it your goal.",
 	PLACHTA_VLAJE = "Flying",
 	PLACHTA_CIL = "Goal",
-	RADA_PRISTAV = "Nice win! Sail to the Harbor (top right) and play a song to earn your flag.",
+	RADA_PRISTAV = "Sail to the Harbor (top right) and play a song to earn your own flag.",
 	PISEN_BEZ_ZAPISU = "The wheel finished your part. Play it yourself to keep the pattern.",
 
 	-- Habitaty a volna stavba
@@ -712,7 +712,7 @@ function Texty.milnikMost(ostrov: string, stoji: number, celkem: number): string
 end
 Texty.MILNIK_HOTOVO = "All islands unlocked"
 function Texty.radaMostTady(ostrov: string): string
-	return `You are at the bridge sign! Pay for the next part and the bridge to {ostrov} builds itself.`
+	return `You are at the bridge signs! Step up to the {ostrov} sign and pay: the next part builds itself.`
 end
 
 Texty.PRIBEH_HOTOV = "Every guardian bows to you. Challenge the Ember King again any time!"
@@ -770,6 +770,37 @@ end
 -- Zakladni cisla druhu na urovni 1
 function Texty.knihaCisla(sila: number, zivoty: number, prijem: number): string
 	return `Power {sila}  ·  HP {zivoty}  ·  +{prijem} gold/min`
+end
+
+-- T47 (pruchod noveho hrace): rady k setbe, k rozestavenemu mostu a k novemu ostrovu
+-- Setba: kdy = "lihne" (vejce se lihne), "mlade" (mlade ma hlad), jinak dorostli mazlicci. plodina = nejlepsi,
+-- kterou hrac smi a muze zasadit. farmaNa = jmeno ostrova s farmou, kdyz hrac stoji na jinem svem ostrove
+-- (ikona pytliku je nad farmou, okno Farm sazi odkudkoli).
+function Texty.radaZasad(kdy: string, plodina: string, farmaNa: string?): string
+	local uvod = if kdy == "lihne" then "Your egg is hatching." elseif kdy == "mlade" then "Your baby needs food." else "Your pets need food to grow."
+	local konec = if kdy == "lihne" then " meanwhile!" else "!"
+	if farmaNa then
+		return `{uvod} Your farm is on {farmaNa}: walk back or open Farm and plant {plodina}{konec}`
+	end
+	return `{uvod} Tap the seed bag above your farm and plant {plodina}{konec}`
+end
+-- Rozestaveny most, na dalsi dil hrac nema: kolik zlata chybi
+function Texty.radaSetriMost(ostrov: string, chybi: number): string
+	return `Your bridge to {ostrov} needs {chybi} more gold for its next part. Collect your gold and clear junk!`
+end
+Texty.CIL_DIL_MOSTU = "the next bridge part"
+-- Most je dostaveny, hrac na novem ostrove jeste nebyl
+function Texty.radaPrejdiMost(ostrov: string): string
+	return `Your bridge is finished! Walk across it to {ostrov}.`
+end
+-- Prvni prichod na novy ostrov: k cemu ostrov je (vic mista, vlastni prekazky, dominanta)
+function Texty.radaNovyOstrov(cislo: number, jmeno: string): string
+	if cislo == 2 then
+		return `{jmeno} is yours: more room for habitats! Clear its overgrown plots and visit the great cherry tree.`
+	elseif cislo == 3 then
+		return `{jmeno} is yours: more room for habitats! Clear its ice and snow and visit the frozen pond.`
+	end
+	return `{jmeno} is yours: more room for habitats! Clear it with your tools and build here.`
 end
 
 return Texty

@@ -27,6 +27,8 @@ local Milnik = require(script.Parent.Milnik)
 local Hud = {}
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Zony = require(ReplicatedStorage.Shared.Zony)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 
 type StavLihne = { druh: string, zbyva: number, cas: number? } -- cas = celkova doba lihnuti (stare vejce ji nema)
 
@@ -74,6 +76,7 @@ local stav: Stav? = nil
 local bojuje = false -- okno Battle je pruh u dolniho okraje a kamera se diva do areny
 local stavPrijat = 0 -- os.clock(), kdy stav prisel
 local obnovovace: { () -> () } = {} -- funkce, ktere prekresli casti HUDu
+local cekaRadaOstrova = false -- hrac dostal novy ostrov a rada o nem jeste nedobehla: stitek milniku pocka (T47)
 local poStavu: { () -> () } = {} -- funkce, ktere se zavolaji, kdyz prijde novy stav
 
 -- Prekresleni seznamu mazlicku (Collection, Breed, Battle) stoji desitky ms a zprava Stav chodi po kazdem
@@ -456,9 +459,9 @@ local function postavitZlato(gui: Frame, okno: Frame)
 		zaoblit(karta, 13)
 		ramek(karta, barva, 2)
 		Obrazky.ikona(karta, obrazek, UDim2.fromOffset(25, 23), 36)
-		local stitek = text(karta, 17) -- na telefonu (meritko 0,66) aspon 11 px
-		stitek.Size = UDim2.new(1, -56, 0, 17)
-		stitek.Position = UDim2.fromOffset(46, 1)
+		local stitek = text(karta, 18) -- aspon 11 px i na nejmensim telefonu (iPhone SE: meritko 0,63)
+		stitek.Size = UDim2.new(1, -56, 0, 18)
+		stitek.Position = UDim2.fromOffset(46, 0)
 		stitek.Text = nazev
 		stitek.TextColor3 = barva
 		local cislo = text(karta, 22)
@@ -518,7 +521,14 @@ local function postavitZlato(gui: Frame, okno: Frame)
 	table.insert(obnovovace, function()
 		local s = stav
 		local ceka = if s then cekaZlata(s) else 0
-		if not s or (s.prijem <= 0 and ceka <= 0) or (okno.Visible and gui.Size.X.Offset < 1120 and gui.Size.Y.Offset < 740) then
+		-- Vysoky panel vybehu vlevo (telefon) by Collect a prijem z pulky zakryl: schovaji se s nim jako stitek milniku
+		local panel = hrac:GetAttribute("PanelVybehu")
+		local podPanelem = false
+		if typeof(panel) == "Rect" then
+			local odkud, velikost = vyber.AbsolutePosition, vyber.AbsoluteSize
+			podPanelem = odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y + 34 * (velikost.Y / 44) > panel.Min.Y
+		end
+		if not s or (s.prijem <= 0 and ceka <= 0) or (okno.Visible and gui.Size.X.Offset < 1120 and gui.Size.Y.Offset < 740) or podPanelem then
 			vyber.Visible = false
 			prijem.Text = ""
 			return
@@ -554,7 +564,7 @@ local function postavitZlato(gui: Frame, okno: Frame)
 			local odkud, velikost = cilRam.AbsolutePosition, cilRam.AbsoluteSize
 			podPanelem = odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
 		end
-		cilRam.Visible = maCo and doma and not bojuje and not maleOkno and not scena and not podPanelem
+		cilRam.Visible = maCo and doma and not bojuje and not maleOkno and not scena and not podPanelem and not cekaRadaOstrova
 	end)
 end
 
@@ -2954,6 +2964,106 @@ function Hud.start()
 		end
 		return (postava:GetPivot().Position - ploska.Position).Magnitude < U_CEDULE
 	end
+	-- Na kterem ostrove vlastniho souostrovi hrac stoji (1 = Farmland). nil = na moste, v mori nebo jinde.
+	local function stojimNaOstrove(): number?
+		local postava = hrac.Character
+		local ostrovy = workspace:FindFirstChild("Ostrovy")
+		local model = ostrovy and ostrovy:FindFirstChild("Ostrov_" .. tostring(hrac:GetAttribute("Ostrov")))
+		if not (postava and model and model:IsA("Model")) then
+			return nil
+		end
+		local kde = postava:GetPivot().Position
+		local povrch = model:GetPivot()
+		for o = 1, #Config.OSTROVY do
+			local mistni = Pozemky.stred(povrch, o):PointToObjectSpace(kde)
+			if Vector2.new(mistni.X, mistni.Z).Magnitude <= Obrys.breh(o, mistni.X, mistni.Z) then
+				return o
+			end
+		end
+		return nil
+	end
+	-- Rada k setbe (T47, nalez 4): jmenuje nejlepsi plodinu, kterou hrac muze hned zasadit (volne pole, uroven
+	-- farmy, zlato), a kdyz stoji na jinem svem ostrove nez farma s volnym polem, rekne, kde farma je.
+	local function radaSetby(s: Stav, kdy: string): (string, string)
+		local mam = zlato()
+		local stojim = stojimNaOstrove()
+		local nej: Plodiny.Plodina = Plodiny.SEZNAM[1]
+		local naFarme: number? = nil -- ostrov farmy, pro kterou rada plati
+		local tady = false -- farma s volnym polem stoji na ostrove, kde je hrac
+		for i = 1, math.min(s.zahonu or #s.zahony, #s.zahony, Plodiny.POCET_POLI) do
+			local pole = s.farma[i]
+			local farma = s.zahony[i]
+			if farma and (not pole or pole.plodina == "") then
+				local uTeto = farma.o == stojim
+				if naFarme == nil or (uTeto and not tady) then
+					nej, naFarme, tady = Plodiny.SEZNAM[1], farma.o, uTeto
+				end
+				if uTeto == tady then
+					local uroven = Plodiny.urovenFarmy(farma)
+					for _, plodina in Plodiny.SEZNAM do
+						if Plodiny.odemcena(plodina, uroven) and plodina.cena <= mam and plodina.jidlo > nej.jidlo then
+							nej, naFarme = plodina, farma.o
+						end
+					end
+				end
+			end
+		end
+		local jinde = stojim ~= nil and naFarme ~= nil and naFarme ~= stojim
+		local popis = if jinde and naFarme then Config.OSTROVY[naFarme] else nil
+		return Texty.radaZasad(kdy, nej.jmeno, if popis then popis.jmeno else nil), "Farma"
+	end
+	-- Pozvanka do pristavu (T47, nalez 2): jen jednou za relaci, POZVANKA sekund na obrazovce, a ne po ceste lodi
+	local POZVANKA = 30
+	local pozvankaVidet = 0
+	-- Novy ostrov (T47, nalez 5): po dostavbe mostu rada posle pres most, po prichodu jednou rekne, k cemu ostrov
+	-- je. Stitek milniku s dalsim mostem zatim ceka (cekaRadaOstrova). Plati pro ostrov, na kterem hrac jeste
+	-- nic nepostavil; odemceny v teto relaci ceka na prichod nejdele CEKANI_NA_PRICHOD sekund.
+	local RADA_OSTROVA = 20 -- sekund na obrazovce
+	local radaNaposled = os.clock()
+	local CEKANI_NA_PRICHOD = 120
+	local videnaRada: { [number]: number } = {} -- ostrov -> kolik sekund uz jeho rada byla videt
+	local odemcenV: { [number]: number } = {} -- ostrov odemceny v teto relaci -> kdy
+	local melOstrovy: { [number]: boolean }? = nil
+	local ostrovRady: number? = nil -- ostrov, o kterem rada prave mluvi
+	local function radaNovehoOstrova(s: Stav): (string?, string?)
+		local ted = os.clock()
+		local ma: { [number]: boolean } = {}
+		for o = 2, #Config.OSTROVY do
+			ma[o] = Stavby.ma(s.zony, o)
+			if melOstrovy and ma[o] and not melOstrovy[o] then
+				odemcenV[o] = ted
+			end
+		end
+		melOstrovy = ma
+		local function prazdny(o: number): boolean
+			for _, h in s.habitaty do
+				if h.o == o then
+					return false
+				end
+			end
+			for _, farma in s.zahony do
+				if farma.o == o then
+					return false
+				end
+			end
+			return true
+		end
+		local stojim = stojimNaOstrove()
+		cekaRadaOstrova = false
+		ostrovRady = nil
+		if stojim and stojim > 1 and ma[stojim] and (videnaRada[stojim] or 0) < RADA_OSTROVA and prazdny(stojim) then
+			cekaRadaOstrova = true
+			ostrovRady = stojim
+			return Texty.radaNovyOstrov(stojim, Config.OSTROVY[stojim].jmeno), "Build"
+		end
+		for o, kdy in odemcenV do
+			if (videnaRada[o] or 0) < RADA_OSTROVA and ted - kdy < CEKANI_NA_PRICHOD and prazdny(o) then
+				cekaRadaOstrova = true
+				return Texty.radaPrejdiMost(Config.OSTROVY[o].jmeno), "Most"
+			end
+		end
+		return nil, nil
+	end
 	local function radaSMazlickem(s: Stav, zbyva: number?): (string?, string?)
 		local mam = zlato()
 		local lihneSe = zbyva ~= nil and zbyva > 0
@@ -3159,8 +3269,16 @@ function Hud.start()
 			if ostrov and usek and cenaUseku and mam >= cenaUseku then
 				return Texty.radaMostHud(ostrov.jmeno), "Most"
 			end
-			-- Pozvanka do pristavu po prvni vyhre (jen dokud hrac nema zadnou melodii)
-			if s.patro > 0 and (hrac:GetAttribute("Melodii") or 0) == 0 then
+			-- Rozestaveny most, na dalsi dil hrac jeste nema: setrit a rict, kolik chybi (T47, nalez 2)
+			if ostrov and usek and cenaUseku and Mosty.uklizeno(mosty, dalsiOstrov) > 0 then
+				if mam + cekaZlata(s) >= cenaUseku then
+					return setrit(s, cenaUseku, Texty.CIL_DIL_MOSTU)
+				end
+				setriSe = true
+				return Texty.radaSetriMost(ostrov.jmeno, cenaUseku - mam), "Zlato"
+			end
+			-- Pozvanka do pristavu po prvni vyhre (jen dokud hrac nema zadnou melodii a jen jednou, POZVANKA sekund)
+			if s.patro > 0 and (hrac:GetAttribute("Melodii") or 0) == 0 and pozvankaVidet < POZVANKA then
 				return Texty.RADA_PRISTAV, "Pristav"
 			end
 		end
@@ -3176,9 +3294,9 @@ function Hud.start()
 		end
 		if mam >= Plodiny.SEZNAM[1].cena then
 			if lihneSe and mladat == 0 then
-				return Texty.RADA_LIHNE_SE, "Farma" -- jidlo pro mlade, ktere se za chvili vylihne
+				return radaSetby(s, "lihne") -- jidlo pro mlade, ktere se za chvili vylihne
 			end
-			return if mladat > 0 then Texty.RADA_ZASAD else Texty.RADA_ZASAD_DAL, "Farma"
+			return radaSetby(s, if mladat > 0 then "mlade" else "dal")
 		end
 		if cekaZlata(s) >= Plodiny.SEZNAM[1].cena then
 			local jak = zpusobSberu()
@@ -3219,9 +3337,17 @@ function Hud.start()
 				elseif zbyva == nil then Texty.RADA_KUP_VEJCE
 				elseif zbyva > 0 then (if s.zahonu == 0 then Texty.RADA_LIHNE_SE_ZAHON else Texty.RADA_LIHNE_SE)
 				else Texty.RADA_VYLIHNI
+			if napoveda == Texty.RADA_LIHNE_SE then
+				napoveda, obrazek = radaSetby(s, "lihne")
+			end
 		else
 			setriSe = false
 			napoveda, obrazek = radaSMazlickem(s, zbyva)
+			-- Novy ostrov ma prednost: rada o nem je kratka a jen jednou
+			local oOstrove, obrazekOstrova = radaNovehoOstrova(s)
+			if oOstrove then
+				napoveda, obrazek = oOstrove, obrazekOstrova
+			end
 			-- Hrac nema co delat (nic, nebo jen ceka na zlato ci urodu): obcas ho rada posle pro vejce na skalky
 			-- v mori. Az po prvnim juniorovi, s prazdnymi hnizdy a jen kdyz na nektere skalce vejce ceka.
 			local cekani = napoveda == Texty.RADA_CEKEJ or napoveda == Texty.RADA_ROSTE or setriSe
@@ -3260,6 +3386,20 @@ function Hud.start()
 		if napoveda and rada.Visible then
 			pokyn.Text = napoveda
 			Obrazky.nastav(obrazekRady, if hostitel then "Domu" else obrazek or obrazkyRad[napoveda] or "Build")
+		end
+		-- Rady, ktere se ukazuji jen jednou, pocitaji cas na obrazovce (obnovuje se petkrat za sekundu)
+		local ted = os.clock()
+		local ubehlo = math.min(ted - radaNaposled, 0.5)
+		radaNaposled = ted
+		if rada.Visible and napoveda == Texty.RADA_PRISTAV then
+			pozvankaVidet += ubehlo
+		end
+		local oKterem = ostrovRady
+		if rada.Visible and oKterem and napoveda == Texty.radaNovyOstrov(oKterem, Config.OSTROVY[oKterem].jmeno) then
+			videnaRada[oKterem] = (videnaRada[oKterem] or 0) + ubehlo
+		end
+		if hrac:GetAttribute("VPristavu") == true then
+			pozvankaVidet = POZVANKA -- hrac do pristavu vyplul sam
 		end
 		if hostitel or hrac:GetAttribute("VPristavu") == true then
 			kusyRady = {}

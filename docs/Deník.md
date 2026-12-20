@@ -1746,3 +1746,31 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Ověření:** Play pomocné relace na PC (záznam 17:33, T46 kroky 8 až 12); u mě sestavení čisté kopie. Vlastní Play nepuštěn, Studio má fronta.
 - **Zjištění pomocné relace:** na horní terasu se aréna ani chovna nevejde vůbec.
 - **Neověřeno:** stavba ze zásoby v okně Build, telefon, host.
+
+### 20. 12. 2026 17:50 · Claude (pomocná relace) · T45 doověření, nabídka Build na 44 px, nálezy T47 č. 2, 3, 4, 5 a 8
+
+- **Co se změnilo:** moje soubory `Hud.luau`, `Texty.luau`, `VybehPanel.luau`, `Milnik.luau` a skript `builds/t45b_build_menu.py` (14 náhrad ve `src/client/Stavba.luau`; použití `py -3 -I builds/t45b_build_menu.py <kořen repa>`, na 887fbba sedí). Necommitováno.
+  - **Nabídka Build:** řádky mají na zmenšené obrazovce 44 px (strop `NEJVYSSI_RADEK` 72, nabídka se o rozdíl roztáhne dolů), písmo tlačítek 17 bodů, karta stavby a dvouřádková rada 16 bodů.
+  - **Nález 8:** přehled Farmlandu v Build počítá `zaberFarmlandu` z tvaru ostrova a výšky nabídky: rozcestník na vrcholu leží těsně pod horním okrajem, přední okraj trávy těsně nad nabídkou. Kamera stoupla z 190 na 202 studů na PC a na 236 na iPhonu 16. Blossom a Frost mají záběr jako dřív.
+  - **Nález 2:** při rozestavěném mostě bez zlata rada řekne, kolik chybí („needs 130 more gold“), nebo pošle vybrat zlato z pokladen. Pozvánka do přístavu je bez „Nice win!“ a ukáže se jednou za relaci (30 s na obrazovce, nebo dokud hráč nevypluje).
+  - **Nález 3:** rady k mostu míří na vrchol kopce a na ceduli se jménem ostrova („pay at the Blossom sign“), i `radaMostTady`.
+  - **Nález 4:** rada k setbě jmenuje nejlepší plodinu, kterou hráč může hned zasadit (volné pole, úroveň farmy, zlato). Když stojí na jiném svém ostrově než farma, říká „Your farm is on Farmland: walk back or open Farm and plant Melon!“. Variantu „postav farmu tady“ jsem nepřidal: stojí zlato, které rada o kus výš radí šetřit na most.
+  - **Nález 5:** po odemčení ostrova rada pošle přes most, po příchodu 20 s říká, k čemu ostrov je. Štítek milníku s dalším mostem do té doby čeká (nejdéle 120 s od odemčení). Platí pro ostrov, na kterém hráč ještě nic nepostavil; počítadla jsou jen v relaci, v profilu nic nepřibylo.
+  - **Panel výběhu vlevo:** končí těsně nad dlaždicemi a `Collect` s příjmem, které zakryje, se schovají.
+  - **Nejmenší telefon:** popisky počítadel 18 bodů, štítek milníku širší (216) s vyšším řádkem.
+- **Jak ověřeno:** Play ve vlastním Studiu, jeden klient, zkušební profil přes `ServerStorage.Test`, sestavení z b115a8f + skript + moje změny (kontrola syntaxe 95 zdrojů bez chyb). Poslední tři úpravy (strop 72, písmo 17, šířka štítku 216, popisky 18) jsem do běžícího místa vložil přepsáním zdroje v Edit, stejné řetězce jsou v souborech.
+  - **iPhone 16 (simulátor):** doověření z 16:45 prošlo: šest škálovaných štítků má aspoň 11 px a vejde se, pruh času malého hnízda 11,1 px, pruh XP 11,3 px; panel se čtyřmi mazlíčky schová dlaždice a vrátí je po křížku, po odchodu (zavřel se na 66 studech), po okně Battle z výzvy u arény a po souboji. Nabídka Build: řádky 44,3 px v přehledu, na kartě i u zamčeného ostrova, písmo od 12 px, vrchol na y 9 z 391, předek trávy 242, nabídka od 257. Rady: „needs 130 more gold“, „Walk across it to Blossom“, rada o Blossomu se štítkem schovaným a po ní „Bridge to Frost 0/4“, setba Melon doma, Berries se 30 zlata a věta o farmě na Farmlandu z Blossomu, pozvánka do přístavu zmizela a nevrátila se. Levý panel: `Collect` schovaný, po zavření zpět.
+  - **`iphone_7` (667×375, velikost iPhonu SE 2 a 3; iPhone SE v simulátoru není):** nabídka Build se vejde (241 až 361 z 374), řádky 44,5 px, písmo od 11,5 px, karta i zamčený ostrov; HUD po úpravě bez písma pod 11 px, štítek milníku 11 px a rady se nedotýká.
+  - **`samsung_galaxy_a06` (výška 338):** nabídka Build 230 až 346 z 359, řádky 44,1 px, písmo 11 px; popisky počítadel, štítek milníku a texty karty stavby 10 px (známá mez v T45).
+  - **PC (1894×742):** přehled s celým Farmlandem i vrcholem, nabídka 156 bodů jako dřív, karta se čtyřmi mazlíčky bez textu mimo rámeček, rada nahoře se vejde.
+  - Konzole bez chyb hry (jen známé „rbxassetid://203785492“). Snímky `docs/T45b-01` až `T45b-10`.
+- **Vedlejší účinek:** štítky staveb mají v přehledu na telefonu plochu pro prst 27 až 44 px (dřív 36 až 44), protože ostrov je kvůli celému kopci menší.
+- **Neověřeno:** poslední tři úpravy na iPhonu 16 a PC (jen `iphone_7` a A06); rady při skutečném zaplacení posledního dílu mostu a průletu (odemčení jsem vyvolal přepnutím zkušebního profilu, Blossom byl bez překážek); druhý farmový ostrov; přehled Build při volbě výběhu pro vejce; skutečný telefon; sestavení nad 887fbba prošlo jen jako build, Play běžel nad b115a8f.
+- **První další krok:** Zed přehraje skript a commitne; při příštím průchodu T47 projít nové rady skutečným zaplacením mostu.
+
+### 20. 12. 2026 17:55 · Claude · rady z T47 a nabídka Build na telefonu převzaty a commitnuty
+
+- **Commit:** práce pomocné relace: `builds/t45b_build_menu.py` (14 náhrad ve `Stavba.luau`: řádky nabídky Build 44 px, přehled s celým kopcem) a její úpravy v `Hud`, `Texty`, `VybehPanel`, `Milnik` (nálezy T47 č. 2, 3, 4, 5, 8: rada k rozestavěnému mostu s chybějícím zlatem, vrchol kopce a cedule se jménem ostrova, nejlepší plodina v radě k setbě, rada po příchodu na nový ostrov).
+- **Ověření:** Play pomocné relace na simulovaném iPhonu 16, `iphone_7`, Galaxy A06 a PC nad b115a8f (záznam 17:50); u mě sestavení pracovního stromu nad 887fbba. Vlastní Play celku přijde při ukládání verze 20.
+- **Rozhodnuto:** variantu rady „postav farmu tady“ nepřidávat (stála by zlato, které jiná rada radí šetřit na most). Menší přehled Build na telefonu kvůli celému kopci nechávám.
+- **Neověřeno:** rady při skutečném zaplacení posledního dílu mostu a průletu, skutečný telefon.

@@ -42,15 +42,21 @@ local NAHORE_VLEVO = 190 -- vlevo je pod pocitadly jeste Collect, prijem za minu
 local DLAZDICE = 84 -- dolni pas s dlazdicemi oken (body navrhu)
 
 -- Horni okraj panelu. volno = kolik bodu zbyva pod panelem, kdyz stoji uplne nahore (po dolni okraj plochy).
--- Vlevo (T45): kdyz by panel pod stitkem milniku prekryl dlazdice Build a Shop, ale nad dlazdice se
--- vejde, skonci tesne nad nimi; stitek pak zakryje a Hud ho schova. Kdyz se nevejde ani tak, zacne
--- pod pocitadly jako vpravo.
+-- Vlevo je pod pocitadly Collect, prijem a stitek milniku a dole dlazdice oken (T45):
+-- 1. vejde se pod stitek i nad dlazdice: zacne pod stitkem;
+-- 2. vejde se nad dlazdice jen vys: skonci tesne nad nimi, Collect a stitek, ktere zakryje, Hud schova;
+-- 3. nad dlazdice se nevejde: zacne pod stitkem, kdyz se vejde na obrazovku (dlazdice Hud schova), jinak pod pocitadly.
 local function horniOkraj(vpravo: boolean, volno: number): number
-	if vpravo or volno < NAHORE_VLEVO then
+	if vpravo then
 		return NAHORE
 	end
 	local nadDlazdicemi = volno - DLAZDICE
-	return if nadDlazdicemi < NAHORE_VLEVO then math.max(NAHORE, nadDlazdicemi) else NAHORE_VLEVO
+	if nadDlazdicemi >= NAHORE_VLEVO then
+		return NAHORE_VLEVO
+	elseif nadDlazdicemi >= NAHORE then
+		return nadDlazdicemi
+	end
+	return if volno >= NAHORE_VLEVO then NAHORE_VLEVO else NAHORE
 end
 local PEVNA = "\u{00A0}" -- pevna mezera: napis na tlacitku se nezalomi, jen zmensi
 local PREHLED = 0.4 -- jak casto se kontroluji vybehy a zavreni (sekundy)

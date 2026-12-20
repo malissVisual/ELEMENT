@@ -23,7 +23,7 @@ local TMAVA = rgb(21, 36, 61)
 local ZLATA = rgb(255, 200, 40)
 local ZELENA = rgb(96, 224, 120)
 
-Milnik.SIRKA = 204 -- body navrhu
+Milnik.SIRKA = 216 -- body navrhu; nejdelsi napis ma na nejmensim telefonu (meritko 0,63) 105 px pri pismu 11 px
 Milnik.VYSKA = 34
 local HOTOVO_TRVA = 10 -- jak dlouho je videt "All islands unlocked" (sekundy)
 
@@ -82,8 +82,8 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(18, Milnik.VYSKA / 2), 24)
 	local napis = p.text(ram, 16, Enum.TextXAlignment.Left)
 	napis.Name = "Text"
-	napis.Position = UDim2.fromOffset(36, 3)
-	napis.Size = UDim2.new(1, -40, 0, 20)
+	napis.Position = UDim2.fromOffset(36, 1)
+	napis.Size = UDim2.new(1, -40, 0, 23) -- skalovany text: na nejmensim telefonu (meritko 0,63) je radek 14 px a pismo 11 px
 	Obrazky.limit(napis, 17) -- na telefonu (meritko 0,66) 11 px
 	local pruh = Instance.new("Frame")
 	pruh.Name = "Bar"
