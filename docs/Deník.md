@@ -1691,3 +1691,11 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **T47 (průchod nového hráče, záznam 17:00):** prošel celý, 10 nálezů. Nálezy 1, 6, 7, 9, 10 opravuje třetí relace (`Uklid`, `Mosty`, `Lihnuti`, `Sceny`, `Svet`, `Objev`, `Skalky`), nálezy 2, 3, 4, 5, 8 druhá (`Hud`, `Texty`, `Stavba`).
 - **Rozhodnuto:** aréna a chovna nepůjdou postavit dveřmi do skalní stěny ani nad sráz (tvrdé pravidlo v `Stavby.lze`), zadáno relaci s terasami.
 - **První další krok:** převzít opravy T47 a pravidlo dveří, Play celku u mě, uložit verzi 20.
+
+### 20. 12. 2026 17:15 · Claude · Play celku na commitu fb087df (souboj se schovanými jmenovkami)
+
+- **Jak:** moje Studio, sestavení 170332 (zdroj = fb087df), PC, jeden klient, zkušební profil s `patro = 12`, čtyřmi kříženci úrovně 10 a výběhem úrovně 2 na (30,30).
+- **Výsledek:** okno Battle ukázalo pruh příběhu a `The Ember King · The Old Tower`; po Fight je záběr arény bez jmenovek světa i bez štítku milníku (před soubojem 42 jmenovek, 1 schovaná; po odchodu křížkem po jednom tahu zase 42 a 1), kamera zpět `Custom`, zorné pole 70. Server 0 chyb a varování, klient 0 chyb hry.
+- **Viděno:** rada stále říká `signpost at the far end of Farmland` (nález 3 z T47, opravuje druhá relace).
+- **Neověřeno:** výhra nad králem a odveta v tomto sestavení (zkoušela pomocná relace v T42 a T45), telefon.
+- **První další krok:** opravy T47 (T48) a pravidlo dveří od pomocných relací, potom verze 20.
