@@ -9,8 +9,8 @@ local JMENA = {
 	"ChciStav", -- klient -> server: posli mi stav
 	"KoupitVejce", -- klient -> server: (idDruhu)
 	"Vylihnout", -- klient -> server: (id habitatu, cislo hnizda)
-	"Postavit", -- klient -> server: ("habitat" | "zahon", zivel, ostrov, x, z)
-	"Presunout", -- klient -> server: ("habitat" | "zahon", id habitatu nebo poradi zahonu, ostrov, x, z)
+	"Postavit", -- klient -> server: ("habitat" | "zahon" | "arena" | "chovna", zivel, ostrov, x, z)
+	"Presunout", -- klient -> server: ("habitat" | "zahon" | "arena" | "chovna", id habitatu nebo poradi zahonu (arena a chovna 1), ostrov, x, z)
 	"Odemknout", -- klient -> server: (cisloOstrova)
 	"Zona", -- klient -> server: (cisloZony) koupit parcelu (totez dela vyzva u cedule). Uklid jde pres vyzvu na prekazce (Systems/Uklid).
 	"Vybrat", -- klient -> server: vybrat zlato ze vsech habitatu (s id habitatu jen z jednoho)
@@ -18,12 +18,14 @@ local JMENA = {
 	"Pisen", -- klient -> server: ("hrat" | "pridat" | "kolo") spolecna melodie na mole
 	"Plachta", -- klient -> server: ("vzor" | "cil", klic melodie) vzor na vlajce a pristi cil
 	"Habitat", -- klient -> server: (id habitatu) vylepsit habitat o uroven
+	"Farma", -- klient -> server: (poradi farmy) vylepsit farmu o uroven
 	"Presadit", -- klient -> server: (id mazlicka, id habitatu) prestehovat mazlicka
 	"Vylepsit", -- klient -> server: ("hrad" | "hnizdo") vylepseni hradu za gemy
 	"Zasadit", -- klient -> server: (cisloPole, idPlodiny)
 	"Sklidit", -- klient -> server: (cisloPole)
 	"Nakrmit", -- klient -> server: (idTvora)
-	"Krizit", -- klient -> server: (idTvoraA, idTvoraB)
+	"Krizit", -- klient -> server: (idTvoraA, idTvoraB) zacit krizeni v chovne
+	"VyzvednoutVejce", -- klient -> server: hotove vejce z chovny poslat do volneho hnizda veze
 	"SoubojStart", -- klient -> server: (idTvora)
 	"SoubojUtok", -- klient -> server: ("zakladni" nebo "element")
 	"SoubojKonec", -- klient -> server: zavrel jsem souboj

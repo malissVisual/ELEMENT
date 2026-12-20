@@ -21,6 +21,7 @@ local vzory: {[string]: string} = {
 	Sbirka = "...##..##/..#ww##ww#/..#ww##ww#/.#.ss##ss.#/#ww##..##ww#/#ww#.##.#ww#/.ss#wwww#ss#/.##wwwwww##/.#wwwwwwww#/.#wwwsswww#/..#ss##ss#/...##..##",
 	Souboj = ".........###/........#ww#/.......#wcs#/......#wcs#/..##.#wcs#/..#y#wcs#/...#yss#/....#yy#/...#a#yy#/..#a#.##/.#y#/.##",
 	Passy = "....####/...#wyyw#/...#yyyy#/###yyyyyy###/#wyyywyyyyy#/.#ywwwyyyy#/..#yyyyyo#/..#yyyyyo#/.#yyyoooyo#/.#yoo##oyo#/.#o##..##o#/..#......#",
+	Krizeni = "/..###..###/.#rrr##rrr#/#rwwrrrrrrr#/#rwrrrrrrrp#/#rrrrrrrrrp#/.#rrrrrrrp#/..#rrrrrp#/...#rrrp#/....#rp#/.....##",
 	Hrad = ".....#rrr/.....#pp/....#b#/.#.#bcb#..#/#b##www#.#b#/#cb#wkw##bc#/#ww#wkw#www#/#skwwwwwsks#/#ssww##wwss#/#swssaassws#/#ssssaassss#/############",
 	Zlato = "....####/..##wyyy##/.#wwyyyyyo#/.#wyooooyo#/#wyooyyyooo#/#yyoywwyooo#/#yyoyyyyooo#/#yyoyyyyooo#/.#yoooooyo#/.#oyyyyyoa#/..##oooa##/....####",
 	Gemy = "...######/..#ccwwcc#/.#cwwccwwc#/#cwwccccwwc#/#bbbbwwbbbb#/.#bbccccbb#/.#kbccccbk#/..#kbccbk#/...#kbbk#/....#kk#/.....##",
@@ -126,12 +127,13 @@ end
 
 -- Kamera je u -Z, kde maji tvorove oblicej. Do ctverce se musi vejit
 -- vsech osm rohu obalky, vcetne ocasu a vysokych usi.
-function Obrazky.portret(f: Frame, id: string, vejce: boolean)
-	local klic = if vejce then "egg_" .. id else id
+-- faze (jen u mazlicka): 1 mlade, 2 junior, 3 dospely. Bez udani junior.
+function Obrazky.portret(f: Frame, id: string, vejce: boolean, faze: number?)
+	local klic = if vejce then "egg_" .. id elseif faze and faze ~= StudsPets.JUNIOR then id .. "_" .. faze else id
 	if f:GetAttribute("Icon") == klic then return end
 	local druhVejce = if vejce then Druhy.najit(id) else nil
 	local model: Model? = if vejce then (if druhVejce then Vajicko.postavit(druhVejce, CFrame.identity, 1) else nil)
-		else StudsPets.create(id, CFrame.identity, 0.25)
+		else StudsPets.create(id, CFrame.identity, 0.25, faze)
 	if not model then
 		Obrazky.nastav(f, "Zamek")
 		return

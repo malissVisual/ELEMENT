@@ -1,6 +1,8 @@
 --!strict
 -- Seznam tvoru (den 5): 10 druhu, elementy, sila, vydelek.
 -- Zakladni 4 druhy se kupuji jako vajicka, 6 krizencu vznikne krizenim.
+local Config = require(script.Parent.Config)
+
 export type Element = "Ohen" | "Voda" | "Zeme" | "Vzduch"
 
 export type Druh = {
@@ -75,6 +77,36 @@ end
 -- Kolik XP je potreba z daneho levelu na dalsi
 function Druhy.xpNaDalsi(level: number): number
 	return 20 * level * level
+end
+
+-- Faze rustu podle urovne: 1 mlade, 2 junior, 3 dospely (hranice v Config.TVOROVE.FAZE)
+function Druhy.faze(level: number): number
+	local faze = 1
+	for i, od in Config.TVOROVE.FAZE do
+		if level >= od then
+			faze = i
+		end
+	end
+	return faze
+end
+
+-- Uroven, od ktere zacina dalsi faze. nil = mazlicek uz je dospely.
+function Druhy.dalsiFaze(level: number): number?
+	return Config.TVOROVE.FAZE[Druhy.faze(level) + 1]
+end
+
+-- Od ktere urovne se smi mazlicek krizit (junior)
+Druhy.LEVEL_KRIZENI = Config.TVOROVE.FAZE[2]
+
+-- Podil cesty do dalsi faze (0 az 1) vcetne rozpracovane urovne. Dospely ma 1.
+function Druhy.postupFaze(level: number, xp: number): number
+	local dalsi = Druhy.dalsiFaze(level)
+	if not dalsi then
+		return 1
+	end
+	local od = Config.TVOROVE.FAZE[Druhy.faze(level)]
+	local kus = math.clamp(xp / Druhy.xpNaDalsi(level), 0, 1)
+	return math.clamp((level - od + kus) / (dalsi - od), 0, 1)
 end
 
 -- Sila a zivoty rostou s levelem o 15 % za level

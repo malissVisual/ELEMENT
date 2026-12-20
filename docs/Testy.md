@@ -195,3 +195,36 @@ Zadání autora z 20. 12.: farma je domeček, který hráč postaví a vylepšuj
 8. **Starý profil:** profil se záhony bez pole `uroven` má po načtení všechny farmy na úrovni 3 a jeho rostoucí plodiny běží dál se stejným časem. Hodnota mimo rozsah se ořízne na 1 až 3.
 9. **Souběh:** přesun farmy v Build zachová úroveň i plodinu. Kolize při stavbě (`Stavby.ZAHON` = 8) se nezměnily, na místo vedle farmy jde stavět stejně jako dřív.
 10. **Konzole:** po krocích 1 až 9 není v konzoli chyba skriptu.
+
+## T17 Aréna
+
+Zadání autora z 20. 12.: „na útočení vytvoř budovu aréna, kterou si musím koupit a postavit." Cena 400 zlata (`Config.BUDOVY.ARENA`), půdorys 22 × 22 (`Stavby.ARENA`), jedna na hráče. Profil má `arena` (nil nebo `{ o, x, z }`) a `arenaZdarma` (aréna v zásobě, postaví se za 0). Zkušební profil bez arény: `arena = false, arenaZdarma = false`; starý profil se napodobí hodnotou `arenaZdarma = "stary"` (cokoli jiného než true/false). Model je `Obsah.Arena` s atributem `Misto`.
+
+1. **Bez arény se nebojuje:** hráč s mazlíčkem a bez arény otevře Battle. Místo seznamu je jedna karta s mečem, textem `Build an Arena to battle · 400 gold` a tlačítkem Build Arena. Zpráva `SoubojStart` z klienta nic nespustí.
+2. **Nápověda:** ve chvíli, kdy by rada nahoře poprvé poslala do věže (mazlíček na úrovni 2 a víc, žádné poražené patro), říká `Open Build and add an Arena (400 gold)!` s obrázkem Build. S arénou zůstává původní rada o věži.
+3. **Z karty do Build:** Build Arena zavře okno a otevře Build se zeleným půdorysem 22 × 22 na prvním volném místě. Cestou myši přes nabídku k Build here půdorys neujede. Build here arénu postaví a odečte 400.
+4. **Nabídka staveb:** v řádku je šest tlačítek, poslední je Arena s cenou. S postavenou arénou ukazuje `Built` a nereaguje. Bez zlata nereaguje a server stavbu odmítne. Hráč bez mazlíčka a bez vejce arénu nepostaví, kdyby mu zbylo méně než cena nejlevnějšího vejce.
+5. **Jedna na hráče:** druhou arénu server odmítne. Aréna nejde postavit přes habitat, farmu, hrad, cestu, břeh, nekoupenou parcelu ani ležící překážku, a ostatní stavby nejdou postavit přes ni.
+6. **Karta a přesun:** klepnutí na arénu v Build ukáže kartu Arena bez hvězdiček a bez Upgrade, nápověda říká `Move your Arena, or walk to its gate to battle.` Move ji přesune zdarma na platné místo, model se postaví na novém místě a na starém zmizí. Zbourat nejde.
+7. **Výzva u brány:** na vlastním ostrově se do 10 studů od brány arény ukáže výzva `Battle` (E, na telefonu klepnutí), která otevře okno Battle. Host na cizím ostrově výzvu nemá.
+8. **Souboj s arénou:** okno Battle ukazuje patro a seznam mazlíčků jako dřív, souboj proběhne, odměna a gem se připíšou.
+9. **Starý profil:** profil uložený před arénou s mazlíčkem nebo s vyhraným patrem má po načtení arénu postavenou zdarma na platném místě (nejblíž středu levé strany Farmlandu, jinak jinde na jeho zemi). Když se nikam nevejde, má `arenaZdarma = true`: karta v Battle říká `Your Arena is waiting · Free to build`, tlačítko v Build `Arena · Free` a stavba nic nestojí. Starý profil bez mazlíčka a bez vyhraného patra arénu nedostane. Profil uložený po této verzi bez arény nedostane nic.
+10. **Uložení:** po Stop a Play na testovacím účtu stojí aréna na stejném místě a nestaví se podruhé.
+11. **Konzole:** po krocích 1 až 9 není v konzoli chyba skriptu.
+
+## T18 Zastavěné mosty
+
+Zadání autora z 20. 12.: mosty mezi ostrovy jsou zastavěné a hráč se přes ně musí prouklízet a prokupovat. Pravidla jsou v `shared/Mosty.luau`, ceny v `Config.MOSTY`, stavba a úklid v `server/Systems/Uklid.luau` (stejná mechanika jako parcely), profil má pole `mosty` (jedno číslo na úsek: −1 nekoupený, 0 uklizený, jinak bity ležících kusů). Zkušební profil: `ServerStorage.Test:Invoke("profil", { zony = …, mosty = …, zlato = …, tvorove = … })`.
+
+1. **Nový hráč:** most na Blossom stojí od začátku a leží na něm tři úseky po třech překážkách v růžovém stylu Blossomu. Za mostem je vidět Blossom jako neprůchozí náhled. Bez mazlíčka říká první cedule `Blocked bridge · 100 gold / Hatch your first pet first` a výzvu ke koupi nemá.
+2. **Neprojde se:** postava se u prvního úseku zastaví. Na most se nedá dostat ani z pláže vedle mostu, ani z vody, ani skokem přes zábradlí.
+3. **Koupě úseku:** s mazlíčkem má první cedule nápis `Buy it and clear the way to Blossom` a výzvu `Buy bridge part · 100 gold` (E, na telefonu klepnutí). Koupě strhne 100 zlata, vyletí konfety a tři překážky dostanou výzvy Mine / Chop / Dig a točící se nářadí. S 99 zlata se nekoupí nic.
+4. **Pořadí:** druhý a třetí úsek mají menší nápis `Clear the part before it first` a výzvu ke koupi nemají, dokud není předchozí úsek uklizený.
+5. **Úklid:** každý kus se odklízí držením E 2,2 s jako na parcele a dá +5 zlata. Z dálky (přes 8 studů) ani krátkým držením se neuklidí nic. Po třetím kusu se ukáže `Bridge part cleared!`, úsek zmizí i se zábranou a další cedule nabídne koupi.
+6. **Odemčení:** po uklizení třetího úseku vyletí konfety, ukáže se `Blossom unlocked!`, náhled se změní ve skutečný ostrov s plotem a osmi parcelami (profil má 16 čísel v `zony`) a hráč na něj po mostě dojde. Na mostě k Frostu se objeví čtyři úseky v ledovém stylu a Frost jako náhled.
+7. **Most na Frost:** čtyři úseky za 300, 400, 550 a 750 zlata, po čtvrtém `Frost unlocked!`. Celkem most na Blossom stojí 500 a most na Frost 2000 zlata (stejně jako dřív koupě ostrova), úklid vrátí 5 zlata za kus.
+8. **Build a nápověda:** v Build u zamčeného dalšího ostrova je místo tlačítka koupě tmavý štítek `Clear the bridge: 0/3` a rada `Walk to the bridge to Blossom…`; koupit ostrov tlačítkem nejde. Horní nápověda po první výhře ve věži říká `The bridge to Blossom is blocked…`, když má hráč zlato na další úsek nebo má úsek koupený a neuklizený.
+9. **Staré profily:** profil se třemi ostrovy bez pole `mosty` má oba mosty čisté a nic neplatí. Profil se dvěma ostrovy má most na Blossom čistý a most na Frost zavalený. Profil s jedním ostrovem má zavalený most na Blossom. Profil, kde je most celý uklizený a ostrov chybí, ostrov při načtení dostane. Nesmyslné hodnoty v poli se načtou jako nekoupený úsek.
+10. **Host (dva klienti):** host na cizím ostrově výzvu ke koupi úseku nevidí a koupit ho nemůže; koupený úsek může pomoct uklidit a oba dostanou +5 zlata.
+11. **Sníh na Frostu (k T15 kroku 19):** plocha pod překážkou na Frostu je modřejší a tmavší než zem a má nízký ledově modrý lem.
+12. **Výkon a konzole:** u obou mostů zůstává plynulost stejná jako jinde a v konzoli není chyba skriptu.

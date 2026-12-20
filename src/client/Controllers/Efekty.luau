@@ -4,6 +4,8 @@
 --   vybrane zlato z habitatu  -> zlate jiskry a cislo "+N", ktere vystoupa nad habitat
 --   novy mazlicek             -> barevny vybuch jisker u mazlicka
 --   mazlicek povysil          -> sloup hvezdicek nad mazlickem
+--   mazlicek dorostl do dalsi faze (mlade, junior, dospely) -> vymeneny model se nafoukne,
+--                                hvezdy do vsech stran a zprava "Cindrake grew into a Junior!"
 --   novy nebo vylepseny habitat -> prstenec jisker po obvodu
 -- O nicem nerozhoduje a nic neposila serveru. Zvuk k temto udalostem hraje Controllers/Zvuky.
 local Debris = game:GetService("Debris")
@@ -11,11 +13,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Texty = require(ReplicatedStorage.Shared.Texty)
 
 local hrac = Players.LocalPlayer
 
-type Tvor = { id: number, level: number, domov: number? }
+type Tvor = { id: number, druh: string?, level: number, domov: number? }
 type Habitat = { id: number, uroven: number, zlato: number, prijem: number?, strop: number? }
 type Stav = { tvorove: { Tvor }, habitaty: { Habitat } }
 
@@ -74,12 +78,13 @@ local function vypustit(dil: BasePart, c: Castice)
 	zdroj:Emit(c.pocet)
 end
 
--- Cislo, ktere vystoupa nad misto a zmizi
-local function cislo(misto: Vector3, text: string, barva: Color3)
-	local dil = kotva(misto, 1.6)
+-- Cislo, ktere vystoupa nad misto a zmizi. trva = jak dlouho je videt (zprava o rustu dele nez cislo).
+local function cislo(misto: Vector3, text: string, barva: Color3, sirka: number?, trva: number?)
+	local doba = trva or 1.6
+	local dil = kotva(misto, doba)
 	local stitek = Instance.new("BillboardGui")
 	stitek.Name = "Float"
-	stitek.Size = UDim2.fromScale(7, 2.2)
+	stitek.Size = UDim2.fromScale(sirka or 7, 2.2)
 	stitek.StudsOffsetWorldSpace = Vector3.zero
 	stitek.AlwaysOnTop = true
 	stitek.LightInfluence = 0
@@ -96,9 +101,9 @@ local function cislo(misto: Vector3, text: string, barva: Color3)
 	napis.TextStrokeTransparency = 0
 	napis.Parent = stitek
 	stitek.Parent = dil
-	local jak = TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local jak = TweenInfo.new(doba - 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(stitek, jak, { StudsOffsetWorldSpace = Vector3.new(0, 5, 0) }):Play()
-	local mizet = TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 0.8)
+	local mizet = TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, doba - 0.8)
 	TweenService:Create(napis, mizet, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 end
 
@@ -146,10 +151,20 @@ local function az<T>(najit: () -> T?, pak: (T) -> ())
 	end)
 end
 
-local function mistoTvora(tvor: Tvor): Vector3?
+-- Model mazlicka, az kdyz ho server postavil v aktualni urovni (pri povyseni se stavi znovu)
+local function modelTvora(tvor: Tvor): Model?
 	local slozka = if tvor.domov and tvor.domov > 0 then slozkaHabitatu(tvor.domov) else nil
 	local model = if slozka then slozka:FindFirstChild("Tvor_" .. tvor.id) else nil
-	return if model and model:IsA("Model") then model:GetPivot().Position else nil
+	if not model or not model:IsA("Model") then
+		return nil
+	end
+	local level = model:GetAttribute("Level")
+	return if level == nil or level == tvor.level then model else nil
+end
+
+local function mistoTvora(tvor: Tvor): Vector3?
+	local model = modelTvora(tvor)
+	return if model then model:GetPivot().Position else nil
 end
 
 local function zlatoVybrano(id: number, kolik: number)
@@ -203,6 +218,47 @@ local function povyseni(tvor: Tvor)
 			tiha = -2, -- hvezdicky stoupaji
 		})
 		cislo(misto + Vector3.new(0, 3, 0), `Lv {tvor.level}`, BILA)
+	end)
+end
+
+-- Krmeni posunulo mazlicka do dalsi faze: server vymenil model za vetsi. Novy model se nafoukne
+-- (client/PohybMazlicka cte atribut Roste), kolem se rozleti hvezdy a nad nim vystoupa zprava.
+local function rust(tvor: Tvor, faze: number)
+	az(function()
+		return modelTvora(tvor)
+	end, function(model: Model)
+		model:SetAttribute("Roste", os.clock())
+		local misto = model:GetPivot().Position
+		local vyska = 1 + faze -- junior je vysoky asi 2,3 studu, dospely 3,3
+		local dil = kotva(misto + Vector3.new(0, vyska / 2, 0), 3)
+		for _, barva in { ZLATA, BILA, RUZOVA } do
+			vypustit(dil, {
+				barva = barva,
+				barva2 = ZLATA,
+				pocet = 14,
+				velikost = 1.1,
+				rychlost = NumberRange.new(9, 17),
+				zivot = NumberRange.new(0.8, 1.4),
+				rozptyl = 180,
+				tiha = 10,
+			})
+		end
+		-- Druha vlna: sloup hvezdicek, kdyz model dorusta
+		task.delay(0.45, function()
+			if dil.Parent then
+				vypustit(dil, {
+					barva = ZLATA,
+					pocet = 22,
+					velikost = 0.9,
+					rychlost = NumberRange.new(8, 14),
+					zivot = NumberRange.new(0.9, 1.5),
+					rozptyl = 16,
+					tiha = -3,
+				})
+			end
+		end)
+		local druh = if tvor.druh then Druhy.najit(tvor.druh) else nil
+		cislo(misto + Vector3.new(0, vyska + 1.5, 0), Texty.vyrostl(if druh then druh.jmeno else "Your pet", faze), ZLATA, 16, 3.2)
 	end)
 end
 
@@ -261,7 +317,12 @@ function Efekty.start()
 			if predtim == nil then
 				novyTvor(tvor)
 			elseif tvor.level > predtim then
-				povyseni(tvor)
+				local faze = Druhy.faze(tvor.level)
+				if faze > Druhy.faze(predtim) then
+					rust(tvor, faze)
+				else
+					povyseni(tvor)
+				end
 			end
 		end
 

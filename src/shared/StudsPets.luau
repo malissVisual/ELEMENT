@@ -405,14 +405,273 @@ local modely: { [string]: { { string | number } } } = {
 	},
 }
 
-function StudsPets.create(id: string, podlaha: CFrame, krok: number): Model?
-	local dily = modely[id]
+-- Dily, ktere ma navic jen dospely (faze 3): rohy, hrbetni hreben, druhy ocas, kvet. Stejna mrizka jako
+-- modely. Jmeno urcuje, s cim se dil hybe (client/PohybMazlicka): Horn, Crest, Petal a Fang s hlavou,
+-- Tail s ocasem, Spine, Shell, Leaf a Flame stoji s telem.
+local dospeli: { [string]: { { string | number } } } = {
+	["ohnivy"] = {
+		{"Horn", 0xFFF1CF, -2.2, 11.07, -1.44, 0.9, 1.9, 0.9},
+		{"Horn", 0xFFFEF3, -2.2, 12.97, -1.2, 0.6, 1.1, 0.6},
+		{"Horn", 0xFFF1CF, 2.2, 11.07, -1.44, 0.9, 1.9, 0.9},
+		{"Horn", 0xFFFEF3, 2.2, 12.97, -1.2, 0.6, 1.1, 0.6},
+		{"Spine", 0xEA3825, 0, 7.15, 3.1, 1, 1.3, 1.2},
+		{"Spine", 0xFF7131, 0, 7.15, 4.7, 1, 0.9, 1},
+		{"Tail", 0xFFE066, 0, 7.88, 9.5, 1, 1.2, 1},
+	},
+	["vodni"] = {
+		{"Spine", 0x377BCD, 0, 7.15, 3.4, 0.9, 2.2, 2.4},
+		{"Spine", 0x58ECD5, 0, 9.35, 3.9, 0.7, 1.1, 1.3},
+		{"Crest", 0x58ECD5, 0, 11.07, -1.3, 1, 1.5, 2.4},
+	},
+	["zemni"] = {
+		{"Horn", 0x518E47, 0, 9.01, -3.74, 1.6, 1.1, 1.6},
+		{"Horn", 0x98DE57, 0, 10.11, -3.74, 0.9, 0.7, 0.9},
+		{"Leaf", 0xFF85A0, 0, 10.25, 5.1, 1.5, 1, 1.5},
+		{"Leaf", 0xFFE066, 0, 11.25, 5.1, 0.8, 0.5, 0.8},
+		{"Shell", 0x98DE57, 0, 7.2, 6.75, 3.1, 1.97, 1.85},
+	},
+	["vzdusny"] = {
+		{"Tail", 0x729ADF, 0, 3.2, 6.2, 3.2, 1.2, 2.6},
+		{"Tail", 0xFFFEF3, -1.5, 3.5, 8.3, 1.2, 0.9, 2.2},
+		{"Tail", 0xFFFEF3, 1.5, 3.5, 8.3, 1.2, 0.9, 2.2},
+		{"Tail", 0x5269C5, 0, 3.7, 8.7, 1.2, 0.9, 2.6},
+		{"Crest", 0x84CDEF, 0, 12.19, -0.4, 1.4, 1.2, 2},
+	},
+	["para"] = {
+		{"Tail", 0x895DD2, 2.15, 2.44, 6.21, 3.1, 2.82, 3.31},
+		{"Tail", 0xAE8FE9, 4.34, 3.53, 7.1, 2.37, 4.4, 2.29},
+		{"Tail", 0xF4CCF5, 4.43, 7.3, 7.06, 3.43, 2.8, 3.17},
+		{"Tail", 0xFFFEF3, 4.95, 10.1, 7.06, 2.38, 1.23, 2.2},
+	},
+	["lava"] = {
+		{"Shell", 0x463345, -5, 6.4, 2.53, 1.2, 1.2, 1.8},
+		{"Shell", 0xFF5E13, -5.8, 6.7, 2.53, 0.7, 0.7, 1},
+		{"Shell", 0x463345, 5, 6.4, 2.53, 1.2, 1.2, 1.8},
+		{"Shell", 0xFF5E13, 5.8, 6.7, 2.53, 0.7, 0.7, 1},
+		{"Flame", 0xFFE066, -0.6, 12.65, 2.4, 0.9, 1, 0.9},
+	},
+	["blesk"] = {
+		{"Tail", 0x433378, 0, 2.6, 6.2, 1.6, 1.6, 1.8},
+		{"Tail", 0xFFCF43, 0.8, 3.6, 7.6, 1.5, 1.5, 1.6},
+		{"Tail", 0xFFCF43, -0.4, 4.9, 8.5, 1.8, 1.2, 1.4},
+		{"Tail", 0xFFEB5A, -1.2, 5.9, 8.9, 1.3, 1.9, 1.2},
+	},
+	["priroda"] = {
+		{"Petal", 0xFFD34D, -2.08, 9.5, -5.19, 1.42, 1.39, 0.83},
+		{"Petal", 0xFFE88A, -3.23, 8.35, -5.15, 1.48, 1.41, 0.84},
+		{"Petal", 0xFFD34D, -4.38, 9.5, -5.19, 1.42, 1.39, 0.83},
+		{"Petal", 0xFFE88A, -3.23, 10.65, -5.15, 1.48, 1.41, 0.84},
+		{"Pollen", 0xF96086, -3.23, 9.5, -5.5, 1.33, 1.48, 0.8},
+		{"Tail", 0xF96086, 0, 6.4, 5.9, 2.6, 2.2, 1},
+		{"Tail", 0xFFB733, 0, 7, 6.5, 1.1, 1, 0.4},
+	},
+	["led"] = {
+		{"Spine", 0x8EDBFF, 0, 7.15, 2.7, 1.2, 2.2, 1.4},
+		{"Spine", 0x55B6F4, 0, 7.15, 4.3, 1, 1.4, 1.2},
+		{"Fang", 0xFFFEF3, -1.2, 2.3, -6.5, 0.5, 1, 0.5},
+		{"Fang", 0xFFFEF3, 1.2, 2.3, -6.5, 0.5, 1, 0.5},
+	},
+	["pisek"] = {
+		{"Spine", 0x8D4833, 0, 7.15, 3, 1, 1.5, 1.4},
+		{"Spine", 0xAC5229, 0, 7.15, 4.6, 1, 1, 1.2},
+		{"Horn", 0x7CCBDD, 0, 10.56, -1.44, 1.1, 1.2, 1.1},
+	},
+}
+
+-- Tri faze rustu (zadani autora 20. 12.): 1 mlade, 2 junior (model z tabulky beze zmeny), 3 dospely.
+-- Mlade ma mensi telo pod stejne velkou hlavou, vetsi oci, kratsi usi a ocas a z ozdob jen pahyly.
+-- Dospely ma vetsi telo, kridla, hreben a znak zivlu a k tomu dily z tabulky dospeli.
+-- Celkovou velikost (krok) urcuje ten, kdo model stavi.
+StudsPets.MLADE = 1
+StudsPets.JUNIOR = 2
+StudsPets.DOSPELY = 3
+
+type Dil = { jmeno: string, rgb: number, x: number, y: number, z: number, sx: number, sy: number, sz: number }
+
+-- Dily, ktere patri k hlave. Vsechno ostatni je telo (meni velikost s telem).
+local HLAVA: { [string]: boolean } = {
+	Head = true, Crown = true, Eye = true, Iris = true, Shine = true, Blush = true, Smile = true,
+	Snout = true, Nose = true, Mark = true, Mask = true, Beak = true, Fang = true, Whisker = true,
+	Brow = true, Ear = true, Crest = true, Petal = true, Pollen = true, Bolt = true, Crystal = true, Horn = true,
+}
+-- Ozdoby, ktere mlade jeste nema vubec
+local BEZ_U_MLADETE: { [string]: boolean } = {
+	Crest = true, Mark = true, Crystal = true, Flame = true, Bolt = true, Fang = true,
+	Brow = true, Petal = true, Pollen = true, Ruff = true,
+}
+-- Parove ozdoby: mlade z nich ma na kazde strane jen zmenseny prvni dil (pahyl)
+local PAHYLY = { "Wing", "Claw", "Leaf" }
+local TELO_MLADETE = 0.8
+local TELO_DOSPELEHO = 1.08
+
+local function nacist(radky: { { string | number } }): { Dil }
+	local dily: { Dil } = {}
+	for _, r in radky do
+		table.insert(dily, {
+			jmeno = r[1] :: string, rgb = r[2] :: number,
+			x = r[3] :: number, y = r[4] :: number, z = r[5] :: number,
+			sx = r[6] :: number, sy = r[7] :: number, sz = r[8] :: number,
+		})
+	end
+	return dily
+end
+
+-- Zmeni velikost dilu kolem kotvy (y dilu je jeho spodek, kotva je bod v prostoru)
+local function zvetsit(d: Dil, ax: number, ay: number, az: number, fx: number, fy: number, fz: number)
+	local stredY = d.y + d.sy / 2
+	d.x = ax + (d.x - ax) * fx
+	d.z = az + (d.z - az) * fz
+	d.sx *= fx
+	d.sy *= fy
+	d.sz *= fz
+	d.y = ay + (stredY - ay) * fy - d.sy / 2
+end
+
+-- Parova ozdoba: kazda strana roste od sveho prvniho dilu (vnitrni spodni hrana, u usi stred spodku).
+-- jenPrvni = ostatni dily strany zmizi.
+local function poStranach(dily: { Dil }, jmeno: string, f: number, jenPrvni: boolean)
+	for _, strana in { -1, 1 } do
+		local ax, ay, az = 0, 0, 0
+		local mam = false
+		local i = 1
+		while i <= #dily do
+			local d = dily[i]
+			if d.jmeno == jmeno and d.x * strana > 0 then
+				if not mam then
+					mam = true
+					ax = if jmeno == "Ear" then d.x else d.x - strana * d.sx / 2
+					ay, az = d.y, d.z
+				elseif jenPrvni then
+					table.remove(dily, i)
+					continue
+				end
+				zvetsit(d, ax, ay, az, f, f, f)
+			end
+			i += 1
+		end
+	end
+end
+
+-- Ozdoba z vice dilu jako celek. kotva "koren" = spodek a predni hrana (ocas roste dozadu a nahoru),
+-- "spodek" = spodek a stred prvniho dilu, "stred" = stred vysky (znak na cele).
+local function celek(dily: { Dil }, jmeno: string, kotva: string, fx: number, fy: number, fz: number)
+	local dole, nahore, vpredu = math.huge, -math.huge, math.huge
+	local prvniZ: number? = nil
+	for _, d in dily do
+		if d.jmeno == jmeno then
+			dole = math.min(dole, d.y)
+			nahore = math.max(nahore, d.y + d.sy)
+			vpredu = math.min(vpredu, d.z - d.sz / 2)
+			prvniZ = prvniZ or d.z
+		end
+	end
+	if not prvniZ then
+		return
+	end
+	local ay = if kotva == "stred" then (dole + nahore) / 2 else dole
+	local az = if kotva == "koren" then vpredu else prvniZ
+	for _, d in dily do
+		if d.jmeno == jmeno then
+			zvetsit(d, 0, ay, az, fx, fy, fz)
+		end
+	end
+end
+
+-- Telo zmeni velikost kolem bodu na zemi pod hlavou, hlava se posune za nim.
+local function telo(dily: { Dil }, f: number)
+	local hlavaY, hlavaZ = 0, 0
+	for _, d in dily do
+		if d.jmeno == "Head" then
+			hlavaY, hlavaZ = d.y, d.z
+			break
+		end
+	end
+	for _, d in dily do
+		if HLAVA[d.jmeno] then
+			d.y += hlavaY * (f - 1)
+		else
+			zvetsit(d, 0, 0, hlavaZ, f, f, f)
+		end
+	end
+end
+
+local function mlade(dily: { Dil })
+	for i = #dily, 1, -1 do
+		if BEZ_U_MLADETE[dily[i].jmeno] then
+			table.remove(dily, i)
+		end
+	end
+	for _, jmeno in PAHYLY do
+		poStranach(dily, jmeno, 0.65, true)
+	end
+	poStranach(dily, "Ear", 0.7, false)
+	celek(dily, "Tail", "koren", 0.7, 0.7, 0.7)
+	-- Vetsi oci: duhovka a odlesk se drzi sveho oka
+	for _, oko in dily do
+		if oko.jmeno == "Eye" then
+			local ox, oy = oko.x, oko.y + oko.sy / 2
+			for _, d in dily do
+				if (d.jmeno == "Eye" or d.jmeno == "Iris" or d.jmeno == "Shine") and d.x * ox > 0 and (d == oko or d.jmeno ~= "Eye") then
+					zvetsit(d, ox, oy, d.z, 1.2, 1.2, 1)
+				end
+			end
+		end
+	end
+	telo(dily, TELO_MLADETE)
+end
+
+local function dospely(dily: { Dil }, id: string)
+	for _, d in nacist(dospeli[id] or {}) do
+		table.insert(dily, d)
+	end
+	poStranach(dily, "Wing", 1.2, false)
+	poStranach(dily, "Claw", 1.2, false)
+	poStranach(dily, "Leaf", 1.25, false)
+	poStranach(dily, "Ruff", 1.25, false)
+	poStranach(dily, "Ear", 1.1, false)
+	celek(dily, "Tail", "koren", 1.15, 1.15, 1.15)
+	-- Hreben a krystaly rostou hlavne do vysky, at se vejdou mezi vystupky na hlave
+	celek(dily, "Crest", "spodek", 1, 1.35, 1.3)
+	celek(dily, "Crystal", "spodek", 1.15, 1.4, 1)
+	celek(dily, "Bolt", "spodek", 1.3, 1.3, 1.3)
+	celek(dily, "Flame", "spodek", 1.2, 1.3, 1.2)
+	celek(dily, "Mark", "stred", 1.25, 1.25, 1)
+	telo(dily, TELO_DOSPELEHO)
+end
+
+local hotove: { [string]: { Dil } } = {}
+
+local function dilyFaze(id: string, faze: number): { Dil }?
+	local radky = modely[id]
+	if not radky then
+		return nil
+	end
+	local klic = id .. faze
+	local ulozene = hotove[klic]
+	if ulozene then
+		return ulozene
+	end
+	local dily = nacist(radky)
+	if faze == StudsPets.MLADE then
+		mlade(dily)
+	elseif faze == StudsPets.DOSPELY then
+		dospely(dily, id)
+	end
+	hotove[klic] = dily
+	return dily
+end
+
+-- faze: 1 mlade, 2 junior, 3 dospely. Bez udani junior, at stare volani stavi dosavadni model.
+function StudsPets.create(id: string, podlaha: CFrame, krok: number, faze: number?): Model?
+	local ktera = math.clamp(math.floor(faze or StudsPets.JUNIOR), StudsPets.MLADE, StudsPets.DOSPELY)
+	local dily = dilyFaze(id, ktera)
 	if not dily then return nil end
 	local model = Instance.new("Model")
 	model.Name = id
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("Druh", id)
 	model:SetAttribute("Krok", krok)
+	model:SetAttribute("Faze", ktera)
 	local function kostka(jmeno: string, barva: Color3, x: number, y: number, z: number, sx: number, sy: number, sz: number)
 		local kde = podlaha * CFrame.new(x * krok, (y + sy / 2) * krok, z * krok)
 		local p = Studs.dil(model, jmeno, kde, Vector3.new(sx, sy, sz) * krok, barva)
@@ -422,17 +681,14 @@ function StudsPets.create(id: string, podlaha: CFrame, krok: number): Model?
 		p.CastShadow = math.min(sx, sy, sz) >= 1
 		if math.min(sx, sy, sz) < 1 then Studs.povrch(p, true) end
 	end
-	for _, r in dily do
-		local rgb = r[2] :: number
-		local barva = Color3.fromRGB(math.floor(rgb / 65536), math.floor(rgb / 256) % 256, rgb % 256)
-		local jmeno = r[1] :: string
-		local y, z = r[4] :: number, r[5] :: number
-		kostka(jmeno, barva, r[3] :: number, y, z, r[6] :: number, r[7] :: number, r[8] :: number)
+	for _, d in dily do
+		local barva = Color3.fromRGB(math.floor(d.rgb / 65536), math.floor(d.rgb / 256) % 256, d.rgb % 256)
+		kostka(d.jmeno, barva, d.x, d.y, d.z, d.sx, d.sy, d.sz)
 		-- I pod jednim studem jsou na hlave videt skutecne vystupky.
-		if jmeno == "Crown" then
+		if d.jmeno == "Crown" then
 			for _, x in { -2, 2 } do
 				for _, dz in { -1.55, 1.55 } do
-					kostka("Stud", barva, x, y + (r[7] :: number), z + dz, 1.25, 0.45, 1.25)
+					kostka("Stud", barva, d.x + x, d.y + d.sy, d.z + dz, 1.25, 0.45, 1.25)
 				end
 			end
 		end

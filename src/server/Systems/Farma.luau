@@ -33,7 +33,10 @@ local function zasadit(hrac: Player, pole: unknown, idPlodiny: unknown)
 	end
 	local plodina = Plodiny.najit(idPlodiny)
 	if not plodina or index > #data.zahony or data.farma[index].plodina ~= "" then
-		return -- zahon jeste nestoji, nebo na nem neco roste
+		return -- farma jeste nestoji, nebo na ni neco roste
+	end
+	if not Plodiny.odemcena(plodina, Plodiny.urovenFarmy(data.zahony[index])) then
+		return -- plodinu odemkne az vyssi uroven farmy
 	end
 	if #data.tvorove == 0 and Data.vajec(data) == 0 and data.startHotov and data.nese == "" and data.zlato - plodina.cena < Druhy.MIN_CENA then
 		return
@@ -82,8 +85,9 @@ local function osadit(uroda: Instance, misto: CFrame, pole: Data.Pole, ted: numb
 	end
 end
 
--- Zahony stoji tam, kam je hrac postavil. Kazdy ma zoranou hlinu s radky, cedulku v barve
--- plodiny a rostliny podle faze rustu (seminko, vyhonek, nezraly plod, zrala).
+-- Farmy stoji tam, kam je hrac postavil. Kazda ma vzadu domecek podle urovne (Dum_i s atributem
+-- Uroven), vpredu zoranou hlinu s radky, cedulku v barve plodiny a rostliny podle faze rustu
+-- (seminko, vyhonek, nezraly plod, zrala).
 local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local model = Instance.new("Model")
 	model.Name = "Farma"
@@ -106,6 +110,13 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		Ploty.ohrada(model, misto, Stavby.ZAHON, 3, Ploty.ZAHON) -- nizka ohradka s brankou
 		Uroda.radky(model, misto)
 		Uroda.cedule(model, misto, Plodiny.najit(pole.plodina))
+
+		local dum = Instance.new("Model")
+		dum.Name = "Dum_" .. i
+		local uroven = Plodiny.urovenFarmy(kde)
+		dum:SetAttribute("Uroven", uroven)
+		Uroda.domek(dum, misto, uroven)
+		dum.Parent = model
 
 		local uroda = Instance.new("Model")
 		uroda.Name = "Uroda_" .. i

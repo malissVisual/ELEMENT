@@ -20,6 +20,7 @@ type Chuze = {
 	krok: number, -- faze kroku podle ujite vzdalenosti
 	kostra: Pohyb.Kostra?,
 	podlaha: CFrame, -- podlaha, pro kterou stav plati (po prestavbe habitatu zacina znovu)
+	polomer: number, -- polovina pudorysu modelu (server ji dava do atributu Polomer)
 }
 
 local RYCHLOST = 2.4 -- studu za sekundu
@@ -42,7 +43,10 @@ local function novyCil(stav: Chuze, vybeh: number)
 	stav.cilZ = nahoda:NextNumber(-vybeh, vybeh - 1.8) -- pred kulisami zadniho plotu
 end
 
-local ROZESTUP = 3.2 -- prostor i pro kridla a ocas dospeleho mazlicka
+-- Odstup dvou mazlicku je soucet jejich polomeru (mlade 0,6 az 0,8 studu, dospely az 2,2).
+-- Kridla se smeji trochu prekryt, proto jen 85 %.
+local ODSTUP = 0.85
+local POLOMER = 1.6 -- kdyz model polomer nema (zalozni vzhled)
 
 -- Kdyz se z pohledu hrace potkaji dve jmenovky, nechame tu blizsi.
 -- Poradi se meni jen pri prekryvu. Na vzdalenych ostrovech to resi MaxDistance.
@@ -83,6 +87,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	local stav = chuze[model]
 	if not stav or stav.podlaha ~= podlaha then
 		local start = podlaha:PointToObjectSpace(model:GetPivot().Position)
+		local polomer = model:GetAttribute("Polomer")
 		local novy: Chuze = {
 			x = math.clamp(start.X, -vybeh, vybeh),
 			z = math.clamp(start.Z, -vybeh, vybeh),
@@ -92,6 +97,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			ceka = ted + nahoda:NextNumber(0.3, 2.5),
 			krok = nahoda:NextNumber(0, 6),
 			podlaha = podlaha,
+			polomer = if typeof(polomer) == "number" then polomer else POLOMER,
 		}
 		novyCil(novy, vybeh)
 		chuze[model] = novy
@@ -135,6 +141,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			if jiny and jiny.podlaha == podlaha then
 				local dx, dz = stav.x - jiny.x, stav.z - jiny.z
 				local d = math.sqrt(dx * dx + dz * dz)
+				local ROZESTUP = (stav.polomer + jiny.polomer) * ODSTUP
 				if d < ROZESTUP then
 					if d < 0.05 then
 						dx, dz, d = nahoda:NextNumber(-1, 1), nahoda:NextNumber(-1, 1), 1

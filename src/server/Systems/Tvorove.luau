@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Boj = require(ReplicatedStorage.Shared.Boj)
+local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Hrad = require(ReplicatedStorage.Shared.Hrad)
@@ -15,7 +16,6 @@ local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
-local Zony = require(ReplicatedStorage.Shared.Zony)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 
 local Tvorove = {}
@@ -177,8 +177,19 @@ local function viditelnychHnizd(hrac: Player, data: Data.DataHrace): number
 	return pocet
 end
 
-local function stavLihne(lihen: Data.Lihen?): { druh: string, zbyva: number }?
-	return if lihen then { druh = lihen.druh, zbyva = math.max(0, lihen.konec - os.time()) } else nil
+-- cas = kolik sekund lihnuti trva celkem, jen pro pruh postupu v okne hnizd (stare vejce ho nema)
+local function stavLihne(lihen: Data.Lihen?): { druh: string, zbyva: number, cas: number? }?
+	return if lihen then { druh = lihen.druh, zbyva = math.max(0, lihen.konec - os.time()), cas = lihen.cas } else nil
+end
+
+-- Krizeni pro klienta: kdo se krizi a jak dlouho jeste. Druh vejce se posle, az kdyz je hotove.
+local function stavKrizeni(data: Data.DataHrace): { a: number, b: number, zbyva: number, cas: number, druh: string? }?
+	local k = data.krizeni
+	if not k then
+		return nil
+	end
+	local zbyva = math.max(0, k.konec - os.time())
+	return { a = k.a, b = k.b, zbyva = zbyva, cas = k.cas, druh = if zbyva == 0 then k.druh else nil }
 end
 
 local function poslatStav(hrac: Player)
@@ -203,7 +214,13 @@ local function poslatStav(hrac: Player)
 		tvorove = data.tvorove,
 		habitaty = habitaty,
 		zahony = data.zahony,
+		arena = data.arena,
+		arenaZdarma = data.arenaZdarma,
+		chovna = data.chovna,
+		chovnaZdarma = data.chovnaZdarma,
+		krizeni = stavKrizeni(data),
 		zony = data.zony,
+		mosty = data.mosty,
 		startHotov = data.startHotov,
 		nese = data.nese,
 		lihenStoji = data.lihenStoji,
@@ -245,7 +262,7 @@ end
 
 local function stitek(text: string, vyska: number, rodic: BasePart)
 	local tabule = Instance.new("BillboardGui")
-	tabule.Size = UDim2.fromScale(6, 0.88)
+	tabule.Size = UDim2.fromScale(7.5, 0.88) -- "Junior Bloomtail · Lv 10" se musi vejit
 	tabule.StudsOffset = Vector3.new(0, vyska, 0)
 	tabule.MaxDistance = 32
 	tabule.Parent = rodic
@@ -267,18 +284,25 @@ local function stitek(text: string, vyska: number, rodic: BasePart)
 	obrys.Parent = napis
 end
 
--- Mlade asi ke kolenum, dospely k pasu petistudove postavy.
-local MERITKO_VZHLEDU = 0.125
+-- Jeden dil mrizky ve studech podle faze (Druhy.faze): mlade je ke kolenum petistudove postavy
+-- (asi 1,1 az 1,6 studu), junior k pasu (2 az 2,6), dospely k hrudi (2,7 az 3,6).
+local MERITKA_VZHLEDU = { 0.12, 0.16, 0.2 }
+-- Uvnitr faze mazlicek roste jen mirne, skok je az mezi fazemi
+local RUST_VE_FAZI = 0.03
 
--- Jeden dil mrizky v jednotkach stud. Druh bez modelu dostane zalozni vzhled.
--- Pocet sousedu nema vliv na velikost.
+-- Druh bez modelu dostane zalozni vzhled. Pocet sousedu nema vliv na velikost.
 local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance)
 	local model = Instance.new("Model")
 	model.Name = "Tvor_" .. tvor.id
-	local velikost = (1 + (tvor.level - 1) * 0.05)
-	local s = 1.04 * velikost
+	local faze = Druhy.faze(tvor.level)
+	local velikost = 1 + (tvor.level - Config.TVOROVE.FAZE[faze]) * RUST_VE_FAZI
+	local s = 1.04 * (0.7 + faze * 0.3) * velikost
+	local napis = Texty.stitekTvora(faze, druh.jmeno, tvor.level)
+	-- Podle techto udaju klient pozna vymeneny model (Controllers/Efekty)
+	model:SetAttribute("Level", tvor.level)
+	model:SetAttribute("Faze", faze)
 
-	local vzhled = StudsPets.create(druh.id, misto, MERITKO_VZHLEDU * velikost)
+	local vzhled = StudsPets.create(druh.id, misto, MERITKA_VZHLEDU[faze] * velikost, faze)
 	local hlavaVzhledu = vzhled and vzhled:FindFirstChild("Head")
 	if vzhled and hlavaVzhledu and hlavaVzhledu:IsA("BasePart") then
 		vzhled.Name = "Vzhled"
@@ -287,7 +311,9 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		-- Stitek nad nejvyssim dilem (nekdo ma hlavu nizko pod krunyrem nebo hrebenem)
 		local stred, rozmery = vzhled:GetBoundingBox()
 		local vrch = stred.Position.Y + rozmery.Y / 2
-		stitek(Texty.level(druh.jmeno, tvor.level), vrch - hlavaVzhledu.Position.Y + 0.74, hlavaVzhledu)
+		stitek(napis, vrch - hlavaVzhledu.Position.Y + 0.74, hlavaVzhledu)
+		-- Polovina pudorysu: podle ni si mazlicci pri prochazce drzi odstup (Controllers/Prochazka)
+		model:SetAttribute("Polomer", math.max(rozmery.X, rozmery.Z) / 2)
 		model.Parent = rodic
 		return
 	end
@@ -304,7 +330,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		roh.Name = "Roh"
 	end
 
-	stitek(Texty.level(druh.jmeno, tvor.level), s * 0.9, hlava)
+	stitek(napis, s * 0.9, hlava)
 	model.WorldPivot = misto
 	model.Parent = rodic
 end
@@ -607,7 +633,9 @@ local function nakrmit(hrac: Player, idTvora: unknown)
 	obnovit(hrac)
 end
 
--- Krizeni (den 12): dva ruzni tvorove daji do lihne vejce krizence. Rodice zustavaji.
+-- Krizeni (den 12, od 20. 12. v chovne): dva ruzni tvorove zacnou v chovne krizeni. Vysledek se
+-- vylosuje hned podle vzacnosti (Shared.Krizeni) a ulozi do `data.krizeni`; hrac ceka podle vzacnosti
+-- vysledku a hotove vejce si vyzvedne (`vyzvednout`). Rodice zustavaji ve svych habitatech.
 local nahodaKrizeni = Random.new()
 local function krizit(hrac: Player, idA: unknown, idB: unknown)
 	local data = prijmout(hrac)
@@ -616,29 +644,52 @@ local function krizit(hrac: Player, idA: unknown, idB: unknown)
 	end
 	local druhA: Druhy.Druh? = nil
 	local druhB: Druhy.Druh? = nil
+	local nejmensi = math.huge -- nizsi uroven z obou rodicu
 	for _, t in data.tvorove do
 		if t.id == idA then
 			druhA = Druhy.najit(t.druh)
+			nejmensi = math.min(nejmensi, t.level)
 		elseif t.id == idB then
 			druhB = Druhy.najit(t.druh)
+			nejmensi = math.min(nejmensi, t.level)
 		end
 	end
-	if not druhA or not druhB then
+	-- Mlade se jeste nekrizi (zadani autora 20. 12.): oba rodice musi byt aspon junior. Zlato zustava.
+	if not druhA or not druhB or nejmensi < Druhy.LEVEL_KRIZENI then
 		return
 	end
-	-- Losuje se jen z krizencu, kteri maji kde bydlet. Driv se losovalo ze vsech a kdyz vysel druh bez
-	-- mista, zadost tise propadla, prestoze jiny vysledek teze dvojice by se vesel (nalez z dotyku 20. 12.).
-	local vejdouSe: { Druhy.Druh } = {}
-	for _, id in Boj.moznosti(druhA, druhB) do
+	-- Bez chovny se nekrizi a v chovne bezi nejvys jedno krizeni (i hotove vejce, ktere ceka na vyzvednuti).
+	if not data.chovna or data.krizeni then
+		return
+	end
+	-- Losuje se z krizencu, kteri maji uz ted kde bydlet (nalez z dotyku 20. 12.). Kdyz se zrovna nevejde
+	-- zadny (plna hnizda), losuje se ze vsech: vejce pak v chovne pocka, az pro nej hrac misto udela.
+	local function vejdeSe(id: string): boolean
 		local d = Druhy.najit(id)
-		if d and Tvorove.muzeVejce(hrac, data, d) then
-			table.insert(vejdouSe, d)
-		end
+		return d ~= nil and Tvorove.muzeVejce(hrac, data, d)
 	end
-	if #vejdouSe == 0 or not Data.pridatZlato(hrac, -Boj.CENA_KRIZENI) then
+	local vysledek = Krizeni.vyber(druhA, druhB, nahodaKrizeni, vejdeSe) or Krizeni.vyber(druhA, druhB, nahodaKrizeni)
+	if not vysledek or not Druhy.najit(vysledek) or not Data.pridatZlato(hrac, -Boj.CENA_KRIZENI) then
 		return
 	end
-	Tvorove.datVejce(hrac, data, vejdouSe[nahodaKrizeni:NextInteger(1, #vejdouSe)])
+	local cas = Krizeni.cas(vysledek)
+	data.krizeni = { a = idA :: number, b = idB :: number, druh = vysledek, konec = os.time() + cas, cas = cas }
+	Data.zmeneno(hrac)
+	obnovit(hrac)
+end
+
+-- Hotove vejce z chovny do volneho hnizda veze. Kdyz pro nej neni hnizdo nebo misto v habitatu, pocka v chovne.
+local function vyzvednout(hrac: Player)
+	local data = prijmout(hrac)
+	local k = data and data.krizeni
+	if not data or not k or os.time() < k.konec then
+		return
+	end
+	local druh = Druhy.najit(k.druh)
+	if not druh or not Tvorove.datVejce(hrac, data, druh) then
+		return
+	end
+	data.krizeni = nil
 	Data.zmeneno(hrac)
 	obnovit(hrac)
 end
@@ -669,15 +720,9 @@ local function vylepsit(hrac: Player, co: unknown)
 	obnovit(hrac)
 end
 
-local function odemknout(hrac: Player, cislo: unknown)
-	local data = prijmout(hrac)
-	if not data or typeof(cislo) ~= "number" or cislo ~= Stavby.ostrovu(data.zony) + 1 then return end
-	local ostrov = Config.OSTROVY[cislo]
-	if not ostrov or #data.tvorove == 0 or not Data.pridatZlato(hrac, -ostrov.cena) then return end
-	Zony.pridatOstrov(data.zony)
-	Data.zmeneno(hrac)
-	obnovit(hrac)
-end
+-- Dalsi ostrov se uz nekupuje jednim tlacitkem: hrac si koupi a uklidi useky zastaveneho mostu
+-- a ostrov se odemkne po poslednim z nich (Systems/Uklid, pravidla v Shared.Mosty).
+-- Zprava "Odemknout" proto nic nedela.
 
 function Tvorove.start()
 	-- Kameny v hnizdech hradu se rozsveci podle casu a nad plnym habitatem se objevi mince; staci jednou za sekundu
@@ -705,8 +750,8 @@ function Tvorove.start()
 	end)
 	Sit.zprava("Vylepsit").OnServerEvent:Connect(vylepsit)
 	Sit.zprava("Presadit").OnServerEvent:Connect(presadit)
-	Sit.zprava("Odemknout").OnServerEvent:Connect(odemknout)
 	Sit.zprava("Krizit").OnServerEvent:Connect(krizit)
+	Sit.zprava("VyzvednoutVejce").OnServerEvent:Connect(vyzvednout)
 	Sit.zprava("Nakrmit").OnServerEvent:Connect(nakrmit)
 	Sit.zprava("KoupitVejce").OnServerEvent:Connect(koupitVejce)
 	Sit.zprava("Vylihnout").OnServerEvent:Connect(vylihnout)

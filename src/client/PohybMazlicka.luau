@@ -5,6 +5,7 @@ local Pohyb = {}
 local nahoda = Random.new()
 type Kostka = { dil: BasePart, zaklad: CFrame, velikost: Vector3, skupina: string }
 export type Kostra = {
+	tvor: Model, roste: boolean,
 	model: Model, dily: { Kostka }, krk: CFrame, krok: number,
 	faze: number, rytmus: number, mrknout: number, zavrene: boolean,
 	dalsi: number, vPohybu: number, daleko: boolean,
@@ -24,8 +25,9 @@ function Pohyb.priprav(tvor: Model): Kostra?
 		local j = dil.Name
 		local poloha = zaklad:ToObjectSpace(dil.CFrame)
 		local skupina = "hlava"
-		if j == "Body" or j == "Chest" or j == "Ruff" or j == "Shell" or j == "Leaf" or j == "Flame" then
-			continue
+		if j == "Body" or j == "Chest" or j == "Ruff" or j == "Shell" or j == "Leaf" or j == "Flame" or j == "Spine" then
+			-- Stoji s telem. Zapamatujeme si je jen kvuli nafouknuti pri rustu.
+			skupina = "telo"
 		elseif j == "Tail" then
 			skupina = "ocas"
 		elseif j == "Wing" or j == "Claw" then
@@ -37,6 +39,7 @@ function Pohyb.priprav(tvor: Model): Kostra?
 	end
 	local druh = model:GetAttribute("Druh")
 	return {
+		tvor = tvor, roste = false,
 		model = model, dily = dily, krk = krk, krok = krok, faze = nahoda:NextNumber(0, 6.28),
 		rytmus = (if druh == "zemni" then 1.4 elseif druh == "blesk" then 3.2 else 2.2) * nahoda:NextNumber(0.9, 1.1),
 		mrknout = os.clock() + nahoda:NextNumber(0.8, 4), zavrene = false,
@@ -48,10 +51,34 @@ local function otoc(bod: CFrame, otoceni: CFrame): CFrame
 	return bod * otoceni * bod:Inverse()
 end
 
+-- Rust do dalsi faze (Controllers/Efekty nastavi na modelu Tvor_<id> atribut Roste = os.clock()):
+-- novy model se nafoukne z velikosti minule faze, kousek prestreli a usadi se.
+local RUST_TRVA = 0.75
+local RUST_OD = 0.6
+local function nafouknuti(u: number): number
+	local v = u - 1
+	local zpet = 2.4 -- sila prestreleni (asi 8 % nad plnou velikost)
+	return RUST_OD + (1 - RUST_OD) * (1 + (zpet + 1) * v * v * v + zpet * v * v)
+end
+
 function Pohyb.kresli(k: Kostra, cas: number, fazeKroku: number, jde: boolean, vzdalenost: number)
 	local daleko = vzdalenost > 46
-	if daleko and k.daleko then return end
-	if not daleko and cas < k.dalsi then return end
+	local zacatek = k.tvor:GetAttribute("Roste")
+	local meritko = 1
+	if typeof(zacatek) == "number" then
+		local u = (cas - zacatek) / RUST_TRVA
+		if u < 1 and not daleko then
+			meritko = nafouknuti(math.max(u, 0))
+			k.roste = true
+		else
+			k.tvor:SetAttribute("Roste", nil)
+		end
+	end
+	local dorostl = k.roste and meritko == 1 -- posledni snimek vrati presne rozmery
+	if dorostl then k.roste = false end
+	local meni = meritko ~= 1 or dorostl
+	if daleko and k.daleko and not meni then return end
+	if not daleko and not meni and cas < k.dalsi then return end
 	local uvnitr = not daleko
 	k.dalsi = cas + (if vzdalenost < 25 then 1/30 else 1/15)
 	k.daleko = daleko
@@ -66,6 +93,7 @@ function Pohyb.kresli(k: Kostra, cas: number, fazeKroku: number, jde: boolean, v
 	local mavnuti = 0.058 * dech + 0.19 * zdvih
 	local rameno = CFrame.new(3.2 * s, 4 * s, 1 * s)
 	local postoj: { [string]: CFrame } = {
+		telo = CFrame.identity,
 		hlava = CFrame.new(0, (0.18 * dech + 0.26 * math.abs(zdvih)) * s, 0)
 			* otoc(k.krk, CFrame.Angles(0.035 * dech, 0.115 * naklon, 0.053 * naklon)),
 		ocas = otoc(CFrame.new(0, 3 * s, 4.7 * s), CFrame.Angles(0.06 * dech, 0.21 * math.sin(t + 0.45) + 0.1 * zdvih, 0)),
@@ -80,13 +108,22 @@ function Pohyb.kresli(k: Kostra, cas: number, fazeKroku: number, jde: boolean, v
 	for _, cast in k.dily do
 		local dil = cast.dil
 		if not dil.Parent then continue end
-		if mrka ~= k.zavrene then
+		if mrka ~= k.zavrene or meni then
 			if dil.Name == "Eye" then
-				dil.Size = if mrka then cast.velikost * Vector3.new(1, 0.16, 1) else cast.velikost
+				dil.Size = (if mrka then cast.velikost * Vector3.new(1, 0.16, 1) else cast.velikost) * meritko
 			elseif dil.Name == "Iris" or dil.Name == "Shine" then
 				dil.LocalTransparencyModifier = if mrka then 1 else 0
 			end
 		end
+		if meni then
+			if dil.Name ~= "Eye" then
+				dil.Size = cast.velikost * meritko
+			end
+			local misto = cast.zaklad
+			dil.CFrame = zaklad * postoj[cast.skupina] * (misto.Rotation + misto.Position * meritko)
+			continue
+		end
+		if cast.skupina == "telo" then continue end -- telo se samo nehybe, drzi se pivotu modelu
 		dil.CFrame = zaklad * (if daleko then CFrame.identity else postoj[cast.skupina]) * cast.zaklad
 	end
 	k.zavrene = mrka

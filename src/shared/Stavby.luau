@@ -12,7 +12,8 @@ local Zony = require(script.Parent.Zony)
 
 local Stavby = {}
 
-export type Misto = { o: number, x: number, z: number }
+-- uroven ma jen farma (1 az Plodiny.NEJVIC_UROVEN, viz Plodiny.urovenFarmy)
+export type Misto = { o: number, x: number, z: number, uroven: number? }
 
 export type Habitat = {
 	id: number,
@@ -30,12 +31,16 @@ export type Rozlozeni = {
 	zony: { number },
 	habitaty: { Habitat },
 	zahony: { Misto },
+	arena: Misto?, -- arena na souboje (nejvys jedna)
+	chovna: Misto?, -- chovna na krizeni (nejvys jedna)
 	startHotov: boolean?,
 }
 
 Stavby.STRANY = Config.HABITATY.STRANA -- strana pudorysu habitatu podle urovne
 Stavby.KUS = 6 -- kolik mista zabira lezici kus neporadku
 Stavby.ZAHON = 8 -- strana zahonu
+Stavby.ARENA = 22 -- strana areny (stejna jako Arena.STRANA, hlida Budovy.start)
+Stavby.CHOVNA = 20 -- strana chovny (stejna jako Chovna.STRANA, hlida Budovy.start)
 Stavby.STOJANY_Z = -Config.OSTROV.SPAWN_OD_STREDU + 7 -- stojany s prvnimi vejci mezi spawnem a hradem
 Stavby.CESTA = 4 -- pul sirky cesty stredem ostrova (spawn, hrad, most), na ceste se nestavi
 Stavby.NEJVIC_UROVEN = #Config.HABITATY.KAPACITA
@@ -45,6 +50,10 @@ Stavby.ELEMENTY = { "Ohen", "Voda", "Zeme", "Vzduch" } -- poradi v nabidce stavb
 function Stavby.strana(typ: string, uroven: number?): number
 	if typ == "zahon" then
 		return Stavby.ZAHON
+	elseif typ == "arena" then
+		return Stavby.ARENA
+	elseif typ == "chovna" then
+		return Stavby.CHOVNA
 	end
 	return Stavby.STRANY[math.clamp(uroven or 1, 1, #Stavby.STRANY)]
 end
@@ -114,7 +123,8 @@ function Stavby.podHradbami(habitaty: { Habitat }, zahony: { Misto }): boolean
 end
 
 -- Da se stavba typu `typ` postavit (nebo presunout) na misto o, x, z?
--- vynechat = stavba, ktera se prave stehuje nebo roste a sama sobe neprekazi: typ a id habitatu nebo poradi zahonu.
+-- vynechat = stavba, ktera se prave stehuje nebo roste a sama sobe neprekazi: typ a id habitatu nebo poradi zahonu
+-- (arena i chovna jsou jen jedna, staci typ "arena" nebo "chovna").
 -- uroven = uroven habitatu, o ktery jde (urcuje velikost; novy habitat ma 1).
 -- Vraci false a duvod: "misto" (spatne souradnice nebo ostrov), "breh", "cesta", "zona" (nekoupena),
 -- "neporadek" (v ceste lezi kus neporadku), "obsazeno".
@@ -175,6 +185,14 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 			return false, "obsazeno"
 		end
 	end
+	local arena = r.arena
+	if arena and arena.o == o and vynechatTyp ~= "arena" and prekryv(x, z, s, arena.x, arena.z, Stavby.ARENA) then
+		return false, "obsazeno"
+	end
+	local chovna = r.chovna
+	if chovna and chovna.o == o and vynechatTyp ~= "chovna" and prekryv(x, z, s, chovna.x, chovna.z, Stavby.CHOVNA) then
+		return false, "obsazeno"
+	end
 	return true, nil
 end
 
@@ -187,6 +205,14 @@ function Stavby.uvolnitZony(r: Rozlozeni)
 	end
 	for _, m in r.zahony do
 		table.insert(stavby, { o = m.o, x = m.x, z = m.z, s = Stavby.ZAHON })
+	end
+	local arena = r.arena
+	if arena then
+		table.insert(stavby, { o = arena.o, x = arena.x, z = arena.z, s = Stavby.ARENA })
+	end
+	local chovna = r.chovna
+	if chovna then
+		table.insert(stavby, { o = chovna.o, x = chovna.x, z = chovna.z, s = Stavby.CHOVNA })
 	end
 	for _, b in stavby do
 		for _, rz in { b.z - b.s / 2 + 0.5, b.z, b.z + b.s / 2 - 0.5 } do
@@ -243,7 +269,7 @@ end
 function Stavby.vyhnoutHradu(r: Rozlozeni)
 	-- Stejne rozlozeni s uklizenymi zonami: `lze` v nem hlida jen breh, cestu, hrad a ostatni stavby.
 	-- Nahradni misto (na neuklizene nebo nekoupene zemi) tak nikdy nelezi pres jinou stavbu.
-	local volne: Rozlozeni = { zony = table.create(#r.zony, 0), habitaty = r.habitaty, zahony = r.zahony, startHotov = r.startHotov }
+	local volne: Rozlozeni = { zony = table.create(#r.zony, 0), habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, startHotov = r.startHotov }
 	local function presunout(typ: string, o: number, x: number, z: number, vynechat: number, uroven: number?): (number, number)
 		local neuklizene: Posun? = nil -- vlastni zeme s prekazkou
 		local nekoupene: Posun? = nil
@@ -280,6 +306,43 @@ function Stavby.vyhnoutHradu(r: Rozlozeni)
 			m.x, m.z = presunout("zahon", m.o, m.x, m.z, i, nil)
 		end
 	end
+end
+
+-- Arena zdarma pro profil ulozeny pred arenou (20. 12.): nejblizsi misto od stredu jedne strany ostrova,
+-- kde arena stat smi. Hleda se stejne jako ve vyhnoutHradu: nejdriv volna zem hrace, potom jeho
+-- neuklizena (prekazky pod arenou pak odstrani uvolnitZony). Na nekoupenou zem se nestavi.
+-- nil = misto neni, hrac si arenu postavi sam.
+-- Stejne se hleda misto pro chovnu (typ "chovna"): ta zkousi nejdriv pravou stranu ostrova, arena levou.
+function Stavby.mistoBudovy(r: Rozlozeni, typ: string): Misto?
+	local velikost = Stavby.strana(typ)
+	local strany = if typ == "chovna" then { 1, -1 } else { -1, 1 }
+	local volne: Rozlozeni = { zony = table.clone(r.zony), habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, startHotov = r.startHotov }
+	for i, stav in volne.zony do
+		if stav > 0 then
+			volne.zony[i] = 0 -- vlastni zeme bez prekazek, nekoupena zustava nekoupena
+		end
+	end
+	local neuklizene: Misto? = nil
+	for o = 1, Stavby.ostrovu(r.zony) do
+		for _, strana in strany do
+			local x0 = strana * (Stavby.CESTA + velikost / 2 + 6)
+			for _, p in posuny() do -- od nejblizsiho
+				local x, z = x0 + p.dx, p.dz
+				local lze, duvod = Stavby.lze(r, typ, o, x, z)
+				if lze then
+					return { o = o, x = x, z = z }
+				end
+				if duvod == "neporadek" and not neuklizene and Stavby.lze(volne, typ, o, x, z) then
+					neuklizene = { o = o, x = x, z = z }
+				end
+			end
+		end
+	end
+	return neuklizene
+end
+
+function Stavby.mistoAreny(r: Rozlozeni): Misto?
+	return Stavby.mistoBudovy(r, "arena")
 end
 
 -- Kde v habitatu mazlicci zacinaji, kdyz jich tam bydli `pocet` (posuny od stredu v podilu vybehu).

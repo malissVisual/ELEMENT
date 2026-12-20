@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 
 local hrac = Players.LocalPlayer
@@ -15,6 +16,7 @@ local ZVUKY: { [string]: Popis } = {
 	zlato = { zvuk = "rbxassetid://9113849492", hlasitost = 0.5, rychlost = 1.15 },
 	lihnuti = { zvuk = "rbxassetid://9116394545", hlasitost = 0.7, rychlost = 1 },
 	level = { zvuk = "rbxassetid://9116394876", hlasitost = 0.6, rychlost = 1.3 },
+	rust = { zvuk = "rbxassetid://9116394876", hlasitost = 0.8, rychlost = 0.85 }, -- dorostl do dalsi faze: stejny zvuk hloubeji
 	stavba = { zvuk = "rbxassetid://9120914507", hlasitost = 0.5, rychlost = 0.8 },
 	sklizen = { zvuk = "rbxassetid://9120914507", hlasitost = 0.4, rychlost = 1.5 },
 	vyhra = { zvuk = "rbxassetid://9114898840", hlasitost = 0.6, rychlost = 1 },
@@ -144,15 +146,18 @@ function Zvuky.start()
 		for _, tvor in stary.tvorove do
 			levely[tvor.id] = tvor.level
 		end
-		local povyseni = false
+		local povyseni, rust = false, false
 		for _, tvor in novy.tvorove do
 			local predtim = levely[tvor.id]
 			if predtim and tvor.level > predtim then
 				povyseni = true
+				rust = rust or Druhy.faze(tvor.level) > Druhy.faze(predtim)
 			end
 		end
 		if #novy.tvorove > #stary.tvorove then
 			Zvuky.hrat("lihnuti")
+		elseif rust then
+			Zvuky.hrat("rust")
 		elseif povyseni then
 			Zvuky.hrat("level")
 		elseif urovni(novy.habitaty) > urovni(stary.habitaty)

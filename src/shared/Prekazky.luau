@@ -196,11 +196,22 @@ local PODEL = { Vector3.new(3, 0, 2.2), Vector3.new(-3, 0, -2.4), Vector3.new(3,
 -- Plocha divokeho porostu (na Frostu snehu) pod kusem. Presahuje pudorys kusu, proto ma kazdy druh jinou
 -- vysku: v jedne parcele ani pres hranici parcel se nikdy nepotkaji dva stejne druhy, plochy se tedy
 -- smeji prekryvat a neproblikavaji. Vrch zustava pod podlahou habitatu (0.24), kdyby stavba stala hned vedle.
-local POROST = { rgb(64, 146, 56), rgb(98, 164, 80), SNIH }
+-- Na Frostu je plocha stin ve snehu (modrejsi a tmavsi nez zeme) s nizkym ledovym lemem, at je na bile zemi videt.
+local POROST = { rgb(64, 146, 56), rgb(98, 164, 80), rgb(184, 212, 240) }
+local LEM = rgb(132, 190, 234)
+-- Na moste (Shared.Mosty) je plocha uzsi a trsy bliz u kusu, at nic nevisi pres zabradli
+local NA_MOSTE = {
+	Vector3.new(2.4, 0, 2.9), Vector3.new(-2.4, 0, -2.9), Vector3.new(-2.2, 0, 3), Vector3.new(2.2, 0, -3),
+	Vector3.new(0.3, 0, 3.1), Vector3.new(-0.4, 0, -3.1),
+}
 
-local function okoli(model: Model, m: CFrame, ostrov: number, d: number, pocet: number, mista: { Vector3 })
+local function okoli(model: Model, m: CFrame, ostrov: number, d: number, pocet: number, mista: { Vector3 }, strana: number, lem: number)
 	local vyska = 0.06 + d * 0.012
-	dil(model, "Wild", m * CFrame.new(0, vyska / 2, 0), Vector3.new(7, vyska, 7), POROST[ostrov]).CastShadow = false
+	dil(model, "Wild", m * CFrame.new(0, vyska / 2, 0), Vector3.new(strana, vyska, strana), POROST[ostrov]).CastShadow = false
+	if ostrov == 3 then
+		-- Lem je o 0.03 nizsi nez plocha: s zadnou plochou ani jinym lemem se vyskou nepotka
+		dil(model, "Rim", m * CFrame.new(0, (vyska - 0.03) / 2, 0), Vector3.new(strana + lem, vyska - 0.03, strana + lem), LEM).CastShadow = false
+	end
 	local sada = OKOLI[ostrov]
 	-- Kazdy kus ma okoli trochu jine; z polohy, at je pri kazdem postaveni stejne
 	local p = m.Position
@@ -526,14 +537,15 @@ Prekazky.STITEK = "Prekazka"
 
 -- Model prekazky. misto = stred na povrchu travy, ostrov urcuje biom (vzhled). soused = misto druheho
 -- kusu potoka v teze parcele (jen u potoku, viz Prekazky.potok): koryto se k nemu natoci.
-function Prekazky.postavit(rodic: Instance, misto: CFrame, druh: number, ostrov: number, soused: Vector3?): Model
+-- naMoste = kus lezi na mostovce (Shared.Mosty): okoli se drzi mezi zabradlim.
+function Prekazky.postavit(rodic: Instance, misto: CFrame, druh: number, ostrov: number, soused: Vector3?, naMoste: boolean?): Model
 	local model = Instance.new("Model")
 	model.Name = "Junk"
 	local o = biom(ostrov)
 	local d = (druh - 1) % Prekazky.POCET + 1
 	if POTOKY[o][d] then
 		local koryto = potok(model, misto, soused, o == 3, d == 12)
-		okoli(model, koryto, o, d, 2, PODEL)
+		okoli(model, koryto, o, d, 2, PODEL, 7, 0.8)
 	else
 		if o == 2 then
 			blossom(model, misto, d)
@@ -542,7 +554,11 @@ function Prekazky.postavit(rodic: Instance, misto: CFrame, druh: number, ostrov:
 		else
 			farmland(model, misto, d)
 		end
-		okoli(model, misto, o, d, if o == 1 then 3 else 4, KOLEM)
+		if naMoste then
+			okoli(model, misto, o, d, 3, NA_MOSTE, 6, 0.4)
+		else
+			okoli(model, misto, o, d, if o == 1 then 3 else 4, KOLEM, 7, 0.8)
+		end
 	end
 	-- Pivot modelu je misto na zemi (podle nej klient pozna, na ktere prekazce se pracuje)
 	local hlavni = model:FindFirstChild("Hlavni") :: BasePart

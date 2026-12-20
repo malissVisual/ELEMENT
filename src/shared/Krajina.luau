@@ -7,6 +7,7 @@ local Druhy = require(script.Parent.Druhy)
 local HomeKit = require(script.Parent.HomeKit)
 local Ozdoby = require(script.Parent.Ozdoby)
 local Dominanty = require(script.Parent.Dominanty)
+local Mosty = require(script.Parent.Mosty)
 local Stavby = require(script.Parent.Stavby)
 local Krajina = {}
 local rgb = Color3.fromRGB
@@ -30,9 +31,10 @@ local function dil(rodic: Instance, jmeno: string, cf: CFrame, velikost: Vector3
 	return p
 end
 
-local function most(domov: CFrame, index: number, rodic: Instance)
-	local zacatek = Config.OSTROVY[index - 1].vzdalenost + (if index == 2 then 51 else 45)
-	local konec = Config.OSTROVY[index].vzdalenost - 45
+-- Most na ostrov `index`. Stoji uz pred koupi ostrova (zastavene mosty, Shared.Mosty), proto ho
+-- nestavi Krajina.ostrov, ale Systems/Uklid spolu s useky a prekazkami.
+function Krajina.most(domov: CFrame, index: number, rodic: Instance)
+	local zacatek, konec = Mosty.rozmezi(index)
 	local delka = konec - zacatek
 	local stred = domov * CFrame.new(0, 0, (zacatek + konec) / 2)
 	dil(rodic, "Bridge", stred * CFrame.new(0, -0.55, 0), Vector3.new(10, 1, delka), drevo, Enum.Material.Wood)
@@ -95,8 +97,6 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 				p.CanQuery = false
 			end
 		end
-	else
-		most(domov, index, model)
 	end
 	return model
 end
@@ -400,9 +400,10 @@ function Krajina.neporadek(rodic: Instance, misto: CFrame, druh: number): Model
 end
 
 -- Cedule u zony, ktera je na prodej. Vraci kul, na ktery server povesi napis.
-function Krajina.cedule(rodic: Instance, misto: CFrame): Part
+-- sirka = sirka desky (na moste je uzsi, at nezakryva, co na nem lezi).
+function Krajina.cedule(rodic: Instance, misto: CFrame, sirka: number?): Part
 	local kul = dil(rodic, "SignPost", misto * CFrame.new(0, 2.5, 0), Vector3.new(0.8, 5, 0.8), drevo, Enum.Material.Plastic)
-	dil(rodic, "SignBoard", misto * CFrame.new(0, 4.6, -0.5), Vector3.new(7, 2.6, 0.4), rgb(255, 201, 88), Enum.Material.Plastic).CanCollide = false
+	dil(rodic, "SignBoard", misto * CFrame.new(0, 4.6, -0.5), Vector3.new(sirka or 7, 2.6, 0.4), rgb(255, 201, 88), Enum.Material.Plastic).CanCollide = false
 	return kul
 end
 

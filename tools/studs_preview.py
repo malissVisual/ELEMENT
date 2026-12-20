@@ -20,8 +20,9 @@ for line in src.splitlines():
 names = dict(re.findall(r'id = "(\w+)", jmeno = "(\w+)"', (root/'src/shared/Druhy.luau').read_text(encoding='utf-8')))
 assert set(pets)==set(names)
 source=(root/'src/server/Systems/Tvorove.luau').read_text(encoding='utf-8')
-scale=float(re.search(r'MERITKO_VZHLEDU = ([\d.]+)',source)[1])
-growth=float(re.search(r'\(tvor.level - 1\) \* ([\d.]+)',source)[1])
+# The table holds the junior model (phase 2). Baby and adult are derived in StudsPets.luau.
+scale=float(re.search(r'MERITKA_VZHLEDU = \{ [\d.]+, ([\d.]+),',source)[1])
+growth=float(re.search(r'RUST_VE_FAZI = ([\d.]+)',source)[1])
 for id,parts in pets.items():
     # Check that every detail touches the body through a chain of blocks.
     connected={next(i for i,row in enumerate(parts) if row[0]=='Body')}
@@ -78,7 +79,7 @@ for i,(id, parts) in enumerate(pets.items()):
     x,y=(i%5-2)*21.6,26 if i<5 else -26
     height=max(p[3]+p[6] for p in parts)
     assert sum(p[0]=='Head' for p in parts)==1
-    print(id,len(parts),'blocks, height',height*scale,height*scale*(1+9*growth),flush=True)
+    print(id,len(parts),'blocks, height',height*scale,height*scale*(1+2*growth),flush=True)
     box((x,y,-.92),(18.8,18.8,1.3),'1B4550')
     box((x,y,-.25),(18.42,18.42,.50),'478B89')
     bpy.ops.object.empty_add(location=(x,y,0))

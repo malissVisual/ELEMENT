@@ -39,6 +39,9 @@ local function zacit(hrac: Player, idTvora: unknown)
 	if not data or typeof(idTvora) ~= "number" or souboje[hrac] then
 		return
 	end
+	if not data.arena then
+		return -- bez postavene areny se nebojuje (zadani autora 20. 12., stavi se v Build)
+	end
 	for _, tvor in data.tvorove do
 		if tvor.id == idTvora then
 			local druh = Druhy.najit(tvor.druh)

@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Molo = require(ReplicatedStorage.Shared.Molo)
+local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
@@ -41,14 +42,29 @@ export type Pole = {
 	hotovo: number, -- os.time(), kdy plodina dozraje
 }
 
+-- Krizeni, ktere prave bezi v chovne. Vysledek je vylosovany hned, hrac ho uvidi az po case.
+export type Krizeni = {
+	a: number, -- id rodicu (zustavaji ve svych habitatech)
+	b: number,
+	druh: string, -- id druhu, ktery se z vejce vylihne
+	konec: number, -- os.time(), kdy bude vejce v chovne hotove
+	cas: number, -- kolik sekund cekani trva celkem (pro ukazatel postupu)
+}
+
 export type DataHrace = {
 	verze: number,
 	zlato: number,
 	tvorove: { Tvor },
 	habitaty: { Stavby.Habitat }, -- domovy mazlicku, hrac je stavi volne na ostrove (viz Shared.Stavby)
 	dalsiHabitat: number,
-	zahony: { Stavby.Misto }, -- kde stoji zahony farmy (nejvys Plodiny.POCET_POLI); zahon i patri poli farma[i]
+	zahony: { Stavby.Misto }, -- farmy: kde stoji a jakou maji uroven (nejvys Plodiny.POCET_POLI); farma i patri poli farma[i]
+	arena: Stavby.Misto?, -- arena na souboje (nil = nestoji). Bez ni se ve vezi nebojuje.
+	arenaZdarma: boolean, -- hrac ma arenu v zasobe a postavi ji za 0 (stary profil, pro ktery se pri nacteni nenaslo misto)
+	chovna: Stavby.Misto?, -- chovna na krizeni (nil = nestoji). Bez ni se nekrizi.
+	chovnaZdarma: boolean, -- hrac ma chovnu v zasobe a postavi ji za 0 (stejne jako arenaZdarma)
+	krizeni: Krizeni?, -- co se v chovne prave krizi nebo ceka na vyzvednuti (nil = nic)
 	zony: { number }, -- stav zon (viz Shared.Zony): -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
+	mosty: { number }, -- stav useku zastavenych mostu (viz Shared.Mosty), stejna cisla jako u zon
 	dalsiId: number,
 	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
 	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)
@@ -132,7 +148,13 @@ local function noveData(): DataHrace
 		habitaty = {},
 		dalsiHabitat = 1,
 		zahony = {},
+		arena = nil,
+		arenaZdarma = false,
+		chovna = nil,
+		chovnaZdarma = false,
+		krizeni = nil,
 		zony = Zony.nove(),
+		mosty = Mosty.nove(),
 		zlato = Config.ZLATO.NA_ZACATKU,
 		tvorove = {},
 		dalsiId = 1,
@@ -351,12 +373,15 @@ local function opravit(ulozene: any): DataHrace
 			data.startHotov = true
 		end
 		-- Zahony: od 0.29.0 maji vlastni misto. Starsi profil ma jen pocet (bez nej vsechny) na puvodnich mistech.
+		-- Od 20. 12. je zahon farma s urovni 1 az 3. Farma ulozena bez urovne dostane nejvyssi,
+		-- at hrac neprijde o plodiny, ktere uz sazel (Plodiny.urovenFarmy).
 		local zahonu = 0
 		if typeof(ulozene.zahony) == "table" then
 			for _, m in ulozene.zahony do
 				if #data.zahony < Plodiny.POCET_POLI and typeof(m) == "table" then
 					local misto = nacistMisto(m, ostrovu)
 					if misto then
+						misto.uroven = Plodiny.urovenFarmy(m)
 						table.insert(data.zahony, misto)
 					end
 				end
@@ -391,7 +416,7 @@ local function opravit(ulozene: any): DataHrace
 		end
 		for i = #data.zahony + 1, zahonu do
 			local misto = Plodiny.misto(i)
-			table.insert(data.zahony, { o = 1, x = misto.X, z = misto.Z })
+			table.insert(data.zahony, { o = 1, x = misto.X, z = misto.Z, uroven = Plodiny.NEJVIC_UROVEN })
 		end
 		for i = #data.zahony + 1, Plodiny.POCET_POLI do
 			data.farma[i] = { plodina = "", hotovo = 0 } -- na nepostavenem zahonu nic neroste
@@ -408,8 +433,63 @@ local function opravit(ulozene: any): DataHrace
 			end
 		end
 		data.zony = Zony.nacist(ulozene.zony, ostrovu, zastaveno)
+		-- Mosty: kdo ostrov uz ma, ma jeho most cely uklizeny (stary profil pole `mosty` nema).
+		-- A kdyby profil mel most cely uklizeny bez ostrova (ulozeni uprostred), ostrov dostane.
+		data.mosty = Mosty.nacist(ulozene.mosty, ostrovu)
+		while ostrovu < #Config.OSTROVY and Mosty.hotovy(data.mosty, ostrovu + 1) do
+			Zony.pridatOstrov(data.zony)
+			ostrovu += 1
+		end
+		-- Arena (20. 12.): ulozena stoji tam, kde byla. Kdyz jeji misto neplati, ma ji hrac v zasobe.
+		local ulozenaArena = ulozene.arena
+		local arenaVZasobe = ulozene.arenaZdarma == true
+		if typeof(ulozenaArena) == "table" then
+			data.arena = nacistMisto(ulozenaArena, ostrovu)
+			arenaVZasobe = data.arena == nil
+		end
+		-- Chovna (20. 12.): stejna pravidla jako arena.
+		local ulozenaChovna = ulozene.chovna
+		local chovnaVZasobe = ulozene.chovnaZdarma == true
+		if typeof(ulozenaChovna) == "table" then
+			data.chovna = nacistMisto(ulozenaChovna, ostrovu)
+			chovnaVZasobe = data.chovna == nil
+		end
 		Stavby.vyhnoutHradu(data :: any) -- hrad se 20. 12. prestehoval: co stalo na jeho novem miste, uhne
 		Stavby.uvolnitZony(data :: any) -- parcely se 20. 12. zmenily: kde hrac stavi, tam mu zeme patri
+		-- Profil ulozeny pred arenou (pole arenaZdarma v nem neni) nesmi o souboje prijit: kdo uz ma mazlicka
+		-- nebo ve vezi vyhral, dostane arenu zdarma na nejblizsim volnem miste. Kdyz misto neni, ma ji v zasobe
+		-- a postavi si ji v Build za 0. Novy hrac si arenu kupuje.
+		if not data.arena and typeof(ulozene.arenaZdarma) ~= "boolean" and typeof(ulozenaArena) ~= "table" then
+			local patro = ulozene.patro
+			arenaVZasobe = #data.tvorove > 0 or (typeof(patro) == "number" and patro >= 1)
+		end
+		if not data.arena and arenaVZasobe and typeof(ulozene.arenaZdarma) ~= "boolean" then
+			data.arena = Stavby.mistoAreny(data :: any)
+			if data.arena then
+				Stavby.uvolnitZony(data :: any) -- pod darovanou arenou nic nelezi
+			end
+		end
+		data.arenaZdarma = data.arena == nil and arenaVZasobe
+		-- Profil ulozeny pred chovnou (pole chovnaZdarma v nem neni) nesmi o krizeni prijit: kdo ma aspon
+		-- dva mazlicky, dostane chovnu zdarma, jinak si ji koupi. Hleda se az po arene, at se neprekryvaji.
+		if not data.chovna and typeof(ulozene.chovnaZdarma) ~= "boolean" and typeof(ulozenaChovna) ~= "table" then
+			chovnaVZasobe = #data.tvorove >= 2
+			if chovnaVZasobe then
+				data.chovna = Stavby.mistoBudovy(data :: any, "chovna")
+				if data.chovna then
+					Stavby.uvolnitZony(data :: any) -- pod darovanou chovnou nic nelezi
+				end
+			end
+		end
+		data.chovnaZdarma = data.chovna == nil and chovnaVZasobe
+		-- Krizeni, ktere bezelo pri odchodu: cas bezi dal i bez hrace. Neplatny zaznam se zahodi.
+		local k = ulozene.krizeni
+		if typeof(k) == "table" and typeof(k.a) == "number" and typeof(k.b) == "number" and typeof(k.druh) == "string"
+			and Druhy.najit(k.druh) and typeof(k.konec) == "number" and k.konec == k.konec then
+			local cas = if typeof(k.cas) == "number" and k.cas == k.cas then math.clamp(math.floor(k.cas), 1, 3600) else 1
+			-- konec nejdal `cas` od ted: posunute hodiny serveru nesmi cekani prodlouzit
+			data.krizeni = { a = k.a, b = k.b, druh = k.druh, konec = math.min(math.floor(k.konec), os.time() + cas), cas = cas }
+		end
 		-- Bez posunu nebo mazani. Kazdy dalsi test uz pocita se zvetsenymi sousedy.
 		for _, h in data.habitaty do
 			if h.puvodni and Stavby.lze(data :: any, "habitat", h.o, h.x, h.z, "habitat", h.id, h.uroven) then

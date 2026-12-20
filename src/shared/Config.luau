@@ -19,6 +19,9 @@ local Config = {
 		MAX_LEVEL = 10,
 		JIDLA_NA_KRMENI = 20, -- kolik jidla (a XP) da jedno nakrmeni
 		MAX_HODIN_OFFLINE = 8, -- dele nez tolik hodin se vydelek nehromadi
+		-- Faze rustu (zadani autora 20. 12.): od ktere urovne je mazlicek mlade, junior a dospely.
+		-- Fazi pocita Druhy.faze z urovne, do profilu se neuklada. Krizit se smi az od junioru.
+		FAZE = { 1, 4, 7 },
 	},
 
 	-- Kazdy dalsi ostrov pridava pouze dalsi pozemky.
@@ -38,6 +41,14 @@ local Config = {
 		KUSU = 6, -- kusu neporadku v jedne zone (nejvys 6, polohy jsou v Zony.kus)
 		ODMENA = 5, -- zlato za uklizeny kus. Pomocnik na navsteve i majitel dostanou kazdy tolik.
 		DOSAH = 18, -- z jake vzdalenosti jde kus uklidit (study)
+	},
+
+	-- Zastavene mosty (zadani autora 20. 12.): most na dalsi ostrov stoji od zacatku, ale je zavaleny.
+	-- Hrac si useky kupuje popořadě a uklizi je naradim; po poslednim useku se ostrov odemkne.
+	-- Soucet cen useku je cena ostrova (OSTROVY[i].cena). Pravidla jsou v Shared.Mosty.
+	MOSTY = {
+		KUSU = 3, -- prekazek v jednom useku
+		CENY = { {}, { 100, 150, 250 }, { 300, 400, 550, 750 } }, -- radek = ostrov, ke kteremu most vede
 	},
 
 	-- Zacatek: novy hrac si u brehu vybere jedno z techto vajec zdarma a donese ho do hradu lihne
@@ -85,7 +96,15 @@ local Config = {
 	-- Budovy, ktere si hrac po uklidu prvni zony postavi (zadani autora 19. 12.). Ceny jsou pracovni navrh.
 	BUDOVY = {
 		LIHEN = 0, -- hrad lihne stoji od zacatku (0.28.0), cena se uz nepouziva
-		ZAHONY = { 0, 40, 120, 300 }, -- cena prvniho az ctvrteho zahonu farmy
+		ZAHONY = { 0, 40, 120, 300 }, -- cena prvni az ctvrte farmy
+		ARENA = 400, -- arena (zadani autora 20. 12.): jedna na hrace, bez ni se ve vezi nebojuje
+		CHOVNA = 300, -- chovna (zadani autora 20. 12.): jedna na hrace, bez ni se nekrizi
+	},
+
+	-- Farma je domecek s polem (zadani autora 20. 12.). Ma tri urovne a kazda odemkne dalsi plodinu
+	-- (pole `uroven` v Plodiny.SEZNAM). Nova farma ma uroven 1.
+	FARMA = {
+		VYLEPSENI = { 150, 600 }, -- zlato za uroven 2 a 3
 	},
 
 	-- Ostrov hrace (velikosti jsou ve studech)
