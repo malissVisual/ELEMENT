@@ -1065,3 +1065,67 @@ Zadání Zeda (vzhled a pocit). Vlastní Studio, zkušební profil, bez nákupů
 - **Nález pro autorku `Zapas.luau`:** na telefonu jméno nad vlastním bojovníkem (`Cindrake Lv.4`) zasahuje do horní řady u gemů, viz snímek souboje. Neupravoval jsem.
 - **Testy:** [[Testy#T22 První hodina nového hráče|T22]] má nová čísla (12 sklizní, aréna 300, časy z průchodu na 093825) a nové kroky: důvod u výběru živlu, výzva Nests ze vstupu brány, přednost výzvy budovy u dveří, místo před dveřmi, `+1 gem`, cedule při souboji a krok 16 s délkami textů na telefonu.
 - **První další krok:** vedoucí relace commitne; při příštím Play se dvěma klienty zkontrolovat, že host cedule při souboji majitele vidí.
+
+### 20. 12. 2026 13:15 · Claude (pomocná relace) · druhý průchod nového hráče (T22), necommitováno
+Zadání od vedoucí relace: projít celou novou hru znovu na dnešním stavu a zapsat čas, zlato, jídlo a radu u každého kroku. Tabulka patří vedle té z 09:32, tu neměním. Délky rad na telefonu a opravy textů dělá jiná relace (záznam 12:44); do `Hud.luau` a `Texty.luau` jsem nesahal, nálezy jsou níže k předání.
+
+- **Jak:** Play ve vlastní kopii Studia, sestavení `builds/Element-Isles-0.32.0-20261220-121539` (stav commitu cc84c10, tedy ještě bez oprav z dae3e40: `+1 gems`, cedule při souboji a rada při scénách jsou tu ve starém stavu). Jeden klient, PC 1914 × 772, úplně nový hráč. Jen klávesa E, klepnutí myší na dlaždice a okna a chůze postavou; žádný `Test:Invoke("profil")` a **žádné zkracování času**, plodiny, líhnutí i křížení běžely skutečný čas. Sázení, sklizeň a krmení jsem klepal ve smyčce po 27 s (20 s růstu a 7 s klepání), to odpovídá hráči, který nezahálí. Ostatní kroky zdržuje odezva mých nástrojů o 5 až 10 s na krok, člověk by byl stejně rychlý nebo rychlejší.
+
+| Krok | Rada, která k němu vedla | Čas | Zlato · jídlo | Šlo to hned? |
+|---|---|---|---|---|
+| Start u mola | `Welcome to Farmland! Walk up to an egg and take your first pet egg. It is free.` | 0:09 | 100 · 0 | ano, E u stojanu |
+| Vejce v rukou | `Carry your egg into the Hatchery castle!` | 0:16 | 100 · 0 | ano |
+| Vejce ve věži | `Open Build and place a Fire Habitat for your pet. The first one is free!` | 0:18 | 100 · 0 | ano, náhled stál hned na volném místě |
+| Habitat stojí, vejce hotové | `Your egg is ready! Open Nests, press Hatch! and pick a habitat.` | 0:58 | 100 · 0 | ano |
+| Vylíhnuto | `Your baby is hungry! Open Build and add a farm house to grow food.` | 1:20 | 100 · 0 | ano, scéna líhnutí nic nezakryla |
+| Farm House, zasazeno | (okno Farm jsem otevřel hned, radu o sázení jsem nezachytil) | 1:50 | 90 · 0 | ano |
+| První sklizeň | `Your crops are ready. Harvest them in the Farm!` | 2:18 | 90 · 0 | ano |
+| První krmení, Lv 2 | `You have food! Open Collection and feed your baby so it grows up.` | 2:45 | 80 · 25 → 5 | ano |
+| Smyčka farmy (11 sklizní) | střídá se `Your crops are ready…` → `You have food!…` → `Your crops are growing. Collect your gold meanwhile!` | 3:07 až 8:42 | 137 → 315 · 0 až 30 | ano, zlata je pořád dost na sázení |
+| Junior Lv 4 | `Your pet is ready to fight. Open Build and add an Arena (300 gold)!` | 8:45 | 315 · 0 | ano, zlato už bylo; karta `Cindrake grew into a Junior!` je pod radou a nic neblokuje |
+| Aréna stojí | nejdřív `Your crops are ready…` a `You have food! … feed your pets to level them up.`, teprve potom `Your pet is ready to fight! Open Battle and beat Tower Floor 1.` | 9:05, rada o souboji 9:32 | 15 · 0 | ano, ale farma má 27 s přednost před prvním soubojem |
+| První výhra | `Victory! +60 gold +1 gems`, potom `The bridge to Blossom is blocked. Walk there, buy the next part at its sign and clear it!` | 10:20 | 167 · 0 | ano, po Continue se vrátí okno Battle a kamera |
+| První úsek koupen | `Your bridge part is paid. Walk to the bridge to Blossom and clear it with your tools!` | 10:54 | 67 · 0 | ano |
+| První úsek uklizen | `No room to build yet. Clear the junk on your land with your tools!` | 11:28 | 82 · 0 | **ano, ale trvalo to 1:51:** druhý výběh se vejde až po úklidu všech šesti překážek startovní parcely a rada neříká, co se má stavět |
+| Parcela uklizena | `Two different pets can make a new kind. Open Build and add a Water Habitat (60 gold)!` | 13:19 | 112 · 0 | ano |
+| Water Habitat stojí | `Your Water Habitat is waiting. Open the Shop and buy a Water egg!` | 13:43 | 52 · 0 | ano (vejce 50) |
+| Vejce koupeno, líhne se | `Nice win! Sail to the Harbor (top right) and play a song to earn your flag.`, po Collect `The bridge to Blossom is blocked…` | 14:02 | 2, po Collect 339 | **rada vede jinam:** 12 s před hotovým vejcem posílá do přístavu nebo utratit 150 za další úsek |
+| Druhé vejce hotové | `Your egg is ready! Open Nests, press Hatch! and pick a habitat.` | 14:15 | 339 · 0 | ano |
+| Druhé mládě | `Feed your baby with food from the farm. Plant Berries in the Farm!` | 14:34 | 339 · 0 | ano |
+| Smyčka farmy (12 sklizní) | stejné tři rady | 14:47 až 21:03 | 329 → 1034 · 0 až 25 | ano; zlato jen přibývá, není za co utrácet |
+| Druhý Junior | `Your land is full. Walk to a "Buy land" sign, buy the next parcel (50 gold) and clear it!` | 21:07 | 1034 · 0 | ano |
+| Parcela 2 koupena | `Your pets are grown up. Open Build and add a Breeding Den (300 gold)!` | 21:29 | 984 · 0 | ano, bez úklidu; jediné volné místo má ale překážku 3 study před dveřmi chovny |
+| Chovna stojí | `Two of your pets are grown up. Walk to your Breeding Den and breed them!` | 21:50 | 684 · 0 | ano |
+| Křížení běží | okno `Vapurr 100% / Uncommon`, Breed (200), `Breeding… 56s`; rada mezitím `The bridge to Blossom is blocked…` | 22:22 | 484 · 0 | ano |
+| Vejce v chovně hotové | `Your new egg is ready! Walk to your Breeding Den and collect it.` | 23:25 | 484 + 400 v pokladnách | ano, jedno E a vejce je v hnízdě věže (líhnutí 2:00) |
+| Druhý úsek mostu | `The bridge to Blossom is blocked…` → `Your bridge part is paid…` | koupen 24:09, uklizen 24:40 | 956 → 806 → 821 | ano |
+| Třetí úsek koupen | stejné | 24:55 | 571 | ano |
+| Kříženec hotový | `Your egg is ready! Open Nests, press Hatch! and pick a habitat.` (má přednost před zaplaceným úsekem) | 25:28 | 581 | ano, vylíhnuto dlaždicí Nests přímo z mostu |
+| Kříženec vylíhnut | `Your bridge part is paid…` | 25:42 | 581 · gemy 4 · +240 zlata/min | ano |
+| Blossom odemčen | `Feed your baby with food from the farm. Plant Berries in the Farm!` | 25:54 | 586 | ano, kamera zpět `Custom`, ovládání vrácené |
+
+- **Proti prvnímu průchodu (09:32):** Junior 8:45 (tehdy 12:10), aréna 9:05 (12:44), první výhra 10:20 (13:38), chovna 21:50 (31:11), vejce z chovny 23:27 (34:04). Shoduje se s časy v T22 kroku 14.
+- **Čekání na zlato:** nikde. Nejtěsněji bylo po aréně (15 zlata, sázení stojí 10) a po druhém vejci (2 zlata, v pokladně 335). Od 15. minuty zlato jen roste (1034 u druhého Juniora, 586 po všem); k rozhodnutí, čísla neměním: během krmení druhého mláděte (14:34 až 21:07) hráč utrácí jen 10 zlata za sázení a vydělá přes 700.
+- **Scény:** líhnutí (2×), souboj, dorůstání (2×) ani odemčení ostrova nezablokovaly další klepnutí. 24 krmení za sebou: žádné okno ani vrstva přes obrazovku, karta jen při změně fáze. Zapisovač u jednoho krmení: bobule 8 dílů, 6 srdíček, štítek `LevelUp`, 2 zdroje částic, po 10 s ve Workspace nic nezbylo. Průlet nad Blossomem jsem **nezachytil**: snímek přišel až po něm (nápis ještě dobíhal a z pohledu postavy ho ořízl horní okraj obrazovky).
+- **Nálezy k předání (rady a řetěz, soubory jiné relace):**
+  1. Líhnutí druhého vejce: `Nice win! Sail to the Harbor…` a po Collect `The bridge to Blossom is blocked…`. Dokud se líhne vejce a hráč nemá dva dorostlé, měla by rada čekat s ním (`Your egg is hatching…`) nebo vést farmou.
+  2. `No room to build yet. Clear the junk on your land with your tools!` neříká, na co místo je (o druhém výběhu se hráč dozví až po úklidu), a po dnešních polohách překážek musí pryč všech šest kusů, i když dva z nich (pařez a kamenné desky u břehu) nevadí. Návrh textu: `No room for a Water Habitat yet. Clear the junk on your land with your tools!`
+  3. Chovna po koupi parcely 2: `kdeStavet` řekne „ano", i když žádné místo nenechá volno před dveřmi; náhled pak vezme první místo, kam se vejde, a u dveří stojí hromada hlíny s vlastní výzvou. Návrh: u arény a chovny počítat za „ano" jen místo, kde platí `Stavby.volnoPredDvermi`, jinak poslat uklidit. ![Chovna](T22b-7-chovna-prekazka-u-dveri.jpg)
+  4. Po stavbě arény má sklizeň a krmení přednost před prvním soubojem (27 s). Hráč právě zaplatil 300 a čeká souboj; návrh: s arénou a `patro == 0` dát souboj před farmu.
+  5. Rada `…buy the next parcel (50 gold) and clear it!`: úklid potřeba nebyl, chovna se vešla hned.
+  6. Při líhnutí křížence okno píše `Pick a Fire habitat with a free spot for your pet.`, tlačítko Place je ale na ohnivém i vodním výběhu.
+  7. U arény se na (37, −36) nabízí současně výzva překážky i `Battle / Arena` (dveře 9 studů, dosah 10).
+  8. Cedule `Land for sale · 50 gold / Walk here and buy it` prosvítá skrz pruh rady, když stojí za ním (snímek Juniora). ![Junior](T22b-1-junior.jpg)
+  9. Při každém krmení se přestaví celý model `Farma` (26 dílů), i když se farma nezměnila.
+- **Snímky:** `docs/T22b-1` až `T22b-9` (Junior s kartou, souboj, výhra, náhled Water Habitatu, druhé mládě, okno Breed, chovna s překážkou u dveří, kříženec vylíhnutý z mostu, Blossom odemčen).
+- **Konzole:** bez chyb skriptů hry (jediná zapsaná chyba je z mého měřicího příkazu), známé varování k assetu 203785492.
+- **Neověřeno:** průlet kamery v tomto průchodu, totéž na sestavení s commitem dae3e40, telefon, druhý klient.
+- **První další krok:** vedoucí relace předá nálezy 1 až 6 relaci, která má `Hud.luau` a `Texty.luau`; po opravě zopakovat kroky „vejce koupeno" a „parcela 2 koupena" ze zkušebního profilu.
+
+### 20. 12. 2026 13:30 · Claude · commit dae3e40, verze 16 v cloudu (autor chce verzi na hraní)
+- **Co je nové proti verzi 15:** `+1 gem` / `+2 gems`, člen `an` u Earth a Air, cedule parcel schované při souboji, rada schovaná při scéně líhnutí a průletu (commit dae3e40, záznam pomocné relace 12:44).
+- **Play, jeden klient, PC, sestavení 124513 (přesně zdroje commitu dae3e40):** 10 zapnutých cedulí parcel → při souboji 0 → po Continue 10; výsledek `Victory! +60 gold +1 gem`; kamera po souboji Custom; konzole bez chyb skriptů. Stejné sestavení je uložené v `builds/Element-Isles-0.32.0-20261220-124513/LocalTest.rbxl` (čistý začátek bez ukládání).
+- **Cloud:** rozdíl Rojo jen Texty, Hud, Zapas; tři kontroly zdrojů podle řetězců; krátký Play na profilu autora (zlato 23 159, 3 mazlíčci, 3 habitaty, 4 farmy, aréna a chovna na místě), konzole bez chyb skriptů. Uloženo jako **verze místa 16**. Zveřejnění dělá autor.
+- **Druhý průchod nového hráče (relace „mezi“, záznam 13:15, sestavení 121539, skutečný čas bez zkracování):** Junior 8:45, aréna 9:05, první výhra 10:20, chovna 21:50, vejce z chovny 23:27, kříženec 25:42, Blossom 25:54; na zlato se nikde nečeká. Devět nálezů v radách a stavbě (rada při líhnoucím se vejci, text `No room to build yet`, místo arény a chovny bez volných dveří, pořadí rad po aréně, text okna u křížence, souběh výzev u arény, cedule pod pruhem rady, přestavba modelu farmy) opravuje táž relace.
+- **Běží:** těch devět oprav; přístav po přestavbě a kontrola `Nakupy` (T27); štítek bojovníka na telefonu a podklady pro stránku hry.
+- **První další krok:** po hlášeních projít snímek v Play, commitnout a uložit verzi 17.
