@@ -45,11 +45,12 @@ local ODLET = 1.9
 local DOPAD = 2.55
 local KONEC = 2.75
 local NAJEZD = 0.4 -- jak dlouho kamera jede k hnizdu
-local STREPY = 0.85 -- jak dlouho leti skorapka
+local STREPY = 0.7 -- jak dlouho leti skorapka (zmizi driv, nez si hrac zacne cist jmeno)
 
 local KROK_MLADETE = 0.12 -- stejny krok jako mlade na urovni 1 ve vybehu (Systems/Tvorove)
 local VELKE = 2 -- kolikrat je mlade v hnizde vetsi, at je z dalky videt; za letu se zmensi na skutecnou velikost
 local TIHA = 58
+local NAD_HNIZDEM = 1.5 -- o kolik nad dnem hnizda mlade poskakuje: okraj misky by mu jinak zakryl nohy
 
 local BILA = Color3.fromRGB(255, 255, 255)
 local ZLATA = Color3.fromRGB(255, 214, 92)
@@ -305,10 +306,16 @@ local function rozbit(s: Scena)
 			continue
 		end
 		local rychlost = nahoda:NextNumber(9, 17) * math.sqrt(s.meritko)
+		local v = Vector3.new(smer.X, smer.Y * 0.6, smer.Z) * rychlost + Vector3.new(0, nahoda:NextNumber(7, 15) * math.sqrt(s.meritko), 0)
+		-- Ke kamere skorapka neleti: kus tesne pred objektivem by zakryl mlade. Co mirilo dopredu, odleti do stran.
+		local dopredu = v:Dot(s.smer)
+		if dopredu > 0 then
+			v -= s.smer * dopredu * 1.3
+		end
 		table.insert(s.strepy, {
 			dil = dil,
 			odkud = dil.CFrame,
-			v = Vector3.new(smer.X, smer.Y * 0.6, smer.Z) * rychlost + Vector3.new(0, nahoda:NextNumber(7, 15) * math.sqrt(s.meritko), 0),
+			v = v,
 			osa = Vector3.new(nahoda:NextNumber(-1, 1), nahoda:NextNumber(-1, 1), nahoda:NextNumber(-1, 1)).Unit,
 			toceni = nahoda:NextNumber(4, 11),
 			velikost = dil.Size,
@@ -480,10 +487,10 @@ local function krok(dt: number)
 			local dt = t - VYBUCH
 			mera = 0.3 + (VELKE - 0.3) * pruzne(dt / 0.3)
 			local vyskok = if dt < 0.5 then math.sin(dt / 0.5 * math.pi) * math.min(s.vyska * 0.42, 2.2) else math.abs(math.sin((dt - 0.5) * 9)) * 0.45
-			kde = s.misto.Position + Vector3.new(0, vyskok, 0)
+			kde = s.misto.Position + Vector3.new(0, vyskok + NAD_HNIZDEM * ven(dt / 0.3), 0)
 		else
 			local u = math.clamp((t - ODLET) / (DOPAD - ODLET), 0, 1)
-			local odkud = s.misto.Position
+			local odkud = s.misto.Position + Vector3.new(0, NAD_HNIZDEM, 0)
 			local kam = cil(s) or (odkud + s.smer * 12 - Vector3.new(0, s.vyska * 2, 0))
 			local oblouk = math.max(5, (kam - odkud).Magnitude * 0.22)
 			kde = odkud:Lerp(kam, u) + Vector3.new(0, oblouk * 4 * u * (1 - u), 0)
@@ -560,7 +567,7 @@ local function postavitPreskoceni(s: Scena)
 	rada.Name = "Hint"
 	rada.BackgroundTransparency = 1
 	rada.AnchorPoint = Vector2.new(0.5, 1)
-	rada.Position = UDim2.fromScale(0.5, 0.74)
+	rada.Position = UDim2.fromScale(0.5, 0.86)
 	rada.Size = UDim2.new(0.6, 0, 0, 26)
 	rada.FontFace = FONT
 	rada.TextScaled = true
@@ -664,10 +671,15 @@ local function zacit(z: Zprava)
 	local dopredu = (povrch * CFrame.Angles(0, -stranou, 0)):VectorToWorldSpace(Vector3.new(0, 0, -1))
 	local polovina = math.tan(math.rad(58 / 2))
 	local dal1 = vyska * 2.3 / (2 * polovina)
-	-- Po vybuchu zabira mlade se stitkem: dohromady asi 7 studu na vysku
-	local dal2 = 10.5
+	-- Po vybuchu zabira mlade se stitkem (od nohou po "New!" asi 7,4 studu). Sloupec se musi vejit mezi
+	-- napovedu nahore a dlazdice dole; na telefonu saha napoveda niz (38 % vysky proti 27 % na PC).
+	local okno = kamera.ViewportSize
+	local nahore = if okno.Y < 500 then 0.38 else 0.27
+	local DOLE = 0.84
+	local zaber = 7.4 / (DOLE - nahore)
+	local dal2 = zaber / (2 * polovina)
 	local stredVejce = misto.Position + Vector3.new(0, vyska * 0.5, 0)
-	local kam2 = misto.Position + Vector3.new(0, 3.2, 0)
+	local kam2 = misto.Position + Vector3.new(0, NAD_HNIZDEM + (DOLE - 0.5) * zaber, 0)
 	local sklon = math.tan(math.rad(13))
 
 	local s: Scena = {
@@ -697,7 +709,8 @@ local function zacit(z: Zprava)
 		barvy = barvy,
 		kameraOd = nil,
 		fovOd = 70,
-		pohled1 = CFrame.lookAt(stredVejce + dopredu * dal1 + Vector3.new(0, dal1 * sklon, 0), stredVejce),
+		-- Vejce lezi kus pod stredem obrazu: nahore je zlato a napoveda
+		pohled1 = CFrame.lookAt(stredVejce + dopredu * dal1 + Vector3.new(0, dal1 * sklon + vyska * 0.28, 0), stredVejce + Vector3.new(0, vyska * 0.28, 0)),
 		pohled2 = CFrame.lookAt(kam2 + dopredu * dal2 + Vector3.new(0, dal2 * sklon, 0), kam2),
 		kam2 = kam2,
 		gui = nil,

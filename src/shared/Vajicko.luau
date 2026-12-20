@@ -137,7 +137,7 @@ function Vajicko.praskliny(rodic: Instance, misto: CFrame, meritko: number, stup
 			local t = (KLIKATA[vrstva] + (strana - 2.5) * 0.06) * sirka * 0.5
 			local dalsi = KLIKATA[vrstva % #KLIKATA + 1] * sirka * 0.5
 			local stred = n * (sirka / 2 + 0.04) + u * t + Vector3.new(0, (vrstva - 0.5) * VYSKA, 0)
-			local velikost = if strana % 2 == 1 then Vector3.new(0.2, VYSKA * 1.12, 0.1) else Vector3.new(0.1, VYSKA * 1.12, 0.2)
+			local velikost = if strana % 2 == 1 then Vector3.new(0.14, VYSKA * 1.12, 0.08) else Vector3.new(0.08, VYSKA * 1.12, 0.14)
 			local p = Instance.new("Part")
 			p.Name = "Crack"
 			p.Anchored = true
