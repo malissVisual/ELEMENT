@@ -319,3 +319,25 @@ Upřesnění od Zed k mým záznamům z 04:00 a 06:05, sám jsem to znovu nezkou
 - **Sestavení:** `py tools/studio_test.py` prošlo, 53 skriptů, složka `builds/Element-Isles-0.32.0-20261220-062728`.
 - **Neověřeno:** Play ani kontrola typů neproběhly (autor na PC hrál, Studio zůstalo zavřené). Jak modely vypadají ve hře, jsem neviděl.
 - **První další krok:** v Play zasadit všechny tři plodiny, projít fáze a podívat se na záhon z dálky a z pohledu kamery za postavou.
+
+## 20. 12. 2026 · 06:35 · Claude (druhá pomocná relace) · 0.32.0 · Habitaty rozlišené podle živlu
+
+Zadání autora přes Zed: habitaty mají být hezčí a na první pohled jiné podle živlu.
+
+- **Co se změnilo:** v `shared/Krajina.luau` přibyla místní funkce `ozdobyHabitatu` a `Krajina.habitat` ji volá. `shared/HomeKit.luau` zůstal beze změny. Ceny, pravidla ani jména stávajících dílů se neměnily.
+- **Co hráč uvidí:** Fire má lávové kameny, žhavé krystaly a ohýnky na kůlech. Water má jezírko s kameny, rákosem a leknínem, na úrovni 3 vodotrysk. Earth má balvany s mechem, keř a jantar, od úrovně 2 strom a na úrovni 3 břečťan na zadním plotě. Air má větrník a obláčky, od úrovně 2 i obláčky nad zadními rohy.
+- **Počet nových dílů:** 6 na úrovni 1, 10 na úrovni 2 a 14 na úrovni 3, u všech čtyř živlů stejně.
+- **Výpočet (přepis poloh do Pythonu, šest velikostí 18, 22, 26 a původní 12, 16, 20):** žádný díl nepřesahuje půdorys. Kulisa stojí v zadním pruhu a k nejzazšímu středu mazlíčka zbývá 1,5 až 2,4 studu. Dosavadní kulisy HomeKitu nechávaly 1,9 studu. Ostatní díly jsou na kůlech plotu nebo nad plotem. Všechny mají vypnutou kolizi, dotyk i zásah paprskem.
+- **Sestavení:** `py tools/studio_test.py` prošlo, 54 skriptů, složka `builds/Element-Isles-0.32.0-20261220-062822`.
+- **Neověřeno:** Play ani kontrola typů neproběhly (autor na PC hrál, Studio zůstalo zavřené). Vzhled ve hře jsem neviděl. U původního habitatu 12 × 12 kulisa zasahuje asi 0,4 studu do kulis HomeKitu.
+- **První další krok:** v Play postavit všechny čtyři živly na úrovních 1 až 3 (ukázka `--pets` má Fire 2, Water 2, Earth 3 a Air 1) a podívat se, jestli velcí mazlíčci nezacházejí do kulis a jestli svítící díly u Fire na úrovni 3 nepřebíjejí mazlíčky.
+
+## 20. 12. 2026 · 06:30 · Pomocná relace Claude · Život světa (motýli, racci, rybka)
+
+**Co je nové:** jeden soubor `src/client/Controllers/Zivot.luau`, jiný soubor jsem neměnil. Motýli poletují kolem květin (`Bloom`) a přelétají mezi nimi, tři racci krouží 32–40 studů nad ostrovem, kde hráč stojí, a jednou za 4–9 s vyskočí u břehu rybka s kapkami. Vše vzniká jen na klientovi ve složce `workspace.Wildlife`, díly jsou ukotvené, bez kolizí, dotyku, dotazů a stínu. Žádný zvuk, vstup ani zpráva serveru.
+
+- **Rozpočet:** nejvýš 33 dílů (6 motýlů po 3, 3 racci po 3, rybka 2 + 4 kapky) a jedno spojení `RunService.PreRender`. Květiny a ostrov pod hráčem se hledají jednou za 2 s, jen mezi přímými potomky `Dekorace` a modelů dalších ostrovů.
+- **Úklid:** bez postavy se všechny díly zruší a smyčka jen čeká. Motýl zmizí, když jeho květina opustí svět nebo je dál než 120 studů od kamery. Racci zmizí, když hráč není do 110 studů od středu žádného ostrova.
+- **Ověřeno:** čtením zdroje a sestavením `py tools/studio_test.py` (54 shodných skriptů, [sestavení 062826](../builds/Element-Isles-0.32.0-20261220-062826/LocalTest.rbxl)). Analyzátor `--!strict` neběžel, typy jsem prošel ručně.
+- **Neověřeno, Play je otevřený:** jak to vypadá ve hře. Hlavně velikost motýlů a rybky z výchozí kamery, jestli jsou racci při výchozím sklonu kamery v záběru, směr mávání křídel a jestli rybka neskáče skrz něco u břehu. V Build je kamera výš než 120 studů, takže tam život zmizí a po návratu se do 6 s vrátí.
+- **První další krok:** Play na PC u květin na Farmlandu, pak pohled z mola na racky a minutu počkat na rybku.

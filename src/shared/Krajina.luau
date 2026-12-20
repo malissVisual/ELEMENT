@@ -125,6 +125,123 @@ local PODLAHY: { [string]: { Color3 } } = {
 	Vzduch = { rgb(214, 236, 246), rgb(150, 190, 214) },
 }
 
+-- Ozdoby habitatu podle zivlu (zadani autora 20. 12.: vizualni stranka). Kazdy zivel ma v zadnim pruhu
+-- vlastni kulisu a s urovni ji pribyva: uroven 1 ma 6 dilu, uroven 2 ma 10 a uroven 3 ma 14.
+-- Vsechno lezi za hranici, kam mazlicci dojdou (Controllers/Prochazka konci 1,8 studu pred zadnim okrajem
+-- vybehu), na kulech plotu nebo nad plotem. Pudorys habitatu se nemeni. Dily jsou jen na pohled:
+-- nekoliduji a nezachyti dotyk ani klik (mince a tlacitka zustavaji na dosah).
+local function ozdobyHabitatu(model: Model, misto: CFrame, element: string, uroven: number, s: number)
+	local roh = s / 2 - 0.5
+	-- Volny stred zadniho pruhu je mezi kulisami HomeKitu siroky s - 10. Podle nej a urovne ma kulisa meritko.
+	local k = math.clamp((s - 10) / 8, 0.45, 1) * (1 + 0.15 * (uroven - 1))
+	local zad = misto * CFrame.new(0, 0.46, roh - 1.4) -- podlaha uprostred zadniho pruhu
+	local function ozdoba(jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3, neon: boolean?)
+		local p = dil(model, jmeno, cf, velikost, barva, if neon then Enum.Material.Neon else Enum.Material.Plastic)
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = not neon and velikost.Y >= 1
+	end
+	-- Dil kulisy: poloha i velikost v nasobcich k od stredu zadniho pruhu, y od podlahy
+	local function kus(jmeno: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, barva: Color3, neon: boolean?, otoceni: CFrame?)
+		ozdoba(jmeno, zad * CFrame.new(x * k, y * k, z * k) * (otoceni or CFrame.identity), Vector3.new(sx, sy, sz) * k, barva, neon)
+	end
+	local otocit = CFrame.Angles
+	if element == "Ohen" then -- lavove kameny, zhave krystaly a ohynky na kulech
+		local cedic, tmavy = rgb(62, 46, 50), rgb(46, 36, 42)
+		local lava, zar, ruda = rgb(255, 118, 36), rgb(255, 176, 64), rgb(255, 78, 40)
+		kus("LavaRock", -0.8, 1, 0, 3, 2, 1.7, cedic)
+		kus("LavaRock", 1.7, 0.6, 0.05, 1.8, 1.2, 1.3, tmavy, false, otocit(0, 0.3, 0))
+		kus("Crystal", -1.3, 3, 0.1, 0.7, 2.4, 0.7, zar, true, otocit(0, 0.4, 0.22))
+		kus("Crystal", -0.2, 2.55, -0.2, 0.5, 1.5, 0.5, ruda, true, otocit(0.25, 0, -0.35))
+		for _, x in { -1, 1 } do
+			ozdoba("Flame", misto * CFrame.new(x * roh, 2.84, roh), Vector3.one * 0.7, lava, true)
+		end
+		if uroven >= 2 then
+			kus("Crystal", 1.8, 1.9, 0.05, 0.6, 1.7, 0.6, zar, true, otocit(0, 0.2, -0.2))
+			kus("LavaVein", -0.8, 0.9, -0.87, 1.8, 0.22, 0.08, ruda, true, otocit(0, 0, 0.25))
+			for _, x in { -1, 1 } do
+				ozdoba("Flame", misto * CFrame.new(x * roh, 2.36, 0), Vector3.one * 0.6, lava, true)
+			end
+		end
+		if uroven >= 3 then
+			kus("Crystal", 0.55, 2, 0.25, 0.9, 4, 0.9, lava, true, otocit(0, 0.6, 0.1))
+			ozdoba("LavaVein", misto * CFrame.new(0, 0.55, roh - 0.42), Vector3.new(s - 3, 0.18, 0.3), lava, true)
+			for _, x in { -1, 1 } do
+				ozdoba("Flame", misto * CFrame.new(x * 2.75, 2.2, -roh), Vector3.one * 0.5, zar, true)
+			end
+		end
+	elseif element == "Voda" then -- jezirko, rakos, lekniny a na urovni 3 vodotrysk
+		local voda, kamen, kamen2 = rgb(58, 176, 236), rgb(156, 166, 178), rgb(128, 140, 156)
+		local stonek, palice, list, kvet = rgb(72, 150, 84), rgb(124, 82, 54), rgb(96, 190, 104), rgb(255, 168, 206)
+		local trpyt, proud = rgb(196, 246, 255), rgb(130, 232, 255)
+		kus("Pond", 0, 0.07, 0, 4.6, 0.14, 1.7, voda)
+		kus("Stone", -2.6, 0.3, 0, 0.8, 0.6, 1.8, kamen)
+		kus("Stone", 2.55, 0.25, 0.1, 0.9, 0.5, 1.5, kamen2, false, otocit(0, 0.2, 0))
+		kus("Reed", -1.7, 1.1, 0.55, 0.28, 2.2, 0.28, stonek)
+		kus("ReedTop", -1.7, 2.55, 0.55, 0.48, 0.8, 0.48, palice)
+		kus("Lily", 1, 0.19, -0.25, 0.9, 0.1, 0.9, list)
+		if uroven >= 2 then
+			kus("Reed", 1.9, 1.35, 0.6, 0.28, 2.7, 0.28, stonek)
+			kus("ReedTop", 1.9, 3.05, 0.6, 0.48, 0.8, 0.48, palice)
+			kus("LilyBloom", 1, 0.39, -0.25, 0.4, 0.3, 0.4, kvet)
+			kus("Glint", -0.7, 0.17, -0.5, 1.3, 0.06, 0.28, trpyt, true)
+		end
+		if uroven >= 3 then
+			kus("Stone", -0.1, 0.35, 0.3, 1.1, 0.7, 1, kamen)
+			kus("Jet", -0.1, 1.7, 0.3, 0.4, 2, 0.4, proud, true)
+			kus("Spray", -0.1, 2.82, 0.3, 1.2, 0.26, 1.2, trpyt, true)
+			kus("Lily", -1.1, 0.19, 0.35, 0.8, 0.1, 0.8, list)
+		end
+	elseif element == "Zeme" then -- balvany s mechem, kere, jantar a od urovne 2 strom
+		local balvan, balvan2, mech = rgb(134, 128, 118), rgb(108, 102, 96), rgb(88, 150, 70)
+		local ker, ker2, mlady = rgb(66, 134, 62), rgb(98, 170, 80), rgb(120, 190, 92)
+		local jantar, kvet = rgb(255, 196, 84), rgb(255, 150, 170)
+		kus("Boulder", -1.5, 0.9, 0, 2.2, 1.8, 1.3, balvan, false, otocit(0, 0.25, 0))
+		kus("Boulder", 0.1, 0.5, -0.25, 1.3, 1, 1.1, balvan2)
+		kus("Moss", -1.5, 1.89, 0, 1.6, 0.18, 1, mech, false, otocit(0, 0.25, 0))
+		kus("Bush", 2, 0.75, 0.05, 1.8, 1.5, 1.5, ker)
+		kus("Bush", 2.2, 1.85, 0.1, 1.1, 0.7, 1, ker2)
+		kus("Gem", -1.2, 1, -0.68, 0.5, 0.5, 0.3, jantar, true, otocit(0, 0.25, 0.5))
+		if uroven >= 2 then
+			kus("Trunk", 0.7, 1.3, 0.45, 0.6, 2.6, 0.6, drevo)
+			kus("Leaves", 0.7, 3.35, 0.45, 2.2, 1.6, 1.6, ker2)
+			kus("Gem", 0.1, 1.2, -0.25, 0.4, 0.6, 0.4, jantar, true, otocit(0.2, 0.5, 0.2))
+			kus("Bloom", 2.6, 1.3, -0.72, 0.35, 0.35, 0.2, kvet)
+		end
+		if uroven >= 3 then
+			kus("Leaves", 0.8, 4.6, 0.45, 1.4, 1, 1.2, mlady)
+			ozdoba("Ivy", misto * CFrame.new(0, 1.9, roh), Vector3.new(s - 6, 0.18, 0.5), mech)
+			kus("Gem", -2.75, 0.7, -0.3, 0.5, 1.5, 0.5, jantar, true, otocit(0.15, 0.3, 0.3))
+			kus("Gem", 2.95, 0.45, -0.4, 0.4, 1, 0.4, jantar, true, otocit(0.1, 0.2, -0.3))
+		end
+	elseif element == "Vzduch" then -- vetrnik, oblacky na zemi a od urovne 2 i nad plotem
+		local oblak, oblak2, tyc = rgb(250, 252, 255), rgb(226, 240, 250), rgb(238, 228, 208)
+		local zlata, stred, hvezda, vanek = rgb(255, 204, 96), rgb(255, 222, 120), rgb(255, 236, 150), rgb(206, 244, 255)
+		kus("MillPost", 0, 1.7, 0.4, 0.5, 3.4, 0.5, tyc)
+		-- Dve zkrizene lopatky maji ruznou tloustku, at se jejich plochy neprekryvaji
+		kus("Blade", 0, 3.3, 0.1, 3.2, 0.5, 0.16, oblak, false, otocit(0, 0, math.pi / 4))
+		kus("Blade", 0, 3.3, 0.1, 3.2, 0.5, 0.4, zlata, false, otocit(0, 0, -math.pi / 4))
+		kus("Hub", 0, 3.3, -0.15, 0.45, 0.45, 0.2, stred, true)
+		kus("Cloud", -2, 0.5, 0, 2, 1, 1.5, oblak)
+		kus("Cloud", -1.7, 1.3, 0.1, 1.2, 0.6, 1, oblak)
+		if uroven >= 2 then
+			kus("Cloud", 2, 0.45, 0.05, 1.9, 0.9, 1.4, oblak)
+			kus("Cloud", 2.3, 1.18, 0.05, 1, 0.56, 0.9, oblak2)
+			for _, x in { -1, 1 } do
+				ozdoba("Cloud", misto * CFrame.new(x * (roh - 0.9), 4.3, roh - 0.7), Vector3.new(2.6, 0.8, 1.6), oblak)
+			end
+		end
+		if uroven >= 3 then
+			for _, x in { -1, 1 } do
+				ozdoba("Spark", misto * CFrame.new(x * (roh - 0.9), 5.15, roh - 0.7) * otocit(0, 0, math.pi / 4), Vector3.one * 0.5, hvezda, true)
+			end
+			kus("Cloud", 2.2, 5.1, 0.3, 2.4, 0.8, 1.4, oblak2)
+			kus("Breeze", -1.9, 2.7, 0.2, 1.8, 0.14, 0.14, vanek, true)
+		end
+	end
+end
+
 -- Habitat (zadani autora 19. 12.): ohrada pro vic mazlicku jednoho zivlu. misto = stred na povrchu travy.
 -- Vraci stred podlahy, na ktere mazlicci stoji. Pocet svetel na prednich kulech ukazuje uroven.
 function Krajina.habitat(rodic: Instance, misto: CFrame, h: Stavby.Habitat, napis: string): CFrame
@@ -183,6 +300,7 @@ function Krajina.habitat(rodic: Instance, misto: CFrame, h: Stavby.Habitat, napi
 		end
 		kulisy.Parent = model
 	end
+	ozdobyHabitatu(model, misto, element, uroven, s)
 	-- Cedulka se zivlem a obsazenosti
 	local kul = dil(model, "Sign", misto * CFrame.new(-roh, 2.8, -roh), Vector3.new(0.36, 0.8, 0.36), drevo, Enum.Material.Plastic)
 	kul.CanCollide = false
