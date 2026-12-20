@@ -164,3 +164,7 @@ Od 0.32.0, zadání autora z 20. 12.: hra potřebuje vizuální stránku. Všech
 9. **Farma:** prázdný záhon má zoranou hlínu, plodina má vlastní model a roste ve fázích, zralá je poznat zdálky. Sázení a sklizeň fungují jako dřív.
 10. **Život:** kolem květin poletují motýli, nad ostrovem krouží racci, u břehu občas vyskočí rybka. Nic z toho nepřekáží chůzi ani klikání.
 11. **Plynulost:** na ostrově se třemi neuklizenými ostrovy se obraz netrhá, počet dílů ve světě zapiš do deníku.
+12. **Pohyb ozdob:** do 70 studů od postavy se točí větrník Air habitatu, ohýnky Fire poskakují, krystaly pulzují, vodotrysk Water mění výšku, obláčky nad plotem se vznášejí, květy u plotu se kývají a lucerny jemně mění jas. Po vylepšení habitatu (staví se znovu) se nic nezasekne v posunuté poloze. Dál od postavy ozdoby stojí.
+13. **Stromy a pláž:** na ostrově se střídají tři druhy stromů (listnatý se světlým trsem, jehličnan, kvetoucí), na pláži stojí dvě palmy a v písku leží hvězdice a mušle. Nic z toho nestojí v cestě, na parcele ani u člunu, postava ozdobami na pláži projde.
+14. **Kulisy na moři:** z ostrova i z mola v přístavu jsou vidět majáky se světlem, dvě plachetnice, skály a dvojice bójí u trasy člunu. Nic neleží na ostrově, mostě ani v cestě člunu. V konzoli je řádek `[Kulisy] Postaveno 149 dilu na mori`.
+15. **Konzole:** po startu Play a po průchodu kroků 1 až 14 není v konzoli chyba skriptu ani varování typů z nových souborů (`Nebe`, `Ozdoby`, `Uroda`, `Kulisy`, `Znacky`, `Zivot`, `Pohyby`).
