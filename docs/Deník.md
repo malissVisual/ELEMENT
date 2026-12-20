@@ -341,3 +341,13 @@ Zadání autora přes Zed: habitaty mají být hezčí a na první pohled jiné 
 - **Ověřeno:** čtením zdroje a sestavením `py tools/studio_test.py` (54 shodných skriptů, [sestavení 062826](../builds/Element-Isles-0.32.0-20261220-062826/LocalTest.rbxl)). Analyzátor `--!strict` neběžel, typy jsem prošel ručně.
 - **Neověřeno, Play je otevřený:** jak to vypadá ve hře. Hlavně velikost motýlů a rybky z výchozí kamery, jestli jsou racci při výchozím sklonu kamery v záběru, směr mávání křídel a jestli rybka neskáče skrz něco u břehu. V Build je kamera výš než 120 studů, takže tam život zmizí a po návratu se do 6 s vrátí.
 - **První další krok:** Play na PC u květin na Farmlandu, pak pohled z mola na racky a minutu počkat na rybku.
+
+## 20. 12. 2026 · 06:35 · Pomocná relace Claude · Pohyby ozdob
+
+**Co je nové:** jeden soubor `src/client/Controllers/Pohyby.luau`, jiný soubor jsem neměnil. Ozdoby, které staví server, se na klientovi místně hýbou: větrník v Air habitatu se točí (obě `Blade` a `Hub` o stejný úhel kolem místní osy Z), `Flame` poskakuje a mění velikost od své spodní hrany, `Crystal` pulzuje velikostí a barvou, `Jet` se natahuje a `Spray` na něm leží a rozšiřuje se, `Lily` a květy `Bloom` u plotu se kývají, obláčky `Cloud` nad plotem se vznášejí o 0,14 studu a lucerny `Lamp` mění jas světla o 14 %.
+
+- **Rozpočet:** nejvýš 60 dílů najednou (nejbližší do 70 studů od postavy), jedno spojení `RunService.PreRender`, žádný nový díl. Seznam se obnovuje jednou za 2 s jen mezi přímými potomky `Obsah.Habitat_<id>.Home`, `Dekorace` a modelů dalších ostrovů.
+- **Návrat do původního stavu:** původní CFrame, velikost, barva a jas se pamatují při zařazení dílu a pohyb se počítá vždy od nich. Díl, který vypadne ze seznamu, a všechny díly po zmizení postavy se vrátí na místo. Díl, který opustil svět, se jen zapomene.
+- **Ověřeno:** čtením zdroje a sestavením `py tools/studio_test.py` (56 shodných skriptů, [sestavení 063250](../builds/Element-Isles-0.32.0-20261220-063250/LocalTest.rbxl)). Analyzátor `--!strict` neběžel.
+- **Neověřeno, Play je otevřený:** jak to vypadá ve hře. Hlavně jestli lopatky při otáčení neprocházejí obláčkem na úrovni 3 (výpočet vychází s rezervou 0,01 násobku měřítka), jestli se plamen neodlepuje od kůlu a jestli kývání květu sedí na stonku.
+- **První další krok:** Play na PC s ukázkovým profilem (`--pets`), projít Fire, Water úrovně 3 a Air habitat zblízka.
