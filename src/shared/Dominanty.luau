@@ -21,6 +21,7 @@ local KVET = rgb(255, 228, 236)
 local LAVICKA = rgb(196, 134, 70)
 local ZARE = rgb(255, 215, 136)
 local LED = rgb(176, 226, 248)
+local HLADINA = rgb(92, 172, 232) -- led jezirka: na svetle zemi Frostu musi byt videt
 local LESK = rgb(226, 246, 255)
 local KRYSTAL = rgb(126, 234, 255)
 local KRYSTAL_TMAVY = rgb(150, 214, 248)
@@ -112,9 +113,9 @@ end
 -- Frost (28 dilu): zamrzle jezirko na konci cesty, krystaly na jeho vzdalenem brehu a na plazi
 -- za plotem, snehulak vlevo a zaveje.
 local function frost(rodic: Instance, m: CFrame)
-	kvadr(rodic, "Pond", m, 0, 47, -0.1, 0.15, 8, 5.2, LED, false)
-	kvadr(rodic, "Pond", m, 5.5, 47.9, -0.1, 0.15, 3, 2.6, LED, false)
-	kvadr(rodic, "Pond", m, -5.5, 47.9, -0.1, 0.15, 3, 2.6, LED, false)
+	kvadr(rodic, "Pond", m, 0, 47, -0.1, 0.15, 8, 5.2, HLADINA, false)
+	kvadr(rodic, "Pond", m, 5.5, 47.9, -0.1, 0.15, 3, 2.6, HLADINA, false)
+	kvadr(rodic, "Pond", m, -5.5, 47.9, -0.1, 0.15, 3, 2.6, HLADINA, false)
 	kvadr(rodic, "PondShine", m, 0.8, 46.4, 0.15, 0.2, 4, 0.6, LESK, false)
 	kvadr(rodic, "PondShine", m, -1.5, 48.3, 0.15, 0.2, 2.4, 0.5, LESK, false)
 	krystal(rodic, m, -2.6, 48.7, 0, 4.2, 1.2, -0.12, -0.2, KRYSTAL, true)
