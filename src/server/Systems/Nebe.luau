@@ -11,15 +11,15 @@ local rgb = Color3.fromRGB
 function Nebe.init()
 	Lighting.ClockTime = 14.5
 	Lighting.GeographicLatitude = 28
-	Lighting.Brightness = 2.6
+	Lighting.Brightness = 2 -- v Play 20. 12.: s 2,6 byly bile dily (Air habitat, cesta, plot) prepalene bez vystupku
 	Lighting.Ambient = rgb(110, 118, 135)
-	Lighting.OutdoorAmbient = rgb(160, 168, 180)
+	Lighting.OutdoorAmbient = rgb(140, 148, 160)
 	Lighting.ColorShift_Top = rgb(255, 240, 214)
 	Lighting.EnvironmentDiffuseScale = 0.7
 	Lighting.EnvironmentSpecularScale = 0.4
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.3
-	Lighting.ExposureCompensation = 0.15
+	Lighting.ExposureCompensation = -0.15
 
 	-- Opar: vzdalene ostrovy blednou do barvy oblohy, more ma hloubku
 	local atmosfera = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")

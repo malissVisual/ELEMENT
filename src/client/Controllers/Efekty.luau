@@ -16,7 +16,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local hrac = Players.LocalPlayer
 
 type Tvor = { id: number, level: number, domov: number? }
-type Habitat = { id: number, uroven: number, zlato: number }
+type Habitat = { id: number, uroven: number, zlato: number, prijem: number?, strop: number? }
 type Stav = { tvorove: { Tvor }, habitaty: { Habitat } }
 
 local Efekty = {}
@@ -239,9 +239,14 @@ end
 
 function Efekty.start()
 	local minuly: Stav? = nil
+	local minulyCas = os.clock()
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		local stary = minuly
+		-- Stav chodi jen po udalostech. Mezi nimi zlato v pokladne roste, proto ho dopocitame
+		-- stejne jako Hud (prijem za sekundu, nejvys do stropu), at cislo sedi s tim, co pribylo.
+		local ubehlo = os.clock() - minulyCas
 		minuly = novy
+		minulyCas = os.clock()
 		if not stary then
 			return -- prvni stav po prichodu: nic se nestalo, jen se nacetl profil
 		end
@@ -267,8 +272,15 @@ function Efekty.start()
 			local predtim = driv[h.id]
 			if predtim == nil or h.uroven > predtim.uroven then
 				habitatHotov(h.id, h.uroven)
-			elseif predtim.zlato - h.zlato >= 1 then
-				zlatoVybrano(h.id, math.floor(predtim.zlato - h.zlato))
+			else
+				local bylo = predtim.zlato
+				if predtim.prijem and predtim.strop then
+					bylo = math.max(bylo, math.min(predtim.strop, bylo + ubehlo * predtim.prijem))
+				end
+				-- Vyber pokladnu vynuluje. Mensi pokles (zaokrouhleni odhadu) neni vyber.
+				if h.zlato < 1 and bylo - h.zlato >= 1 then
+					zlatoVybrano(h.id, math.floor(bylo - h.zlato))
+				end
 			end
 		end
 	end)
