@@ -5,7 +5,10 @@
 -- koupi, stavbu, cas krizeni a vysledek ridi server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Studs = require(ReplicatedStorage.Shared.Studs)
+local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
+local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
 
 local Chovna = {}
 
@@ -161,6 +164,59 @@ function Chovna.postavit(rodic: Instance, misto: CFrame): Model
 	model.WorldPivot = misto
 	model.Parent = rodic
 	return model
+end
+
+local KROK_RODICE = 0.16 -- velikost mazlicka na kameni
+local MERITKO_VEJCE = 0.85
+
+-- Ukaze v chovne, co se v ni deje: rodice (id druhu) sedi na kamenech a divaji se na sebe,
+-- nad hnizdem se vznasi srdce. Kdyz je `vejce`, lezi v hnizde hotove vejce a sviti.
+-- Bez rodicu i vejce je dvorek prazdny. Stary stav se vzdy smaze; vraci model State.
+function Chovna.obsadit(model: Model, rodicA: string?, rodicB: string?, vejce: Druhy.Druh?): Model
+	local stary = model:FindFirstChild("State")
+	if stary then
+		stary:Destroy()
+	end
+	local stav = Instance.new("Model")
+	stav.Name = "State"
+	local misto = model:GetPivot()
+	for i, id in { rodicA or "", rodicB or "" } do
+		if id == "" then
+			continue
+		end
+		local kde = misto * Chovna.RODIC[i] * CFrame.Angles(0, if i == 1 then -math.pi / 2 else math.pi / 2, 0)
+		local tvor = StudsPets.create(id, kde, KROK_RODICE)
+		if tvor then
+			tvor.Name = "Parent" .. i
+			tvor.Parent = stav
+		end
+	end
+	local hx, hz = Chovna.VEJCE.Position.X, Chovna.VEJCE.Position.Z
+	if vejce then
+		local v = Vajicko.postavit(vejce, misto * Chovna.VEJCE, MERITKO_VEJCE)
+		v.Name = "Egg"
+		v.Parent = stav
+		local zare = ozdoba(stav, "EggGlow", misto, hx, Chovna.VEJCE.Position.Y + 1.6, hz, 0.4, 0.4, 0.4, SVETLO)
+		zare.Transparency = 1
+		local svetlo = Instance.new("PointLight")
+		svetlo.Color = SVETLO
+		svetlo.Brightness = 1.6
+		svetlo.Range = 12
+		svetlo.Shadows = false
+		svetlo.Parent = zare
+		for i, o in { { -1.7, -1.7 }, { 1.7, -1.7 }, { 1.7, 1.7 }, { -1.7, 1.7 } } do
+			local jiskra = ozdoba(stav, "Sparkle", misto, hx + o[1], 1.5 + (i % 2) * 0.5, hz + o[2], 0.3, 0.3, 0.3, SVETLO)
+			jiskra.Material = Enum.Material.Neon
+		end
+	elseif rodicA and rodicB then
+		-- Srdce nad hnizdem, dokud se ceka (klient je muze nechat stoupat)
+		srdce(stav, misto, hx, 3.2, hz, 0.9, true)
+		srdce(stav, misto, hx - 1.5, 4.4, hz, 0.5, true)
+		srdce(stav, misto, hx + 1.4, 4.9, hz, 0.4, true)
+	end
+	stav.WorldPivot = misto
+	stav.Parent = model
+	return stav
 end
 
 return Chovna
