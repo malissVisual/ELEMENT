@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Skalky = require(ReplicatedStorage.Shared.Skalky)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
@@ -225,6 +226,7 @@ local function poslatStav(hrac: Player)
 		mosty = data.mosty,
 		startHotov = data.startHotov,
 		nese = data.nese,
+		skalky = Skalky.zbyva(data.skalky, os.time()),
 		lihenStoji = data.lihenStoji,
 		zahonu = #data.zahony,
 		lihen = stavLihne(data.lihen),

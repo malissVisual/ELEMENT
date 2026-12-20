@@ -1212,3 +1212,65 @@ Zadání od vedoucí relace: opravit nálezy ze záznamu 13:15, ověřit každý
 - **Nápady autora (odpoledne):** `docs/Nápady.md` má nahoře místo pro autora, pod ním frontu se stavem a dole poznámky agentů. N1 (ikony sběru nad budovami, Collect All jako pass) a N5a (výloha farmy) dělá relace s přístavem; N5b a N5d (krmení z panelu u výběhu, okno Pets, kniha sbírky) relace „druhá“ po opravě překreslování po `Stav` (její měření: posluchač `Stav` v `Hud.luau` trvá 36,7 ms s 24 mazlíčky); N4 (pokládání zblízka, ✓ ✗ ⟳, otáčení) a N8 (aréna a chovna jako ruiny objevené postupem po Farmlandu) relace s opravami z průchodu. N2, N3, N6 a N7 jsou ve frontě; N7 (hnízda s vejci na skalkách) mám rozmyšlené, kód ještě není.
 - **Paměť stroje:** 15,9 GB nestačí na čtyři Studia a hru autora zároveň (volných bylo 0,5 až 2,7 GB). Pomocníci mají pravidlo jedno Studio na relaci a žádný test se dvěma klienty, dokud není 6 GB volných.
 - **První další krok:** po hlášeních N1, N4, N5 a N8 projít snímek v Play, commitnout a uložit verzi 18.
+
+### 20. 12. 2026 13:33 · Claude (pomocná relace „druhá“) · výkon plného serveru, oprava překreslování po `Stav`, záběr souboje na telefonu, necommitováno
+
+**Výsledek:** plný server (8 ostrovů s plným profilem) drží na tomto PC 60 snímků za sekundu ve všech měřených situacích. Jediná zjevná zbytečná práce byla v `Hud.luau`: každá zpráva `Stav` přestavěla seznamy Collection, Breed a Battle i při zavřených oknech (36,7 ms, snímek 55 až 67 ms). Po opravě 0,02 ms a snímek 19 ms.
+
+**Jak měřeno** · Play ve vlastním Studiu, jeden klient, PC (i7-13700F, RTX 4070), okno hry 1894 × 742. Test s více klienty jsem nespustil: stroj měl volných 1 až 6 GB paměti (commit až 33,4 z 34,6 GB) a běžela Studia autora a dalších relací. Nejhorší případ je proto složený: jeden skutečný hráč s plným profilem (6 habitatů úrovně 3 po 4 mazlíčcích, 4 farmy úrovně 3, aréna, chovna, tři vejce ve věži, tři ostrovy) a sedm dalších ostrovů naplněných na serveru kopií jeho složek `Obsah` a `Islands`. **Zátěž klienta je tím věrná** (stejné instance, jména, atributy a štítky, klientské smyčky je berou jako skutečné), **zátěž serveru a sítě za osm hráčů je přepočet z jednoho**. Měřicí kopie hry: `scratchpad/vykon/merici_build.py` zkopíruje `src/` mimo repozitář, obalí 22 spojení `RunService` a 9 posluchačů zpráv měřením `os.clock` a postaví `.rbxl`; do zdroje hry nic nepřidává. „Před“ je zdroj z 13:07, „po“ pracovní složka s opravou z 13:22. Paměť hlásí `Stats` za celý proces Studia (editor, server i klient dohromady), ne za klienta.
+
+| Stav (PC, před opravou) | Instancí / dílů ve Workspace | Snímků za s | Nejdelší snímek | p99 | RenderCPU | Smyčky skriptů na snímek | Paměť procesu |
+|---|---|---|---|---|---|---|---|
+| Nový hráč, prázdný svět (server) | 7 328 / 6 704 | | | | | | 2 779 MB |
+| 1 plný ostrov, klid | 9 224 / 8 433 | 60,0 | 20,4 ms | 18,9 ms | 6,54 ms | 0,64 ms | 2 812 MB |
+| 8 plných ostrovů, klid 30 s | 32 863 / 29 986 | 60,0 | 20,5 ms | 19,3 ms | 6,65 ms | 0,73 ms | 2 993 MB |
+| 8 plných, chůze přes ostrov a most 30 s | | 60,0 | 21,4 ms | 20,3 ms | 6,87 ms | 0,97 ms | 2 971 MB |
+| 8 plných, souboj s bossem 30 s | | 59,9 | 38,9 ms | 20,1 ms | 6,96 ms | 1,23 ms | 3 002 MB |
+| 8 plných, líhnutí (okno, výběr místa, scéna) 30 s | | 59,8 | 63,4 ms | 20,4 ms | 7,07 ms | 0,79 ms | 2 974 MB |
+| 8 plných, přístav, pohled z mola 15 s | 32 559 / 29 683 | 60,0 | 20,0 ms | 19,2 ms | 7,04 ms | 0,28 ms | 2 973 MB |
+| 8 plných, simulovaný iPhone 16, klid 30 s | 32 869 / 29 992 | 60,0 | 22,0 ms | 19,3 ms | 5,96 ms | 0,69 ms | 3 013 MB |
+| 8 plných, simulovaný iPhone 16, chůze 30 s | | 60,0 | 23,1 ms | 20,1 ms | 6,30 ms | 0,92 ms | |
+
+- **Co tabulka říká:** 60 je strop Studia, rezervu ukazuje RenderCPU (asi 7 z 16,7 ms). Sedm cizích plných ostrovů přidá klientovi 23 600 instancí, 0,1 ms RenderCPU, 0,09 ms smyček a asi 180 MB procesu (server i klient dohromady, tedy řádově 13 MB na ostrov a stranu). Z domova se cizí ostrovy nekreslí: 441 vykreslovacích volání a 356 tisíc trojúhelníků s jedním ostrovem, 443 a 363 tisíc s osmi; z přístavu 430 volání a 584 tisíc trojúhelníků. Nejdelší snímky u souboje a líhnutí dělala zpráva `Stav` (oprava níže). **Simulace iPhonu běží na procesoru a grafice PC, skutečný výkon telefonu neukazuje;** na telefonu čekám úzké hrdlo v počtu dílů (30 tisíc bez streamování), to je odhad.
+- **Smyčky klienta (8 plných ostrovů, klid, ms na snímek / nejdelší volání):** `Prochazka` Heartbeat 0,22 / 1,3 (při chůzi 0,50 / 3,2); `Pohyby` 0,16 / 0,55; `Zivot` 0,12 / 0,59; `Vejce` 0,06 / 0,37; `Pozdrav` 0,06 / 1,55; `Drobnosti` 0,04 / 1,47; `Hud` (časovače) 0,02; `Zapas` 0,001 (při souboji 0,19); `Stavba` kamera, `Naradi`, `Pisen`, `Pocasi`, `Vystavba`, `Znacky` každá pod 0,01. Běží 18 spojení na snímek a k nim smyčky s čekáním 0,15 až 0,5 s (`Louka`, `Hnizda`, `ArenaVyzva`, `ChovnaVyzva`, `Efekty`, `Hud`, `Naradi`), ty jsem neměřil. Všechny smyčky už mají dosah od postavy nebo kamery (60 až 170 studů), sousední domovský ostrov je 254 studů daleko, takže cizí ostrovy jen projdou seznamem.
+- **MicroProfiler (LibMP podle `rbx-perf-profiling`, 36 snímků, celý proces Studia):** `Script_Client` 0,89 ms, `RunService.Heartbeat` 0,77 ms, `RunService.PreRender` 0,45 ms, `BindToRenderStep` 0,19 ms, vykreslení `Perform` 5,76 ms a `Present` 4,46 ms na snímek. Sedí s měřením smyček.
+- **Server (jeden skutečný hráč):** 60 kroků za sekundu ve všech stavech, `HeartbeatTimeMs` 0,09 (prázdný svět), 0,13 (plný ostrov), 0,09 až 0,14 (8 plných), fyzika 0,01 ms, odesláno 0,41 až 0,46 kB/s v klidu. Obnova ostrova beze změny: volání 0,4 ms, 0 instancí, asi 6 kB za 4 s. Mazlíček o úroveň výš: 1,7 ms, vyměněno 48 instancí, asi 9 kB. Sklizená farma: 0,7 ms, +2 a −8 instancí, asi 9 kB. Server staví podle podpisů a beze změny nic nepřestavuje. **Přepočet na 8 hráčů:** jeden plný hráč přidal 0,04 ms na krok, osm asi 0,3 ms; klid asi 0,4 kB/s na klienta; změna na jednom ostrově jde bez streamování všem osmi klientům. Neměřeno se skutečnými klienty.
+- **`StreamingEnabled`:** `default.project.json` vlastnosti `Workspace` nenastavuje, místní sestavení má `StreamingEnabled = false` (ověřeno v Edit, `StreamingMinRadius` 64, `StreamingTargetRadius` 1024). **Cloudové místo jsem nekontroloval**, jeho hodnotu určuje uložené místo, ne Rojo. Vypnuto: každý klient má všech 32 600 instancí plného serveru. Zapnuto (čtení zdroje, nespuštěno): modely ostrovů jsou `PersistentPerPlayer` a vlastník je přidán přes `AddPersistentPlayer`, takže vlastní skupinu tří ostrovů má hráč vždy celou; cizí skupiny by se načítaly jako celek podle vzdálenosti, přístav a kulisy jsou `Persistent`. Klientské moduly na díly cizích ostrovů nečekají: `Louka`, `Pohyby`, `Zivot`, `Drobnosti`, `Vejce`, `Prochazka`, `Krmeni` hledají přes `FindFirstChild` v pravidelném přehledu, `Vystavba` má pro streamování vlastní větev (jen vlastní ostrov), jediná `WaitForChild` na svět jsou `Ostrovy`, `Harbor` a `Wheel` (vždy načtené) a bojovníci v `Zapas` s limitem 5 s. Slabé místo při zapnutí: `Pristav.luau` přenáší hosta na cizí ostrov přes `PivotTo` bez `RequestStreamAroundAsync` (domů ho `Ostrovy/init.luau` volá). Nastavení jsem neměnil.
+
+**Oprava** · `client/Controllers/Hud.luau` (soubor mi svěřila vedoucí relace): nová funkce `liny(rodic, kreslit, podpis?)` a tři cílené náhrady u `table.insert(poStavu, …)` pro Collection, Breed a Battle. Obsah, který není vidět, se jen označí jako starý a nakreslí se při zobrazení okna nebo záložky. Collection se navíc znovu nekreslí, když se nezměnil podpis (jídlo, objevené druhy, id, druh, úroveň a XP mazlíčků).
+
+| Zpráva `Stav`, 24 mazlíčků, PC | Posluchač v Hud | Snímek po zprávě |
+|---|---|---|
+| Před, okna zavřená | 36,7 ms (Collection 28,5, Breed 4,6, Battle 3,6) | 55 až 67 ms |
+| Po, okna zavřená, 5 zpráv | 0,02 ms | 19,3 ms (ostatní snímky 19,5 ms) |
+| Po, 1 mazlíček, 5 zpráv se změnou zlata | 0,01 ms | 18,6 ms |
+| Po, Collection otevřená, beze změny / změna zlata | 0,06 / 0,03 ms | |
+| Po, Collection otevřená, změna úrovně mazlíčka | 35,4 ms (seznam se přestaví celý) | |
+
+- **Ověřeno v Play (kopie „po“, simulovaný iPhone 16 a PC):** Collection po otevření má 24 řádků, po změně úrovně ukáže `Junior Vapurr · Lv 6` a `XP 40/720`; Battle má 24 tlačítek Fight a soupeře `Tower Boss: Magmaw Lv.10`; souboj jde spustit z řádku i po zprávách při zavřeném okně. Okno Breed jsem po opravě neotevíral. Konzole klienta i serveru bez chyb skriptů.
+- **Zůstává:** otevřené okno Collection se při krmení přestaví celé (35 ms na PC). Nahradí ho nové okno Pets (zadání N5d), kde se řádky upravují na místě.
+
+**Záběr souboje na simulovaném iPhonu 16, skutečný kód (`Zapas.luau` z 12:49, kopie „po“, souboj spuštěný klepnutím na řádek)** · horní řada končí na y 38, pruh souboje začíná na y 228.
+
+| Případ | Štítek vlastního mazlíčka | Štítek soupeře | Nohy nad pruhem | Zorné pole | Průniky |
+|---|---|---|---|---|---|
+| Baby Voltail Lv 2 proti bossovi | y 153 až 171 | `Tower Boss` y 48 až 88 (9 px pod horní řadou) | 18 a 17 px | 78,8° | žádné |
+| Junior Vapurr Lv 6 proti bossovi | y 123 až 147 | y 48 až 88 (9 px) | 19 a 17 px | 78,8° | žádné |
+| Junior Vapurr Lv 6 proti Mossback Lv 1 | y 51 až 94 (13 px pod horní řadou) | y 120 až 150 | 20 a 16 px | 60,0° | žádné |
+| Adult Magmaw Lv 9 proti Mossback Lv 1 | y 49 až 90 (10 px) | y 145 až 166 | 19 a 17 px | 65,6° | žádné |
+
+![Mládě proti bossovi](T23-zaber-mlade-boss-iphone16.jpg) ![Dospělý na běžném patře](T23-zaber-adult-patro-iphone16.jpg)
+
+- Po zavření souboje je kamera `Custom` a zorné pole 70°. Polohy štítků počítám z polohy dílu, velikosti štítku ve studech a zorného pole přes `WorldToScreenPoint` (štítek ve světě svou polohu na obrazovce nehlásí); první snímek s tím sedí.
+- **Scénář:** [[Testy#T28 Plný server|T28]]. **Neověřeno:** skutečný telefon, osm skutečných klientů, streamování v cloudovém místě, okno Breed po opravě.
+- **První další krok:** vedoucí relace commitne `Hud.luau`; já pokračuji zadáním N5b a N5d (panel výběhu, okno Pets, Collection Book).
+
+### 20. 12. 2026 13:50 · Claude · N7 hnízda s vejci na skalkách v moři, commit po zkoušce
+
+- **Co hráč uvidí:** v moři mezi ostrovy trčí malé skalky s hnízdem a nápisem (`Fire Egg Nest`, `Swim over and take an egg!`). Sopečná skála se žhavými spárami, korálový útes, mechový ostrůvek s pařezem a houbami, světlý útes se stupni, oblaky a větrným rukávem. Hráč doplave, vezme vejce do náruče (stejné nošení jako první vejce) a donese ho do věže. **Volba:** kam plavat pro který živel a jestli čekat osm minut na hnízdo, nebo koupit vejce v obchodě. Skalky jsou společné pro oba sousedy, čekání má každý hráč vlastní a počítá se podle živlu.
+- **Čísla (určil Claude):** obnova 480 s na živel, 8 % šance na vejce křížence s tím živlem, dosah serveru 18 studů, výzvy 14. V každé liché mezeře Fire a Water, v sudé Earth a Air, v poslední (lichý počet ostrovů) všechny čtyři, takže každý ostrov má u dvou sousedních mezer všechny živly.
+- **Profil:** nové pole `skalky` (živel → `os.time`, od kdy je hnízdo zase plné), starý profil ho nemá a má hnízda plná. `nese` smí být vejce kteréhokoli druhu (dřív jen dvě startovní). `Stav.skalky` posílá sekundy do nového vejce.
+- **Play, jeden klient, PC, moje Studio, oddělené sestavení commitu 16dfab7 a souborů N7 (133946, první běh 133302):** 20 skalek, 1190 dílů, 0 překryvů s cizími díly (`GetPartBoundsInBox` přes obálku každé skalky). Nový hráč: `Hatch your first egg first`, výzva vypnutá. Po `startHotov`: vzetí ohnivého vejce → v náruči `ohnivy`, obě ohnivé skalky `New egg in 7:59`, vejce v hnízdě skryté (39 z 39 dílů), zemní skalka `Carry your egg home first`. U brány věže: `nese` prázdné, `lihen` = ohnivy na 15 s. Druhé (zemní) vejce při plném hnízdě věže zůstalo v náruči. Vzdušný útes: vejce vzato ze spodního stupně (6,8 studu od hnízda). Profil s `skalky = { Ohen = teď + 99999, Voda = "x", Nic = 5 }` a `nese = "neexistuje"`: po načtení zbylo jen `Ohen` zkrácené na hodinu a prázdné ruce. Konzole: jen známé varování k assetu 203785492.
+- **Vylézání z vody:** s kolmým břehem 0,7 studu nad hladinou postava vedená `MoveTo` nevylezla (1 ze 3 směrů). Po úpravě (břeh 0,2, skála 1,6, čtyři šikmé nájezdy do hloubky 6) vylezla bez skoku v 10 z 12 směrů u čtyř skalek. Vejce jde vzít i z vody.
+- **Neověřeno:** plavání a stisk výzvy skutečnou rukou a na telefonu, druhý klient (vlastní čekání každého hráče je jen ze zdroje), šance 8 % (jen zdroj), uložení pole `skalky` na testovacím účtu. Rada v HUD při nesení vejce po začátku hry ukazuje radu o farmě; úprava je zadaná relaci, která drží `Hud.luau`.
+- **První další krok:** se snímkem verze 18 ověřit skalky se dvěma klienty, až bude paměť.

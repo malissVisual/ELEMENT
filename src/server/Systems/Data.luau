@@ -70,6 +70,7 @@ export type DataHrace = {
 	dalsiId: number,
 	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
 	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)
+	skalky: { [string]: number }, -- hnizda na skalkach v mori (Shared.Skalky): zivel -> os.time, od kdy je hraci zase plne
 	lihenStoji: boolean, -- hrad lihne stoji od zacatku (od 0.28.0 vzdy true)
 	lihen: Lihen?,
 	lihen2: Lihen?, -- druhe hnizdo (pass nebo vylepseni hradu). Ulozene vejce zustava, i kdyz pass zrovna nejde overit.
@@ -163,6 +164,7 @@ local function noveData(): DataHrace
 		dalsiId = 1,
 		startHotov = false,
 		nese = "",
+		skalky = {},
 		lihenStoji = true,
 		lihen = nil,
 		hrad = 0,
@@ -370,7 +372,16 @@ local function opravit(ulozene: any): DataHrace
 		end
 		-- Zacatek s prvnim vejcem: profil ulozeny pred nim ho preskoci. Nesene vejce zustava.
 		local nese = ulozene.nese
-		data.nese = if typeof(nese) == "string" and table.find(Config.START.VEJCE, nese) ~= nil then nese else ""
+		-- Od hnizd na skalkach (Shared.Skalky) muze hrac nest vejce kterehokoli druhu
+		data.nese = if typeof(nese) == "string" and Druhy.najit(nese) ~= nil then nese else ""
+		if typeof(ulozene.skalky) == "table" then
+			for zivel, kdy in ulozene.skalky do
+				-- Cekani nikdy neni delsi nez hodina, i kdyby v profilu bylo nesmyslne cislo
+				if Stavby.jeElement(zivel) and typeof(kdy) == "number" and kdy == kdy then
+					data.skalky[zivel] = math.min(kdy, os.time() + 3600)
+				end
+			end
+		end
 		data.startHotov = if typeof(ulozene.startHotov) == "boolean" then ulozene.startHotov else true
 		if data.nese == "" and (#data.tvorove > 0 or Data.vajec(data) > 0) then
 			data.startHotov = true

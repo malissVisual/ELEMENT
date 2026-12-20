@@ -119,7 +119,7 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
   - [x] N5c · Animace dorůstání (commit d16985f, verze 14, [[Testy]] T25).
   - [ ] N2, N3 · Kopec s terasami na konci Farmlandu, na vrcholu rozcestník; hráč si vybere ostrov a most se po zaplacení staví sám.
   - [ ] N6 · Příběh: strážci ostrovů a kapitoly soubojů místo holé věže.
-  - [ ] N7 · Vejce z hnízd na skalkách v moři, doplavat nebo doplout člunem a donést do věže.
+  - [x] N7 · Vejce z hnízd na skalkách v moři: doplavat, vzít do náruče a donést do věže (`shared/Skalky.luau`, [[Testy]] T34, Play s jedním klientem na PC). Zbývá dotyk, dva klienti a plavba člunem.
   - [ ] N8 · Aréna a chovna jako zarostlé ruiny na vlastních parcelách Farmlandu: hráč je objeví koupí a úklidem parcely, potom je smí přesunout.
 
 ## 🚀 Vydání

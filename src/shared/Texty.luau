@@ -75,6 +75,23 @@ local Texty = {
 		return `{jmeno} helped! +{zlato} gold each`
 	end,
 	VZIT_VEJCE = "Take",
+	-- Hnizda s vejci na skalkach v mori (Shared.Skalky)
+	SKALKA_VZIT = "Take egg",
+	skalkaHnizdo = function(element: string): string
+		return `{element} Egg Nest`
+	end,
+	SKALKA_HOTOVO = "Swim over and take an egg!",
+	skalkaCeka = function(cas: string): string
+		return `New egg in {cas}`
+	end,
+	SKALKA_NESES = "Carry your egg home first",
+	SKALKA_ZACATEK = "Hatch your first egg first",
+	skalkaVejce = function(jmeno: string): string
+		return `{jmeno} egg!`
+	end,
+	skalkaStesti = function(jmeno: string): string
+		return `Lucky find! {jmeno} egg!`
+	end,
 	vejceDruhu = function(jmeno: string, element: string): string
 		return `{jmeno} egg · {element}`
 	end,

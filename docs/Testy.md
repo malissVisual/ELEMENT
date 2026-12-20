@@ -406,3 +406,33 @@ Zkušební profil: dva mazlíčci úrovně 10 ve dvou výbězích, aréna, chovn
 7. **Dva klienti** (`StudioTestService:ExecuteMultiplayerTestAsync(2, "x")` z datamodelu Edit): oba v přístavu vidí postavu i člun druhého. První dá **Play**, druhý **Join**. Vedoucí šlápne na dvě desky, druhý je obě zopakuje a přidá třetí (jinou než druhou), vedoucí zopakuje všechny tři. Oba mají melodii a vlajku. Kroky mimo pořadí se nepočítají. **Again** prohodí role. Když první změní vzor, druhý vidí na jeho člunu novou plachtu. Návštěva z mola přenese hosta na ostrov hostitele, hostitel ho tam vidí; mimo molo se návštěva neprovede. V místním testu mají hráči záporná id: výzva u vlastního člunu má psát **Sail home**, u cizího **Visit Player2's island**.
 8. **Odmítnutí:** vzor melodie, kterou hráč nemá, neexistující klíč, číslo, NaN, tabulka, text dlouhý 140 000 znaků, cíl už vlastněné melodie, neznámý příkaz, návštěva s NaN, textem, nekonečnem nebo neexistujícím id a `Cestovat` bez argumentu nic nezmění. 60 změn vzoru naráz provede jednu, 3620 za 3 s dvě, ze 40 cest naráz projdou nejvýš čtyři.
 9. **Otevřené:** skutečný telefon, zvuky poslechem, tři a více hráčů (přednost po dohraném kole), plné molo osmi člunů.
+
+## T28 Plný server
+
+Cíl: osm hráčů s plnými ostrovy nezpomalí klienta ani server a zpráva `Stav` nezasekne snímek. Jak měřit: jedno Studio, běžný Play. Měřicí kopie hry vzniká mimo repozitář nástrojem z [[Deník|deníku]] 20. 12. (obalí smyčky `RunService` a posluchače zpráv měřením času, zdroj hry nemění).
+
+1. **Profil:** přes `ServerStorage.Test` nastav plný profil: 24 uklizených parcel, hotové mosty, 6 habitatů úrovně 3 po čtyřech mazlíčcích na třech ostrovech, 4 farmy úrovně 3 s úrodou, aréna, chovna s křížením, tři vejce ve věži. `Workspace` má na serveru asi 8 900 instancí.
+2. **Osm ostrovů:** skriptem na serveru zkopíruj složky `Obsah` a `Islands` z `Ostrov_1` do `Ostrov_2` až `Ostrov_8` (posunuté o rozdíl pivotů, atributy typu `CFrame` také) a nastav jim `VlastnikId`. `Workspace` má asi 32 600 instancí a 29 700 dílů. Konzole bez chyb. Klientské smyčky cizí ostrovy vidí jako skutečné; zátěž serveru za osm skutečných hráčů se tím neměří.
+3. **Klient v klidu, 30 s:** 60 snímků za sekundu, nejdelší snímek do 25 ms, smyčky skriptů dohromady do 1 ms na snímek (PC z měření: 0,73 ms).
+4. **Chůze, 30 s:** středem ostrova, po mostě na Blossom a zpět (cesta z = 1 ve světě od x 345 do 536). 60 snímků za sekundu, nejdelší snímek do 25 ms.
+5. **Souboj s bossem a líhnutí, 30 s:** průměr 60 snímků za sekundu, nejdelší snímek do 40 ms.
+6. **Přístav:** **Harbor**, 15 s pohled z mola na všechny ostrovy: 60 snímků za sekundu.
+7. **Zpráva `Stav`:** server pošle pětkrát obnovu (`Test:Invoke("passy", true)`) se zavřenými okny. Posluchač v `Hud.luau` trvá pod 1 ms a snímek po zprávě není delší než ostatní (do 20 ms na PC). Zopakuj s jedním mazlíčkem.
+8. **Okna po opravě:** otevři Collection: 24 řádků. Se zprávou beze změny a se změnou zlata se seznam nepřekreslí, po změně úrovně mazlíčka ukáže novou úroveň. Battle má 24 tlačítek Fight a správného soupeře.
+9. **Server:** 30 s v klidu drží 60 kroků za sekundu, `HeartbeatTimeMs` pod 1 ms, odeslaná data v klidu pod 1 kB/s na klienta. Obnova ostrova beze změny nepřidá ani neubere žádnou instanci.
+10. **Simulovaný iPhone 16:** kroky 3 a 4. Simulace běží na procesoru a grafice PC, skutečný výkon telefonu neukáže.
+11. **Otevřené:** skutečný telefon, osm skutečných klientů (zátěž serveru a sítě), `StreamingEnabled` v cloudovém místě.
+
+## T34 Hnízda s vejci na skalkách v moři
+
+Nápad autora N7. Pravidla `shared/Skalky.luau`, stavba a vydání vejce `server/Systems/Skalky.luau`, odpočet u hráče `client/Controllers/Skalky.luau`.
+
+1. Po startu je ve `workspace.EggRocks` 20 skalek (v každé mezeře mezi ostrovy dvě, v poslední čtyři), žádná nepřekrývá ostrov, most, kulisu ani trasu člunu. Z břehu domovského ostrova jsou vidět nápisy dvou nejbližších mezer se všemi čtyřmi živly.
+2. Nový hráč před prvním vejcem vidí u hnízda `Hatch your first egg first` a výzva je vypnutá.
+3. Hráč s prvním vejcem za sebou doplave ke skalce: nápis `Swim over and take an egg!`, výzva `Take egg`. Po vzetí má vejce v náruči, hnízdo je prázdné, nápis odpočítává `New egg in 7:59` a stejně odpočítávají všechny skalky téhož živlu. Ostatní živly píšou `Carry your egg home first`.
+4. Hráč donese vejce do brány věže: vejce leží v hnízdě věže a líhne se. Když jsou hnízda věže plná, nese ho dál.
+5. Server vejce nevydá hráči, který už vejce nese, stojí dál než 18 studů, čeká na obnovu živlu nebo nemá první vejce. Jiný hráč má vlastní čekání a totéž hnízdo vidí plné.
+6. Asi v jednom případě z dvanácti leží v hnízdě vejce křížence s tím živlem a nad hnízdem se ukáže `Lucky find!`.
+7. Na skalku se dá vyplavat po šikmém nájezdu bez skoku; vejce jde vzít i z vody u břehu. Na vzdušném útesu stačí vylézt na spodní stupeň.
+8. Starý profil bez pole `skalky` má všechna hnízda plná. Nesmyslné hodnoty v profilu se zahodí, čekání delší než hodina se zkrátí na hodinu.
+9. Simulovaný iPhone 16 a skutečný telefon: výzva jde stisknout prstem při plavání.
