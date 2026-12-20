@@ -1,6 +1,7 @@
 --!strict
 -- Pohyby ozdob (zadani autora 20. 12.: vizualni stranka). Ozdoby stavi server a stoji nehybne,
 -- tady se jen mistne hybou: vetrnik v Air habitatu se toci, ohynky poskakuji, krystaly pulzuji,
+-- plameny v arene hori, srdce nad hnizdem chovny se vznaseji,
 -- vodotrysk tryska, lekniny a kvety u plotu se kyvaji, oblacky nad plotem se vznaseji a lucerny blikaji.
 -- Nic se nevytvari ani neposila na server, kolize a klikani zustavaji, jak je server nastavil.
 --
@@ -111,6 +112,53 @@ local function ozdobyHabitatu(domov: Instance, kde: Vector3)
 	end
 end
 
+-- Budovy hrace (20. 12.): plameny v miskach areny, srdce na lucerne chovny a stav chovny
+-- (Chovna.obsadit): srdce nad hnizdem se vznaseji, jiskry kolem hotoveho vejce poskakuji.
+local function ozdobyBudovy(budova: Instance, kde: Vector3)
+	if not budova:IsA("Model") then
+		return
+	end
+	local stred = (budova :: Model):GetPivot().Position
+	if (stred - kde).Magnitude > DOSAH + 20 then
+		return
+	end
+	local faze = (stred.X * 0.17 + stred.Z * 0.23) % DVE_PI
+	if budova.Name == "Arena" then
+		local poradi = 0
+		for _, d in budova:GetChildren() do
+			if d.Name == "ArenaFlame" and d:IsA("BasePart") then
+				poradi += 1
+				kandidat(d :: BasePart, "plamen", faze + poradi * 1.7, kde)
+			end
+		end
+		return
+	end
+	-- Chovna: svitici srdce na lucerne jen pulzuje
+	for _, d in budova:GetChildren() do
+		if d.Name == "Heart" and d:IsA("BasePart") and (d :: BasePart).Material == Enum.Material.Neon then
+			kandidat(d :: BasePart, "krystal", faze, kde)
+		end
+	end
+	local stav = budova:FindFirstChild("State")
+	if not stav then
+		return
+	end
+	local srdci, jisker = 0, 0
+	for _, d in stav:GetChildren() do
+		if not d:IsA("BasePart") then
+			continue
+		end
+		if d.Name == "Heart" then
+			-- Srdce je ze tri dilu za sebou, vsechny tri se musi hybat spolu
+			kandidat(d :: BasePart, "srdce", faze + math.floor(srdci / 3) * 2.1, kde)
+			srdci += 1
+		elseif d.Name == "Sparkle" then
+			jisker += 1
+			kandidat(d :: BasePart, "jiskra", faze + jisker * 1.6, kde)
+		end
+	end
+end
+
 -- Vrati dil do stavu, ve kterem ho postavil server
 local function vratit(z: Zaznam)
 	if not z.dil:IsDescendantOf(workspace) then
@@ -168,6 +216,8 @@ local function prehled(kde: Vector3)
 						if domov then
 							ozdobyHabitatu(domov, kde)
 						end
+					elseif slozka.Name == "Arena" or slozka.Name == "BreedingDen" then
+						ozdobyBudovy(slozka, kde)
 					end
 				end
 			end
@@ -246,6 +296,13 @@ local function hybat(z: Zaznam, ted: number)
 	elseif druh == "oblak" then
 		-- Jen kousek, at oblacek nenarazi do lopatky vetrniku ani do hvezdicky nad sebou
 		dil.CFrame = z.cf + Vector3.new(0, 0.14 * math.sin(ted * 0.9 + f), 0)
+	elseif druh == "srdce" then
+		-- Srdce nad hnizdem chovny stoupa a klesa; velikost se nemeni, at drzi tvar ze tri dilu
+		dil.CFrame = z.cf + Vector3.new(0, 0.32 * math.sin(ted * 1.7 + f), 0)
+	elseif druh == "jiskra" then
+		local s = math.sin(ted * 5 + f)
+		dil.Size = z.velikost * (1 + 0.3 * s)
+		dil.CFrame = z.cf + Vector3.new(0, 0.28 * math.sin(ted * 2.6 + f), 0)
 	elseif druh == "kvet" then
 		dil.CFrame = z.cf * CFrame.Angles(0.12 * math.sin(ted * 1.4 + f), 0, 0.1 * math.sin(ted * 1.1 + f * 1.7))
 	elseif druh == "lampa" then
