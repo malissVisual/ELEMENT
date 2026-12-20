@@ -396,3 +396,14 @@ Zadání autora přes Zed: habitaty mají být hezčí a na první pohled jiné 
 - **Ověřeno:** čtením zdroje a sestavením `py tools/studio_test.py` (59 shodných skriptů). Analyzátor `--!strict` neběžel.
 - **Neověřeno, Play je otevřený:** jak pohyb vypadá z ostrova (hlavní hnízdo je 26 studů nad trávou), jestli jsou jiskry vidět ve dne a jestli se vejce na stojanu při vznášení neprolíná s tabulkou nad ním.
 - **První další krok:** v Play koupit vejce, dívat se od brány na hrad v posledních 10 s a po vylíhnutí, a u nového profilu se podívat na stojany.
+
+## 20. 12. 2026 · 06:55 · Pomocná relace Claude · Drobnosti: mince, praporky a kroky
+
+**Co je nové:** jeden klientský soubor `src/client/Controllers/Drobnosti.luau`, jiný soubor jsem neměnil.
+
+- **Co hráč uvidí:** mince nad plným habitatem se otáčí kolem svislé osy, pohupuje se o 0,3 studu a jednou za 3 až 5 s zajiskří. Praporky se třepotají kolem hrany u žerdi, volný konec se vychýlí nejvýš o 0,3 studu, každý s jinou fází podle polohy. Pod nohama běžící postavy se zvedá prach v barvě povrchu (nejvýš 4× za sekundu) a při vstupu do vody jednou vyletí kapky.
+- **Podle čeho díly poznává:** mince je model `Obsah.Habitat_<id>.Coin` a hýbe se celý včetně dílu `Hit`. Praporky jsou `Obsah.Zones.<parcela>.Flag`, na hradě `Lihen.Pennant` a `Lihen.Flag` se dvěma `FlagTip`, na vítací bráně `Dekorace.GateFlag` (v `Prijezd.luau` se nejmenuje `Pennant`). Ostrovní plot praporky nemá. Povrch pod nohama zjišťuje paprsek dolů.
+- **Rozpočet:** jedno spojení `PreRender`, nejvýš 80 hýbaných dílů (nejbližší do 70 studů), seznam jednou za 2 s. Nové instance: složka `workspace.Details` se dvěma neviditelnými díly a třemi vypnutými emittery (prach, kapky, jiskra mince), ze kterých se jen volá `Emit`. S `Pohyby.luau` a `Vejce.luau` nemá společné jméno ani díl.
+- **Ověřeno:** čtením zdroje a sestavením `py tools/studio_test.py` (60 shodných skriptů). Analyzátor `--!strict` neběžel.
+- **Neověřeno, Play je otevřený:** jestli se načte textura prachu `rbxasset://textures/particles/smoke_main.dds`, jak vypadají kapky (vějíř nahoru, ne přesný kruh), jestli klik na otáčející se minci sedí a jestli je třepotání praporků z dálky vidět.
+- **První další krok:** v Play počkat na plný habitat a kliknout na minci, projít kolem nekoupené parcely a hradu, proběhnout se po trávě, písku a molu a skočit do vody.
