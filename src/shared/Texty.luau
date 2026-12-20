@@ -88,7 +88,7 @@ local Texty = {
 	LIHEN_NESTOJI = "No Hatchery yet. Open Build and build it, it is free.",
 	ZAHON_NESTOJI = "Not built yet.\nOpen Build.",
 	RADA_LIHEN = "Now open Build and build your Hatchery. It is free!",
-	RADA_ZAHON = "Open Build and add a farm house, then plant Berries to grow food!",
+	RADA_ZAHON = "Your baby is hungry! Open Build and add a farm house to grow food.",
 	RADA_LIHNE_SE_ZAHON = "Your egg is hatching. Open Build and add your first farm house meanwhile!",
 	RADA_UKLID = "Tip: walk to a rock or tree and hold E. Your pickaxe, axe and shovel clear it for gold.",
 	UMISTENI = "Pick a home for your pet. Tap + to build one first.",
@@ -320,6 +320,9 @@ local Texty = {
 	KRIZENI_HOTOVO_POPIS = "Collect it to send it to a free castle nest.",
 	KRIZENI_BEZ_HNIZDA = "All castle nests are busy. Hatch an egg, then collect this one.",
 	KRIZENI_VE_SBIRCE = "Breed two pets at your Breeding Den to get a new kind.",
+	HABITAT = "Habitat", -- dlazdice v rade staveb, ktera rozbali vyber zivlu
+	STAVBA_ZIVEL = "Pick an element for the new habitat.",
+	ZPET_NA_STAVBY = "<", -- sipka z vyberu zivlu zpet na radu staveb
 	cenaStavby = function(jmeno: string, cena: number): string
 		return if cena > 0 then `{jmeno}\n{cena} gold` else `{jmeno}\nFree`
 	end,

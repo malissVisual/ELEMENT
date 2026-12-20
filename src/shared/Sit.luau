@@ -11,7 +11,6 @@ local JMENA = {
 	"Vylihnout", -- klient -> server: (id habitatu, cislo hnizda)
 	"Postavit", -- klient -> server: ("habitat" | "zahon" | "arena" | "chovna", zivel, ostrov, x, z)
 	"Presunout", -- klient -> server: ("habitat" | "zahon" | "arena" | "chovna", id habitatu nebo poradi zahonu (arena a chovna 1), ostrov, x, z)
-	"Odemknout", -- klient -> server: (cisloOstrova)
 	"Zona", -- klient -> server: (cisloZony) koupit parcelu (totez dela vyzva u cedule). Uklid jde pres vyzvu na prekazce (Systems/Uklid).
 	"Vybrat", -- klient -> server: vybrat zlato ze vsech habitatu (s id habitatu jen z jednoho)
 	"Cestovat", -- klient -> server: ("pristav" | "domov") nebo ("navsteva", userId hostitele)

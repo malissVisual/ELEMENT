@@ -1099,10 +1099,10 @@ local function postavitKrizeni(rodic: Frame, stavetChovnu: () -> ())
 	local obnovitPortrety = portretySeznamu(rodic, seznam, radky)
 	seznam:GetPropertyChangedSignal("Visible"):Connect(obnovitPortrety)
 	-- Behem cekani je misto seznamu jen veta, co se deje
-	local cekani = text(rodic, 18)
+	local cekani = text(rodic, 22)
 	cekani.Name = "Waiting"
-	cekani.Position = UDim2.fromOffset(24, 124)
-	cekani.Size = UDim2.new(1, -48, 0, 70)
+	cekani.Position = UDim2.fromOffset(40, 112)
+	cekani.Size = UDim2.new(1, -80, 1, -112)
 	cekani.TextWrapped = true
 	cekani.TextColor3 = Color3.fromRGB(190, 198, 220)
 	cekani.Visible = false
@@ -1160,12 +1160,12 @@ local function postavitKrizeni(rodic: Frame, stavetChovnu: () -> ())
 				table.remove(rodice, i)
 			end
 		end
+		obnovitPortrety() -- portrety nejdriv pryc z radku, jinak by se znicily s nimi
 		for _, stary in seznam:GetChildren() do
 			if stary:IsA("Frame") then
 				stary:Destroy()
 			end
 		end
-		obnovitPortrety()
 		for poradi, tvor in s.tvorove do
 			local druh = Druhy.najit(tvor.druh)
 			if not druh then
@@ -1204,7 +1204,7 @@ local function postavitKrizeni(rodic: Frame, stavetChovnu: () -> ())
 			pick.AnchorPoint = Vector2.new(1, 0.5)
 			pick.Position = UDim2.new(1, -8, 0.5, 0)
 			pick.Size = UDim2.fromOffset(110, 38)
-			pick.TextSize = if mlade then 12 else 18
+			pick.TextSize = if mlade then 14 else 18
 			if mlade then
 				-- Sede a bez akce: neni registrovane pres prst, takze nereaguje ani pruh kolem
 				pick.Active = false

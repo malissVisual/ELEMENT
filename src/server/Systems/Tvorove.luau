@@ -722,7 +722,7 @@ end
 
 -- Dalsi ostrov se uz nekupuje jednim tlacitkem: hrac si koupi a uklidi useky zastaveneho mostu
 -- a ostrov se odemkne po poslednim z nich (Systems/Uklid, pravidla v Shared.Mosty).
--- Zprava "Odemknout" proto nic nedela.
+-- Zprava "Odemknout" proto uz neni (Shared.Sit).
 
 function Tvorove.start()
 	-- Kameny v hnizdech hradu se rozsveci podle casu a nad plnym habitatem se objevi mince; staci jednou za sekundu

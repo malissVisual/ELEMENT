@@ -506,19 +506,24 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 end
 
 -- Jen pro zkouseni ve Studiu (system Test): uklidi kus stejnou cestou jako kliknuti,
--- vcetne kontroly vzdalenosti. majitel = na cim ostrove kus lezi.
-function Uklid.zkusebne(kdo: Player, majitel: Player, zona: number, kus: number): boolean
+-- vcetne kontroly vzdalenosti. majitel = na cim ostrove kus lezi. naMoste = `zona` je cislo useku mostu.
+function Uklid.zkusebne(kdo: Player, majitel: Player, zona: number, kus: number, naMoste: boolean?): boolean
 	local ostrov = Ostrovy.ostrovHrace(majitel)
 	local slozka = ostrov and ostrov.obsah:FindFirstChild("Zones")
-	local model = slozka and slozka:FindFirstChild("Zone_" .. zona)
+	local model = slozka and slozka:FindFirstChild((if naMoste then "Bridge_" else "Zone_") .. zona)
 	local vec = model and model:FindFirstChild("Junk_" .. kus)
 	if not RunService:IsStudio() or not ostrov or not vec or not vec:IsA("Model") or not vec:FindFirstChild("Hit") then
 		return false
 	end
 	local data = Data.data(majitel)
-	local pred = data and data.zony[zona]
-	uklidit(kdo, ostrov, "zony", zona, kus, vec)
-	return data ~= nil and data.zony[zona] ~= pred
+	if not data then
+		return false
+	end
+	local kde: Kde = if naMoste then "mosty" else "zony"
+	local pole = if naMoste then data.mosty else data.zony
+	local pred = pole[zona]
+	uklidit(kdo, ostrov, kde, zona, kus, vec)
+	return pole[zona] ~= pred
 end
 
 function Uklid.start()

@@ -5,6 +5,7 @@
 --   game.ServerStorage.Test:Invoke("profil", false)        -> uplne novy hrac
 --   game.ServerStorage.Test:Invoke("profil", { zlato = 2500 }) -> soucasna data s prepsanymi udaji
 --   game.ServerStorage.Test:Invoke("uklid", { zona = 1, kus = 2 }) -> uklidi kus neporadku jako kliknuti
+--   game.ServerStorage.Test:Invoke("uklid", { most = 1, kus = 2 }) -> totez na useku zastaveneho mostu (Shared.Mosty)
 --   game.ServerStorage.Test:Invoke("passy", false)         -> hrac bez passu (true = se vsemi), jen do konce navstevy
 -- Po prikazu "profil" je hrac na zkusebnim profilu, ktery se neuklada (viz Data.zkusebniProfil).
 local HttpService = game:GetService("HttpService")
@@ -44,10 +45,11 @@ local function prikaz(jmeno: unknown, hodnota: unknown): any
 	elseif jmeno == "uklid" then
 		-- Uklidi kus neporadku jako kliknuti (plati i kontrola vzdalenosti postavy)
 		local kde = hodnota :: any
-		if typeof(kde) ~= "table" or typeof(kde.zona) ~= "number" or typeof(kde.kus) ~= "number" then
-			return "uklid potrebuje { zona = cislo, kus = cislo }"
+		local naMoste = typeof(kde) == "table" and typeof(kde.most) == "number"
+		if typeof(kde) ~= "table" or typeof(kde.kus) ~= "number" or (typeof(kde.zona) ~= "number" and not naMoste) then
+			return "uklid potrebuje { zona = cislo, kus = cislo } nebo { most = cislo useku, kus = cislo }"
 		end
-		if not Uklid.zkusebne(hrac, hrac, kde.zona, kde.kus) then
+		if not Uklid.zkusebne(hrac, hrac, if naMoste then kde.most else kde.zona, kde.kus, naMoste) then
 			return "kus se nepodarilo uklidit"
 		end
 	elseif jmeno == "passy" then
