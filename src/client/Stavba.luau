@@ -52,6 +52,16 @@ local vybrany = 1 -- ostrov, na ktery se hrac diva
 local nahled: Model? = nil
 local gui: ScreenGui
 local hud: ScreenGui
+
+-- Kde na plose IslandBuilder lezi bod sveta. Gui ma ScreenInsets = None, takze na telefonu s vyrezem
+-- zacina vlevo od bezpecne oblasti (nalez z iPhonu 16, 20. 12.: tlacitka nad stavbami byla o 59 px vedle).
+-- WorldToScreenPoint je ve stejnych souradnicich jako AbsolutePosition, staci tedy odecist pocatek gui.
+-- Na PC vyjde totez co drive pres WorldToViewportPoint.
+local function bodGui(cam: Camera, bod: Vector3): Vector3
+	local naObrazovce = cam:WorldToScreenPoint(bod)
+	local pocatek = gui.AbsolutePosition
+	return Vector3.new(naObrazovce.X - pocatek.X, naObrazovce.Y - pocatek.Y, naObrazovce.Z)
+end
 local menu: Frame
 local meritkoMenu: UIScale
 local rada: TextLabel
@@ -762,9 +772,9 @@ local function kamera()
 		if not t.Visible then continue end
 		local misto = Zony.stred(zaklad, indexZony(i))
 		local _, _, sirkaZony, hloubkaZony = Zony.stredMista(indexZony(i))
-		local bod = cam:WorldToViewportPoint(misto.Position)
-		local okraj = cam:WorldToViewportPoint((misto * CFrame.new(sirkaZony * 0.42, 0, 0)).Position)
-		local dolu = cam:WorldToViewportPoint((misto * CFrame.new(0, 0, math.min(5.5, hloubkaZony * 0.25))).Position)
+		local bod = bodGui(cam, misto.Position)
+		local okraj = bodGui(cam, (misto * CFrame.new(sirkaZony * 0.42, 0, 0)).Position)
+		local dolu = bodGui(cam, (misto * CFrame.new(0, 0, math.min(5.5, hloubkaZony * 0.25))).Position)
 		local znaku = math.max(1, utf8.len(t.Text) or 8)
 		-- Nejmensi sirka: text se musi vejit i nejmensim pismem (na telefonu je parcela na obrazovce uzka)
 		local sirka = math.max(math.abs(okraj.X - bod.X) * 2, znaku * 0.5 * NEJMENSI_PISMO + 8)
@@ -789,8 +799,8 @@ local function kamera()
 		if not t.Visible then continue end
 		local misto = Stavby.svet(zaklad, vybrany, zaznam.x, zaznam.z)
 		local pul = zaznam.strana / 2 - 0.4
-		local bod = cam:WorldToViewportPoint(misto.Position)
-		local okraj = cam:WorldToViewportPoint((misto * CFrame.new(pul, 0, 0)).Position)
+		local bod = bodGui(cam, misto.Position)
+		local okraj = bodGui(cam, (misto * CFrame.new(pul, 0, 0)).Position)
 		local sirka = math.abs(okraj.X - bod.X) * 2
 		t.Position = UDim2.fromOffset(bod.X, bod.Y)
 		t.TextSize = math.clamp(sirka * 0.2, 9, 20)
