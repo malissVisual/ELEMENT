@@ -84,6 +84,10 @@ local function svitici(rodic: Instance, jmeno: string, cf: CFrame, velikost: Vec
 	return p
 end
 
+-- Stitek (CollectionService) na dilu "Hit" prekazky, kterou jde odklidit. Dil ma atribut Nastroj.
+-- Klient podle nej nad prekazkou toci naradi (Controllers/Znacky).
+Prekazky.STITEK = "Prekazka"
+
 -- Model prekazky. misto = stred na povrchu travy, ostrov urcuje barvu listi.
 function Prekazky.postavit(rodic: Instance, misto: CFrame, druh: number, ostrov: number): Model
 	local model = Instance.new("Model")

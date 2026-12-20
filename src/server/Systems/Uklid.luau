@@ -113,6 +113,45 @@ local function oznamit(misto: Vector3, text: string)
 	Debris:AddItem(kotva, 1.8)
 end
 
+-- Konfety nad prave koupenou parcelou. Vidi je vsichni okolo.
+local function oslava(misto: Vector3)
+	local kotva = Instance.new("Part")
+	kotva.Name = "Confetti"
+	kotva.Anchored = true
+	kotva.CanCollide = false
+	kotva.CanQuery = false
+	kotva.CanTouch = false
+	kotva.Transparency = 1
+	kotva.Size = Vector3.new(14, 1, 14)
+	kotva.Position = misto + Vector3.new(0, 9, 0)
+	local barvy = { Color3.fromRGB(255, 221, 120), Color3.fromRGB(255, 120, 150), Color3.fromRGB(120, 226, 255), Color3.fromRGB(150, 230, 120) }
+	local zdroje: { ParticleEmitter } = {}
+	for _, barva in barvy do
+		local konfety = Instance.new("ParticleEmitter")
+		konfety.Color = ColorSequence.new(barva)
+		konfety.Size = NumberSequence.new(0.7)
+		konfety.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1) })
+		konfety.Lifetime = NumberRange.new(1.4, 2.2)
+		konfety.Speed = NumberRange.new(6, 14)
+		konfety.SpreadAngle = Vector2.new(180, 180)
+		konfety.Acceleration = Vector3.new(0, -14, 0)
+		konfety.Rotation = NumberRange.new(0, 360)
+		konfety.RotSpeed = NumberRange.new(-220, 220)
+		konfety.Rate = 45
+		konfety.LightEmission = 0.3
+		konfety.EmissionDirection = Enum.NormalId.Top
+		konfety.Parent = kotva
+		table.insert(zdroje, konfety)
+	end
+	kotva.Parent = workspace
+	task.delay(0.7, function()
+		for _, konfety in zdroje do
+			konfety.Enabled = false
+		end
+	end)
+	Debris:AddItem(kotva, 3.5)
+end
+
 local function koupit(hrac: Player, zona: unknown)
 	local data = Tvorove.prijmout(hrac)
 	if not data or typeof(zona) ~= "number" or zona % 1 ~= 0 or zona < 1 or zona > #data.zony then
@@ -125,6 +164,10 @@ local function koupit(hrac: Player, zona: unknown)
 	data.zony[zona] = Zony.PLNA
 	Data.zmeneno(hrac)
 	Tvorove.obnovit(hrac)
+	local ostrov = Ostrovy.ostrovHrace(hrac)
+	if ostrov then
+		oslava(Zony.stred(ostrov.povrch, zona).Position)
+	end
 end
 
 local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, zona: number, kus: number, model: Model)
@@ -233,6 +276,8 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 					zasah.Transparency = 1
 					zasah.Size = Vector3.new(2, 2, 2)
 					zasah.CFrame = misto * CFrame.new(0, 2.5, 0)
+					zasah:SetAttribute("Nastroj", popis.nastroj)
+					zasah:AddTag(Prekazky.STITEK)
 					zasah.Parent = vec
 					local prace = vyzva(zasah, (Texty.PRACE :: { [string]: string })[popis.nastroj], popis.jmeno, DOBA_PRACE, DOSAH_VYZVY)
 					prace.Name = "Work"
@@ -258,7 +303,6 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 							end
 						end
 					end)
-					napis(hlavni, Texty.ZNACKA_UKLIDU, UDim2.fromScale(3, 3), 5, Color3.new(1, 1, 1)).MaxDistance = 80
 				end
 			end
 		end

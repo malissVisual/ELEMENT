@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Ozdoby = require(ReplicatedStorage.Shared.Ozdoby)
 local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Studs = require(ReplicatedStorage.Shared.Studs)
@@ -238,6 +239,19 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 
 	-- Plot kolem ostrova (zadani autora 20. 12.) s brankou u mostu (uhel 0) a u clunu (uhel 180)
 	Ploty.obvod(dekorace, povrch, 1, Ploty.OSTROVY[1], { 0, 180 })
+
+	-- Dlazdena cesta od clunu k hradu a za hradem dal k mostu, lucerny podel ni a kvetiny u plotu
+	local vzhled = Ozdoby.OSTROVY[1]
+	local predHradem = Config.HRAD.Z - Config.HRAD.PUL_HLOUBKY - 1
+	local zaHradem = Config.HRAD.Z + Config.HRAD.PUL_HLOUBKY + 1
+	Ozdoby.cesta(dekorace, povrch, -(O.SPAWN_OD_STREDU + 4), predHradem, vzhled)
+	Ozdoby.cesta(dekorace, povrch, zaHradem, 50, vzhled) -- od 51 uz lezi prkna mostu
+	for i, z in { -18, 15, 34 } do -- mezi cedulemi parcel, at je nezakryvaji
+		Ozdoby.lucerna(dekorace, povrch * CFrame.new(if i % 2 == 1 then -3.6 else 3.6, 0, z))
+	end
+	Ozdoby.kvetiny(dekorace, povrch, function(sx: number, sz: number): number
+		return Obrys.polomer(1, sx, sz)
+	end, { 0, 180 }, vzhled, index)
 
 	-- Par kamenu na plazi
 	for i = 1, 4 do

@@ -148,3 +148,19 @@ Od 0.31.0, zadání autora z 20. 12. Hrad stojí na kraji ostrova u člunu (`Con
 14. **Starý profil se třemi pruhy:** dočasný profil se `zony = {0, 12, −1}` se načte jako osm parcel `{0, 0, 0, 0, 12, 12, −1, −1}`. Parcely 1 až 4 jsou uklizené, 5 a 6 mají každá dvě překážky s výzvou, 7 je na prodej, 8 zamčená. Dva a tři ostrovy (délky 6 a 9) dají 16 a 24 parcel.
 15. **Stavby starého profilu:** habitaty a záhony mimo hrad stojí na stejných místech, patří jim koupená parcela a pod nimi neleží překážka. Záhony profilu z doby před volnou stavbou leží za hradem na X 19, 28, 10, 19 a Z −22, −22, −22, −31. Stavba, která by po přestěhování hradu stála v jeho rezervě (14 × 6 studů od středu hradu plus půl strany stavby), se při načtení posune na nejbližší místo, kde stát smí. Zkus dočasný profil ve tvaru verze 0.29 se záhonem na X 12, Z −34 a s habitatem na X 16, Z −34: oba stojí mimo hrad a průjezd, nepřekrývají se s jinou stavbou, záhon má dál svou plodinu a mazlíčci svůj habitat i zlato v pokladně. Druhé načtení téhož profilu dá stejná místa. Když volné místo v okolí 45 studů není, stavba zůstane a hrad jí nechá průchod pod křídlem.
 16. **Dotyk:** výzvy u cedule a u překážky jdou podržet prstem, nápisy nad cedulemi se nepřekrývají a tlačítko výzvy nezakrývá spodní nabídku.
+
+## T15 Vzhled světa
+
+Od 0.32.0, zadání autora z 20. 12.: hra potřebuje vizuální stránku. Všechno v tomto scénáři je jen na pohled, pravidla ani čísla se nemění. Dívej se na PC i na telefonu, s výchozí kamerou i v Build.
+
+1. **Světlo a obloha:** odpolední slunce vrhá měkké stíny, na obloze jsou mraky, vzdálené ostrovy blednou do oparu. Barvy plastu jsou sytější než dřív, obraz není přepálený ani zašedlý. V Build shora je ostrov ostrý a čitelný.
+2. **Záře:** svítí jen lucerny, krystaly a další neonové díly, ne tráva nebo písek.
+3. **Cesta:** od člunu k bráně hradu a za hradem dál k mostu vede dlážděná cesta ve dvou odstínech. Postava po ní chodí bez drhnutí, u mostu cesta neproblikává s prkny. Na Blossomu je cesta narůžovělá, na Frostu ledová.
+4. **Lucerny a květiny:** podél cesty stojí lucerny (tři na Farmlandu, dvě na dalších ostrovech), nezakrývají cedule parcel a postava jimi projde. U plotu kolem ostrova rostou květiny v barvách ostrova, u branek ne. Květiny ani lucerny nebrání stavbě ani klikání na mince.
+5. **Nářadí nad překážkou:** nad každou překážkou na koupené parcele se do 60 studů od postavy točí a pohupuje krumpáč, sekera nebo lopata podle toho, čím se odklízí. Místo koštěte žádný jiný znak není. Na nekoupené parcele se netočí nic. Nejvýš 16 značek najednou.
+6. **Hvězdičky:** po odklizení překážky vyletí z místa žluté hvězdičky a značka zmizí. Vidí to i hráč, který stojí vedle a neuklízel.
+7. **Konfety:** po koupi parcely vyletí nad jejím středem barevné konfety, asi na dvě sekundy.
+8. **Habitaty podle živlu:** Fire, Water, Earth a Air jsou na první pohled jiné, vyšší úroveň vypadá bohatěji. Mazlíčci se uvnitř procházejí bez překážek, mince a tlačítka jdou trefit.
+9. **Farma:** prázdný záhon má zoranou hlínu, plodina má vlastní model a roste ve fázích, zralá je poznat zdálky. Sázení a sklizeň fungují jako dřív.
+10. **Život:** kolem květin poletují motýli, nad ostrovem krouží racci, u břehu občas vyskočí rybka. Nic z toho nepřekáží chůzi ani klikání.
+11. **Plynulost:** na ostrově se třemi neuklizenými ostrovy se obraz netrhá, počet dílů ve světě zapiš do deníku.

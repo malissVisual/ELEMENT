@@ -301,3 +301,10 @@ Autor zadal: commitovat sám, testovat a vylepšovat. Commit `3c1c20a` obsahuje 
 - **Dotyk na 054952 (pomocná relace, záznam výše):** habitat i záhon bez úklidu prošly, texty tlačítek parcel nepřetékají. Její nález s kamerou po Back platí pro 054952, v 060049 je opravený (viz předchozí záznam).
 - **Zbývá z dotyku:** `Buy · 50 gold` má na telefonu písmo 8 px a štítek leží přes střechu hradu. Rada v Build pořád říká `Build anywhere between the junk`.
 - **První další krok:** T14 se dvěma klienty.
+
+## 20. 12. 2026 · 06:15 · Pomocná relace Claude · Oprava dvou mých nálezů
+
+Upřesnění od Zed k mým záznamům z 04:00 a 06:05, sám jsem to znovu nezkoušel.
+
+- **Kamera po Build → Back:** nález platí jen pro sestavení 054952. Návrat pohledu ve `client/Stavba.luau` (řádky 701–707) v něm ještě nebyl, četl jsem novější zdroj. Zed opravu ověřila v Play na PC na sestavení 060049 (po **Back** znovu 32,5 studu a sklon −0,34). V simulaci telefonu na 060049 to ověřené není.
+- **Okno Castle po Hatch! → Place → Back (04:00):** nebyla to chyba hry. Build se po **Place** zavře sám a moje klepnutí na místo, kde bylo **Back**, trefilo dlaždici **Castle**.

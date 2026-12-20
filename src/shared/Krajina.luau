@@ -5,6 +5,7 @@ local Pozemky = require(script.Parent.Pozemky)
 local Studs = require(script.Parent.Studs)
 local Druhy = require(script.Parent.Druhy)
 local HomeKit = require(script.Parent.HomeKit)
+local Ozdoby = require(script.Parent.Ozdoby)
 local Stavby = require(script.Parent.Stavby)
 local Krajina = {}
 local rgb = Color3.fromRGB
@@ -76,6 +77,14 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 		dil(model, "Accent", dekorace, if zima then Vector3.new(1.6, 5, 1.6) else Vector3.new(3, 2, 3),
 			if zima then rgb(126, 234, 255) else rgb(255, 176, 203), Enum.Material.Plastic).CanCollide = false
 	end
+	-- Cesta od mostu k mostu, dve lucerny a kvetiny u brehu (stejne jako na domovskem ostrove)
+	local vzhled = Ozdoby.OSTROVY[index] or Ozdoby.OSTROVY[1]
+	Ozdoby.cesta(model, stred, -44, 44, vzhled) -- dal uz lezi prkna mostu
+	Ozdoby.lucerna(model, stred * CFrame.new(-3.6, 0, -24))
+	Ozdoby.lucerna(model, stred * CFrame.new(3.6, 0, 24))
+	Ozdoby.kvetiny(model, stred, function(_sx: number, _sz: number): number
+		return 52
+	end, { 0, 180 }, vzhled, index)
 	if nahled then
 		for _, p in model:GetDescendants() do
 			if p:IsA("BasePart") then
