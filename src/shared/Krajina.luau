@@ -237,7 +237,7 @@ local function ozdobyHabitatu(model: Model, misto: CFrame, element: string, urov
 				ozdoba("Spark", misto * CFrame.new(x * (roh - 0.9), 5.15, roh - 0.7) * otocit(0, 0, math.pi / 4), Vector3.one * 0.5, hvezda, true)
 			end
 			kus("Cloud", 2.2, 5.1, 0.3, 2.4, 0.8, 1.4, oblak2)
-			kus("Breeze", -1.9, 2.7, 0.2, 1.8, 0.14, 0.14, vanek, true)
+			kus("Breeze", -2.6, 2.7, 0.2, 1.8, 0.14, 0.14, vanek, true) -- mimo kruh, ktery opisuji lopatky vetrniku
 		end
 	end
 end

@@ -75,7 +75,7 @@ end
 local function jenNaPohled(p: BasePart, koliduje: boolean)
 	p.CanCollide = koliduje
 	p.CanTouch = false
-	p.CanQuery = false
+	p.CanQuery = koliduje -- po skale se da chodit, paprsek pod nohama ji musi najit
 end
 
 -- Kvadr s vystupky. x a z = stred vzhledem k mistu, y0 a y1 = spodek a vrch nad hladinou.

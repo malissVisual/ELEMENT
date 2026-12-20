@@ -80,7 +80,7 @@ function Ozdoby.kvetiny(rodic: Instance, povrch: CFrame, polomer: (sx: number, s
 			end
 		end
 		-- Nahodu bereme vzdy, at vynechana kvetina neposune ostatni
-		local odstup = nahoda:NextNumber(2.6, 3.2)
+		local odstup = nahoda:NextNumber(2.2, 2.7)
 		local vyska = nahoda:NextInteger(1, 2)
 		local barva = vzhled.kvety[nahoda:NextInteger(1, #vzhled.kvety)]
 		local otoceni = nahoda:NextNumber(0, math.pi)

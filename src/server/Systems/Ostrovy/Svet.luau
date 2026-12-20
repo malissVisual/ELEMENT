@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Ozdoby = require(ReplicatedStorage.Shared.Ozdoby)
 local Ploty = require(ReplicatedStorage.Shared.Ploty)
+local Prijezd = require(ReplicatedStorage.Shared.Prijezd)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -70,6 +71,7 @@ local function list(jmeno: string, velikost: Vector3, misto: CFrame, barva: Colo
 	local cast = novaCast(jmeno, Enum.PartType.Block, velikost, misto, barva, Enum.Material.Plastic, rodic)
 	cast.CanCollide = false
 	cast.CanTouch = false
+	cast.CanQuery = false
 	return cast
 end
 
@@ -268,7 +270,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 			continue -- tudy vede most na dalsi ostrov
 		end
 		local sx, sz = math.sin(uhel), -math.cos(uhel)
-		local vzdalenost = Obrys.polomer(1, sx, sz) - nahoda:NextNumber(3, 5.5)
+		local vzdalenost = Obrys.polomer(1, sx, sz) - nahoda:NextNumber(4.4, 5) -- kvetiny u plotu rostou 2,2 az 2,7 od okraje, kmen je mine
 		local misto = povrch * CFrame.new(sx * vzdalenost, 0, sz * vzdalenost)
 		strom(misto, nahoda:NextNumber(7, 10), dekorace, (i - 1) % 3 + 1)
 	end
@@ -310,7 +312,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	for i, stupne in { 72, 88, 162, 198, 272, 288 } do
 		local uhel = math.rad(stupne + nahoda:NextNumber(-5, 5))
 		local hx, hz = math.sin(uhel), -math.cos(uhel)
-		local vzdalenost = Obrys.polomer(1, hx, hz) + nahoda:NextNumber(2.5, Obrys.PLAZ - 2)
+		local vzdalenost = Obrys.polomer(1, hx, hz) + nahoda:NextNumber(2.5, Obrys.PLAZ - 3)
 		local misto = stred * CFrame.new(hx * vzdalenost, O.VYSKA_PLAZE, hz * vzdalenost) * CFrame.Angles(0, nahoda:NextNumber(0, math.pi), 0)
 		if i % 2 == 1 then
 			list("Hvezdice", Vector3.new(1.4, 0.3, 1.4), misto * CFrame.new(0, 0.15, 0), BARVY.HVEZDICE, dekorace).CanQuery = false
@@ -318,6 +320,9 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 			list("Musle", Vector3.new(1, 0.6, 1), misto * CFrame.new(0, 0.3, 0), BARVY.MUSLE, dekorace).CanQuery = false
 		end
 	end
+
+	-- Molo s lodkou u mista prijezdu a vitaci brana nad brankou v plotu
+	Prijezd.postavit(dekorace, povrch)
 
 	model.WorldPivot = povrch
 	model.Parent = rodic

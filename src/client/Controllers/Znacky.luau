@@ -20,6 +20,7 @@ type Znacka = {
 	model: Model,
 	misto: Vector3, -- kde znacka visi (nad vrskem prekazky)
 	zeme: Vector3, -- stred prekazky, odtud leti hvezdicky
+	zony: Instance?, -- slozka Zones ostrova: kdyz zmizi i ona, ostrov se uklizel cely a nikdo nic neodklidil
 	faze: number,
 }
 
@@ -85,6 +86,7 @@ local function pridat(dil: BasePart)
 		model = model,
 		misto = Vector3.new(dil.Position.X, vrch + 1.4, dil.Position.Z),
 		zeme = dil.Position,
+		zony = dil:FindFirstAncestor("Zones"),
 		faze = (dil.Position.X * 0.37 + dil.Position.Z * 0.53) % (2 * math.pi),
 	}
 end
@@ -98,7 +100,7 @@ local function prehled()
 	for dil, z in znacky do
 		if not dil:IsDescendantOf(workspace) then
 			-- Prekazka zmizela (nekdo ji odklidil): hvezdicky a konec znacky
-			if (z.zeme - ja).Magnitude <= DOHLED then
+			if (z.zeme - ja).Magnitude <= DOHLED and z.zony and z.zony:IsDescendantOf(workspace) then
 				hvezdicky(z.zeme)
 			end
 			zrusit(dil, z)

@@ -96,7 +96,8 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z)
 		local zahon = Instance.new("Part")
 		zahon.Name = "Zahon_" .. i
-		zahon.Size = Vector3.new(Stavby.ZAHON, Uroda.VRCH_ZAHONU, Stavby.ZAHON)
+		-- O kousek uzsi nez ohradka, at stena desky nelezi ve stejne rovine jako kuly
+		zahon.Size = Vector3.new(Stavby.ZAHON - 0.2, Uroda.VRCH_ZAHONU, Stavby.ZAHON - 0.2)
 		zahon.CFrame = misto * CFrame.new(0, Uroda.VRCH_ZAHONU / 2, 0)
 		zahon.Color = HLINA
 		zahon.Anchored = true
