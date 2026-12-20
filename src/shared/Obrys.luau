@@ -67,7 +67,7 @@ Obrys.TERASY = { { z = 18, vyska = 4 }, { z = 41, vyska = 8 } } -- z = hrana (za
 Obrys.SCHODY = { pul = 4, delka = 10, stupnu = 8 }
 -- z = stred plosiny (cesta konci pred ni), pul = pul sirky slozene plosiny, hrana = jeji predni okraj nad cestou
 Obrys.VRCHOL = { z = math.floor(Obrys.polomer(1, 0, 1)) + 1, polomer = 8.5, pul = 8, vyska = 11, schody = 54, hrana = 60, stupnu = 6 }
-Obrys.POD_HRANOU = 1 -- pruh pod skalni stenou, kde se nestavi (rimsy steny do nej vycnivaji)
+Obrys.POD_HRANOU = 1 -- pruh pod skalni stenou se stinem a rimsami (Terasy); u basty vrcholu se v nem nestavi
 
 -- Lezi bod na plosine vrcholu? Plosina je Studs.kruh: pruhy siroke 4 study, kazdy dlouhy podle kruhu
 -- zaokrouhlene na cele study. Tady je stejny vypocet, aby vyska sedela s dily na stud presne
@@ -127,13 +127,15 @@ function Obrys.urovne(ostrov: number): { number }
 	return urovne
 end
 
--- Lezi pas od z0 do z1 pres hranu terasy (nebo v pruhu tesne pod stenou)? Stavba musi stat cela na jedne rovine.
+-- Lezi pas od z0 do z1 pres hranu terasy? Stavba musi stat cela na jedne rovine. Zady se steny dotknout smi:
+-- prvni terasa je hluboka 23 studu a stavba o strane 22 (arena, vybeh urovne 2) by se jinak vesla jen na
+-- jedinou lichou polohu, kterou mrizka okna Build nenabizi (20. 12., kontrola zdroje).
 function Obrys.presHranu(ostrov: number, z0: number, z1: number): boolean
 	if ostrov ~= 1 then
 		return false
 	end
 	for _, t in Obrys.TERASY do
-		if z0 < t.z and z1 > t.z - Obrys.POD_HRANOU then
+		if z0 < t.z and z1 > t.z then
 			return true
 		end
 	end

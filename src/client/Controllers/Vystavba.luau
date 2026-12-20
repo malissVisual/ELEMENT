@@ -23,6 +23,10 @@
 --   skryte pres LocalTransparencyModifier, at si Pohyby nezapamatuji posunute misto.
 -- Puvodni CFrame a velikost kazdeho dilu si pamatujeme a na konci je vracime presne.
 local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -351,6 +355,18 @@ local function krokAnimace(klic: string, a: Animace, ted: number)
 end
 
 -- Spusti efekt, nebo v nem pokracuje na novem modelu (farma se stavi znovu pri kazde obnove ostrova)
+-- Vyska zeme pod stavbou: pivot ostrova lezi na urovni travy a je natoceny jako jeho mrizka (Svet.postavitOstrov),
+-- na terasach Farmlandu je zem o Obrys.vyska vys. Bez toho dily rostly ze skaly a prach se zvedal pod zemi.
+local function zemePod(o: Ostrov, koren: Instance): number
+	local pivot = (o.model :: Model):GetPivot()
+	local index = o.model:GetAttribute("Index")
+	if typeof(index) == "number" and koren:IsA("PVInstance") then
+		local p = pivot:PointToObjectSpace(koren:GetPivot().Position)
+		return pivot.Position.Y + Obrys.vyska(index, p.X, p.Z)
+	end
+	return pivot.Position.Y
+end
+
 local function spustit(o: Ostrov, klic: string, druh: string, koren: Instance, zdroj: Instance, patri: (dil: BasePart) -> boolean)
 	local cely = `{o.id}/{klic}`
 	local stara = animace[cely]
@@ -365,7 +381,7 @@ local function spustit(o: Ostrov, klic: string, druh: string, koren: Instance, z
 		patri = patri,
 		dily = {},
 		zname = {},
-		zeme = (o.model :: Model):GetPivot().Position.Y, -- pivot ostrova lezi na urovni travy
+		zeme = zemePod(o, koren),
 		vyska = nil,
 		spojeni = nil,
 		prach = false,

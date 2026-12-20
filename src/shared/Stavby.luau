@@ -177,7 +177,7 @@ end
 -- strana = vlastni pudorys stavby misto vychoziho (jen prepocet starych profilu: puvodni maly habitat).
 -- Vraci false a duvod: "misto" (spatne souradnice nebo ostrov), "breh", "cesta", "zona" (nekoupena),
 -- "neporadek" (v ceste lezi kus neporadku), "obsazeno", "ruina" (stoji tu neobjevena ruina nebo je to pred jejimi dvermi),
--- "terasa" (stavba by lezela pres hranu terasy, tesne pod skalni stenou nebo na vrcholu kopce).
+-- "terasa" (stavba by lezela pres hranu terasy nebo u basty vrcholu kopce).
 function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?, strana: number?): (boolean, string?)
 	if typeof(o) ~= "number" or typeof(x) ~= "number" or typeof(z) ~= "number" then
 		return false, "misto"
@@ -200,7 +200,7 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 	if math.abs(x) < Stavby.CESTA + pul or Stavby.uHradu(o, x, z, s) then
 		return false, "cesta"
 	end
-	-- Cela stavba musi stat na jedne rovine: ne pres hranu terasy a ne tesne pod skalni stenou
+	-- Cela stavba musi stat na jedne rovine: ne pres hranu terasy a ne u basty vrcholu
 	if Obrys.presHranu(o, z - pul, z + pul) or Obrys.uVrcholu(o, x, z, pul) then
 		return false, "terasa"
 	end
@@ -294,6 +294,13 @@ function Stavby.volnoPredDvermi(r: Rozlozeni, typ: string, o: number, x: number,
 	-- Dvere nesmi mirit do brehu ani do veze. Cesta stredem ostrova je neblokuje: po ni se chodi.
 	if not Obrys.uvnitr(o, xd, zd, Obrys.OKRAJ) or Stavby.uHradu(o, xd, zd, d) then
 		return false
+	end
+	-- Na terasach musi ctverec pred dvermi lezet na stejne rovine jako stavba (ne pod srazem ani ve skale)
+	local zem = Obrys.vyska(o, x, z)
+	for _, roh in { { 0, 0 }, { -d / 2, -d / 2 }, { d / 2, -d / 2 }, { -d / 2, d / 2 }, { d / 2, d / 2 } } do
+		if Obrys.vyska(o, xd + roh[1], zd + roh[2]) ~= zem then
+			return false
+		end
 	end
 	for zona, stav in r.zony do
 		if stav > 0 and Zony.ostrov(zona) == o then

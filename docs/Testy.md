@@ -675,17 +675,41 @@ Zkušební profil vždy s `pribeh = 1`, všech 8 parcel Farmlandu (aréna se obj
 14. **Telefon (simulovaný iPhone 16):** okno Battle 501 × 278, pruh příběhu 467 × 27 se všemi 13 značkami (medailon krále 30 px, odznak 12 px), tři texty etapy se vejdou; pruh souboje ukazuje `The Ember King`; text výhry se vejde (236 × 80 z 238 × 80); po `Continue` nabídka `Crown 1/5`.
 15. **Otevřené:** koruny 2 až 4 vlastním hraním, vzhled kamínků na trofeji pohledem, pohled hosta na trofej s korunami, skutečný telefon, kontrola typů `--!strict` ve Studiu, uložení pole `kral` na testovacím účtu.
 
+## T43 Vzhled Farmlandu s terasami
+
+Kopec staví `shared/Terasy.luau` podle `Obrys.TERASY` (hrany na z = 18 a 41, výšky 4 a 8) a `Obrys.VRCHOL` (rozcestí ve výšce 11). Místní souřadnice ostrova: z roste od člunu k vrcholu. Zkouška v Play s jedním klientem na PC, profil přes `ServerStorage.Test`.
+
+1. **Nový profil, pohled od člunu a z boku:** obě terasy jsou vidět, schody vedou středem cesty, na vrcholu stojí rozcestník s rameny Blossom a Frost a dvě cedule mostů.
+2. **Nic nevisí a netrčí:** skript projde překážky, kůly provazů, cedule parcel, stromy, lucerny, květiny a ruiny a porovná jejich spodek s `Obrys.vyska`. Žádná překážka ani kůl provazu nestojí přes hranu terasy ani blíž než 1 stud pod stěnou. Ruina arény leží pod první stěnou, ruina chovny na první terase, obě s nápisem „Old ruins“.
+3. **Palmy na pláži** stojí před kopcem (místní z kolem −6 až −18), kmen ani listy se nedotýkají skály terasy. Na žádném z devíti ostrovů nestojí palma na mušli, hvězdici nebo kameni.
+4. **Hrana terasy shora:** v okně Build je každá hrana vidět jako trojitý pruh: světlý lem trávy nahoře (`GrassEdge`, 2 study), šedá stěna a tmavší stín pod ní (`WallShade`, 1 stud, kde se nestaví). Ve výřezu schodů lem ani stín není.
+5. **Profil se všemi parcelami:** aréna a chovna objevené, výběhy úrovně 1 a 2 a farmy na obou terasách stojí na své rovině, výběh postavený těsně u hrany leží na světlém lemu a nepřesahuje stěnu. Výběh úrovně 3, který se na terasu nevejde, se při načtení přesune na rovinu pod ní.
+6. **Zadní skála** (pohled od mostů a z Blossomu nebo Frostu): na skále nad pláží jsou zarostlé římsy a šlahouny, u bašty vrcholu a ústí mostů je volno.
+7. **Plot kolem ostrova** na hraně terasy: dolní plot končí u stěny, horní začíná kůlem na hraně; nic nevisí ve vzduchu.
+8. **Dva klienti:** host na terase cizího ostrova vidí totéž co majitel (lem, stín, římsy) a chodí po schodech i po terase.
+9. **Konzole** bez chyb.
+
 ## T44 Sklizeň jen úmyslným stiskem
 
-**Proč:** při zkoušce se dvěma klienty server třikrát dostal `Sklidit(1)`, aniž kdo otevřel okno. Bez vstupu se zpráva neposílá, ale sklidit mohl stisk určený něčemu jinému ([[Deník]] 20. 12. 15:35). Pojistky jsou v `client/Controllers/Sber.luau`: klik přímo na farmu (`SberKlik`) platí do `KLIK_DOSAH` = 32 studů a ne přes viditelné GUI, výzva E farmy ustupuje každé bližší zapnuté výzvě na ostrově, plochy ikon nejdou vybrat ovladačem, klepnutí na ikonu se přesměruje jen mezi farmami a z překrývající se mince a ikony farmy platí ta bližší místu klepnutí. Ikona nad farmou platí dál do 170 studů.
+**Proč:** při zkoušce se dvěma klienty server třikrát dostal `Sklidit(1)`, aniž kdo otevřel okno. Bez vstupu se zpráva neposílá, ale sklidit mohl stisk určený něčemu jinému ([[Deník]] 20. 12. 15:35). Pojistky jsou v `client/Controllers/Sber.luau`: klik přímo na farmu (`SberKlik`) platí do `KLIK_DOSAH` = 32 studů a ne přes viditelné GUI, výzva E farmy ustupuje každé bližší zapnuté výzvě na ostrově, plochy ikon nejdou vybrat ovladačem, klepnutí na ikonu se přesměruje jen mezi farmami a z překrývající se mince a ikony farmy platí ta bližší místu klepnutí. Plocha ikony pro prst platí do `PLOCHA_DOSAH` = 60 studů od postavy (ikona sama je vidět dál). Místo klepnutí se bere z `posledniStisk` (`InputBegan`), protože `Activated` na ploše nad budovou hlásí polohu uvnitř plochy.
 
 1. **E u cedule parcely:** zralá farma 13 studů od cedule, postava 5 studů od cedule a 8 od farmy. Svítí jen `Buy land`, výzva `Harvest` je vypnutá. Držení E koupí parcelu, jídlo se nezmění a plodina zůstane.
 2. **E u farmy bez bližší výzvy** sklidí hned (jídlo +25 za Berries).
 3. **Klik přímo na záhon z 20 studů** (mimo plochu ikony) sklidí. U rostoucí farmy otevře výlohu.
-4. **Klik přímo na záhon ze 40 studů** u rostoucí farmy nic neudělá. U zralé farmy leží z té dálky celá farma pod plochou ikony, klik je tedy klik na ikonu a sklidí.
+4. **Klik přímo na záhon ze 40 studů** u rostoucí farmy nic neudělá. U zralé farmy leží z té dálky celá farma pod plochou ikony, klik je tedy klik na ikonu a sklidí. **Z 80 studů** je plocha ikony vypnutá (`SberIkona.Enabled` = false) a klik na ikonu nic neudělá, i když je ikona vidět.
 5. **Klik přes neaktivní GUI:** rada nahoře leží na obrazovce přes záhon, klik na ni nesklidí (hlídač farmy klik dostane, `stiskNadGui` ho zahodí). Stejný klik bez rady sklidí.
 6. **Ikona nad farmou** myší z 30 studů sklidí, prstem na telefonu také.
 7. **Klepnutí přímo na farmu prstem** (12 studů, prázdná farma) otevře výlohu.
-8. **Mince a ikona farmy přes sebe** (výběh za farmou, telefon): klepnutí blíž minci vybere zlato, klepnutí blíž ikoně sklidí nebo otevře výlohu.
+8. **Mince a ikona farmy přes sebe** (telefon, farma na (−30,24), výběh za ní na (−30,52), postava 24 studů před farmou, středy ploch 20 px nad sebou): klepnutí na střed mince vybere zlato a farma zůstane zralá, klepnutí blíž ikoně sklidí a zlato ve výběhu zůstane.
 9. **Na terasách:** ikona stojí 2,5 studu nad střechou domku jako dole, mince 6 studů nad podlahou výběhu. Panel výběhu se otevře klávesou E u branky, jídlo z panelu dopadne na podlahu výběhu. Výloha se otevře klávesou E u farmy na terase a zasadí.
 10. **Šipka dveří v Build:** aréna na terase s dveřmi ke srázu nebo ke skalní stěně má šipku oranžovou, bokem bílou (`Stavby.volnoPredDvermi`).
+
+## T46 Stavby u stěny terasy a růst stavby na terase
+
+Zkušební profil: všech 8 parcel Farmlandu, zlato, výběh úrovně 1 na (30,30) a na (−30,28).
+
+1. **Vylepšení u stěny:** výběh na (30,30) jde vylepšit na úroveň 2 (půdorys 22 sahá od z 19 po 41, zády se dotýká stěny druhé terasy). Zlato klesne o cenu vylepšení.
+2. **Přes hranu ne:** výběh na (−30,28) vylepšit nejde (půdorys by sahal od z 17, tedy přes hranu první terasy); tlačítko v Build říká `No room to grow here. Move it first.` a server žádost odmítne, zlato se nezmění.
+3. **Úroveň 3 na terasu nepatří:** půdorys 26 je větší než hloubka první terasy (23), výběh úrovně 3 jde postavit jen dole na rovině nebo na dalším ostrově. Starý profil s takovým výběhem na terase ho při načtení dostane přesunutý na nejbližší volné místo.
+4. **Růst od země terasy:** nově postavený výběh na horní terase, např. (−30,50), vyrůstá od trávy terasy (díly začínají ve výšce 8 nad trávou ostrova), základová deska stojí od začátku a prach se zvedne na terase, ne pod ní.
+5. **Dole beze změny:** stavba na rovině pod terasami roste jako dřív.

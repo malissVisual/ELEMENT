@@ -1584,3 +1584,49 @@ Kopie `git archive e3cb936` + `nahrady_panel_build.py`, sestavení 153104, vlast
 - **Ověření:** Play pomocné relace na PC a simulovaném iPhonu 16 (záznam 16:05, T42). U mě kontrola zdroje serverové části (`Boj`, `Souboje`, `Data`, `Tvorove`: korunu a plnou odměnu dá jen první výhra v dané odvětě, o všem rozhoduje server, starý profil bez pole začíná od nuly) a sestavení 155813 spojené kopie. Vlastní Play jsem nepustil, paměť měly zkoušky pomocných relací.
 - **Neověřeno:** koruny 2 až 4 hraním, pohled hosta, skutečný telefon, uložení `kral` na testovacím účtu, analyzátor `--!strict`.
 - **První další krok:** pojistky sklizně (T44) po zkoušce na telefonu, vizuální kontrola teras (T43), potom verze 20.
+
+### 20. 12. 2026 16:05 · Claude (pomocná relace) · T43 vizuální kontrola Farmlandu s terasami, tři opravy vzhledu (skript, necommitováno)
+
+Kopie `git archive 1b1b975`, sestavení 154426 (před) a 160125 (po `nahrady_terasy_vzhled.py`), vlastní Studio, Play s jedním klientem na PC, profil přes `ServerStorage.Test`. Pohledy kamerou od člunu, z boku, na obě stěny, schody, vrchol zepředu i zezadu, plot na hranách a okno Build shora; nový profil i profil se všemi parcelami, objevenou arénou a chovnou, šesti výběhy a třemi farmami.
+
+- **Kontrola skriptem (před opravou):** 48 překážek, 205 kůlů provazů a cedulí, 14 kmenů, 14 květin, 3 lucerny, 69 kůlů plotu a obě ruiny proti `Obrys.vyska`. Žádná překážka ani kůl provazu nestojí přes hranu ani do 1 studu pod stěnou. Nález: dvě palmy na pláži (úhly 105 a 255) rostly kmenem skrz roh první terasy a listy ležely na její trávě ([před](T43-2-palma-v-rohu-terasy-pred.jpg)). Ruina arény končí 0,3 studu pod první stěnou (jen plevel na kraji, na pohled bez vady).
+- **Oprava 1, palmy (`Svet.luau`):** úhly 80 a 280, palmy stojí před kopcem ([po](T43-5-palma-pred-kopcem-po.jpg)). Na všech devíti ostrovech je od palmy k nejbližší mušli, hvězdici nebo kameni aspoň 1,5 studu.
+- **Oprava 2, hrana shora (`Terasy.luau`):** v okně Build byla hrana jen tenká šedá linka ([před](T43-1-build-shora-pred.jpg)). První 2 study čepice u hrany jsou světlejší (`GrassEdge`) a pod stěnou leží tmavší pruh (`WallShade`, 71 dílů, 1 stud, nekoliduje a nechytá paprsky), takže hrana je trojitý pruh ([po shora](T43-4-build-shora-po.jpg), [zblízka](T43-6-lem-a-stin-hrany-po.jpg)).
+- **Oprava 3, zadní skála (`Terasy.luau`):** skála nad pláží za druhou terasou byla holá ([před](T43-3-zadni-skala-pred.jpg)); přibylo 14 říms s mechem a keři a 7 šlahounů (`rimsyZadni`, vlastní náhoda, přední římsy se nezměnily), u bašty a mostů je volno.
+- **Bez vady:** schody, lucerny u schodů, cedule parcel, provazy pod stěnou, rozcestník a cedule mostů na vrcholu, ruina chovny na první terase, výběhy a farmy na obou terasách ([celek po](T43-7-farmland-s-terasami-po.jpg)). Plot kolem ostrova na hraně: dolní část končí pahýly ráhen u stěny, horní začíná kůlem na hraně; nechal jsem to tak.
+- **Skript:** `C:\Users\malis\AppData\Local\Temp\claude\s\767700684571\scratchpad\nahrady_terasy_vzhled.py <kořen>`, 7 náhrad v `shared/Terasy.luau` a `server/Systems/Ostrovy/Svet.luau` nad 1b1b975. Konzole čistá. Scénář [[Testy]] T43.
+- **Neověřeno:** host na terase cizího ostrova (T43 krok 8, čeká na 6 GB paměti), telefon, boční skála teras (římsy jsou jen na čelních a zadních plochách).
+- **První další krok:** T43 krok 8 se dvěma klienty, potom přehrát skript do repa.
+
+### 20. 12. 2026 16:15 · Claude (pomocná relace) · T44 krok 8 v Play na telefonu, dosah ikony 60 studů od postavy, skripty nad 96c190b, necommitnuto
+
+- **Sestavení:** `C:\Users\malis\AppData\Local\Temp\claude\s\393865260741\scratchpad\sber\zk\builds\Element-Isles-0.32.0-20261220-160408\LocalTest.rbxl` = 96c190b + `nahrady_sber.py` (teď 20 náhrad v `Sber.luau`) + `nahrady_dvere.py`. Play na simulovaném iPhonu 16, jeden klient, vlastní Studio.
+- **První pokus neprošel a proč:** klepnutí na střed mince sklidilo farmu. `Activated` na ploše nad budovou (BillboardGui) hlásí polohu uvnitř plochy: klepnutí na obrazovce (366,43) přišlo jako (36,14). Ze stejné polohy počítalo i starší přesměrování mezi sousedními farmami (`podPrstem`), na telefonu tedy nepřesměrovalo; u myši na PC jsem polohu z `Activated` neměřil. Oboje teď bere místo klepnutí z `posledniStisk` (`InputBegan`).
+- **Po opravě:** mince a ikona přes sebe (středy 20 px nad sebou). Klepnutí na střed mince: zlato 1000 → 3400, farma zůstala zralá. Klepnutí 5 px od středu ikony: jídlo 0 → 25, zlato ve výběhu zůstalo 2400.
+- **Dosah ikony:** `BillboardGui.MaxDistance` měří od kamery, ne od postavy (postava 41 studů, kamera 71, plocha s `MaxDistance` 60 klepnutí nedostala). Dosah proto hlídá přehled podle polohy postavy (`PLOCHA_DOSAH` = 60, čtyřikrát za sekundu) a `MaxDistance` plochy je 200. Výsledek: postava 77 studů od ikony, ikona na obrazovce, plocha vypnutá, klepnutí nesklidilo; postava 38 studů (kamera 68,5), klepnutí sklidilo (+25).
+- **Konzole:** bez chyb hry. Platí pro všechny ikony s plochou pro prst (farma, hnízdo, aréna, chovna); štítek s časem a mince se nemění (mince dál 170 od kamery).
+- **První další krok:** commit u Zeda; přesměrování mezi dvěma sousedními farmami (teď poprvé funkční) vyzkoušet při příštím Play se dvěma farmami vedle sebe.
+
+### 20. 12. 2026 16:17 · Claude (pomocná relace) · T43 krok 8: host na terase cizího ostrova prošel
+
+Sestavení 160125 (1b1b975 + `nahrady_terasy_vzhled.py`), místní server a dva klienti přes `ExecuteMultiplayerTestAsync(2, "x")`, PC, vlastní Studio. Majitel: Farmland se dvěma neuklizenými parcelami a třemi výběhy (jeden na každé terase).
+
+- **Chůze:** host vyšel pěšky středem cesty od z = 8 až na vrchol: výška nohou 0 → 1,2 (schody) → 4,0 (první terasa) → 5,7 → 7,9 (druhá) → 11,0 (plošina rozcestí). Nikde nepropadl ani se nezasekl.
+- **Stejný kopec:** host má v modelu `Terasy` stejné díly jako server (2 `GrassEdge`, 71 `WallShade`, 36 `Ledge`, 29 `Vine`, 22 `Step`).
+- **Pomoc na terase:** host odklidil „Buried Crate“ na druhé terase (místní x −18, z 48, stojí ve výšce 8,0): zlato hosta 100 → 105, kus zmizel. [Snímek](T43-8-host-na-druhe-terase.jpg).
+- **Konzole serveru** čistá (jen známý asset 203785492). Před spuštěním bylo volných 3,95 GB při otevřeném vlastním Studiu, tedy těsně pod domluvenými 6 GB; test doběhl bez potíží.
+- **Neověřeno:** telefon, host na simulovaném telefonu.
+- **První další krok:** přehrát `nahrady_terasy_vzhled.py` do repa a commitnout (Zed).
+
+### 20. 12. 2026 16:20 · Claude · kandidát verze 20: převzaté T43 a T44, hrana terasy a růst stavby na terase
+
+- **Nezávislá kontrola zdroje** (pomocný agent, jen čtení, změny od 6565392 po 96c190b): nic kritického. Čisté: cizí ostrov nebo parcela přes síť (A), načítání profilu (B), volání odstraněných funkcí (C), odveta krále (D). Čtyři nálezy:
+  1. První terasa je hluboká 23 studů a pod stěnou byl pruh 1 stud, takže půdorys 22 (aréna, výběh úrovně 2) šel jen na z = 29, kterou sudá mřížka okna Build nenabízí; půdorys 26 nikam. Ověřeno výpočtem v Edit nad `Obrys.uvnitr`: 83 poloh pro 22, žádná sudá.
+  2. Server se starším kódem by z −2 udělal uklizené parcely a ostrovy tím daroval. Řeší restart všech serverů při zveřejnění (už v Mozku).
+  3. `Vystavba.luau` brala zem z pivotu ostrova, na terase díly rostly ze skály.
+  4. Ostrov přidaný podle hotového mostu až po načtení výběhů: jen u poškozeného pole `zony`, neopraveno.
+- **Opravy (`$TEMP/ei/p86.py`):** `Obrys.presHranu` už nechce volný pruh pod stěnou, stavba se jí smí dotknout zády (půdorys 22 má 165 poloh, 40 sudých); `Vystavba.zemePod` počítá zem pod stavbou přes `Obrys.vyska` a atribut `Index` ostrova.
+- **Převzato od pomocných relací:** vzhled teras (palmy mimo skálu, světlý lem `GrassEdge`, stín `WallShade`, římsy na zadní skále; T43 včetně hosta), pojistky sklizně (`Sber.luau`, 20 náhrad, dosah plochy ikony 60 studů od postavy; T44 na PC i simulovaném iPhonu 16), měkké pravidlo místa před dveřmi na terase (`Stavby.volnoPredDvermi`).
+- **Play u mě** (sestavení 161444 = 96c190b + čtyři sady změn, PC, jeden klient): výběh (30,30) vylepšen na úroveň 2 (60 000 → 59 750), výběh (−30,28) odmítnut; nový výběh na (−30,50) začal růst ve výšce 7,87 nad trávou ostrova (terasa 8); model `Terasy` má 2 `GrassEdge` a 71 `WallShade`; server i klient 0 chyb a varování. Scénář [[Testy]] T46.
+- **Neověřeno:** úroveň 3 na terase a přesun starého profilu pohledem, růst arény a farmy na terase (stejná funkce, zkoušen výběh), skutečný telefon.
+- **První další krok:** T45 (jmenovky v záběru souboje, okna na telefonu) od pomocné relace, potom uložit verzi 20.

@@ -4,6 +4,8 @@
 -- VRCHOL, Obrys.vyska), tady se podle nich stavi dily. Vola to Systems/Ostrovy/Svet pri stavbe ostrova.
 --   Rock     telo terasy ze skaly (koliduje, chodi se po nem)
 --   Grass    travnata cepice terasy, 1 stud silna
+--   GrassEdge   prvni dva study cepice u hrany, svetlejsi: shora (rezim stavby) je hrana terasy poznat
+--   WallShade   tmavsi pruh travy tesne pod stenou (Obrys.POD_HRANOU, nestavi se tam): stin steny shora
 --   Step     kamenny stupen schodu (0,5 studu vysoky, chodi se po nem bez skoku)
 --   Ledge, LedgeMoss, LedgeBush, Vine   zarostle rimsy na stene: jen na pohled, nekoliduji
 -- Bastu vrcholu s plosinou rozcesti stavi Krajina.rozcesti (ForkBase, ForkDeck), tady jsou jen schody k ni.
@@ -17,6 +19,9 @@ local rgb = Color3.fromRGB
 local SKALA = rgb(124, 118, 110)
 local SKALA_TMAVA = rgb(104, 98, 92)
 local TRAVA = rgb(88, 176, 72)
+local TRAVA_LEM = rgb(134, 208, 98) -- svetly lem na hrane terasy
+local TRAVA_STIN = rgb(62, 138, 56) -- stin pod stenou
+local LEM = 2 -- hloubka svetleho lemu (jeden radek dilu cepice)
 local STUPEN = { rgb(168, 160, 148), rgb(150, 142, 132) }
 local MECH = rgb(96, 164, 76)
 local KER = rgb(70, 148, 60)
@@ -77,6 +82,52 @@ local function rimsy(rodic: Instance, povrch: CFrame, t: { z: number, vyska: num
 	end
 end
 
+-- Stin pod stenou terasy: tenky tmavsi pruh na zemi nizsi roviny, kde se stejne nestavi. Ve vyrezu schodu neni.
+local function stin(rodic: Instance, povrch: CFrame, t: { z: number, vyska: number }, spodek: number)
+	local hloubka = Obrys.POD_HRANOU
+	for i = -math.ceil(Obrys.NEJVETSI / 4), math.ceil(Obrys.NEJVETSI / 4) - 1 do
+		local x = (i + 0.5) * 4
+		if math.abs(x) >= Obrys.SCHODY.pul and Obrys.uvnitr(1, x, t.z - hloubka / 2, 0) then
+			local p = ozdoba(Studs.dil(rodic, "WallShade", povrch * CFrame.new(x, spodek + 0.04, t.z - hloubka / 2), Vector3.new(4, 0.08, hloubka), TRAVA_STIN))
+			p.CastShadow = false
+		end
+	end
+end
+
+-- Zadni skala kopce (nad plazi za posledni terasou) je videt z mostu a z dalsich ostrovu: par zarostlych
+-- rims a sliku i tam. konec(x) = kde skala ve sloupci x konci (nil = sloupec tam skalu nema).
+local function rimsyZadni(rodic: Instance, povrch: CFrame, vyska: number, konec: (x: number) -> number?, nahoda: Random)
+	local poradi = 0
+	for i = -math.ceil(Obrys.NEJVETSI / 4), math.ceil(Obrys.NEJVETSI / 4) - 1 do
+		local x = (i + 0.5) * 4
+		local z = konec(x)
+		-- Nahodu bereme vzdy, at vynechany sloupec neposune ostatni. U basty vrcholu a mostu je volno.
+		local chci = nahoda:NextNumber() < 0.6
+		local sirka = nahoda:NextNumber(2.2, 3.4)
+		local y = nahoda:NextNumber(1.2, vyska - 1.6)
+		local ven = nahoda:NextNumber(0.6, 0.95)
+		local delka = nahoda:NextNumber(1.4, vyska * 0.5)
+		local sirkaSliku = nahoda:NextNumber(0.7, 1.3)
+		if not z or not chci or math.abs(x) < Obrys.VRCHOL.pul + 6 then
+			continue
+		end
+		poradi += 1
+		local cf = povrch * CFrame.new(x, y, z + ven / 2)
+		ozdoba(Studs.dil(rodic, "Ledge", cf, Vector3.new(sirka, 0.7, ven), if poradi % 2 == 0 then SKALA_TMAVA else SKALA))
+		ozdoba(Studs.dil(rodic, "LedgeMoss", cf * CFrame.new(0, 0.45, 0), Vector3.new(sirka - 0.4, 0.2, ven), MECH)).CastShadow = false
+		if poradi % 3 == 1 then
+			ozdoba(Studs.dil(rodic, "LedgeBush", cf * CFrame.new(0, 0.95, 0), Vector3.new(1.3, 0.8, ven), if poradi % 2 == 0 then KER else KER_SVETLY)).CastShadow = false
+		elseif poradi % 3 == 2 then
+			ozdoba(Studs.dil(rodic, "LedgeBush", cf * CFrame.new(0.4, 0.75, 0), Vector3.new(0.5, 0.4, 0.5), KVET[poradi % #KVET + 1])).CastShadow = false
+		end
+		if poradi % 2 == 1 then
+			-- Slik visi z hrany pres skalu, ve stejnem sloupci vedle rimsy
+			local vx = x + (if poradi % 4 == 1 then -1 else 1) * (2 - sirkaSliku / 2)
+			ozdoba(Studs.dil(rodic, "Vine", povrch * CFrame.new(vx, vyska - delka / 2 + 0.05, z + 0.15), Vector3.new(sirkaSliku, delka, 0.3), if poradi % 4 == 1 then KER_SVETLY else KER)).CastShadow = false
+		end
+	end
+end
+
 -- Postavi kopec ostrova. povrch = stred travy na jejim povrchu (jako Svet.postavitOstrov).
 function Terasy.postavit(rodic: Instance, povrch: CFrame, index: number): Model
 	local model = Instance.new("Model")
@@ -104,12 +155,29 @@ function Terasy.postavit(rodic: Instance, povrch: CFrame, index: number): Model
 			return z >= t.z and Obrys.uvnitr(1, x, z, -PRESAH) and not veVyrezu(t, x, z)
 		end, telo, t.vyska - CEPICE, if i % 2 == 1 then SKALA else SKALA_TMAVA)
 		vrstva("Grass", t.z, function(x: number, z: number): boolean
-			return z >= t.z and (not dalsi or z < dalsi.z + 1) and Obrys.uvnitr(1, x, z, -PRESAH) and not veVyrezu(t, x, z)
+			return z >= t.z + LEM and (not dalsi or z < dalsi.z + 1) and Obrys.uvnitr(1, x, z, -PRESAH) and not veVyrezu(t, x, z)
 		end, t.vyska - CEPICE, t.vyska, TRAVA)
+		-- Prvni radek cepice u hrany je svetlejsi a pod stenou lezi stin: z nadhledu je videt, kde terasa konci
+		vrstva("GrassEdge", t.z, function(x: number, z: number): boolean
+			return z >= t.z and z < t.z + LEM and Obrys.uvnitr(1, x, z, -PRESAH) and not veVyrezu(t, x, z)
+		end, t.vyska - CEPICE, t.vyska, TRAVA_LEM)
+		stin(model, povrch, t, spodek)
 		schody(model, povrch, t.z, Obrys.SCHODY.delka, Obrys.SCHODY.stupnu, spodek, t.vyska)
 		rimsy(model, povrch, t, spodek, nahoda)
 		spodek = t.vyska
 	end
+	-- Zadni skala: telo teras konci tam, kde ostrov (s presahem nad plaz). Vlastni nahoda, at rimsy vpredu zustanou.
+	local horni = Obrys.TERASY[#Obrys.TERASY]
+	rimsyZadni(model, povrch, horni.vyska, function(x: number): number?
+		local z = horni.z
+		if not Obrys.uvnitr(1, x, z + 1, -PRESAH) then
+			return nil
+		end
+		while Obrys.uvnitr(1, x, z + 1, -PRESAH) do
+			z += 2
+		end
+		return z
+	end, Random.new(7100 + index))
 	-- Schody na vrchol: konci pod prednim okrajem plosiny rozcesti (Krajina.rozcesti)
 	local vr = Obrys.VRCHOL
 	schody(model, povrch, vr.schody, vr.hrana - vr.schody, vr.stupnu, spodek, vr.vyska)

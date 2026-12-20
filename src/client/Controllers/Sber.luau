@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
@@ -40,6 +41,8 @@ local PREHLED = 0.25 -- jak casto se ikony porovnaji se svetem (sekundy)
 local PRST = 72 -- plocha pro prst kolem ikony v pixelech
 local DOHLED = 260 -- dal od kamery se ikony nehybou
 local E_DOSAH = 9 -- od stredu zahonu (zahon ma stranu 8)
+local PLOCHA_DOSAH = 60 -- do jake dalky od postavy plati klepnuti na ikonu nad budovou; ikona sama je videt dal
+local KLIK_DOSAH = 32 -- z jake dalky plati klik primo na farmu (domek, zahon, rostliny); ikona nad ni plati dal
 -- Vyzvy E jinych veci na ostrove. Roblox z vyzev na stejne klavese ukaze jednu a vybira podle pohledu kamery,
 -- ne podle vzdalenosti (nalez z 20. 12.: u dveri areny otocene k farme otevrelo E farmu misto Battle).
 -- Proto plati "bliz vyhrava" jako v Controllers/Naradi: vyzva farmy je zapnuta jen tehdy, kdyz je hraci
@@ -90,6 +93,9 @@ local ikony: { [string]: Ikona } = {}
 local chci: { [string]: Chci } = {}
 local skryte: { [string]: { podpis: string, dokdy: number } } = {} -- sklizeno, ceka se na server
 local guiMinci: { [Instance]: BillboardGui } = {}
+-- Co udela klepnuti na plochu mince (osetritMinci). Zavola ho i ikona farmy, kdyz se s minci na obrazovce
+-- prekryva a klepnuti padlo bliz minci.
+local klepnoutMinci: { [BillboardGui]: () -> () } = {}
 local klikl: { [string]: number } = {} -- cil -> os.clock() posledniho sberu
 local doletne: { [string]: number } = {} -- cil -> os.clock(), kdy doleti posledni obrazek
 local vysky: { [Instance]: Vector3 } = setmetatable({}, { __mode = "k" }) :: any
@@ -315,6 +321,44 @@ local function zrusit(klic: string)
 	ik.kotva:Destroy()
 end
 
+-- Kde hrac naposledy stiskl mys nebo polozil prst (souradnice GUI; nil = ovladac). Klik na farmu ve svete
+-- (SberKlik) neplati, kdyz pod tim mistem lezi viditelne GUI, treba i neaktivni rada nahore: hrac mackal ji,
+-- ne farmu za ni. Okna, vylohu a stavbu hlida uz povoleno().
+local posledniStisk: Vector2? = nil
+
+local function jeVidet(objekt: GuiObject): boolean
+	if objekt.BackgroundTransparency < 0.95 then
+		return true
+	end
+	if objekt:IsA("TextLabel") then
+		return objekt.Text ~= "" and objekt.TextTransparency < 0.95
+	elseif objekt:IsA("TextButton") then
+		return objekt.Text ~= "" and objekt.TextTransparency < 0.95
+	elseif objekt:IsA("ImageLabel") then
+		return objekt.Image ~= "" and objekt.ImageTransparency < 0.95
+	elseif objekt:IsA("ImageButton") then
+		return objekt.Image ~= "" and objekt.ImageTransparency < 0.95
+	end
+	return false
+end
+
+local function stiskNadGui(): boolean
+	local kde = posledniStisk
+	local kamera = workspace.CurrentCamera
+	if not kde or not kamera then
+		return false
+	end
+	local okno = kamera.ViewportSize
+	for _, objekt in playerGui:GetGuiObjectsAtPosition(kde.X, kde.Y) do
+		-- Jen GUI na obrazovce (ne ikony nad budovami), ne vlastni prilety a ne celoplosne efekty
+		local celoplosny = objekt.AbsoluteSize.X >= okno.X * 0.9 and objekt.AbsoluteSize.Y >= okno.Y * 0.9
+		if not celoplosny and objekt:FindFirstAncestorWhichIsA("ScreenGui") and not objekt:IsDescendantOf(plochaLetu) and jeVidet(objekt) then
+			return true
+		end
+	end
+	return false
+end
+
 local function spustit(klic: string)
 	local ik = ikony[klic]
 	if not ik or not ik.chci.akce or not povoleno() then
@@ -338,15 +382,93 @@ local function podPrstem(klic: string, vstup: InputObject?): string
 	if not vstup or not kamera then
 		return klic
 	end
-	local kde = Vector2.new(vstup.Position.X, vstup.Position.Y)
+	-- Presmerovani plati jen mezi farmami: klepnuti na arenu nebo chovnu nema sklidit sousedni farmu
+	local function farma(druh: string): boolean
+		return druh == "plod" or druh == "seminko"
+	end
+	local sama = ikony[klic]
+	if not sama or not farma(sama.chci.druh) then
+		return klic
+	end
+	-- Activated na plose nad budovou hlasi polohu uvnitr plochy, ne na obrazovce: misto klepnuti dava posledniStisk
+	local kde = posledniStisk
+	if not kde then
+		return klic
+	end
 	local nej, nejDal = klic, math.huge
 	for jiny, ik in ikony do
 		local g = ik.gui
-		if g and g.Enabled and ik.chci.druh ~= "cas" then -- stitek s casem plochu pro prst nema
+		if g and g.Enabled and farma(ik.chci.druh) then -- stitek s casem plochu pro prst nema
 			local bod = kamera:WorldToScreenPoint(ik.kotva.Position)
 			local dx, dy = math.abs(bod.X - kde.X), math.abs(bod.Y - kde.Y)
 			if bod.Z > 0 and dx <= g.Size.X.Offset / 2 + 2 and dy <= g.Size.Y.Offset / 2 + 2 and dx + dy < nejDal then
 				nej, nejDal = jiny, dx + dy
+			end
+		end
+	end
+	return nej
+end
+
+-- Plocha mince nad vybehem a ikona farmy se na obrazovce mohou prekryvat (vybeh stoji za farmou).
+-- Plati cil, jehoz stred je mistu klepnuti bliz. Vraci vzdalenost klepnuti od stredu, nil = mimo plochu.
+local function odStredu(misto: Vector3, kde: Vector2, pul: number): number?
+	local kamera = workspace.CurrentCamera
+	if not kamera then
+		return nil
+	end
+	local bod = kamera:WorldToScreenPoint(misto)
+	local dx, dy = math.abs(bod.X - kde.X), math.abs(bod.Y - kde.Y)
+	if bod.Z > 0 and dx <= pul + 2 and dy <= pul + 2 then
+		return dx + dy
+	end
+	return nil
+end
+
+-- Klepnuti na ikonu `klic`: kdyz je bliz mince, vybere se mince a vraci true
+local function minceBliz(klic: string, vstup: InputObject?): boolean
+	local ik = ikony[klic]
+	if not vstup or not ik then
+		return false
+	end
+	local kde = posledniStisk
+	if not kde then
+		return false
+	end
+	local nejDal = odStredu(ik.kotva.Position, kde, PRST / 2) or math.huge
+	local nej: (() -> ())? = nil
+	for g, akce in klepnoutMinci do
+		local kotva = g.Adornee
+		if g.Enabled and kotva and kotva:IsA("BasePart") then
+			local d = odStredu(kotva.Position, kde, PRST / 2)
+			if d and d < nejDal then
+				nej, nejDal = akce, d
+			end
+		end
+	end
+	if nej then
+		nej()
+		return true
+	end
+	return false
+end
+
+-- Klepnuti na plochu mince v miste `misto`: klic ikony farmy, ktera je klepnuti bliz (nil = plati mince)
+local function ikonaBliz(misto: Vector3, vstup: InputObject?): string?
+	if not vstup then
+		return nil
+	end
+	local kde = posledniStisk
+	if not kde then
+		return nil
+	end
+	local nejDal = odStredu(misto, kde, PRST / 2) or math.huge
+	local nej: string? = nil
+	for klic, ik in ikony do
+		local g = ik.gui
+		if g and g.Enabled and ik.chci.druh ~= "cas" and ik.chci.akce then
+			local d = odStredu(ik.kotva.Position, kde, g.Size.X.Offset / 2)
+			if d and d < nejDal then
+				nej, nejDal = klic, d
 			end
 		end
 	end
@@ -368,10 +490,14 @@ local function plochaProPrst(klic: string, kotva: Part, sirka: number, vyska: nu
 	t.BackgroundTransparency = 1
 	t.Text = ""
 	t.AutoButtonColor = false
+	t.Selectable = false -- neviditelnou plochu nema vybrat ovladac ani klavesa (Activated bez klepnuti)
 	t.ZIndex = 2
 	t.Parent = g
 	t.Activated:Connect(function(vstup: InputObject)
-		spustit(podPrstem(klic, vstup))
+		local cil = podPrstem(klic, vstup)
+		if not minceBliz(cil, vstup) then
+			spustit(cil)
+		end
 	end)
 	return g, t
 end
@@ -469,7 +595,8 @@ local function postavit(klic: string, c: Chci): Ikona
 			ik.gui = g
 			g.Parent = playerGui
 		else
-			local g = plochaProPrst(klic, kotva, PRST, PRST, 170)
+			-- MaxDistance meri od kamery, ta byva az 130 studu za postavou; dosah od postavy hlida prohlednout
+			local g = plochaProPrst(klic, kotva, PRST, PRST, PLOCHA_DOSAH + 140)
 			ik.gui = g
 			g.Parent = playerGui
 		end
@@ -497,6 +624,25 @@ local function postavit(klic: string, c: Chci): Ikona
 end
 
 -- Jak daleko od postavy je nejblizsi cizi zapnuta vyzva E v dosahu (math.huge = zadna, 0 = hrac stoji u dveri)
+-- Vsechny vyzvy E pod obsahem ostrova (cedule parcel a mostu, dvere, branky, prekazky). Seznam se sbira
+-- nejvys jednou za sekundu a jen kdyz hrac stoji u farmy s vyzvou.
+local vyzvyObsahu: { ProximityPrompt } = {}
+local vyzvyZ: Instance? = nil
+local vyzvyKdy = 0
+local function vyzvyPod(obsah: Instance): { ProximityPrompt }
+	local ted = os.clock()
+	if vyzvyZ ~= obsah or ted - vyzvyKdy > 1 then
+		table.clear(vyzvyObsahu)
+		for _, d in obsah:GetDescendants() do
+			if d:IsA("ProximityPrompt") then
+				table.insert(vyzvyObsahu, d)
+			end
+		end
+		vyzvyZ, vyzvyKdy = obsah, ted
+	end
+	return vyzvyObsahu
+end
+
 local function ciziVyzva(obsah: Instance, kde: Vector3): number
 	local nejbliz = math.huge
 	local function zkusit(vyzva: Instance?, misto: Vector3)
@@ -518,12 +664,13 @@ local function ciziVyzva(obsah: Instance, kde: Vector3): number
 			zkusit(vyzva, dil.Position)
 		end
 	end
-	for _, cast in obsah:GetChildren() do
-		if string.sub(cast.Name, 1, 8) == "Habitat_" then
-			local misto = cast:FindFirstChild("PetsSpot") -- branka vybehu (Controllers/VybehPanel)
-			if misto and misto:IsA("BasePart") then
-				zkusit(misto:FindFirstChildOfClass("ProximityPrompt"), misto.Position)
-			end
+	-- Kazda jina zapnuta vyzva na ostrove: branka vybehu, cedule parcely nebo mostu, hnizdo...
+	for _, vyzva in vyzvyPod(obsah) do
+		local rodic = vyzva.Parent
+		if rodic and rodic:IsA("BasePart") then
+			zkusit(vyzva, rodic.Position)
+		elseif rodic and rodic:IsA("Attachment") then
+			zkusit(vyzva, rodic.WorldPosition)
 		end
 	end
 	for _, dil in CollectionService:GetTagged(Prekazky.STITEK) do
@@ -614,13 +761,24 @@ local function osetritMinci(mince: Model, id: number)
 	t.BackgroundTransparency = 1
 	t.Text = ""
 	t.AutoButtonColor = false
+	t.Selectable = false
 	t.Parent = g
 	local naposled = 0
-	t.Activated:Connect(function()
+	local function vybrat()
 		if povoleno() and os.clock() - naposled > 0.4 then
 			naposled = os.clock()
 			Sit.zprava("Vybrat"):FireServer(id)
 			vyletet()
+		end
+	end
+	klepnoutMinci[g] = vybrat
+	t.Activated:Connect(function(vstup: InputObject)
+		-- Kdyz se plocha mince kryje s ikonou farmy a klepnuti padlo bliz ikone, plati ikona
+		local ikona = ikonaBliz(zasah.Position, vstup)
+		if ikona then
+			spustit(ikona)
+		else
+			vybrat()
 		end
 	end)
 	-- Klik primo na minci (mimo plochu pro prst) vybira server pres ClickDetector; tady jen prilet
@@ -696,9 +854,11 @@ local function prohlednout()
 					if cast and not cast:FindFirstChild("SberKlik") then
 						local klik = Instance.new("ClickDetector")
 						klik.Name = "SberKlik"
-						klik.MaxActivationDistance = 70
+						klik.MaxActivationDistance = KLIK_DOSAH
 						klik.MouseClick:Connect(function()
-							spustit(klic)
+							if not stiskNadGui() then
+								spustit(klic)
+							end
 						end)
 						klik.Parent = cast
 					end
@@ -814,6 +974,7 @@ local function prohlednout()
 	-- Ktera vyzva E smi svitit: jen nejblizsi farma v dosahu, a jen kdyz neni bliz jina vyzva (viz DVERE)
 	local vyzvaSmi: string? = nil
 	local postava = hrac.Character
+	local stoji: Vector3? = if postava then postava:GetPivot().Position else nil
 	if jde and postava and ostrovy and typeof(muj) == "number" then
 		local kde = postava:GetPivot().Position
 		local nejbliz = E_DOSAH + 0.01
@@ -849,7 +1010,9 @@ local function prohlednout()
 			ikony[klic] = ik
 		end
 		if ik.gui then
-			ik.gui.Enabled = jde
+			-- Plocha pro prst plati jen do PLOCHA_DOSAH od postavy. Stitek s casem plochu nema, ten sviti porad.
+			local blizko = c.druh == "cas" or (stoji ~= nil and (ik.kotva.Position - stoji).Magnitude <= PLOCHA_DOSAH)
+			ik.gui.Enabled = jde and blizko
 		end
 		if ik.vyzva then
 			ik.vyzva.Enabled = klic == vyzvaSmi
@@ -861,6 +1024,7 @@ local function prohlednout()
 	end
 	for mince, g in guiMinci do
 		if not videneMince[mince] then
+			klepnoutMinci[g] = nil
 			g:Destroy()
 			guiMinci[mince] = nil
 		else
@@ -931,6 +1095,14 @@ function Sber.start()
 		zlato = nove
 	end)
 	hrac:GetAttributeChangedSignal("SberVse"):Connect(sebranoVse)
+	UserInputService.InputBegan:Connect(function(vstup: InputObject)
+		local typ = vstup.UserInputType
+		if typ == Enum.UserInputType.MouseButton1 or typ == Enum.UserInputType.Touch then
+			posledniStisk = Vector2.new(vstup.Position.X, vstup.Position.Y)
+		elseif typ == Enum.UserInputType.Gamepad1 then
+			posledniStisk = nil
+		end
+	end)
 
 	local odPrehledu = PREHLED
 	RunService.RenderStepped:Connect(function(dt: number)

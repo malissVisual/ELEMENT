@@ -330,7 +330,8 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 
 	-- Plaz: dve palmy po stranach a par hvezdic a musli v pisku. Uhly lezi mimo kameny (45, 135, 225
 	-- a 315 +- 20), mimo clun (0) i most (180), at se nic neprekryva.
-	for _, stupne in { 105, 255 } do
+	-- Palmy stoji pred kopcem (z < 0): u uhlu 105 a 255 rostl kmen rohem terasy a listy lezely na jeji trave
+	for _, stupne in { 80, 280 } do
 		local uhel = math.rad(stupne + nahoda:NextNumber(-5, 5))
 		local px, pz = math.sin(uhel), -math.cos(uhel)
 		-- Skala teras presahuje travu az o 4,7 studu: palmy stoji dal na plazi, at kmen nestoji ve skale
