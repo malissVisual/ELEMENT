@@ -234,9 +234,9 @@ local function vez(model: Model, povrch: CFrame, barva: Color3, pruchod: boolean
 	if not pruchod then
 		for _, kus in {
 			{ -5.1, 1.5, -5.1, 1.8, 4.2, 0.22, BRECTAN },
-			{ -4.4, 5.6, -5.1, 1, 2.2, 0.22, MECH },
+			{ -4.4, 5.6, -5.13, 1, 2.2, 0.28, MECH }, -- o kousek pred brectanem pod nim, at plochy neblikaji
 			{ -6.1, 2, 2, 0.22, 5.5, 3, BRECTAN },
-			{ -6.1, 6.5, 0.6, 0.22, 2.6, 1.6, MECH },
+			{ -6.13, 6.5, 0.6, 0.28, 2.6, 1.6, MECH }, -- o kousek pred brectanem pod nim, at plochy neblikaji
 			{ 2.5, 1.5, 5.1, 3, 6, 0.22, BRECTAN },
 			{ 6.1, 1.5, -2.6, 0.22, 3.2, 2.2, MECH },
 			{ 4.2, 3, -5.08, 1.4, 0.8, 0.2, KAMEN_SVETLY },

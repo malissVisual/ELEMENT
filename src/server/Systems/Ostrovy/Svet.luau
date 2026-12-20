@@ -272,7 +272,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 			continue -- tudy vede most na dalsi ostrov
 		end
 		local sx, sz = math.sin(uhel), -math.cos(uhel)
-		local vzdalenost = Obrys.polomer(1, sx, sz) - nahoda:NextNumber(4.4, 5) -- kvetiny u plotu rostou 2,2 az 2,7 od okraje, kmen je mine
+		local vzdalenost = Obrys.polomer(1, sx, sz) - nahoda:NextNumber(4.4, 5) -- kvetiny u plotu rostou 2,7 az 2,8 od okraje, kmen je mine
 		local misto = povrch * CFrame.new(sx * vzdalenost, 0, sz * vzdalenost)
 		strom(misto, nahoda:NextNumber(7, 10), dekorace, (i - 1) % 3 + 1)
 	end

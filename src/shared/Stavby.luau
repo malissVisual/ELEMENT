@@ -419,6 +419,35 @@ end
 -- neuklizena (prekazky pod arenou pak odstrani uvolnitZony). Na nekoupenou zem se nestavi.
 -- nil = misto neni, hrac si arenu postavi sam.
 -- Stejne se hleda misto pro chovnu (typ "chovna"): ta zkousi nejdriv pravou stranu ostrova, arena levou.
+-- Darovana stavba ma stat volne: kolem ni MEZERA_DARU studu k ostatnim stavbam, k vezi a k ceste. Plati jen pro
+-- vyber darovaneho mista, rucni stavbu hrace neomezuje (ta smi stat hranou k hrane, viz prekryv).
+Stavby.MEZERA_DARU = 2
+local function maOdstup(r: Rozlozeni, typ: string, o: number, x: number, z: number): boolean
+	local s = Stavby.strana(typ) + 2 * Stavby.MEZERA_DARU
+	if Stavby.uHradu(o, x, z, s) or math.abs(x) < Stavby.CESTA + s / 2 then
+		return false
+	end
+	for _, h in r.habitaty do
+		if h.o == o and prekryv(x, z, s, h.x, h.z, Stavby.stranaHabitatu(h)) then
+			return false
+		end
+	end
+	for _, m in r.zahony do
+		if m.o == o and prekryv(x, z, s, m.x, m.z, Stavby.ZAHON) then
+			return false
+		end
+	end
+	local arena = r.arena
+	if arena and typ ~= "arena" and arena.o == o and prekryv(x, z, s, arena.x, arena.z, Stavby.ARENA) then
+		return false
+	end
+	local chovna = r.chovna
+	if chovna and typ ~= "chovna" and chovna.o == o and prekryv(x, z, s, chovna.x, chovna.z, Stavby.CHOVNA) then
+		return false
+	end
+	return true
+end
+
 function Stavby.mistoBudovy(r: Rozlozeni, typ: string): Misto?
 	local velikost = Stavby.strana(typ)
 	local strany = if typ == "chovna" then { 1, -1 } else { -1, 1 }
@@ -430,25 +459,33 @@ function Stavby.mistoBudovy(r: Rozlozeni, typ: string): Misto?
 	end
 	local neuklizene: Misto? = nil
 	for o = 1, Stavby.ostrovu(r.zony) do
-		-- Nejdriv misto s volnem pred dvermi (volnoPredDvermi), jinak prvni, kam se stavba na ostrove vejde
-		local zalozni: Misto? = nil
+		-- Nejdriv misto s volnem pred dvermi (volnoPredDvermi) a s odstupem od ostatnich staveb (maOdstup),
+		-- potom jen s volnem pred dvermi, potom jen s odstupem, nakonec prvni, kam se stavba na ostrove vejde.
+		-- V kazde tride vyhrava misto nejbliz stredu sve strany, pri shode prvni zkousena strana.
+		local zalozni: { Misto } = {}
 		for _, strana in strany do
 			local x0 = strana * (Stavby.CESTA + velikost / 2 + 6)
 			for _, p in posuny() do -- od nejblizsiho
 				local x, z = x0 + p.dx, p.dz
 				local lze, duvod = Stavby.lze(r, typ, o, x, z)
 				if lze then
-					if Stavby.volnoPredDvermi(r, typ, o, x, z) then
+					local dvere = Stavby.volnoPredDvermi(r, typ, o, x, z)
+					local odstup = maOdstup(r, typ, o, x, z)
+					if dvere and odstup then
 						return { o = o, x = x, z = z }
 					end
-					zalozni = zalozni or { o = o, x = x, z = z }
+					local trida = if dvere then 1 elseif odstup then 2 else 3
+					if not zalozni[trida] then
+						zalozni[trida] = { o = o, x = x, z = z }
+					end
 				elseif duvod == "neporadek" and not neuklizene and Stavby.lze(volne, typ, o, x, z) then
 					neuklizene = { o = o, x = x, z = z }
 				end
 			end
 		end
-		if zalozni then
-			return zalozni
+		local nahradni = zalozni[1] or zalozni[2] or zalozni[3]
+		if nahradni then
+			return nahradni
 		end
 	end
 	return neuklizene

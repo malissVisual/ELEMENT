@@ -80,7 +80,9 @@ function Ozdoby.kvetiny(rodic: Instance, povrch: CFrame, polomer: (sx: number, s
 			end
 		end
 		-- Nahodu bereme vzdy, at vynechana kvetina neposune ostatni
-		local odstup = nahoda:NextNumber(2.2, 2.7)
+		-- Plot stoji 1,5 od okraje travy (Ploty.OD_BREHU, kuly do 2,0), provaz parcel od 3,6 a kvet je siroky 1,2:
+		-- kvetina roste mezi nimi a je natocena podel plotu, at se jeho kulu nedotyka rohem.
+		local odstup = nahoda:NextNumber(2.7, 2.8)
 		local vyska = nahoda:NextInteger(1, 2)
 		local barva = vzhled.kvety[nahoda:NextInteger(1, #vzhled.kvety)]
 		local otoceni = nahoda:NextNumber(0, math.pi)
@@ -90,7 +92,7 @@ function Ozdoby.kvetiny(rodic: Instance, povrch: CFrame, polomer: (sx: number, s
 		local uhel = math.rad(stupne)
 		local sx, sz = math.sin(uhel), math.cos(uhel)
 		local r = polomer(sx, sz) - odstup
-		local misto = povrch * CFrame.new(sx * r, 0, sz * r) * CFrame.Angles(0, otoceni, 0)
+		local misto = povrch * CFrame.new(sx * r, 0, sz * r) * CFrame.Angles(0, uhel + (otoceni - math.pi / 2) * 0.1, 0)
 		local stonek = Studs.dil(rodic, "Stem", misto * CFrame.new(0, vyska / 2, 0), Vector3.new(0.4, vyska, 0.4), vzhled.stonek)
 		stonek.CastShadow = false
 		ozdoba(stonek)

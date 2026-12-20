@@ -143,6 +143,32 @@ local RADY_DALSI = { -12, 11, 34 } -- dalsi ostrovy jsou mensi a kulate
 local U_CESTY = 8 -- parcela zacina takhle daleko od stredu cesty
 local U_HRADU = 16 -- prvni rada az za kridly hradu
 local OD_BREHU = 5 -- prekazky a stred parcely nesahaji az na okraj travy
+-- Stred prekazky je od okraje travy jeste o tolik dal (mereno ke stredu ostrova): prekazka je siroka
+-- az 8 studu a v pruhu u brehu stoji plot, stromy a jejich ozdoby. Drive jimi prekazky prochazely.
+-- Na kulatych ostrovech jsou parcely mensi a stromy stoji na znamych mistech (Obrys.STROMY_DALSICH):
+-- tam staci mensi odstup od brehu a prekazka se vyhne primo stromum (kmeni i korune).
+local OD_STROMU = 4.5
+local OD_STROMU_DALSI = 2.5
+local U_KMENE = 7
+
+-- Smi na miste x, z ostrova lezet stred prekazky? (dost daleko od plotu, stromu a jejich ozdob)
+local function mimoStromy(ostrov: number, x: number, z: number): boolean
+	if ostrov == 1 then
+		return Obrys.uvnitr(1, x, z, OD_BREHU + OD_STROMU)
+	end
+	if not Obrys.uvnitr(ostrov, x, z, OD_BREHU + OD_STROMU_DALSI) then
+		return false
+	end
+	local r = Obrys.DALSI - Obrys.KMEN_OD_OKRAJE
+	for _, stupne in Obrys.STROMY_DALSICH do
+		local uhel = math.rad(stupne)
+		local dx, dz = x + r * math.sin(uhel), z + r * math.cos(uhel)
+		if dx * dx + dz * dz < U_KMENE * U_KMENE then
+			return false
+		end
+	end
+	return true
+end
 
 local function rady(ostrov: number): { number }
 	return if ostrov == 1 then RADY else RADY_DALSI
@@ -261,7 +287,7 @@ local function mistaKusu(zona: number): { Vector2 }
 		local vnejsi = sirka(o.ostrov, o.strana, z, OD_BREHU)
 		local x = o.uvnitr + okraj
 		while x <= vnejsi - 1 do
-			if not start or z <= Config.HRAD.Z + TRAVNIK_Z or x >= TRAVNIK_X then
+			if (not start or z <= Config.HRAD.Z + TRAVNIK_Z or x >= TRAVNIK_X) and mimoStromy(o.ostrov, o.strana * x, z) then
 				table.insert(volna, Vector2.new(x, z))
 			end
 			x += 1.5

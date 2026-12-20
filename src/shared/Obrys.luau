@@ -25,6 +25,10 @@ Obrys.S_PLAZI = Obrys.NEJVETSI + Obrys.PLAZ -- zadny bod ostrova (ani plaze) nen
 -- (Svet 1: 56, 60, 68, 72, 63, 53, 52, 58, 58, 67, 60, 49, 55, 65, 70, 60.)
 local DOMOV = { 67.2, 72, 81.6, 86.4, 75.6, 63.6, 62.4, 69.6, 69.6, 80.4, 72, 58.8, 66, 78, 84, 72 }
 Obrys.DALSI = 62 -- ostrovy Blossom a Frost zustavaji kulate (svet 1: 52)
+-- Stromy na kulatych ostrovech: uhly ve stupnich (strom stoji ve smeru -sin, -cos od stredu) a jak daleko
+-- od okraje travy je stred kmene. Stavi je Krajina.ostrov, vyhybaji se jim prekazky parcel (Zony).
+Obrys.STROMY_DALSICH = { 27, 55, 85, 116, 154, 206, 244, 275, 305, 333 }
+Obrys.KMEN_OD_OKRAJE = 4.6
 
 -- Polomer travy ve smeru bodu (x, z)
 function Obrys.polomer(ostrov: number, x: number, z: number): number

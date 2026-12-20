@@ -66,9 +66,11 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 	local polomer = Obrys.DALSI
 	Studs.kruh(model, "Shore", stred, polomer + Obrys.PLAZ_DALSICH, -20, -1, breh)
 	Studs.kruh(model, "Ground", stred, polomer, -3, 0, zem)
-	for i, stupne in {27, 55, 85, 116, 154, 206, 244, 275, 305, 333} do
+	for i, stupne in Obrys.STROMY_DALSICH do
 		local smer = stred * CFrame.Angles(0, math.rad(stupne), 0)
-		local bod = smer * CFrame.new(0, 0, -(polomer - 6)) -- stromy v pruhu u brehu, kde se nestavi
+		-- Stromy v pruhu u brehu, kde se nestavi (Obrys.OKRAJ) a kam nedosahnou prekazky parcel:
+		-- kmen konci 5,4 studu od okraje travy. Drive stal presne na hranici stavebni plochy.
+		local bod = smer * CFrame.new(0, 0, -(polomer - Obrys.KMEN_OD_OKRAJE))
 		local s = 0.8 + (i % 3) * 0.18
 		dil(model, "Trunk", bod * CFrame.new(0, 3 * s, 0), Vector3.new(1.6, 6 * s, 1.6), drevo, Enum.Material.Wood)
 		for j = 0, 2 do
@@ -79,8 +81,13 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 			local hrana = math.max(2, math.round(velikost * 0.8))
 			dil(model, "Crown", kr, Vector3.new(hrana, math.round(4 * s), hrana), barva, Enum.Material.Plastic).CanCollide = false
 		end
-		local dekorace = smer * CFrame.new(4, 0.8, -(polomer - 9)) * CFrame.Angles(0, 0, 0.32)
-		dil(model, "Accent", dekorace, if zima then Vector3.new(1.6, 5, 1.6) else Vector3.new(3, 2, 3),
+		-- Ozdoba u stromu (ruzovy kamen, ledovy krystal) stoji v pruhu u brehu mezi plotem (kuly do 2 studu
+		-- od okraje travy) a provazem parcel (od 3,6), v mezere mezi kvetinami (ty rostou po 20 stupnich
+		-- od 10 a nejvys 5 stupnu vedle, Ozdoby.kvetiny). Drive lezela ve stavebni plose a prochazela
+		-- prekazkami i stavbami; proto jsou kamen i krystal uzsi (byvaly 3 x 2 x 3 a 1,6 x 5 x 1,6).
+		local mezera = stred * CFrame.Angles(0, math.rad(math.round(stupne / 20) * 20), 0)
+		local dekorace = mezera * CFrame.new(0, 0.8, -(polomer - 3)) * CFrame.Angles(0, 0, 0.32)
+		dil(model, "Accent", dekorace, if zima then Vector3.new(1.4, 5, 1.4) else Vector3.new(1.4, 2.6, 1.4),
 			if zima then rgb(126, 234, 255) else rgb(255, 176, 203), Enum.Material.Plastic).CanCollide = false
 	end
 	-- Cesta od mostu k mostu, dve lucerny a kvetiny u brehu (stejne jako na domovskem ostrove)

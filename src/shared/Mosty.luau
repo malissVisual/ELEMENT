@@ -157,13 +157,17 @@ function Mosty.druh(usek: number, kus: number): number
 end
 
 local U_CEDULE = 3 -- prvni study useku patri ceduli a provazu, prekazky lezi az za nimi
+-- Posledni kus useku lezi o tolik bliz k zacatku (prostredni o pulku, prvni zustava na miste u provazu):
+-- vysoka prekazka na konci useku prochazela ceduli dalsiho useku
+local PRED_KONCEM = 1.5
 
 -- Misto kusu na moste. domov = povrch domovskeho ostrova. Kusy lezi cik cak, at most opravdu zavali.
 function Mosty.kus(domov: CFrame, usek: number, kus: number): CFrame
 	local z0, z1 = Mosty.usek(usek)
 	local krok = (z1 - z0 - U_CEDULE) / Mosty.KUSU
+	local zpet = if Mosty.KUSU > 1 then (kus - 1) / (Mosty.KUSU - 1) * PRED_KONCEM else 0
 	local strana = if (usek + kus) % 2 == 0 then 1 else -1
-	return domov * CFrame.new(strana * 1.8, Mosty.VRCH, z0 + U_CEDULE + (kus - 0.5) * krok) * CFrame.Angles(0, ((usek * 3 + kus) % 4) * math.pi / 2, 0)
+	return domov * CFrame.new(strana * 1.8, Mosty.VRCH, z0 + U_CEDULE + (kus - 0.5) * krok - zpet) * CFrame.Angles(0, ((usek * 3 + kus) % 4) * math.pi / 2, 0)
 end
 
 -- Kde stoji cedule useku: na zacatku useku u leveho zabradli, natocena k prichazejicimu hraci.

@@ -365,3 +365,17 @@ Tři okamžiky, které dřív proběhly skoro bez povšimnutí. Server po `Tvoro
 10. **Host** (dva klienti, `Cestovat("navsteva", -1)`): vidí bobuli, srdíčka, záři, výskok i štítky `Lv` a `Grew up!`, do 70 studů slyší `krmeni`, `level` a `rust`. Nemá kartu. Při odemčení vidí nápis a konfety, jeho kamera zůstává `Custom` a nemá vrstvu pro přeskočení. Po efektech u něj nic nezůstane. ![Host úroveň](T25-host-uroven.jpg) ![Host ostrov](T25-host-ostrov.jpg)
 11. **Telefon** (simulovaný iPhone 16, 733 × 391): `Feed` jde klepnutím, karta je pod nápovědou, při otevřeném okně Collection u jeho horního okraje vedle titulku. Při průletu je nápis ostrova uprostřed mezi nápovědou a dlaždicemi, `Tap to skip` pod ním nad dlaždicemi, klepnutí průlet ukončí a dotykové ovládání je zpět. ![Karta](T25-iphone-karta.jpg) ![Okno](T25-iphone-karta-okno.jpg) ![Blossom](T25-iphone-blossom.jpg) ![Frost](T25-iphone-frost.jpg)
 12. **Výkon a konzole:** krmení přidá nejvýš 7 dílů, dorůstání nejvýš asi 40 (kopie staré podoby) na 1,6 s; snímků za sekundu je s efektem stejně jako bez něj. V konzoli není chyba z `Krmeni`, `NovyOstrov`, `Sceny`, `Prochazka`, `Lihnuti`, `Tvorove` ani `Uklid`.
+
+## T26 Vzhled světa a louka
+
+Zkušební profil přes `ServerStorage.Test`, PC a simulovaný iPhone 16. Výsledky z 20. 12. jsou v [[Deník|deníku]] (12:25).
+
+1. **Nový hráč:** překážky parcel nestojí v kmeni, v koruně ani v obvodovém plotě; cedule parcel a výzvy se nekryjí. Na volném trávníku za věží je pár trsů a kvítek.
+2. **Všechno zarostlé** (`zony` samé 63, mosty 0): na Blossomu a Frostu drží překážky odstup od stromů, cedule úseku mostu nestojí v závalu.
+3. **Všechno uklizené a prázdné:** Farmland má odstíny trávy, trsy a kvítka, Blossom okvětí a keříky, Frost ledové plotny a závěje. Složka `workspace.Meadow` má nejvýš 150 + 110 + 106 dílů. ![Farmland](Vzhled-5-po-louka-Farmland.jpg) ![Blossom](Vzhled-6-po-louka-Blossom.jpg) ![Frost](Vzhled-7-po-louka-Frost.jpg)
+4. **Stavba na louce:** postav výběh, farmu, arénu nebo chovnu na místo s trsy; do sekundy pod stavbou nic nezbyde. Po přesunu stavby se drobnosti na starém místě vrátí.
+5. **Dominanty:** sněhulák na Frostu má ruce u těla, koruna třešně na Blossomu při pohybu kamery nebliká. ![Sněhulák](Vzhled-2-po-snehulak.jpg)
+6. **Darovaná aréna a chovna** (starý profil s `arena = false`, `arenaZdarma = 0`): obě stojí aspoň 2 study od výběhů, farem, věže a cesty a mají volno před dveřmi. Velmi starý profil s pevnými pozemky: aréna (−22, 32), chovna (22, 5). Profil se třemi výběhy a čtyřmi farmami vlevo: aréna (17, 0), chovna (40, 0). ![Starý profil](Vzhled-3-po-stary-profil.jpg)
+7. **Chůze:** od mola bránou věže, ke dveřím arény a chovny, přes oba mosty až na konec Frostu bez uvíznutí.
+8. **Výkon:** snímků za sekundu je s loukou stejně jako bez ní (schovej `workspace.Meadow` u klienta a porovnej).
+9. **Otevřené:** skutečný telefon a pohled hosta ve dvou klientech.
