@@ -274,14 +274,14 @@ local function postavit(hrac: Player, typ: unknown, zivel: unknown, o: unknown, 
 	elseif typ == "arena" then
 		-- Jedna na hrace a nekupuje se (objevi se jako ruina). Postavit ji smi jen stary profil,
 		-- ktery ji ma v zasobe (arenaZdarma); cena Config.BUDOVY.ARENA se uz nepouziva.
-		if data.arena or not data.arenaZdarma or not Stavby.lze(data :: any, "arena", o, x, z) then
+		if data.arena or not data.arenaZdarma or not Stavby.lze(data :: any, "arena", o, x, z, nil, nil, nil, nil, otoceni) then
 			return
 		end
 		data.arena = { o = o :: number, x = x :: number, z = z :: number, r = otoceni }
 		data.arenaZdarma = false
 	elseif typ == "chovna" then
 		-- Stejne jako arena: jen ze zasoby stareho profilu (chovnaZdarma)
-		if data.chovna or not data.chovnaZdarma or not Stavby.lze(data :: any, "chovna", o, x, z) then
+		if data.chovna or not data.chovnaZdarma or not Stavby.lze(data :: any, "chovna", o, x, z, nil, nil, nil, nil, otoceni) then
 			return
 		end
 		data.chovna = { o = o :: number, x = x :: number, z = z :: number, r = otoceni }
@@ -316,14 +316,14 @@ local function presunout(hrac: Player, typ: unknown, ktery: unknown, o: unknown,
 		misto.r = otoceni or misto.r
 	elseif typ == "arena" then
 		local arena = data.arena
-		if not arena or not Stavby.lze(data :: any, "arena", o, x, z, "arena") then
+		if not arena or not Stavby.lze(data :: any, "arena", o, x, z, "arena", nil, nil, nil, otoceni or Stavby.otoceni(arena.r)) then
 			return
 		end
 		arena.o, arena.x, arena.z = o :: number, x :: number, z :: number
 		arena.r = otoceni or arena.r
 	elseif typ == "chovna" then
 		local chovna = data.chovna
-		if not chovna or not Stavby.lze(data :: any, "chovna", o, x, z, "chovna") then
+		if not chovna or not Stavby.lze(data :: any, "chovna", o, x, z, "chovna", nil, nil, nil, otoceni or Stavby.otoceni(chovna.r)) then
 			return
 		end
 		chovna.o, chovna.x, chovna.z = o :: number, x :: number, z :: number

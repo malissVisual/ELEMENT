@@ -342,7 +342,7 @@ local function textDuvodu(duvod: string?): string?
 	return if duvod == "breh" then Texty.NEJDE_BREH elseif duvod == "cesta" then Texty.NEJDE_CESTA
 		elseif duvod == "zona" then Texty.NEJDE_ZONA elseif duvod == "neporadek" then Texty.NEJDE_NEPORADEK
 		elseif duvod == "obsazeno" then Texty.NEJDE_OBSAZENO elseif duvod == "ruina" then Texty.NEJDE_RUINA
-		elseif duvod == "terasa" then Texty.NEJDE_TERASA else nil
+		elseif duvod == "terasa" then Texty.NEJDE_TERASA elseif duvod == "dvere" then Texty.NEJDE_DVERE else nil
 end
 
 -- Cena toho, co hrac umistuje (presun je zdarma). nil = uz dalsi postavit nejde.
@@ -372,7 +372,7 @@ local function lzeZde(s: Stav, u: Umisteni): (boolean, string?)
 	if not u.x or not u.z then return false, nil end
 	local c = cena(s, u)
 	if not c then return false, nil end
-	local ok, duvod = Stavby.lze(s :: any, u.typ, vybrany, u.x, u.z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u))
+	local ok, duvod = Stavby.lze(s :: any, u.typ, vybrany, u.x, u.z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u), nil, Stavby.otoceni(u.r))
 	if not ok then
 		return false, textDuvodu(duvod)
 	end
@@ -400,7 +400,7 @@ local function najitMisto(s: Stav, u: Umisteni): (number?, number?)
 	-- Nejdriv misto, ktere necha volno pred dvermi areny a chovny (Stavby.volnoPredDvermi), jinak prvni, kam se vejde
 	local zalozni: Vector3? = nil
 	for _, bod in kandidati :: { Vector3 } do
-		if Stavby.lze(s :: any, u.typ, vybrany, bod.X, bod.Z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u)) then
+		if Stavby.lze(s :: any, u.typ, vybrany, bod.X, bod.Z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u), nil, Stavby.otoceni(u.r)) then
 			if Stavby.volnoPredDvermi(s :: any, u.typ, vybrany, bod.X, bod.Z, urovenUmisteni(s, u), u.r) then
 				return bod.X, bod.Z
 			end

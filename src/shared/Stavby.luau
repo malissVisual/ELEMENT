@@ -155,6 +155,22 @@ function Stavby.predDvermi(x: number, z: number, s: number, otoceni: number?): (
 	return x + dx * daleko, z + dz * daleko
 end
 
+-- Arena a chovna: lezi ctverec pred dvermi na stejne rovine jako stavba? Dvere nesmi mirit do skalni steny
+-- terasy ani nad sraz (tvrde pravidlo, hlida ho Stavby.lze). Schody v ceste stoupaji po pul studu: rozdil
+-- do DVERE_SCHOD se bere jako stejna rovina, at stavba u cesty smi mit dvere k ni.
+Stavby.DVERE_SCHOD = 1
+function Stavby.dvereNaRovine(o: number, x: number, z: number, s: number, otoceni: number?): boolean
+	local xd, zd = Stavby.predDvermi(x, z, s, otoceni)
+	local zem = Obrys.vyska(o, x, z)
+	local d = Stavby.PRED_DVERMI / 2
+	for _, roh in { { 0, 0 }, { -d, -d }, { d, -d }, { -d, d }, { d, d } } do
+		if math.abs(Obrys.vyska(o, xd + roh[1], zd + roh[2]) - zem) > Stavby.DVERE_SCHOD then
+			return false
+		end
+	end
+	return true
+end
+
 function Stavby.uHradu(o: number, x: number, z: number, s: number): boolean
 	return o == 1 and math.abs(x) < Config.HRAD.PUL_SIRKY + s / 2 and math.abs(z - Config.HRAD.Z) < Config.HRAD.PUL_HLOUBKY + s / 2
 end
@@ -177,8 +193,11 @@ end
 -- strana = vlastni pudorys stavby misto vychoziho (jen prepocet starych profilu: puvodni maly habitat).
 -- Vraci false a duvod: "misto" (spatne souradnice nebo ostrov), "breh", "cesta", "zona" (nekoupena),
 -- "neporadek" (v ceste lezi kus neporadku), "obsazeno", "ruina" (stoji tu neobjevena ruina nebo je to pred jejimi dvermi),
--- "terasa" (stavba by lezela pres hranu terasy nebo u basty vrcholu kopce).
-function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?, strana: number?): (boolean, string?)
+-- "terasa" (stavba by lezela pres hranu terasy nebo u basty vrcholu kopce),
+-- "dvere" (dvere areny nebo chovny by mirily do steny terasy nebo nad sraz, viz Stavby.dvereNaRovine).
+-- otoceni = otoceni stavby 0 az 3. Hlida se podle nej jen rovina pred dvermi areny a chovny; nil = volajici
+-- otoceni teprve vybira nebo o dvere nejde (pak se dvere nekontroluji).
+function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?, strana: number?, otoceni: number?): (boolean, string?)
 	if typeof(o) ~= "number" or typeof(x) ~= "number" or typeof(z) ~= "number" then
 		return false, "misto"
 	end
@@ -203,6 +222,10 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 	-- Cela stavba musi stat na jedne rovine: ne pres hranu terasy a ne u basty vrcholu
 	if Obrys.presHranu(o, z - pul, z + pul) or Obrys.uVrcholu(o, x, z, pul) then
 		return false, "terasa"
+	end
+	-- Dvere areny a chovny musi vest na stejnou rovinu, na ktere stavba stoji
+	if otoceni ~= nil and (typ == "arena" or typ == "chovna") and not Stavby.dvereNaRovine(o, x, z, s, otoceni) then
+		return false, "dvere"
 	end
 	-- Zona musi byt hrace. Okraje o kousek dovnitr, at stavba na hranici dvou zon patri jen do te, kde opravdu lezi.
 	-- Stavet se da i mezi neporadkem, jen ne pres kus, ktery jeste lezi.
@@ -444,16 +467,17 @@ end
 
 -- Nejblizsi misto, kde stavba stat smi: nejdriv volna zem hrace, pak jeho neuklizena, nakonec nekoupena.
 -- Kdyz zadne neni, vraci puvodni misto. volne = bezNeporadku(r), strana = vlastni pudorys (nil = vychozi).
-local function presunout(r: Rozlozeni, volne: Rozlozeni, typ: string, o: number, x: number, z: number, vynechat: number, uroven: number?, strana: number?): (number, number)
+-- otoceni = otoceni areny nebo chovny, se kterym ma na novem miste stat (nil = dvere se nehlidaji).
+local function presunout(r: Rozlozeni, volne: Rozlozeni, typ: string, o: number, x: number, z: number, vynechat: number, uroven: number?, strana: number?, otoceni: number?): (number, number)
 	local neuklizene: Posun? = nil -- vlastni zeme s prekazkou
 	local nekoupene: Posun? = nil
 	for _, p in posuny() do -- od nejblizsiho
-		local lze, duvod = Stavby.lze(r, typ, o, x + p.dx, z + p.dz, typ, vynechat, uroven, strana)
+		local lze, duvod = Stavby.lze(r, typ, o, x + p.dx, z + p.dz, typ, vynechat, uroven, strana, otoceni)
 		if lze then
 			return x + p.dx, z + p.dz
 		end
 		if (duvod == "neporadek" and not neuklizene) or (duvod == "zona" and not neuklizene and not nekoupene) then
-			if Stavby.lze(volne, typ, o, x + p.dx, z + p.dz, typ, vynechat, uroven, strana) then
+			if Stavby.lze(volne, typ, o, x + p.dx, z + p.dz, typ, vynechat, uroven, strana, otoceni) then
 				if duvod == "neporadek" then
 					neuklizene = p
 				else
@@ -530,6 +554,10 @@ end
 -- ma stred, na nejblizsi misto, kde stat smi (nejdriv volna zem hrace, pak jeho neuklizena, nakonec nekoupena;
 -- zemi pod ni pak srovna uvolnitZony). Kdyz v te rade misto neni, hleda se kdekoli na ostrove, a kdyz ani
 -- tam, zustane stat (o stavbu hrac neprijde, stoji pak ve vysce sveho stredu). Vraci, kolik staveb se posunulo.
+-- Nakonec dvere areny a chovny: stavba ulozena dvermi do steny terasy nebo nad sraz (pred pravidlem
+-- Stavby.dvereNaRovine) se otoci: nejdriv dvermi k ceste, potom od ni, pak jinam; bere se prvni otoceni,
+-- ktere vyhovi a ma pred dvermi volno, jinak prvni, ktere vyhovi. Poloha stavby se tim nemeni.
+-- Teprve kdyz nevyhovi zadne, posune se na nejblizsi misto, kde se svym otocenim stat smi.
 -- Vola se pri kazdem nacteni profilu: stavba, ktera pres hranu nelezi, se ani nezkouma dal.
 function Stavby.poTerasach(r: Rozlozeni): number
 	local volne = bezNeporadku(r)
@@ -581,13 +609,42 @@ function Stavby.poTerasach(r: Rozlozeni): number
 	for i, m in r.zahony do
 		srovnat("zahon", m, i, nil, Stavby.ZAHON)
 	end
+	local function srovnatDvere(typ: string, m: Misto, strana: number)
+		local puvodni = Stavby.otoceni(m.r)
+		if Stavby.dvereNaRovine(m.o, m.x, m.z, strana, puvodni) then
+			return
+		end
+		local nahradni: number? = nil
+		-- Nejdriv dvermi k ceste stredem ostrova, potom od ni, nakonec ke clunu a k mostu
+		for _, otoceni in { if m.x < 0 then 3 else 1, if m.x < 0 then 1 else 3, 0, 2 } do
+			if Stavby.dvereNaRovine(m.o, m.x, m.z, strana, otoceni) then
+				if Stavby.volnoPredDvermi(r, typ, m.o, m.x, m.z, nil, otoceni) then
+					nahradni = otoceni
+					break
+				end
+				nahradni = nahradni or otoceni
+			end
+		end
+		if nahradni then
+			m.r = nahradni
+			posunuto += 1
+			return
+		end
+		local x, z = presunout(r, volne, typ, m.o, m.x, m.z, 1, nil, strana, puvodni)
+		if x ~= m.x or z ~= m.z then
+			m.x, m.z = x, z
+			posunuto += 1
+		end
+	end
 	local arena = r.arena
 	if arena then
 		srovnat("arena", arena, 1, nil, Stavby.ARENA)
+		srovnatDvere("arena", arena, Stavby.ARENA)
 	end
 	local chovna = r.chovna
 	if chovna then
 		srovnat("chovna", chovna, 1, nil, Stavby.CHOVNA)
+		srovnatDvere("chovna", chovna, Stavby.CHOVNA)
 	end
 	return posunuto
 end
@@ -636,6 +693,16 @@ function Stavby.mistoBudovy(r: Rozlozeni, typ: string): Misto?
 		end
 	end
 	local neuklizene: Misto? = nil
+	-- Darovana stavba miri dvermi k -Z (otoceni 0). Kde by tak mirila do steny terasy nebo nad sraz, otoci se
+	-- k ceste, potom od cesty a nakonec k +Z. nil = na tom miste nevyhovi zadne otoceni, misto se preskoci.
+	local function otoceniDaru(o: number, x: number, z: number): number?
+		for _, otoceni in { 0, if x < 0 then 3 else 1, if x < 0 then 1 else 3, 2 } do
+			if Stavby.dvereNaRovine(o, x, z, velikost, otoceni) then
+				return otoceni
+			end
+		end
+		return nil
+	end
 	for o = 1, #Config.OSTROVY do -- na ostrove, ktery hrac nema, `lze` nic nepovoli
 		-- Nejdriv misto s volnem pred dvermi (volnoPredDvermi) a s odstupem od ostatnich staveb (maOdstup),
 		-- potom jen s volnem pred dvermi, potom jen s odstupem, nakonec prvni, kam se stavba na ostrove vejde.
@@ -646,18 +713,21 @@ function Stavby.mistoBudovy(r: Rozlozeni, typ: string): Misto?
 			for _, p in posuny() do -- od nejblizsiho
 				local x, z = x0 + p.dx, p.dz
 				local lze, duvod = Stavby.lze(r, typ, o, x, z)
-				if lze then
-					local dvere = Stavby.volnoPredDvermi(r, typ, o, x, z)
+				local otoceni = if lze or duvod == "neporadek" then otoceniDaru(o, x, z) else nil
+				-- Otoceni 0 se do profilu nepise (nil = 0), jako pred pravidlem o dverich
+				local ulozit = if otoceni == 0 then nil else otoceni
+				if lze and otoceni then
+					local dvere = Stavby.volnoPredDvermi(r, typ, o, x, z, nil, otoceni)
 					local odstup = maOdstup(r, typ, o, x, z)
 					if dvere and odstup then
-						return { o = o, x = x, z = z }
+						return { o = o, x = x, z = z, r = ulozit }
 					end
 					local trida = if dvere then 1 elseif odstup then 2 else 3
 					if not zalozni[trida] then
-						zalozni[trida] = { o = o, x = x, z = z }
+						zalozni[trida] = { o = o, x = x, z = z, r = ulozit }
 					end
-				elseif duvod == "neporadek" and not neuklizene and Stavby.lze(volne, typ, o, x, z) then
-					neuklizene = { o = o, x = x, z = z }
+				elseif otoceni and duvod == "neporadek" and not neuklizene and Stavby.lze(volne, typ, o, x, z) then
+					neuklizene = { o = o, x = x, z = z, r = ulozit }
 				end
 			end
 		end
@@ -696,7 +766,7 @@ function Stavby.mistoRuiny(r: Rozlozeni, typ: string): Misto?
 	local nouzove: Misto? = nil
 	for _, p in posuny() do -- od nejblizsiho
 		local x, z = pevne.x + p.dx, pevne.z + p.dz
-		if Stavby.lze(volne, typ, pevne.o, x, z) then
+		if Stavby.lze(volne, typ, pevne.o, x, z, nil, nil, nil, nil, Stavby.otoceni(pevne.r)) then
 			local misto: Misto = { o = pevne.o, x = x, z = z, r = pevne.r }
 			if Stavby.volnoPredDvermi(volne, typ, pevne.o, x, z, nil, pevne.r) then
 				return misto
@@ -709,7 +779,7 @@ end
 
 -- Smi ruina `typ` stat na miste `m`? (breh, cesta, vez, stavby hrace a jina ruina; zeme nemusi byt jeho)
 function Stavby.ruinaPlati(r: Rozlozeni, typ: string, m: Misto): boolean
-	return (Stavby.lze(bezNeporadku(r), typ, m.o, m.x, m.z))
+	return (Stavby.lze(bezNeporadku(r), typ, m.o, m.x, m.z, nil, nil, nil, nil, Stavby.otoceni(m.r)))
 end
 
 -- Parcely, ktere si hrac musi koupit, nez ruinu objevi: ty, na kterych ruina stoji, a ta pred jejimi dvermi

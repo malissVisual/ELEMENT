@@ -1723,3 +1723,26 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Ověření:** Play pomocné relace na PC (záznam 17:35, T47 kroky 13 až 18); u mě sestavení 172559 čisté kopie. Vlastní Play nepuštěn, Studio má fronta pomocných relací.
 - **Neověřeno:** telefon, host, Frost.
 - **První další krok:** pravidlo dveří arény (relace s terasami je na řadě v Play), rady a nabídka Build (druhá relace), potom Play celku a verze 20.
+
+### 20. 12. 2026 17:33 · Claude (pomocná relace) · T46: dveře arény a chovny nesmí mířit do stěny terasy ani nad sráz, skript, Play na PC, necommitnuto
+
+- **Jak chybu vyvolat (před opravou):** aréna na první terase na (−30,30), v Build otočit dveřmi ke stěně druhé terasy a potvrdit. Server přesun přijal, dveře i výzva skončily ve skále.
+- **Oprava:** skript `nahrady_dvere.py` v pracovní složce pomocné relace, 19 náhrad ve 4 souborech; sedí na fb087df i na b115a8f (tam sestavení 173244). `shared/Stavby.luau`: `Stavby.dvereNaRovine` (pět bodů čtverce před dveřmi musí mít výšku stavby, rozdíl do 1 studu kvůli schodům v cestě), desátý parametr `otoceni` u `Stavby.lze` s důvodem `dvere` jen pro arénu a chovnu (bez otočení se dveře nehlídají, takže ostatní volání fungují jako dřív), `poTerasach` uloženou stavbu nejdřív otočí (k cestě, od cesty, pak jinam; přednost má otočení s volnem před dveřmi) a posune ji, až když nevyhoví žádné, `mistoBudovy` dá darované stavbě na terase otočení k cestě, `mistoRuiny` a `ruinaPlati` hlídají otočení ruiny. `server/Systems/Budovy.luau`: `Postavit` a `Presunout` předávají otočení (při přesunu bez otočení to uložené). `client/Stavba.luau`: náhled i hledání místa předávají otočení, text `Texty.NEJDE_DVERE` = `The door would face the cliff. Rotate it.` Měkké `volnoPredDvermi` zůstalo pro šipku a pro výběr místa.
+- **Ověření v Play (moje Studio, sestavení 170939 = fb087df + skript, PC, jeden klient, zkušební profil):**
+  - Server, žádosti `Presunout` z klienta, pokaždé z výchozího místa: aréna na (−30,29) a (−30,30) a chovna na (30,29) až (30,31) přijaty jen s dveřmi k cestě a od cesty (r 1 a 3), odmítnuty s dveřmi nad sráz a do stěny (r 0 a 2); dole na z 6 a 7 odmítnuto jen r 2; aréna na z 31 odmítnuta vždy (přes hranu, jako dřív).
+  - Okno Build, přesun arény: na (−30,30) a (−30,29) zelená a `Move here` pro r 1 a 3, červená, `The door would face the cliff. Rotate it.` a šedé potvrzení pro r 0 a 2 (`T46-13`, `T46-14`); na (−30,5) červená jen pro r 2. Potvrzení zeleného náhledu arénu přesunulo (`1:-30:5:3`). Shoda se serverem ve všech zkoušených případech.
+  - Starý profil: aréna (−30,30) `r = 2` a chovna (30,30) bez `r` → po načtení na stejných místech s `r = 3` a `r = 1`, `ArenaDoor` a `DenDoor` ve výšce terasy a mimo díly skály (`T46-15`). Aréna dole (30,6) `r = 2` → `r = 1`. Vyhovující stavba beze změny.
+  - Dar starému profilu: na celém ostrově aréna (−21,0) a chovna (20,0) bez `r` jako dřív; když je dole volný jen start, aréna (−21,29) s `r = 3`.
+  - Nový hráč: ruiny na (29,6) `r = 1` a (−28,30) `r = 3` beze změny.
+  - Konzole bez chyb hry (jen známé `rbxassetid://203785492`).
+- **Zjištěno:** na horní terasu se aréna ani chovna nevejde v žádné poloze (`Stavby.lze` tam vrací břeh), zkouška „na horní terase“ proto odpadá. Dveřmi ke stěně smí aréna dole stát až od z 0 (čtverec před dveřmi nesmí sahat na hranu).
+- **Blossom a Frost:** jen rychlý pohled ze šesti záběrů (celek, příchod z mostu, dominanta Blossomu): mosty dosedají na ostrov, zábradlí navazuje na plot, cesta, překážky a dominanty stojí na svých místech, nic rozbitého jsem neviděl. Podrobné síto zblízka (cedule mostu, plot u stromů, překážky jednotlivě) neproběhlo, Studio jsem pustil další relaci ve frontě.
+- **Neověřeno:** kontrola typů `--!strict` (jen čistý běh), stavba ze zásoby (`Postavit` arény u profilu s `arenaZdarma`) v okně Build, přesun, když na místě nevyhoví žádné otočení (taková poloha na dnešním Farmlandu není), telefon a dotyk, pohled hosta. Rada v `Hud.luau` (`hledatMisto`) otočení nepředává; na rovině dole vždy nějaké vyhoví, takže radu to nemění.
+- **První další krok:** vedoucí relace přehraje skript na HEAD, sestaví a commitne; potom podrobné síto Blossomu a Frostu, až bude Studio ve frontě volné.
+
+### 20. 12. 2026 17:45 · Claude · pravidlo dveří arény a chovny převzato a commitnuto
+
+- **Commit:** skript pomocné relace `nahrady_dvere.py` (19 náhrad ve 4 souborech) přehraný na čistou kopii HEAD b115a8f: `Stavby.dvereNaRovine`, desátý parametr `otoceni` u `Stavby.lze`, důvod `dvere` jen pro arénu a chovnu, text `The door would face the cliff. Rotate it.`, uložená stavba dveřmi do stěny se při načtení otočí.
+- **Ověření:** Play pomocné relace na PC (záznam 17:33, T46 kroky 8 až 12); u mě sestavení čisté kopie. Vlastní Play nepuštěn, Studio má fronta.
+- **Zjištění pomocné relace:** na horní terasu se aréna ani chovna nevejde vůbec.
+- **Neověřeno:** stavba ze zásoby v okně Build, telefon, host.
