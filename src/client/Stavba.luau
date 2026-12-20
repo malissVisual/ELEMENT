@@ -261,7 +261,7 @@ local function pasujeNaVejce(s: Stav, element: string): boolean
 		if v then table.insert(vejce, v.druh) end
 	end
 	if s.nese and s.nese ~= "" then table.insert(vejce, s.nese) end
-	if #vejce == 0 then return true end
+	if #vejce == 0 then return s.startHotov ~= false end -- nejdriv prvni vejce (stejne pravidlo ma server)
 	for _, id in vejce do
 		local druh = Druhy.najit(id)
 		if druh and Stavby.muzeBydlet(druh, element) then return true end

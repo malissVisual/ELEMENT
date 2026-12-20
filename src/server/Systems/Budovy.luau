@@ -142,7 +142,9 @@ local function pasujeNaVejce(data: Data.DataHrace, element: string): boolean
 		table.insert(vejce, data.nese)
 	end
 	if #vejce == 0 then
-		return true
+		-- Novy hrac si nejdriv vezme prvni vejce: jinak by habitat zdarma dostal jiny zivel
+		-- a na habitat pro vejce by mu uz nemuselo zbyt zlato.
+		return data.startHotov
 	end
 	for _, id in vejce do
 		local druh = Druhy.najit(id)

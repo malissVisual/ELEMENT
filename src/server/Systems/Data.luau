@@ -663,7 +663,14 @@ local function nacist(hrac: Player)
 			hrac:Kick(Texty.DATA_SELHALA)
 			return
 		end
-		data = opravit(vysledek)
+		-- Kdyby prevod ulozenych dat selhal, hrac nesmi zustat ve hre bez profilu
+		local prevedeno, opravene = pcall(opravit, vysledek)
+		if not prevedeno then
+			warn(`[Data] Prevod profilu {hrac.Name} selhal: {opravene}`)
+			hrac:Kick(Texty.DATA_SELHALA)
+			return
+		end
+		data = opravene
 	elseif bezUkladani then
 		data = noveData()
 	else

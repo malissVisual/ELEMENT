@@ -115,6 +115,7 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [x] V Game Settings > Places nastavit **Server Size = 8** (stejné číslo jako `MAX_HRACU` v `src/shared/Config.luau`, jinak se hráči navíc nevejdou na ostrovy)
 - [x] Založit hru na Robloxu: soukromý zážitek „Element Isles“ (universe `10790533470`, place `100240995594480`), zapnutý přístup Studia k API
 - [ ] Zveřejnit hru pro hráče: nahrát finální verzi (File > Publish to Roblox) a přepnout z Private na Public (dělá hráč sám, ne Claude)
+- [ ] Zámek relace při ukládání (nález kontroly kódu 20. 12.): když odchodové uložení na jednom serveru ještě opakuje pokus a hráč se mezitím připojí jinam, druhý server načte starší profil a později přepíše až 120 s postupu. Řešení je `UpdateAsync` se značkou serveru a času v `server/Systems/Data.luau`. Jde ověřit jen s ukládáním na testovacím účtu, proto se dělá spolu s [[Testy#T5 Návrat do hry|T5]].
 - [ ] Začít zapisovat [[Čísla]]
 
 ---

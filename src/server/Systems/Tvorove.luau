@@ -20,8 +20,10 @@ local Krajina = require(ReplicatedStorage.Shared.Krajina)
 
 local Tvorove = {}
 
-local MIN_MEZI_ZPRAVAMI = 0.15 -- sekund, ochrana proti zahlceni serveru
+local MIN_MEZI_ZPRAVAMI = 0.15 -- sekund, ochrana proti zahlceni serveru: tolik trva, nez se vrati jedna zprava do zasoby
+local ZASOBA_ZPRAV = 4 -- tolik zprav smi prijit tesne po sobe (sklizen dvou farem, mince a hned stavba)
 local posledniZprava: { [Player]: number } = {}
+local zasobaZprav: { [Player]: number } = {}
 
 
 -- Zlato za sekundu, ktere vydelavaji mazlicci v jednotlivych habitatech (podle id habitatu).
@@ -495,12 +497,20 @@ local obnovit = Tvorove.obnovit
 
 -- Vrati data hrace, kdyz smi poslat dalsi zpravu (ochrana proti zahlceni)
 function Tvorove.prijmout(hrac: Player): Data.DataHrace?
+	-- Zasoba misto jednoho casu pro vsechny zpravy: dve poctive zpravy tesne po sobe uz druhou nezahodi,
+	-- dlouhodobe ale hrac neposle vic nez jednu za MIN_MEZI_ZPRAVAMI.
 	local ted = os.clock()
 	local minule = posledniZprava[hrac]
-	if minule and ted - minule < MIN_MEZI_ZPRAVAMI then
-		return nil
+	local zbyva = ZASOBA_ZPRAV
+	if minule then
+		zbyva = math.min(ZASOBA_ZPRAV, (zasobaZprav[hrac] or 0) + (ted - minule) / MIN_MEZI_ZPRAVAMI)
 	end
 	posledniZprava[hrac] = ted
+	if zbyva < 1 then
+		zasobaZprav[hrac] = zbyva
+		return nil
+	end
+	zasobaZprav[hrac] = zbyva - 1
 	return Data.data(hrac)
 end
 local prijmout = Tvorove.prijmout
@@ -794,6 +804,7 @@ function Tvorove.start()
 	end)
 	Players.PlayerRemoving:Connect(function(hrac: Player)
 		posledniZprava[hrac] = nil
+		zasobaZprav[hrac] = nil
 	end)
 end
 
