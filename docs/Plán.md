@@ -98,6 +98,14 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
   - Tutoriál (rady nahoře na obrazovce) je hotový. Název je zatím pracovní: „Element Isles“ (jde změnit v Experience Settings).
 - [ ] **Vzhled světa (0.32.0, 20. 12.):** světlo a obloha, cesta, lucerny, květiny, stromy a pláž, značky nářadí, konfety, habitaty podle živlu, fáze plodin, drobný život, pohyb ozdob, kulisy na moři.
   - V Play s jedním klientem na PC prošlo 20. 12. ([[Deník]] 07:20 a 07:45), kód je v cloudové hře jako verze místa 7. Otevřené zůstává do zkoušky dotyku ([[Testy#T15 Vzhled světa|T15]] krok 18) a dvou klientů.
+- [ ] **Zadání autora z 20. 12. (po 0.32.0):**
+  - [ ] Kamenná věž místo hradu, hnízda po stranách za vylepšení (věž v Play prošla, viz [[Deník]] 08:20; okno hnízd s obrázkem a výzva u věže rozpracované).
+  - [ ] Farmy jako domečky se třemi úrovněmi, každá úroveň odemkne další plodinu (rozpracováno, [[Testy]] T16).
+  - [ ] Blossom a Frost zarostlé: vlastní překážky podle biomu, potoky, které se odklízejí lopatou (rozpracováno).
+  - [ ] Aréna: budova na souboje, kterou si hráč koupí a postaví v Build.
+  - [ ] O něco větší Farmland a ostatní ostrovy, ať věci nejsou scvrklé (nepřehánět).
+  - [ ] Mosty mezi ostrovy zastavěné překážkami: hráč se musí prouklízet a prokoupit.
+  - [ ] Budova na křížení: hráč do ní dá dva mazlíčky a čeká; doba křížení i líhnutí podle vzácnosti kombinace živlů. Nová vejce se získávají hlavně křížením.
 - [ ] **Den 21:** ikona a thumbnaily (Higgsfield), závěrečný test
 - [ ] **Kontrola:** kamarád hru zahraje bez vysvětlování
 

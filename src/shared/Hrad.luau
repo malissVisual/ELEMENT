@@ -1,9 +1,10 @@
 --!strict
--- Hrad lihne (zadani autora 19. 12.: "neco jako hrad, kde se ti lihnou vejce", nahore
--- "hnizdo, jako ma cap"). Vlastni navrh ve studs stylu: ctyri vezicky, hradby s branou smerem
--- ke spawnu a uprostred vysoka vez s velkym hnizdem z vetvi. Dalsi hnizda (vylepseni hradu)
--- sedi na dvou prednich vezickach. V okraji hnizda jsou kameny, ktere se rozsveci podle toho,
--- jak blizko je vylihnuti. Kdyz je vejce v hlavnim hnizde hotove, zazari majaky na zadnich vezich.
+-- Hrad lihne. Zadani autora 20. 12.: misto pohadkoveho hradu stara kamenna vez jako z hor, o neco
+-- mensi, zarostla, se skalami a stromky okolo, starsi, ale ne znicena. Jedno hnizdo je nahore na
+-- vezi, dalsi dve si hrac prikoupi a vyrostou jako bocni vezicky po stranach. Vez stoji pres cestu
+-- a prujezd pod ni zustal stejne siroky a vysoky jako driv. V okraji hnizda jsou kameny, ktere se
+-- rozsveci podle toho, jak blizko je vylihnuti; kdyz je vejce v hlavnim hnizde hotove, zazari ohniste
+-- (dily Beacon) na prednich rozich ochozu.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
@@ -15,15 +16,22 @@ local Hrad = {}
 
 Hrad.MAX_HNIZD = 3
 
-local KAMEN = Color3.fromRGB(215, 205, 184)
-local KAMEN_TMAVY = Color3.fromRGB(74, 83, 109)
-local RIMSA = Color3.fromRGB(255, 234, 188)
-local OKNO = Color3.fromRGB(35, 44, 71)
+local KAMEN = Color3.fromRGB(116, 118, 124)
+local KAMEN_SVETLY = Color3.fromRGB(142, 142, 138)
+local KAMEN_TMAVY = Color3.fromRGB(76, 80, 90)
+local SKALA = Color3.fromRGB(100, 102, 110)
+local SKALA_TMAVA = Color3.fromRGB(72, 76, 86)
+local MECH = Color3.fromRGB(88, 134, 74)
+local MECH_SVETLY = Color3.fromRGB(118, 160, 88)
+local BRECTAN = Color3.fromRGB(56, 102, 58)
+local JEHLICI = Color3.fromRGB(44, 96, 64)
+local JEHLICI_SVETLE = Color3.fromRGB(60, 118, 76)
+local OKNO = Color3.fromRGB(30, 34, 44)
 local SLAMA = Color3.fromRGB(226, 190, 96)
-local STRECHA = Color3.fromRGB(196, 78, 60) -- prazdny hrad ma cervene strechy
+local LATKA = Color3.fromRGB(150, 98, 78) -- vybledla latka, dokud v hnizde neni vejce
 local ZHASNUTO = Color3.fromRGB(70, 72, 84)
 local ZLATA = Color3.fromRGB(255, 214, 90)
-local DREVO = Color3.fromRGB(124, 92, 70)
+local DREVO = Color3.fromRGB(104, 78, 58)
 local VETEV = Color3.fromRGB(104, 74, 52)
 local VETEV_SVETLA = Color3.fromRGB(150, 112, 74)
 
@@ -31,30 +39,50 @@ local function dil(model: Model, jmeno: string, povrch: CFrame, x: number, spode
 	return Studs.dil(model, jmeno, povrch * CFrame.new(x, spodek + vyska / 2, z), Vector3.new(sx, vyska, sz), barva)
 end
 
--- Okenni vyklené osteni s teplym svetlem. Barva strechy podle prvniho vejce.
-local function okno(m: Model, cf: CFrame, x: number, y: number, z: number)
-	dil(m, "Window", cf, x, y, z, 1.4, 2.7, 0.22, OKNO)
-	dil(m, "Arch", cf, x, y + 2.7, z, 0.8, 0.42, 0.22, OKNO)
-	dil(m, "Sill", cf, x, y - 0.25, z, 1.9, 0.3, 0.46, RIMSA)
-	local sklo = dil(m, "Glass", cf, x, y + 0.35, z - 0.09, 0.66, 2, 0.14, ZLATA)
+-- Dil jen na pohled: nekoliduje a nejde zasahnout mysi ani paprskem
+local function ozdoba(model: Model, jmeno: string, povrch: CFrame, x: number, spodek: number, z: number, sx: number, vyska: number, sz: number, barva: Color3): Part
+	local p = dil(model, jmeno, povrch, x, spodek, z, sx, vyska, sz, barva)
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	return p
+end
+
+-- Uzka strilna s teplym svetlem uvnitr. cf = stena, do ktere se diva -Z.
+local function strilna(m: Model, cf: CFrame, x: number, y: number, z: number)
+	ozdoba(m, "Slit", cf, x, y, z, 0.7, 2.6, 0.2, OKNO)
+	local sklo = ozdoba(m, "Glass", cf, x, y + 0.5, z - 0.05, 0.3, 1.5, 0.14, ZLATA)
 	sklo.Material = Enum.Material.Neon
 end
 
-local function strecha(m: Model, cf: CFrame, x: number, y: number, z: number, barva: Color3)
-	for i = 0, 5 do
-		local s = 7.5 - i * 1.2
-		dil(m, "Roof", cf, x, y + i * 1.22, z, s, 1.22, s, barva:Lerp(OKNO, (5-i) * 0.065))
+-- Vlajka na zerdi. smer = na kterou stranu (osa X) vlaje. Jmena Flag a FlagTip rozhybava Controllers/Drobnosti.
+local function vlajka(m: Model, cf: CFrame, x: number, y: number, z: number, smer: number, barva: Color3)
+	ozdoba(m, "Pole", cf, x, y, z, 0.32, 4.6, 0.32, DREVO)
+	ozdoba(m, "Finial", cf, x, y + 4.6, z, 0.56, 0.56, 0.56, KAMEN_SVETLY)
+	ozdoba(m, "Flag", cf, x + smer * 1.65, y + 2.3, z, 3.3, 2, 0.24, barva)
+	for _, h in { 2.3, 3.6 } do
+		ozdoba(m, "FlagTip", cf, x + smer * 3.88, y + h, z, 1.16, 0.7, 0.24, barva)
 	end
-	dil(m, "Finial", cf, x, y + 7.32, z, 1, 0.5, 1, ZLATA)
-	dil(m, "Beacon", cf, x, y + 7.82, z, 0.82, 1.55, 0.82, ZHASNUTO).CanCollide = false
 end
 
-local function vlajka(m: Model, cf: CFrame, x: number, y: number, barva: Color3)
-	dil(m, "Pole", cf, x, y, 3, 0.32, 5.2, 0.32, DREVO)
-	dil(m, "Finial", cf, x, y + 5.2, 3, 0.56, 0.56, 0.56, ZLATA)
-	dil(m, "Flag", cf, x + 1.65, y + 2.7, 3, 3.3, 2.2, 0.24, barva)
-	for _, h in { 2.7, 4.14 } do
-		dil(m, "FlagTip", cf, x + 3.88, y + h, 3, 1.16, 0.76, 0.24, barva)
+-- Balvan pootoceny kolem svisle osy, volitelne s mechem navrchu. Da se po nem lezt.
+local function balvan(m: Model, povrch: CFrame, x: number, spodek: number, z: number, sx: number, vyska: number, sz: number, uhel: number, barva: Color3, mech: boolean)
+	local otoceni = CFrame.Angles(0, math.rad(uhel), 0)
+	Studs.dil(m, "Rock", povrch * CFrame.new(x, spodek + vyska / 2, z) * otoceni, Vector3.new(sx, vyska, sz), barva)
+	if mech then
+		local polstar = Studs.dil(m, "Moss", povrch * CFrame.new(x, spodek + vyska + 0.12, z) * otoceni, Vector3.new(sx * 0.7, 0.24, sz * 0.7), MECH)
+		polstar.CanCollide = false
+		polstar.CanTouch = false
+		polstar.CanQuery = false
+	end
+end
+
+-- Horsky smrcek: kmen a ctyri patra jehlici
+local function smrcek(m: Model, povrch: CFrame, x: number, spodek: number, z: number, vyska: number)
+	local k = vyska / 7
+	dil(m, "PineTrunk", povrch, x, spodek, z, 0.9 * k, 2 * k, 0.9 * k, DREVO)
+	for i, s in { 3.4, 2.6, 1.8, 1 } do
+		ozdoba(m, "Pine", povrch, x, spodek + (2 + (i - 1) * 1.25) * k, z, s * k, 1.25 * k, s * k, if i % 2 == 1 then JEHLICI else JEHLICI_SVETLE)
 	end
 end
 
@@ -129,33 +157,32 @@ local function vejce(model: Model, n: number, druh: Druhy.Druh, misto: CFrame, m
 	end
 end
 
--- Vyzdoba (zadani autora 20. 12.: vizualni stranka), nejvys 17 dilu: praporky na vezich se strechou,
--- dve pochodne na pilirich prujezdu a pruh latky v barve hradu pod klenbou brany. Jen na pohled:
--- nekoliduje a nejde zasahnout mysi ani paprskem. Pochodne visi na celech piliru, do prujezdu nezasahuji.
-local function vyzdoba(model: Model, povrch: CFrame, barva: Color3, pocet: number)
-	local function ozdoba(jmeno: string, x: number, spodek: number, z: number, sx: number, vyska: number, sz: number, barvaDilu: Color3): Part
-		local p = dil(model, jmeno, povrch, x, spodek, z, sx, vyska, sz, barvaDilu)
-		p.CanCollide = false
-		p.CanTouch = false
-		p.CanQuery = false
-		return p
-	end
+-- Kde lezi dno hnizda n (vzhledem k povrchu), jak je velke a kolikrat se zvetsuje model misky
+local HNIZDA = {
+	{ misto = CFrame.new(0, 21, 0), pul = 2.5, velke = true, meritko = 1.8, zvetseni = 1.8 },
+	{ misto = CFrame.new(-9.5, 9.4, -1), pul = 1.5, velke = false, meritko = 1.1, zvetseni = 2 },
+	{ misto = CFrame.new(9.5, 9.4, -1), pul = 1.5, velke = false, meritko = 1.1, zvetseni = 2 },
+}
+
+-- Hlavni vez pres cestu. Prujezd je 6 studu siroky, u kraju 7,4 a uprostred 9 studu vysoky.
+-- pruchod = pod vezi stoji starsi stavba hrace: spodek veze se zuzi na dva pilire u cesty.
+local function vez(model: Model, povrch: CFrame, barva: Color3, pruchod: boolean)
+	dil(model, "Paving", povrch, 0, 0, 0, 6, 0.22, 11, KAMEN_TMAVY)
 	for _, s in { -1, 1 } do
-		-- Praporek na zerdi nad majakem strechy. Predni vez ho ma, jen dokud na ni neni hnizdo.
-		-- Zadni prava vez ho nema: primo nad ni vlaji cipy prave vlajky hlavni veze a zerd by jimi prochazela.
-		for _, predni in { true, false } do
-			local stavet = if predni then pocet < (if s < 0 then 2 else 3) else s < 0
-			if stavet then
-				local vrch = (if predni then 14 else 19) + 9.37
-				local z = if predni then -3 else 3
-				ozdoba("PennantPole", 9 * s, vrch, z, 0.3, 2.6, 0.3, DREVO)
-				ozdoba("Pennant", 9 * s + 1.05, vrch + 1.5, z, 1.8, 1, 0.2, barva)
-			end
+		if pruchod then
+			dil(model, "Pier", povrch, s * 3.6, 0, 0, 1.2, 9, 10, KAMEN)
+		else
+			dil(model, "Plinth", povrch, s * 4.75, 0, 0, 3.5, 1.5, 10.6, KAMEN_TMAVY)
+			dil(model, "Wall", povrch, s * 4.5, 1.5, 0, 3, 4, 10, KAMEN)
+			dil(model, "Wall", povrch, s * 4.5, 5.5, 0, 3, 3.5, 10, KAMEN:Lerp(KAMEN_SVETLY, 0.5))
 		end
-		-- Pochoden na cele piliru vedle prujezdu
-		ozdoba("Torch", 3.5 * s, 4.4, -6.05, 0.4, 1.6, 0.4, DREVO)
-		ozdoba("TorchCup", 3.5 * s, 6, -6.05, 0.7, 0.25, 0.7, ZLATA)
-		local plamen = ozdoba("TorchFlame", 3.5 * s, 6.25, -6.05, 0.6, 0.9, 0.6, Color3.fromRGB(255, 170, 70))
+		dil(model, "Corbel", povrch, s * 2.7, 7.4, 0, 0.6, 1.6, 10, KAMEN_TMAVY)
+		dil(model, "Corbel", povrch, s * 2, 8.2, 0, 0.8, 0.8, 10, KAMEN)
+		-- Pochoden na cele veze vedle prujezdu
+		local tx = if pruchod then s * 3.6 else s * 4.5
+		ozdoba(model, "Torch", povrch, tx, 4.4, -5.25, 0.4, 1.6, 0.4, DREVO)
+		ozdoba(model, "TorchCup", povrch, tx, 6, -5.25, 0.7, 0.25, 0.7, KAMEN_TMAVY)
+		local plamen = ozdoba(model, "TorchFlame", povrch, tx, 6.25, -5.25, 0.6, 0.9, 0.6, Color3.fromRGB(255, 170, 70))
 		plamen.Material = Enum.Material.Neon
 		plamen.CastShadow = false
 		local zare = Instance.new("PointLight")
@@ -165,88 +192,161 @@ local function vyzdoba(model: Model, povrch: CFrame, barva: Color3, pocet: numbe
 		zare.Shadows = false
 		zare.Parent = plamen
 	end
-	-- Latka pod klenbou: pruh pres celou sirku prujezdu, zlaty lem a tri cipy
-	ozdoba("Drape", 0, 7.5, -5.95, 6, 0.8, 0.2, barva)
-	ozdoba("DrapeTrim", 0, 8.3, -5.95, 6, 0.16, 0.24, ZLATA)
-	for _, x in { -2, 0, 2 } do
-		local delka = if x == 0 then 0.9 else 0.6
-		ozdoba("DrapeTip", x, 7.5 - delka, -5.95, 1, delka, 0.2, barva)
+	dil(model, "Arch", povrch, 0, 9, 0, 12, 1.5, 10, KAMEN_SVETLY)
+	dil(model, "Keystone", povrch, 0, 8.4, -5.1, 1.6, 2.1, 0.5, KAMEN_SVETLY:Lerp(Color3.new(1, 1, 1), 0.15))
+	dil(model, "Belt", povrch, 0, 10.5, 0, 12.6, 0.6, 10.6, KAMEN_TMAVY)
+	dil(model, "Step", povrch, 0, 11.1, 0, 10.6, 0.8, 9.4, KAMEN_TMAVY:Lerp(KAMEN, 0.5))
+	dil(model, "Keep", povrch, 0, 11.9, 0, 9.5, 4, 8.5, KAMEN)
+	dil(model, "Keep", povrch, 0, 15.9, 0, 9.5, 3.6, 8.5, KAMEN:Lerp(KAMEN_SVETLY, 0.45))
+	dil(model, "CorbelRing", povrch, 0, 19.5, 0, 10.8, 0.7, 9.8, KAMEN_TMAVY)
+	dil(model, "Crown", povrch, 0, 20.2, 0, 12.5, 0.8, 11.5, KAMEN)
+	-- Cimburi ochozu. Stara vez: jeden zub chybi, jeden je ulomeny.
+	local zuby = {
+		{ -5.65, -5.15, 1.4 }, { -3.39, -5.15, 1.4 }, { -1.13, -5.15, 1.4 }, { 3.39, -5.15, 1.4 }, { 5.65, -5.15, 1.4 },
+		{ -5.65, 5.15, 1.4 }, { -3.39, 5.15, 0.6 }, { -1.13, 5.15, 1.4 }, { 1.13, 5.15, 1.4 }, { 3.39, 5.15, 1.4 }, { 5.65, 5.15, 1.4 },
+		{ -5.65, -1.7, 1.4 }, { -5.65, 1.7, 1.4 }, { 5.65, -1.7, 1.4 },
+	}
+	for i, zub in zuby do
+		dil(model, "Merlon", povrch, zub[1], 21, zub[2], 1.2, zub[3], 1.2, if i % 3 == 0 then KAMEN_SVETLY elseif i % 3 == 1 then KAMEN else KAMEN_TMAVY:Lerp(KAMEN, 0.6))
+	end
+	-- Ohniste na prednich rozich: rozzari se, kdyz je vejce v hlavnim hnizde hotove (Hrad.postup)
+	for _, s in { -1, 1 } do
+		ozdoba(model, "Brazier", povrch, s * 5.65, 22.4, -5.15, 1.5, 0.4, 1.5, KAMEN_TMAVY)
+		ozdoba(model, "Beacon", povrch, s * 5.65, 22.8, -5.15, 0.9, 0.8, 0.9, ZHASNUTO)
+	end
+	-- Vlajka na zadnim levem rohu vlaje ven z veze, at nezasahuje do hnizda
+	vlajka(model, povrch, -5.65, 22.4, 5.15, -1, barva)
+	-- Strilny do vsech ctyr stran
+	strilna(model, povrch, 0, 14.4, -4.3)
+	strilna(model, povrch * CFrame.Angles(0, math.pi, 0), 0, 14.4, -4.3)
+	for _, s in { -1, 1 } do
+		strilna(model, povrch * CFrame.Angles(0, s * math.pi / 2, 0), 0, 15.4, -4.8)
+	end
+	-- Roztrepeny praporec v barve prvniho vejce
+	ozdoba(model, "BannerRod", povrch, -2.9, 17.2, -4.4, 2.1, 0.2, 0.2, DREVO)
+	ozdoba(model, "Banner", povrch, -2.9, 13.8, -4.34, 1.7, 3.4, 0.16, barva)
+	ozdoba(model, "BannerTip", povrch, -3.35, 13.3, -4.34, 0.6, 0.5, 0.16, barva)
+	ozdoba(model, "BannerTip", povrch, -2.45, 13, -4.34, 0.6, 0.8, 0.16, barva)
+	-- Brectan, mech a vystouple kameny: { x, spodek, z, sirka, vyska, hloubka, barva }
+	local porost: { { any } } = {
+		{ 3.6, 16.6, -4.36, 1.6, 2.9, 0.2, BRECTAN },
+		{ 4.3, 15, -4.36, 0.8, 1.6, 0.2, MECH_SVETLY },
+		{ 4.86, 11.9, -1.5, 0.22, 3.6, 2.4, BRECTAN },
+		{ -1.5, 11.9, 4.36, 2.4, 3.2, 0.2, MECH },
+		{ -4.86, 14.4, 1.2, 0.22, 3.1, 2, BRECTAN },
+		{ -3, 11.9, -4.7, 2.4, 0.2, 0.7, MECH_SVETLY },
+		{ 4.9, 11.9, 2, 0.7, 0.2, 3, MECH },
+		{ -5.9, 21, 3.4, 0.5, 0.2, 2, MECH },
+		{ -4.86, 16.9, -2.2, 0.22, 2.6, 1.6, MECH_SVETLY },
+		{ 1.2, 17, 4.36, 2, 2.5, 0.2, BRECTAN },
+		{ 2.4, 12.2, -4.33, 1.6, 0.8, 0.2, KAMEN_TMAVY },
+		{ -1.4, 18.2, -4.33, 1.4, 0.7, 0.2, KAMEN_SVETLY },
+		{ 1.8, 15.4, 4.33, 1.6, 0.8, 0.2, KAMEN_TMAVY },
+	}
+	if not pruchod then
+		for _, kus in {
+			{ -5.1, 1.5, -5.1, 1.8, 4.2, 0.22, BRECTAN },
+			{ -4.4, 5.6, -5.1, 1, 2.2, 0.22, MECH },
+			{ -6.1, 2, 2, 0.22, 5.5, 3, BRECTAN },
+			{ -6.1, 6.5, 0.6, 0.22, 2.6, 1.6, MECH },
+			{ 2.5, 1.5, 5.1, 3, 6, 0.22, BRECTAN },
+			{ 6.1, 1.5, -2.6, 0.22, 3.2, 2.2, MECH },
+			{ 4.2, 3, -5.08, 1.4, 0.8, 0.2, KAMEN_SVETLY },
+			{ 4.9, 6.6, -5.08, 1.2, 0.7, 0.2, KAMEN_TMAVY },
+			{ -4.6, 1.5, 5.08, 1.6, 0.8, 0.2, KAMEN_TMAVY },
+		} do
+			table.insert(porost, kus)
+		end
+	end
+	for _, kus in porost do
+		ozdoba(model, if kus[7] == KAMEN_TMAVY or kus[7] == KAMEN_SVETLY then "Stone" else "Ivy", povrch, kus[1], kus[2], kus[3], kus[4], kus[5], kus[6], kus[7])
 	end
 end
 
--- Kde lezi dno hnizda n (vzhledem k povrchu) a jak je velke
-local HNIZDA = {
-	{ misto = CFrame.new(0, 26, 0), pul = 2.5, velke = true, meritko = 1.8 },
-	{ misto = CFrame.new(-9, 14, -3), pul = 1.5, velke = false, meritko = 1.1 },
-	{ misto = CFrame.new(9, 14, -3), pul = 1.5, velke = false, meritko = 1.1 },
-}
+-- Bocni vezicka s mistem na dalsi hnizdo (s = -1 vlevo pro druhe hnizdo, 1 vpravo pro treti).
+-- Dokud ji hrac nema koupenou, lezi na jejim miste jen stary zaklad zarostly mechem.
+local function vezicka(model: Model, povrch: CFrame, s: number, koupena: boolean, pruchod: boolean)
+	local x = s * 9.5
+	local z = -1
+	if not koupena then
+		if not pruchod then
+			dil(model, "Ruin", povrch, x, 0, z, 5.6, 0.7, 5.6, KAMEN_TMAVY)
+			dil(model, "Ruin", povrch, x - 2.2, 0.7, z - 2.2, 1.2, 1.6, 1.2, KAMEN)
+			dil(model, "Ruin", povrch, x + 2.2, 0.7, z + 2.2, 1.2, 0.9, 1.2, KAMEN_SVETLY)
+			dil(model, "Ruin", povrch, x + 2.2, 0.7, z - 2.2, 1.2, 0.5, 1.2, KAMEN)
+			ozdoba(model, "Moss", povrch, x - 0.3, 0.7, z + 0.4, 3, 0.2, 2.6, MECH)
+		end
+		return
+	end
+	if pruchod then
+		-- Visuta vezicka na krakorci, zem pod ni zustava volna
+		dil(model, "Bracket", povrch, s * 7.25, 5, z, 2.5, 1, 4, KAMEN_TMAVY)
+		dil(model, "Link", povrch, s * 6.5, 6, z, 1, 2.6, 3, KAMEN)
+		dil(model, "Turret", povrch, x, 6, z, 5, 2.6, 5, KAMEN)
+	else
+		dil(model, "TurretBase", povrch, x, 0, z, 5.6, 1.2, 5.6, KAMEN_TMAVY)
+		dil(model, "Turret", povrch, x, 1.2, z, 5, 4, 5, KAMEN)
+		dil(model, "Turret", povrch, x, 5.2, z, 5, 3.4, 5, KAMEN:Lerp(KAMEN_SVETLY, 0.45))
+		dil(model, "Link", povrch, s * 6.6, 0, z, 1.2, 5, 3, KAMEN)
+		strilna(model, povrch, x, 3.6, z - 2.55)
+		ozdoba(model, "Ivy", povrch, x + s * 1.2, 1.2, z - 2.6, 1.6, 3, 0.2, BRECTAN)
+		ozdoba(model, "Ivy", povrch, x + s * 2.6, 2.4, z + 0.8, 0.2, 4.4, 2, MECH)
+	end
+	dil(model, "TurretCap", povrch, x, 8.6, z, 6, 0.8, 6, KAMEN_TMAVY)
+end
+
+-- Skaly, smrcky a kapradi kolem veze, vsechno uvnitr pudorysu hradu (Config.HRAD) a mimo cestu
+local function okoli(model: Model, povrch: CFrame)
+	-- { x, spodek, z, sirka, vyska, hloubka, otoceni, tmava, mech }
+	for _, b in {
+		-- Leva skala za vezi, tri patra
+		{ -9.2, 0, 3.6, 5, 4.5, 4.4, 8, false, false },
+		{ -8.6, 4.5, 4, 3.2, 3, 3, -18, true, true },
+		{ -8.2, 7.5, 4.2, 1.8, 1.8, 1.8, 20, false, true },
+		{ -12.4, 0, 4.4, 2.2, 1.6, 2.6, 30, true, true },
+		{ -13, 0, -0.5, 1.6, 2.4, 3.4, 8, false, false },
+		{ -12.6, 0, -4.6, 2.4, 1.2, 2, -15, false, true },
+		{ -8, 0, -5, 2.4, 1.6, 1.8, 25, true, false },
+		-- Prava skala za vezi
+		{ 9.4, 0, 3.8, 5.4, 5.2, 4.2, -10, false, false },
+		{ 8.8, 5.2, 4.2, 3, 2.6, 2.8, 22, true, true },
+		{ 8.4, 7.8, 4.4, 1.6, 1.4, 1.6, -15, false, true },
+		{ 13, 0, -1.5, 1.6, 1.4, 2.6, 5, false, true },
+		{ 12.4, 0, -4.8, 2.6, 1.8, 1.8, 18, false, false },
+		{ 7.8, 0, -5.1, 2, 1.2, 1.6, -30, true, true },
+	} :: { { any } } do
+		balvan(model, povrch, b[1], b[2], b[3], b[4], b[5], b[6], b[7], if b[8] then SKALA_TMAVA else SKALA, b[9])
+	end
+	-- Mech na vrsku velkych skal, kde z nich rostou smrcky
+	ozdoba(model, "Moss", povrch, -10.6, 4.5, 4.4, 2, 0.22, 2.4, MECH)
+	ozdoba(model, "Moss", povrch, 11, 5.2, 3.2, 2, 0.22, 2.6, MECH_SVETLY)
+	smrcek(model, povrch, -10.3, 0, -5, 5)
+	smrcek(model, povrch, -13.1, 0, 2.4, 6.2)
+	smrcek(model, povrch, -10.8, 4.5, 4.9, 4)
+	smrcek(model, povrch, 13.2, 0, 4.4, 5.6)
+	smrcek(model, povrch, 11.1, 5.2, 3.2, 3.6)
+	smrcek(model, povrch, 10.6, 0, -5.2, 4.4)
+	for i, k in { { -6.4, 5.6 }, { -13.2, -2.8 }, { -6.9, -5.6 }, { 6.6, 5.6 }, { 13.3, 1.2 }, { 9.2, -5.7 }, { -11.6, -3.9 }, { 12.9, -3.2 } } do
+		ozdoba(model, "Fern", povrch, k[1], 0, k[2], 0.9, 0.5 + (i % 3) * 0.25, 0.9, if i % 2 == 0 then MECH else MECH_SVETLY)
+	end
+end
 
 function Hrad.postavit(povrch: CFrame, jmeno: string, pocet: number, druhy: { [number]: Druhy.Druh }, pruchod: boolean?): Model
 	local model = Instance.new("Model")
 	model.Name = jmeno
 	local hlavni = druhy[1]
-	local barva = if hlavni then Druhy.BARVY_ELEMENTU[hlavni.elementy[1]] else STRECHA
-	-- Klenuty prujezd po puvodni ceste. Vejce se odevzdava pred vstupem.
-	dil(model, "Bridge", povrch, 0, 0, 0, 6, 0.22, 14, DREVO)
-	for _, s in { -1, 1 } do
-		dil(model, "Inlay", povrch, s * 2.7, 0.22, 0, 0.24, 0.06, 14, ZLATA)
-		dil(model, "Pier", povrch, s * 3.5, 0, 0, 1, 10, 11.6, KAMEN_TMAVY)
-		dil(model, "Corbel", povrch, s * 2.7, 7.4, 0, 0.6, 1.6, 11.6, KAMEN)
-		dil(model, "Corbel", povrch, s * 2, 8.2, 0, 0.8, 0.8, 11.6, RIMSA)
-		-- Na plnem starem ostrove zustane pod bocnimi vezemi volna arkada.
-		local spodek = if pruchod then 9 else 0
-		dil(model, "Wall", povrch, 6 * s, spodek, 0, 4, 13 - spodek, 10, KAMEN)
-		dil(model, "Banner", povrch, 5 * s, 9.2, -5.15, 1.65, 3.6, 0.22, barva)
-		dil(model, "Braid", povrch, 5 * s, 9.22, -5.3, 1.65, 0.35, 0.12, ZLATA)
-		if not pruchod then
-			dil(model, "WallBase", povrch, 6 * s, 0, 0, 4, 1.4, 11, KAMEN_TMAVY)
-			okno(model, povrch, 4.95 * s, 3.7, -5.05)
-		end
-		-- Stupnovite spire vzadu, predni vez ma bud strechu nebo skutecne druhe/treti hnizdo.
-		for _, predni in { true, false } do
-			local x = 9 * s
-			local z = if predni then -3 else 3
-			local vrch = if predni then 14 else 19
-			dil(model, "Tower", povrch, x, spodek, z, 5.8, vrch - spodek, 5.8, KAMEN)
-			dil(model, "Plinth", povrch, x, spodek, z, 6, 1.5, 6, KAMEN_TMAVY)
-			dil(model, "Cornice", povrch, x, vrch - 1.4, z, 6.5, 0.65, 6.5, RIMSA)
-			dil(model, "Parapet", povrch, x, vrch - 0.75, z, 7, 0.75, 7, KAMEN_TMAVY)
-			if not pruchod then
-				dil(model, "Belt", povrch, x, 6.8, z, 6, 0.55, 6, RIMSA)
-				if predni then okno(model, povrch, x, 2.85, z - 2.92) end
-			end
-			if predni then okno(model, povrch, x, 9.25, z - 2.92) end
-			local bocni = povrch * CFrame.Angles(0, -s * math.pi / 2, 0)
-			okno(model, bocni, z * s, vrch - 5, -11.94)
-			if not predni or pocet < (if s < 0 then 2 else 3) then
-				strecha(model, povrch, x, vrch, z, barva)
-			end
-		end
+	-- Latka ma barvu prvniho vejce, ztlumenou do kamene, at vez nepusobi pohadkove
+	local barva = (if hlavni then Druhy.BARVY_ELEMENTU[hlavni.elementy[1]] else LATKA):Lerp(KAMEN, 0.2)
+	local zuzeny = pruchod == true
+	vez(model, povrch, barva, zuzeny)
+	vezicka(model, povrch, -1, pocet >= 2, zuzeny)
+	vezicka(model, povrch, 1, pocet >= 3, zuzeny)
+	if not zuzeny then
+		okoli(model, povrch)
 	end
-	dil(model, "Arch", povrch, 0, 9, 0, 8, 3, 11.6, KAMEN)
-	dil(model, "Keystone", povrch, 0, 8.65, -5.95, 1.6, 2.3, 0.6, ZLATA)
-	dil(model, "Keep", povrch, 0, 12, 0, 11, 12.5, 9, KAMEN)
-	dil(model, "Gallery", povrch, 0, 11.7, 0, 12, 1.1, 12, KAMEN_TMAVY)
-	for x = -5, 5, 2 do
-		dil(model, "Merlon", povrch, x, 12.8, -5.45, 1, 1.1, 1, RIMSA)
-	end
-	for _, s in { -1, 1 } do
-		local cf = if s == 1 then povrch else povrch * CFrame.Angles(0, math.pi, 0)
-		for _, x in { -3.4, 0, 3.4 } do
-			okno(model, cf, x, 15, -4.55)
-		end
-		dil(model, "Standard", cf, 0, 19.2, -4.62, 3.6, 4.3, 0.28, barva)
-		local znak = dil(model, "Crest", cf, 0, 20.25, -4.83, 1.9, 1.9, 0.22, ZLATA)
-		znak.CFrame *= CFrame.Angles(0, 0, math.pi / 4)
-		vlajka(model, povrch, s * 5.3, 26, barva)
-	end
-	dil(model, "Cornice", povrch, 0, 24.5, 0, 12, 0.7, 10, RIMSA)
-	dil(model, "Crown", povrch, 0, 25.2, 0, 13, 0.8, 11, KAMEN_TMAVY)
-	for _, z in { -5, 5 } do
-		for x = -6, 6, 2 do
-			dil(model, "Merlon", povrch, x, 26, z, 1, 1.3, 1, KAMEN)
-		end
-	end
+	-- Neviditelny dil pred prujezdem: klient k nemu vesi vyzvu, ktera otevre okno hnizd
+	local dvere = ozdoba(model, "NestDoor", povrch, 0, 1, -7.5, 6, 5, 1, KAMEN)
+	dvere.Transparency = 1
 
 	for n = 1, math.clamp(pocet, 1, Hrad.MAX_HNIZD) do
 		local h = HNIZDA[n]
@@ -254,8 +354,8 @@ function Hrad.postavit(povrch: CFrame, jmeno: string, pocet: number, druhy: { [n
 		-- Zachovat nazvy krystalu primo v modelu pro Hrad.postup.
 		local kos = Instance.new("Model")
 		kos.WorldPivot = misto
-		local dno = hnizdo(kos, misto, n, h.pul, h.velke) * 2
-		kos:ScaleTo(2)
+		local dno = hnizdo(kos, misto, n, h.pul, h.velke) * h.zvetseni
+		kos:ScaleTo(h.zvetseni)
 		for _, cast in kos:GetChildren() do cast.Parent = model end
 		kos:Destroy()
 		local druh = druhy[n]
@@ -264,7 +364,29 @@ function Hrad.postavit(povrch: CFrame, jmeno: string, pocet: number, druhy: { [n
 		end
 		model:SetAttribute("Sviti_" .. n, -1)
 	end
-	vyzdoba(model, povrch, barva, pocet)
+	return model
+end
+
+-- Hnizdo na kamenne rimse s vejcem (pokud je druh) pro obrazek v okne hnizd. Stoji kolem pocatku,
+-- pivot je dno hnizda. Pomery misky a vejce jsou stejne jako na vezi.
+function Hrad.nahledHnizda(druh: Druhy.Druh?, velke: boolean): Model
+	local model = Instance.new("Model")
+	model.Name = "NestPreview"
+	local stred = CFrame.new()
+	local h = HNIZDA[if velke then 1 else 2]
+	local strana = h.pul * 2 + 2.4
+	dil(model, "Ledge", stred, 0, -1, 0, strana, 1, strana, KAMEN_TMAVY)
+	dil(model, "Ledge", stred, 0, -2.4, 0, strana - 1.4, 1.4, strana - 1.4, KAMEN)
+	local roh = strana / 2 - 0.5
+	dil(model, "Merlon", stred, -roh, 0, roh, 1, 1.1, 1, KAMEN_SVETLY)
+	dil(model, "Merlon", stred, roh, 0, roh, 1, 0.6, 1, KAMEN)
+	ozdoba(model, "Moss", stred, roh - 0.4, 0, -roh, 1.8, 0.16, 1, MECH)
+	ozdoba(model, "Ivy", stred, -roh + 0.6, -1.9, -strana / 2 - 0.06, 1.4, 1.9, 0.14, BRECTAN)
+	local dno = hnizdo(model, stred, 1, h.pul, h.velke)
+	if druh then
+		vejce(model, 1, druh, stred * CFrame.new(0, dno, 0), h.meritko / h.zvetseni)
+	end
+	model.WorldPivot = stred
 	return model
 end
 
