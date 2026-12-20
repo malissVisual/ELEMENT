@@ -1774,3 +1774,10 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Ověření:** Play pomocné relace na simulovaném iPhonu 16, `iphone_7`, Galaxy A06 a PC nad b115a8f (záznam 17:50); u mě sestavení pracovního stromu nad 887fbba. Vlastní Play celku přijde při ukládání verze 20.
 - **Rozhodnuto:** variantu rady „postav farmu tady“ nepřidávat (stála by zlato, které jiná rada radí šetřit na most). Menší přehled Build na telefonu kvůli celému kopci nechávám.
 - **Neověřeno:** rady při skutečném zaplacení posledního dílu mostu a průletu, skutečný telefon.
+
+### 20. 12. 2026 18:05 · Claude · verze místa 20 uložená v cloudu (nezveřejněná), práce pro dnešek ukončena
+
+- **Co je v ní:** commit 200127c: vše z verze 19 a navíc odveta krále o pět korun (T42), vzhled teras a stavba zády u stěny (T43, T46), pojistky sklizně (T44), jmenovky schované při souboji a okna pro telefon (T45), opravy z průchodu nového hráče (T47, T48), pravidlo dveří arény a chovny.
+- **Postup:** Rojo z `git archive HEAD`; ve Studiu 95 skriptů a 1 420 422 bajtů jako v commitu. Krátký Play na profilu autora: profil beze ztrát (23 159 zlata, 3 mazlíčci, výběhy, aréna, chovna na místě), server 0 chyb, po Stop zámek puštěný. `save_place` vrátil verzi 20.
+- **Při zveřejnění:** restartovat všechny servery.
+- **Autor ukončil práci (došly kredity):** pomocné relace zastaveny. Průchod druhé poloviny hry (T49) a vizuální kontrola Blossomu a Frostu (T50) nezačaly nebo zůstaly nedokončené a nejsou v repu.
