@@ -55,9 +55,7 @@ local Texty = {
 		return `Blocked bridge · {cena} gold\nHatch your first pet first`
 	end,
 	USEK_UKLIZEN = "Bridge part cleared!",
-	ostrovOdemcen = function(ostrov: string): string
-		return `{ostrov} unlocked!`
-	end,
+	OSTROV_ODEMCEN = "New island unlocked!", -- pod jmenem ostrova na velkem napisu (Controllers/NovyOstrov)
 	mostStav = function(uklizeno: number, celkem: number): string
 		return `Clear the bridge: {uklizeno}/{celkem}`
 	end,
@@ -151,9 +149,14 @@ local Texty = {
 		return `{urovni} {if urovni == 1 then "level" else "levels"} to {nazvy[faze] or ""}`
 	end,
 	FAZE_HOTOVA = "Fully grown",
-	-- Zprava nad mazlickem, kdyz ho krmeni posune do dalsi faze
+	-- Karta v HUD, kdyz mazlicka krmeni posune do dalsi faze (Controllers/Krmeni)
 	vyrostl = function(jmeno: string, faze: number): string
 		return if faze >= 3 then `{jmeno} grew into an Adult!` else `{jmeno} grew into a Junior!`
+	end,
+	VYROSTL = "Grew up!", -- stitek nad mazlickem ve vybehu, pod nim je jmeno nove faze
+	-- Male cislo nad mazlickem po povyseni uvnitr faze
+	urovenKratce = function(cislo: number): string
+		return `Lv {cislo}`
 	end,
 	-- Mlade se jeste nekrizi (tlacitko misto Pick)
 	dospejeNa = function(cislo: number): string

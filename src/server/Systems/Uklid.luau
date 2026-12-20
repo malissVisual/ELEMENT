@@ -237,7 +237,7 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, kde: Kde, index: num
 	if kdo ~= majitel then
 		Data.pridatZlato(majitel, odmena)
 	end
-	local zprava = if kdo ~= majitel then Texty.pomohl(kdo.DisplayName, odmena) else Texty.odmena(odmena)
+	local zprava: string? = if kdo ~= majitel then Texty.pomohl(kdo.DisplayName, odmena) else Texty.odmena(odmena)
 	if kde == "zony" then
 		if novy == 0 then
 			zprava = Texty.ZONA_UKLIZENA
@@ -251,11 +251,21 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, kde: Kde, index: num
 		local cil = Mosty.ostrov(index)
 		if Mosty.hotovy(data.mosty, cil) and ostrovuHrace(data) == cil - 1 then
 			Zony.pridatOstrov(data.zony)
-			zprava = Texty.ostrovOdemcen(Config.OSTROVY[cil].jmeno)
 			oslava(misto)
+			-- Jen na pohled: velky napis nad novym ostrovem a majiteli prulet kamery (Controllers/NovyOstrov).
+			-- Nahrazuje maly napis nad poslednim kusem.
+			zprava = nil
+			Sit.zprava("Odemceno"):FireAllClients({
+				majitel = majitel.UserId,
+				ostrov = majitel:GetAttribute("Ostrov"),
+				cislo = cil,
+				povrch = ostrov.povrch,
+			})
 		end
 	end
-	oznamit(misto, zprava)
+	if zprava then
+		oznamit(misto, zprava)
+	end
 	Tvorove.obnovit(majitel)
 	if kdo ~= majitel then
 		Tvorove.obnovit(kdo) -- at pomocnik hned vidi sve zlato ve stavu

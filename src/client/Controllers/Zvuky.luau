@@ -4,7 +4,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 
 local hrac = Players.LocalPlayer
@@ -31,6 +30,8 @@ local ZVUKY: { [string]: Popis } = {
 	dosed = { zvuk = "rbxassetid://9120914507", hlasitost = 0.35, rychlost = 1.35 }, -- presunuta stavba dosedla
 	-- Scena lihnuti (Controllers/Lihnuti): praskliny tikaji, pri vybuchu skorapky hraje `lihnuti`
 	prasklina = { zvuk = "rbxassetid://12221976", hlasitost = 0.45, rychlost = 1.7 },
+	-- Krmeni ve vybehu (Controllers/Krmeni): mazlicek sni bobuli. Zvuky `level` a `rust` hraje tamtez.
+	krmeni = { zvuk = "rbxassetid://12221976", hlasitost = 0.5, rychlost = 0.6 },
 	-- Souboj v arene (Controllers/Zapas hraje zvuk ve chvili zasahu, ne pri prichodu zpravy)
 	uder = { zvuk = "rbxassetid://9120914507", hlasitost = 0.45, rychlost = 1.6 },
 	uderSilny = { zvuk = "rbxassetid://9120914507", hlasitost = 0.8, rychlost = 1 }, -- vyhoda zivlu: hlubsi a hlasitejsi
@@ -227,22 +228,18 @@ function Zvuky.start()
 		for _, tvor in stary.tvorove do
 			levely[tvor.id] = tvor.level
 		end
-		local povyseni, rust = false, false
+		local povyseni = false
 		for _, tvor in novy.tvorove do
 			local predtim = levely[tvor.id]
 			if predtim and tvor.level > predtim then
 				povyseni = true
-				rust = rust or Druhy.faze(tvor.level) > Druhy.faze(predtim)
 			end
 		end
 		local kPred, kPo = stary.krizeni, novy.krizeni
 		-- Novy mazlicek nema zvuk tady: `lihnuti` hraje scena u veze ve chvili, kdy pukne skorapka (Controllers/Lihnuti)
-		if #novy.tvorove > #stary.tvorove then
+		-- Povyseni a dorustani take ne: `level` a `rust` hraje Controllers/Krmeni ve chvili, kdy je to ve vybehu videt
+		if #novy.tvorove > #stary.tvorove or povyseni then
 			return
-		elseif rust then
-			Zvuky.hrat("rust")
-		elseif povyseni then
-			Zvuky.hrat("level")
 		elseif #(novy.zony or {}) > #(stary.zony or {}) then
 			Zvuky.hrat("ostrov") -- posledni usek mostu je volny
 		elseif koupenUsek(stary, novy) then

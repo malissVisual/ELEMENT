@@ -18,7 +18,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Hrad = require(ReplicatedStorage.Shared.Hrad)
@@ -27,6 +26,8 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
+local Sceny = require(script.Parent.Parent.Sceny)
+local Prochazka = require(script.Parent.Prochazka)
 local Zvuky = require(script.Parent.Zvuky)
 
 local Lihnuti = {}
@@ -52,10 +53,12 @@ local VELKE = 2 -- kolikrat je mlade v hnizde vetsi, at je z dalky videt; za let
 local TIHA = 58
 local NAD_HNIZDEM = 1.5 -- o kolik nad dnem hnizda mlade poskakuje: okraj misky by mu jinak zakryl nohy
 
-local BILA = Color3.fromRGB(255, 255, 255)
-local ZLATA = Color3.fromRGB(255, 214, 92)
-local TMAVA = Color3.fromRGB(21, 36, 61)
-local FONT = Font.new("rbxasset://fonts/families/FredokaOne.json")
+local BILA = Sceny.BILA
+local ZLATA = Sceny.ZLATA
+local TMAVA = Sceny.TMAVA
+local FONT = Sceny.FONT
+local ven = Sceny.ven
+local pruzne = Sceny.pruzne
 
 type Zprava = { majitel: number, ostrov: number, hnizdo: number, druh: string, habitat: number, tvor: number, novy: boolean }
 type Strep = { dil: BasePart, odkud: CFrame, v: Vector3, osa: Vector3, toceni: number, velikost: Vector3 }
@@ -96,62 +99,15 @@ type Scena = {
 local scena: Scena? = nil
 local nahoda = Random.new()
 
--- Jen ve Studiu: workspace:SetAttribute("HatchSceneSpeed", 0.1) scenu zpomali (0 ji zastavi), at jdou
--- jednotlive faze prohlednout a vyfotit. Ve hre plyne cas vzdy normalne.
-local STUDIO = RunService:IsStudio()
+-- Cas sceny. Jen ve Studiu ho zpomali workspace:SetAttribute("HatchSceneSpeed", 0.1) (0 scenu zastavi).
 local function ubehlo(s: Scena, dt: number): number
-	local rychlost = if STUDIO then workspace:GetAttribute("HatchSceneSpeed") else nil
-	s.cas += dt * (if typeof(rychlost) == "number" then math.clamp(rychlost, 0, 4) else 1)
+	s.cas += dt * Sceny.rychlost("HatchSceneSpeed")
 	return s.cas
 end
 
-local function ven(u: number): number
-	local v = 1 - math.clamp(u, 0, 1)
-	return 1 - v * v * v
-end
-
-local function pruzne(u: number): number
-	u = math.clamp(u, 0, 1)
-	local c = 1.70158
-	return 1 + (c + 1) * (u - 1) ^ 3 + c * (u - 1) ^ 2
-end
-
-local function kotva(rodic: Instance, misto: Vector3, zivot: number?): Part
-	local dil = Instance.new("Part")
-	dil.Name = "HatchEffect"
-	dil.Anchored = true
-	dil.CanCollide = false
-	dil.CanQuery = false
-	dil.CanTouch = false
-	dil.Transparency = 1
-	dil.Size = Vector3.one
-	dil.Position = misto
-	dil.Parent = rodic
-	if zivot then
-		Debris:AddItem(dil, zivot)
-	end
-	return dil
-end
-
-type Castice = { barva: Color3, barva2: Color3?, pocet: number, velikost: number, rychlost: NumberRange, zivot: NumberRange, rozptyl: number, tiha: number }
-
 -- Castice ziji dele nez scena (dopad na konci, preskoceni), proto maji kotvu primo ve workspace
-local function vypustit(misto: Vector3, c: Castice)
-	local dil = kotva(workspace, misto, c.zivot.Max + 0.5)
-	local zdroj = Instance.new("ParticleEmitter")
-	zdroj.Color = ColorSequence.new(c.barva, c.barva2 or BILA)
-	zdroj.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, c.velikost), NumberSequenceKeypoint.new(1, 0) })
-	zdroj.Lifetime = c.zivot
-	zdroj.Speed = c.rychlost
-	zdroj.EmissionDirection = Enum.NormalId.Top
-	zdroj.SpreadAngle = Vector2.new(c.rozptyl, c.rozptyl)
-	zdroj.Acceleration = Vector3.new(0, -c.tiha, 0)
-	zdroj.RotSpeed = NumberRange.new(-220, 220)
-	zdroj.Rotation = NumberRange.new(0, 360)
-	zdroj.LightEmission = 0.6
-	zdroj.Rate = 0
-	zdroj.Parent = dil
-	zdroj:Emit(c.pocet)
+local function vypustit(misto: Vector3, c: Sceny.Castice)
+	Sceny.castice("HatchEffect", misto, c)
 end
 
 -- Hvezdy v barvach zivlu druhu, do vsech stran
@@ -190,7 +146,8 @@ end
 local function skutecny(s: Scena): Model?
 	local slozka = s.obsah:FindFirstChild("Habitat_" .. s.z.habitat)
 	local model = slozka and slozka:FindFirstChild("Tvor_" .. s.z.tvor)
-	return if model and model:IsA("Model") then model else nil
+	-- Model, ktery jeste nedorazil cely, se nebere: do te doby ho schovava Prochazka a pak by ho odkryla
+	return if model and model:IsA("Model") and Prochazka.uplny(model) then model else nil
 end
 
 local function ukazatSkutecneho(s: Scena)
@@ -237,7 +194,7 @@ end
 
 -- Jmeno, vzacnost a u noveho druhu "New!" nad mladetem
 local function postavitStitek(s: Scena, misto: Vector3): Part
-	local dil = kotva(s.slozka, misto)
+	local dil = Sceny.kotva(s.slozka, "HatchEffect", misto)
 	local vzacnost = Krizeni.popis(s.druh.id)
 	local tabule = Instance.new("BillboardGui")
 	tabule.Name = "Label"
@@ -379,19 +336,6 @@ local function dopadnout(s: Scena)
 	end
 end
 
-local function vratitKameru()
-	local kamera = workspace.CurrentCamera
-	if kamera and kamera.CameraType == Enum.CameraType.Scriptable then
-		kamera.CameraType = Enum.CameraType.Custom
-		kamera.FieldOfView = 70
-		local postava = hrac.Character
-		local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
-		if clovek then
-			kamera.CameraSubject = clovek
-		end
-	end
-end
-
 -- Konec sceny (dobehla, hrac ji preskocil, nebo ji nahradilo dalsi lihnuti)
 local function ukoncit(s: Scena)
 	if scena ~= s then
@@ -412,7 +356,7 @@ local function ukoncit(s: Scena)
 		gui:Destroy()
 	end
 	if s.moje then
-		vratitKameru()
+		Sceny.vratitKameru()
 	end
 end
 
@@ -543,45 +487,6 @@ local function krok(dt: number)
 			kamera.Focus = CFrame.new(s.misto.Position)
 		end
 	end
-end
-
--- Pruhledne tlacitko pres celou obrazovku: klepnuti scenu ukonci
-local function postavitPreskoceni(s: Scena)
-	local rodic = hrac:FindFirstChildOfClass("PlayerGui")
-	if not rodic then
-		return
-	end
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "HatchScene"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 40
-	local plocha = Instance.new("TextButton")
-	plocha.Name = "Skip"
-	plocha.BackgroundTransparency = 1
-	plocha.Size = UDim2.fromScale(1, 1)
-	plocha.Text = ""
-	plocha.AutoButtonColor = false
-	plocha.Parent = gui
-	local rada = Instance.new("TextLabel")
-	rada.Name = "Hint"
-	rada.BackgroundTransparency = 1
-	rada.AnchorPoint = Vector2.new(0.5, 1)
-	rada.Position = UDim2.fromScale(0.5, 0.86)
-	rada.Size = UDim2.new(0.6, 0, 0, 26)
-	rada.FontFace = FONT
-	rada.TextScaled = true
-	rada.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then Texty.PRESKOCIT_KLEP else Texty.PRESKOCIT_KLIK
-	rada.TextColor3 = BILA
-	rada.TextTransparency = 0.15
-	rada.TextStrokeColor3 = TMAVA
-	rada.TextStrokeTransparency = 0.3
-	rada.Parent = plocha
-	plocha.Activated:Connect(function()
-		ukoncit(s)
-	end)
-	gui.Parent = rodic
-	s.gui = gui
 end
 
 -- Zalozni podoba, kdyz vez neni videt: aspon zvuk a hvezdy u noveho mazlicka
@@ -717,7 +622,10 @@ local function zacit(z: Zprava)
 	}
 	scena = s
 	if moje then
-		postavitPreskoceni(s)
+		-- Pruhledne tlacitko pres celou obrazovku: klepnuti scenu ukonci
+		s.gui = Sceny.preskoceni("HatchScene", function()
+			ukoncit(s)
+		end)
 	end
 	-- Za kamerou hry (Stavba ma Camera + 1): po dobu sceny plati pohled na hnizdo, i kdyz se zrovna zavira Build
 	RunService:BindToRenderStep(JMENO_KROKU, Enum.RenderPriority.Camera.Value + 2, krok)

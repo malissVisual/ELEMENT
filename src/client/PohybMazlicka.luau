@@ -51,14 +51,24 @@ local function otoc(bod: CFrame, otoceni: CFrame): CFrame
 	return bod * otoceni * bod:Inverse()
 end
 
--- Rust do dalsi faze (Controllers/Efekty nastavi na modelu Tvor_<id> atribut Roste = os.clock()):
--- novy model se nafoukne z velikosti minule faze, kousek prestreli a usadi se.
-local RUST_TRVA = 0.75
-local RUST_OD = 0.6
-local function nafouknuti(u: number): number
-	local v = u - 1
-	local zpet = 2.4 -- sila prestreleni (asi 8 % nad plnou velikost)
-	return RUST_OD + (1 - RUST_OD) * (1 + (zpet + 1) * v * v * v + zpet * v * v)
+-- Rust do dalsi faze. Controllers/Krmeni nastavi na novem (vetsim) modelu Tvor_<id> atributy
+-- Roste = os.clock(), kdy rust zacne (smi byt v budoucnu), a RosteOd = pomer stare a nove velikosti.
+-- Do zacatku ma model starou velikost, pak se kratce smrskne, vyskoci nad plnou velikost a usadi se.
+Pohyb.RUST_TRVA = 0.8
+Pohyb.RUST_SMRSK = 0.3 -- podil doby, po ktery se smrskava; pak vyskoci
+local SMRSK = 0.84 -- na kolik stare velikosti se pred vyskokem stahne
+Pohyb.RUST_STAH = SMRSK
+local function nafouknuti(u: number, od: number): number
+	if u <= 0 then
+		return od
+	elseif u < Pohyb.RUST_SMRSK then
+		local v = u / Pohyb.RUST_SMRSK
+		return od * (1 - (1 - SMRSK) * v * (2 - v))
+	end
+	local v = (u - Pohyb.RUST_SMRSK) / (1 - Pohyb.RUST_SMRSK) - 1
+	local zpet = 2.6 -- sila prestreleni (asi 10 % nad plnou velikost)
+	local zdola = od * SMRSK
+	return zdola + (1 - zdola) * (1 + (zpet + 1) * v * v * v + zpet * v * v)
 end
 
 function Pohyb.kresli(k: Kostra, cas: number, fazeKroku: number, jde: boolean, vzdalenost: number)
@@ -66,12 +76,14 @@ function Pohyb.kresli(k: Kostra, cas: number, fazeKroku: number, jde: boolean, v
 	local zacatek = k.tvor:GetAttribute("Roste")
 	local meritko = 1
 	if typeof(zacatek) == "number" then
-		local u = (cas - zacatek) / RUST_TRVA
-		if u < 1 and not daleko then
-			meritko = nafouknuti(math.max(u, 0))
+		local u = (cas - zacatek) / Pohyb.RUST_TRVA
+		if u < 1 then
+			local od = k.tvor:GetAttribute("RosteOd")
+			meritko = nafouknuti(u, if typeof(od) == "number" then math.clamp(od, 0.4, 1) else 0.78)
 			k.roste = true
 		else
 			k.tvor:SetAttribute("Roste", nil)
+			k.tvor:SetAttribute("RosteOd", nil)
 		end
 	end
 	local dorostl = k.roste and meritko == 1 -- posledni snimek vrati presne rozmery

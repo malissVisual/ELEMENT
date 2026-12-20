@@ -30,6 +30,8 @@ local JMENA = {
 	"SoubojKonec", -- klient -> server: zavrel jsem souboj
 	"Souboj", -- server -> klient: co se v souboji stalo
 	"Lihnuti", -- server -> vsichni klienti: { majitel, ostrov, hnizdo, druh, habitat, tvor, novy } z vejce se prave vylihl mazlicek (Controllers/Lihnuti)
+	"Krmeni", -- server -> vsichni klienti: { majitel, ostrov, habitat, tvor, druh, pred, level, mera } mazlicek dostal najist (Controllers/Krmeni)
+	"Odemceno", -- server -> vsichni klienti: { majitel, ostrov, cislo, povrch } most je volny a ostrov `cislo` patri majiteli (Controllers/NovyOstrov)
 }
 
 local Sit = {}

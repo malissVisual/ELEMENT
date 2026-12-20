@@ -299,6 +299,18 @@ function Tvorove.krokVzhledu(level: number): (number, number)
 	return MERITKA_VZHLEDU[faze] * (1 + (level - Config.TVOROVE.FAZE[faze]) * RUST_VE_FAZI), faze
 end
 
+-- Pocet dilu modelu do atributu Dilu: klient podle nej pozna, ze model dorazil cely (prenos ho nekdy
+-- rozdeli do dvou snimku), a teprve potom ho usadi a rozhybe (Controllers/Prochazka.uplny).
+local function spocitatDily(model: Model)
+	local dilu = 0
+	for _, prvek in model:GetDescendants() do
+		if prvek:IsA("BasePart") then
+			dilu += 1
+		end
+	end
+	model:SetAttribute("Dilu", dilu)
+end
+
 -- Druh bez modelu dostane zalozni vzhled. Pocet sousedu nema vliv na velikost.
 local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance)
 	local model = Instance.new("Model")
@@ -323,6 +335,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		stitek(napis, vrch - hlavaVzhledu.Position.Y + 0.74, hlavaVzhledu)
 		-- Polovina pudorysu: podle ni si mazlicci pri prochazce drzi odstup (Controllers/Prochazka)
 		model:SetAttribute("Polomer", math.max(rozmery.X, rozmery.Z) / 2)
+		spocitatDily(model)
 		model.Parent = rodic
 		return
 	end
@@ -341,6 +354,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 
 	stitek(napis, s * 0.9, hlava)
 	model.WorldPivot = misto
+	spocitatDily(model)
 	model.Parent = rodic
 end
 
@@ -448,13 +462,30 @@ local function obnovitOstrov(hrac: Player)
 		local doma = obyvatele[h.id] or {}
 		local jmeno = "Habitat_" .. h.id
 		stoji[jmeno] = true
+		-- Podpis stavby: co a kde stoji a kdo v ni bydli. Uroven mazlicka v nem neni: po krmeni se
+		-- vymeni jen jeho model (atribut Level), vybeh ani sousede se nestavi znovu a neprobliknou.
 		local podpis = `{h.element},{h.uroven},{h.o},{h.x},{h.z},{Stavby.stranaHabitatu(h)}`
 		for _, tvor in doma do
-			podpis ..= `;{tvor.id}:{tvor.druh}:{tvor.level}`
+			podpis ..= `;{tvor.id}:{tvor.druh}`
 		end
 		local minuly = ostrov.obsah:FindFirstChild(jmeno)
 		if minuly then
-			if minuly:GetAttribute("Podpis") == podpis then
+			local stara = minuly:GetAttribute("Podlaha")
+			if minuly:GetAttribute("Podpis") == podpis and typeof(stara) == "CFrame" then
+				local mista = Stavby.mistaTvoru(#doma, h)
+				for i, tvor in doma do
+					local stary = minuly:FindFirstChild("Tvor_" .. tvor.id)
+					if stary and stary:GetAttribute("Level") == tvor.level then
+						continue
+					end
+					local druh = Druhy.najit(tvor.druh)
+					if stary then
+						stary:Destroy()
+					end
+					if druh then
+						postavitTvora(tvor, druh, stara * CFrame.new(mista[i] or Vector3.zero), minuly)
+					end
+				end
 				continue
 			end
 			minuly:Destroy()
@@ -650,6 +681,7 @@ local function nakrmit(hrac: Player, idTvora: unknown)
 		return
 	end
 	usadit(data) -- vydelek do ted se pocita jeste se starym levelem
+	local pred = tvor.level
 	data.jidlo -= davka
 	tvor.xp += davka
 	while tvor.level < Config.TVOROVE.MAX_LEVEL and tvor.xp >= Druhy.xpNaDalsi(tvor.level) do
@@ -660,6 +692,18 @@ local function nakrmit(hrac: Player, idTvora: unknown)
 		tvor.xp = 0
 	end
 	Data.zmeneno(hrac)
+	-- Jen na pohled: klienti podle toho ve vybehu prehraji krmeni, povyseni a dorustani (Controllers/Krmeni).
+	-- mera = kolikrat mensi byl model pred krmenim (po zmene urovne ho server stavi znovu a vetsi).
+	Sit.zprava("Krmeni"):FireAllClients({
+		majitel = hrac.UserId,
+		ostrov = hrac:GetAttribute("Ostrov"),
+		habitat = tvor.domov,
+		tvor = tvor.id,
+		druh = tvor.druh,
+		pred = pred,
+		level = tvor.level,
+		mera = Tvorove.krokVzhledu(pred) / Tvorove.krokVzhledu(tvor.level),
+	})
 	obnovit(hrac)
 end
 

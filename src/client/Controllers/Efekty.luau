@@ -2,32 +2,26 @@
 -- Efekty ve svete (zadani autora 20. 12.: vizualni stranka). Jen na klientovi a jen na pohled:
 -- poslouchame stav ze serveru, porovname ho s minulym a na miste udalosti vypustime castice.
 --   vybrane zlato z habitatu  -> zlate jiskry a cislo "+N", ktere vystoupa nad habitat
---   novy mazlicek             -> scena lihnuti u veze a hvezdy pri dopadu do vybehu (Controllers/Lihnuti)
---   mazlicek povysil          -> sloup hvezdicek nad mazlickem
---   mazlicek dorostl do dalsi faze (mlade, junior, dospely) -> vymeneny model se nafoukne,
---                                hvezdy do vsech stran a zprava "Cindrake grew into a Junior!"
 --   novy nebo vylepseny habitat -> prstenec jisker po obvodu
+-- Novy mazlicek ma scenu lihnuti u veze (Controllers/Lihnuti), krmeni, povyseni a dorustani do dalsi
+-- faze se hraje ve vybehu podle zpravy Krmeni (Controllers/Krmeni).
 -- O nicem nerozhoduje a nic neposila serveru. Zvuk k temto udalostem hraje Controllers/Zvuky.
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
-local Texty = require(ReplicatedStorage.Shared.Texty)
 
 local hrac = Players.LocalPlayer
 
-type Tvor = { id: number, druh: string?, level: number, domov: number? }
 type Habitat = { id: number, uroven: number, zlato: number, prijem: number?, strop: number? }
-type Stav = { tvorove: { Tvor }, habitaty: { Habitat } }
+type Stav = { habitaty: { Habitat } }
 
 local Efekty = {}
 
 local ZLATA = Color3.fromRGB(255, 214, 92)
 local BILA = Color3.fromRGB(255, 255, 255)
-local RUZOVA = Color3.fromRGB(255, 150, 200)
 
 -- Jak dlouho cekat, nez server postavi model, ke kteremu efekt patri (habitat se stavi po zprave Stav)
 local CEKAT = 2
@@ -76,7 +70,7 @@ local function vypustit(dil: BasePart, c: Castice)
 	zdroj:Emit(c.pocet)
 end
 
--- Cislo, ktere vystoupa nad misto a zmizi. trva = jak dlouho je videt (zprava o rustu dele nez cislo).
+-- Cislo, ktere vystoupa nad misto a zmizi. trva = jak dlouho je videt.
 local function cislo(misto: Vector3, text: string, barva: Color3, sirka: number?, trva: number?)
 	local doba = trva or 1.6
 	local dil = kotva(misto, doba)
@@ -149,22 +143,6 @@ local function az<T>(najit: () -> T?, pak: (T) -> ())
 	end)
 end
 
--- Model mazlicka, az kdyz ho server postavil v aktualni urovni (pri povyseni se stavi znovu)
-local function modelTvora(tvor: Tvor): Model?
-	local slozka = if tvor.domov and tvor.domov > 0 then slozkaHabitatu(tvor.domov) else nil
-	local model = if slozka then slozka:FindFirstChild("Tvor_" .. tvor.id) else nil
-	if not model or not model:IsA("Model") then
-		return nil
-	end
-	local level = model:GetAttribute("Level")
-	return if level == nil or level == tvor.level then model else nil
-end
-
-local function mistoTvora(tvor: Tvor): Vector3?
-	local model = modelTvora(tvor)
-	return if model then model:GetPivot().Position else nil
-end
-
 local function zlatoVybrano(id: number, kolik: number)
 	local misto = podlaha(id)
 	if not misto then
@@ -181,64 +159,6 @@ local function zlatoVybrano(id: number, kolik: number)
 		tiha = 30,
 	})
 	cislo(nad + Vector3.new(0, 1.5, 0), `+{kolik}`, ZLATA)
-end
-
-local function povyseni(tvor: Tvor)
-	az(function()
-		return mistoTvora(tvor)
-	end, function(misto: Vector3)
-		vypustit(kotva(misto + Vector3.new(0, 0.5, 0), 2.5), {
-			barva = ZLATA,
-			pocet = 18,
-			velikost = 0.8,
-			rychlost = NumberRange.new(7, 12),
-			zivot = NumberRange.new(0.8, 1.3),
-			rozptyl = 12,
-			tiha = -2, -- hvezdicky stoupaji
-		})
-		cislo(misto + Vector3.new(0, 3, 0), `Lv {tvor.level}`, BILA)
-	end)
-end
-
--- Krmeni posunulo mazlicka do dalsi faze: server vymenil model za vetsi. Novy model se nafoukne
--- (client/PohybMazlicka cte atribut Roste), kolem se rozleti hvezdy a nad nim vystoupa zprava.
-local function rust(tvor: Tvor, faze: number)
-	az(function()
-		return modelTvora(tvor)
-	end, function(model: Model)
-		model:SetAttribute("Roste", os.clock())
-		local misto = model:GetPivot().Position
-		local vyska = 1 + faze -- junior je vysoky asi 2,3 studu, dospely 3,3
-		local dil = kotva(misto + Vector3.new(0, vyska / 2, 0), 3)
-		for _, barva in { ZLATA, BILA, RUZOVA } do
-			vypustit(dil, {
-				barva = barva,
-				barva2 = ZLATA,
-				pocet = 14,
-				velikost = 1.1,
-				rychlost = NumberRange.new(9, 17),
-				zivot = NumberRange.new(0.8, 1.4),
-				rozptyl = 180,
-				tiha = 10,
-			})
-		end
-		-- Druha vlna: sloup hvezdicek, kdyz model dorusta
-		task.delay(0.45, function()
-			if dil.Parent then
-				vypustit(dil, {
-					barva = ZLATA,
-					pocet = 22,
-					velikost = 0.9,
-					rychlost = NumberRange.new(8, 14),
-					zivot = NumberRange.new(0.9, 1.5),
-					rozptyl = 16,
-					tiha = -3,
-				})
-			end
-		end)
-		local druh = if tvor.druh then Druhy.najit(tvor.druh) else nil
-		cislo(misto + Vector3.new(0, vyska + 1.5, 0), Texty.vyrostl(if druh then druh.jmeno else "Your pet", faze), ZLATA, 16, 3.2)
-	end)
 end
 
 -- Prstenec jisker po obvodu habitatu. Ceka, az server postavi habitat v nove urovni.
@@ -285,23 +205,6 @@ function Efekty.start()
 		minulyCas = os.clock()
 		if not stary then
 			return -- prvni stav po prichodu: nic se nestalo, jen se nacetl profil
-		end
-
-		local levely: { [number]: number } = {}
-		for _, tvor in stary.tvorove do
-			levely[tvor.id] = tvor.level
-		end
-		for _, tvor in novy.tvorove do
-			local predtim = levely[tvor.id]
-			-- Novy mazlicek (predtim == nil) ma vlastni scenu v Controllers/Lihnuti
-			if predtim ~= nil and tvor.level > predtim then
-				local faze = Druhy.faze(tvor.level)
-				if faze > Druhy.faze(predtim) then
-					rust(tvor, faze)
-				else
-					povyseni(tvor)
-				end
-			end
 		end
 
 		local driv: { [number]: Habitat } = {}

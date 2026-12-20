@@ -4,6 +4,10 @@
 -- (Podlaha) a jak daleko od stredu se smi chodit (Vybeh). Nic se neposila ani neuklada.
 -- Kdyz hrac prijde blizko, mazlicek se zastavi, otoci se k nemu a chvili stoji. Pak ho muze pozdravit
 -- Pozdrav, ktery hybe vnitrnim modelem Vzhled vzhledem k vnejsimu (ten se pri tom smi dal otacet).
+-- Kdyz server model postavi znovu (krmeni zvedlo uroven, pribyl soused, vybeh se vylepsil), mazlicek
+-- zustane stat tam, kde byl: polohu si pamatujeme podle jmena a novy model se na ni vrati.
+-- Atribut Rezie (os.clock(), do kdy) na modelu Tvor_<id>: po tu dobu mazlickem hybe nekdo jiny
+-- (Controllers/Krmeni pri krmeni a dorustani), tady jen stoji a dycha.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
@@ -21,6 +25,7 @@ type Chuze = {
 	kostra: Pohyb.Kostra?,
 	podlaha: CFrame, -- podlaha, pro kterou stav plati (po prestavbe habitatu zacina znovu)
 	polomer: number, -- polovina pudorysu modelu (server ji dava do atributu Polomer)
+	naposled: number, -- os.clock(), kdy se s nim naposled pocitalo
 }
 
 local RYCHLOST = 2.4 -- studu za sekundu
@@ -28,9 +33,12 @@ local OTACENI = 5 -- jak rychle se otaci (vyssi = rychleji)
 local BLIZKO = 17 -- kdyz je hrac takhle blizko, mazlicek se zastavi (Pozdrav zdravi do 14 studu)
 local STOJI = 2.2 -- jak dlouho po odchodu hrace jeste stoji (pozdrav trva 1,65 s)
 local DOHLED = 170 -- dal od kamery se nic nehybe
+local NAVAZAT = 0.6 -- model postaveny znovu do teto doby navaze na polohu predchoziho
 
 local hrac = Players.LocalPlayer
 local chuze: { [Model]: Chuze } = setmetatable({}, { __mode = "k" }) :: any
+-- Posledni stav kazdeho mazlicka podle cesty ve svete (ostrov, vybeh, id): prezije vymenu modelu
+local pamet: { [string]: Chuze } = {}
 local nahoda = Random.new()
 
 -- Nejkratsi rozdil dvou uhlu
@@ -83,30 +91,98 @@ local function jmenovky(kamera: Camera, tvorove: { Model })
 	end
 end
 
+-- Dorazil model ze serveru cely? Prenos ho nekdy rozdeli do dvou snimku; kdybychom ho usadili driv,
+-- pozdejsi dily by zustaly stat na miste ze serveru. Server proto posila pocet dilu v atributu Dilu.
+-- Kdo ho nema nebo ceka dele nez sekundu, bere se jako cely.
+-- Neuplny model je do te doby mistne pruhledny, at na miste ze serveru neproblikne jeho torzo.
+local cele: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local videnOd: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local skryte: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+function Prochazka.uplny(model: Model): boolean
+	if cele[model] then
+		return true
+	end
+	local dilu = model:GetAttribute("Dilu")
+	local ted = os.clock()
+	local od = videnOd[model]
+	if not od then
+		videnOd[model] = ted
+		od = ted
+	end
+	if typeof(dilu) == "number" and ted - od < 1 then
+		local mam = 0
+		for _, prvek in model:GetDescendants() do
+			if prvek:IsA("BasePart") then
+				mam += 1
+			end
+		end
+		if mam < dilu then
+			return false
+		end
+	end
+	cele[model] = true
+	if skryte[model] then
+		skryte[model] = nil
+		for _, prvek in model:GetDescendants() do
+			if prvek:IsA("BasePart") then
+				prvek.LocalTransparencyModifier = 0
+			end
+		end
+	end
+	return true
+end
+
 local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number, ted: number, clovek: Vector3?, sousede: { Model })
 	local stav = chuze[model]
+	if not stav and not Prochazka.uplny(model) then
+		return -- zbytek modelu teprve prijde
+	end
 	if not stav or stav.podlaha ~= podlaha then
-		local start = podlaha:PointToObjectSpace(model:GetPivot().Position)
+		local mistne = podlaha:ToObjectSpace(model:GetPivot())
+		local _, otoceni = mistne:ToOrientation()
 		local polomer = model:GetAttribute("Polomer")
 		local novy: Chuze = {
-			x = math.clamp(start.X, -vybeh, vybeh),
-			z = math.clamp(start.Z, -vybeh, vybeh),
+			x = math.clamp(mistne.X, -vybeh, vybeh),
+			z = math.clamp(mistne.Z, -vybeh, vybeh),
 			cilX = 0,
 			cilZ = 0,
-			smer = 0,
+			smer = otoceni,
 			ceka = ted + nahoda:NextNumber(0.3, 2.5),
 			krok = nahoda:NextNumber(0, 6),
 			podlaha = podlaha,
 			polomer = if typeof(polomer) == "number" then polomer else POLOMER,
+			naposled = ted,
 		}
 		novyCil(novy, vybeh)
+		-- Server model vymenil: mazlicek navaze tam, kde stal ten predchozi
+		local klic = model:GetFullName()
+		local minuly = pamet[klic]
+		if minuly and minuly ~= stav and ted - minuly.naposled < NAVAZAT then
+			novy.x = math.clamp(minuly.x, -vybeh, vybeh)
+			novy.z = math.clamp(minuly.z, -vybeh, vybeh)
+			novy.smer = minuly.smer
+			novy.cilX = math.clamp(minuly.cilX, -vybeh, vybeh)
+			novy.cilZ = math.clamp(minuly.cilZ, -vybeh, vybeh - 1.8)
+			novy.ceka = minuly.ceka
+			novy.krok = minuly.krok
+			minuly.kostra = nil
+			model:PivotTo(podlaha * CFrame.new(novy.x, 0, novy.z) * CFrame.Angles(0, novy.smer, 0))
+		end
+		pamet[klic] = novy
 		chuze[model] = novy
 		stav = novy
 	end
+	stav.naposled = ted
+	-- Rezie: mazlickem prave hybe scena krmeni nebo dorustani, tady jen stoji a dycha
+	local rezie = model:GetAttribute("Rezie")
+	local drzi = typeof(rezie) == "number" and ted < rezie
+	if drzi then
+		stav.ceka = math.max(stav.ceka, (rezie :: number) + 0.5)
+	end
 	local predX, predZ = stav.x, stav.z
 	local cilSmer = stav.smer
-	local uHrace = false
-	if clovek then
+	local uHrace = drzi
+	if clovek and not drzi then
 		local kde = podlaha:PointToObjectSpace(clovek)
 		local dx, dz = kde.X - stav.x, kde.Z - stav.z
 		if math.abs(kde.Y) < 12 and dx * dx + dz * dz < BLIZKO * BLIZKO then
@@ -158,7 +234,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		end
 	end
 	local draha = math.sqrt((stav.x - predX)^2 + (stav.z - predZ)^2)
-	if draha > 0 or math.abs(rozdil(stav.smer, cilSmer)) >= 0.01 then
+	if not drzi and (draha > 0 or math.abs(rozdil(stav.smer, cilSmer)) >= 0.01) then
 		stav.smer += rozdil(stav.smer, cilSmer) * math.min(1, dt * OTACENI)
 		model:PivotTo(podlaha * CFrame.new(stav.x, 0, stav.z) * CFrame.Angles(0, stav.smer, 0))
 	end
@@ -171,7 +247,8 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	if postava then
 		vzdalenost = math.min(vzdalenost, (postava:GetPivot().Position - kdeJe).Magnitude + 12)
 	end
-	if not stav.kostra and vzdalenost <= 46 then
+	-- Kostra jen zblizka; mazlicek, ktery prave dorusta (atribut Roste), ji dostane i z dalky
+	if not stav.kostra and (vzdalenost <= 46 or model:GetAttribute("Roste") ~= nil) then
 		stav.kostra = Pohyb.priprav(model)
 	end
 	local kostra = stav.kostra
@@ -181,7 +258,41 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	end
 end
 
+-- Hned ted spocita polohu a postoj jednoho mazlicka (bez chuze). Vola se pro model, ktery server prave
+-- postavil znovu, at se na sve misto a do sve velikosti dostane driv, nez ho hrac poprve uvidi.
+function Prochazka.hned(model: Model)
+	local slozka = model.Parent
+	local podlaha = slozka and slozka:GetAttribute("Podlaha")
+	local vybeh = slozka and slozka:GetAttribute("Vybeh")
+	if typeof(podlaha) == "CFrame" and typeof(vybeh) == "number" and model:IsDescendantOf(workspace) then
+		pohnout(model, podlaha, vybeh, 0, os.clock(), nil, {})
+	end
+end
+
 function Prochazka.start()
+	-- Novy model mazlicka (vymena po krmeni): usadit hned, ne az pri dalsim kroku prochazky
+	task.spawn(function()
+		local ostrovy = workspace:WaitForChild("Ostrovy", 60)
+		if ostrovy then
+			ostrovy.DescendantAdded:Connect(function(prvek: Instance)
+				if prvek:IsA("Model") and string.sub(prvek.Name, 1, 5) == "Tvor_" then
+					task.defer(Prochazka.hned, prvek)
+				elseif prvek:IsA("BasePart") then
+					-- Dil mazlicka, ktery jeste neni cely: s poslednim dilem ho usadime (jeste pred vykreslenim)
+					local rodic = prvek.Parent
+					local tvor = if rodic and rodic.Name == "Vzhled" then rodic.Parent else rodic
+					if tvor and tvor:IsA("Model") and string.sub(tvor.Name, 1, 5) == "Tvor_" and not cele[tvor] then
+						if Prochazka.uplny(tvor) then
+							task.defer(Prochazka.hned, tvor)
+						else
+							prvek.LocalTransparencyModifier = 1
+							skryte[tvor] = true
+						end
+					end
+				end
+			end)
+		end
+	end)
 	local minule = os.clock()
 	local dalsi = 0
 	local dalsiJmena = 0
