@@ -23,6 +23,7 @@ local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Zamek = require(ReplicatedStorage.Shared.Zamek)
 
 export type Tvor = {
 	id: number, -- jedinecne cislo tvora u hrace
@@ -97,7 +98,10 @@ type Profil = {
 	data: DataHrace,
 	zmeneno: boolean, -- je co ukladat
 	zkusebni: boolean?, -- zkusebni profil ze Studia se nikdy neuklada
-	uklada: boolean?, -- prave bezi SetAsync tohoto profilu
+	uklada: boolean?, -- prave bezi zapis tohoto profilu
+	ztracen: boolean?, -- zamek relace prevzal jiny server: profil se uz nikdy neulozi (Shared.Zamek)
+	zamek: string?, -- id relace, pod kterym tento profil drzi zamek v ulozisti
+	pusteno: boolean?, -- odchodove ulozeni se povedlo a zamek je pusteny: dalsi zapis uz neni potreba
 }
 
 local JMENO_ULOZISTE = "Hraci_v1"
@@ -106,10 +110,19 @@ local POKUSU = 4
 
 local Data = {}
 
+-- Jmeno tohoto serveru v zamku relace (Shared.Zamek). Ve Studiu JobId neni, kazde spusteni ma vlastni.
+local SERVER = if game.JobId ~= "" then game.JobId else "studio-" .. HttpService:GenerateGUID(false)
+-- Ve Studiu se cizi zamek nehlida: zkouska na vlastnim profilu nema cekat na server, ktery mezitim zmizel.
+-- Zkouska zamku ve Studiu si hlidani zapne: workspace:SetAttribute("HlidatZamek", true) pred Play.
+local function hlidatZamek(): boolean
+	return not RunService:IsStudio() or workspace:GetAttribute("HlidatZamek") == true
+end
+
 local uloziste: DataStore? = nil
 local bezUkladani = false -- jen Studio s neulozenou hrou: hraje se bez ukladani
 local profily: { [Player]: Profil } = {}
 local ukladaSe = 0 -- kolik ulozeni prave bezi (server se nesmi vypnout, dokud nedobehnou)
+local relaci = 0 -- kolik profilu tento server nacetl (poradove cislo do id relace)
 local poNacteni: { (hrac: Player, data: DataHrace) -> () } = {}
 
 local function prazdnaFarma(): { Pole }
@@ -704,52 +717,167 @@ function Data.zkusebniProfil(hrac: Player, ulozene: any): DataHrace?
 	return profil.data
 end
 
-local function ulozit(hrac: Player)
+-- Cas pro zamek relace. Jsou to hodiny serveru: rozdil mezi servery kryje minutova rezerva v Zamek.PLATI.
+local function ted(): number
+	return os.time()
+end
+
+-- Id nove relace: kazde nacteni profilu ma vlastni, i kdyz se hrac vrati na tentyz server. Opozdeny
+-- zapis nebo pusteni zamku z predchozi navstevy tak nove relaci nic nezmeni.
+local function novyZamek(): string
+	relaci += 1
+	return `{SERVER}#{relaci}`
+end
+
+-- Pusti zamek relace bez zmeny profilu (hrac odesel behem nacitani, zkusebni profil se neuklada).
+local function pustitZamek(userId: number, zamek: string)
+	local sklad = uloziste
+	if not sklad then
+		return
+	end
+	ukladaSe += 1
+	local ok, chyba = opakovat(function()
+		sklad:UpdateAsync("hrac_" .. userId, function(stare: any): (any, { number }?)
+			local nase, nove = Zamek.pustit(stare, zamek)
+			if not nase then
+				return nil
+			end
+			return nove, { userId }
+		end)
+		return true
+	end)
+	ukladaSe -= 1
+	if not ok then
+		warn(`[Data] Zamek profilu {userId} se nepodarilo pustit: {chyba}`)
+	end
+end
+
+-- Ulozi profil. vzdy = i bez zmen (prubezne ulozeni obnovuje zamek relace). uvolnit = hrac odchazi:
+-- zapise se i nezmeneny profil a zamek se pusti, at ho dalsi server muze hned nacist.
+local function ulozit(hrac: Player, vzdy: boolean?, uvolnit: boolean?)
 	local profil = profily[hrac]
 	local sklad = uloziste
-	if not profil or not profil.zmeneno or profil.zkusebni or profil.uklada or not sklad then
+	local zamek = if profil then profil.zamek else nil
+	if not profil or profil.uklada or profil.ztracen or profil.pusteno or not sklad or not zamek then
+		return
+	end
+	if profil.zkusebni then
+		-- Zkusebni profil ze Studia se neuklada, ale zamek po sobe nenecha
+		if uvolnit then
+			profil.pusteno = true
+			pustitZamek(hrac.UserId, zamek)
+		end
+		return
+	end
+	if not (profil.zmeneno or vzdy or uvolnit) then
 		return
 	end
 	profil.zmeneno = false
 	profil.uklada = true
 	ukladaSe += 1
 	local kopie = HttpService:JSONDecode(HttpService:JSONEncode(profil.data)) -- hluboka kopie
+	local ztraceno = false
 	local ok, chyba = opakovat(function()
-		sklad:SetAsync(klic(hrac), kopie, { hrac.UserId })
+		ztraceno = false
+		-- UpdateAsync misto SetAsync: zapis se rozhoduje nad tim, co je v ulozisti prave ted
+		sklad:UpdateAsync(klic(hrac), function(stare: any): (any, { number }?)
+			local nove = Zamek.zapsat(stare, kopie, zamek, ted(), uvolnit == true)
+			if not nove then
+				ztraceno = true
+				return nil -- profil mezitim prevzal jiny server: nic neprepisovat
+			end
+			return nove, { hrac.UserId }
+		end)
 		return true
 	end)
 	ukladaSe -= 1
 	profil.uklada = false
-	if not ok then
+	if ztraceno then
+		profil.ztracen = true
+		warn(`[Data] Profil {hrac.Name} prevzal jiny server, tady se uz neuklada`)
+		if hrac.Parent == Players then
+			hrac:Kick(Texty.DATA_JINDE)
+		end
+	elseif not ok then
 		profil.zmeneno = true
 		warn(`[Data] Ulozeni {hrac.Name} selhalo: {chyba}`)
+	elseif uvolnit then
+		profil.pusteno = true -- vypnuti serveru i odchod hrace volaji ulozeni oba: druhe uz nic nezapise
 	end
+end
+
+-- Nacte profil z uloziste a zapise si k nemu zamek relace. Kdyz profil jeste drzi jina relace (dopisuje
+-- odchod, i z predchozi navstevy na tomto serveru), chvili se ceka; drzi-li ho dal, hrac se sem
+-- nepusti, aby mu starsi profil neprepsal novejsi. nil = hrac byl vyhozen nebo odesel a zamek nedrzime.
+local function nacistZUloziste(hrac: Player, sklad: DataStore, zamek: string): DataHrace?
+	local zacatek = os.clock()
+	local vysledek: any = nil
+	while true do
+		local zamceno = false
+		local ok, chyba = opakovat(function(): any
+			zamceno = false
+			vysledek = nil
+			sklad:UpdateAsync(klic(hrac), function(stare: any): (any, { number }?)
+				-- Prosly cizi zamek (server spadl) se prepise nasim; zivy cizi zamek nacteni zastavi
+				local nove = Zamek.vzit(stare, zamek, ted(), not hlidatZamek())
+				if not nove then
+					zamceno = true
+					return nil
+				end
+				vysledek = nove
+				return nove, { hrac.UserId }
+			end)
+			return true
+		end)
+		if not ok then
+			-- Radsi hrace nepustit, nez mu prepsat ulozena data prazdnymi
+			warn(`[Data] Nacteni {hrac.Name} selhalo: {chyba}`)
+			hrac:Kick(Texty.DATA_SELHALA)
+			return nil
+		end
+		if not zamceno then
+			break
+		end
+		if hrac.Parent ~= Players then
+			return nil -- odesel behem cekani, zamek jsme nevzali
+		end
+		if os.clock() - zacatek >= Zamek.CEKAT then
+			warn(`[Data] Profil {hrac.Name} drzi jina relace, hrac nebyl vpusten`)
+			hrac:Kick(Texty.DATA_JINDE_UKLADA)
+			return nil
+		end
+		task.wait(Zamek.KROK)
+	end
+	-- Kdyby prevod ulozenych dat selhal, hrac nesmi zustat ve hre bez profilu
+	local prevedeno, opravene = pcall(function(): DataHrace
+		return if Zamek.prazdny(vysledek) then noveData() else opravit(vysledek)
+	end)
+	if not prevedeno then
+		warn(`[Data] Prevod profilu {hrac.Name} selhal: {opravene}`)
+		pustitZamek(hrac.UserId, zamek)
+		hrac:Kick(Texty.DATA_SELHALA)
+		return nil
+	end
+	return opravene
 end
 
 local function nacist(hrac: Player)
 	if profily[hrac] then
 		return
 	end
+	local mujZamek: string? = nil -- id relace, jakmile zamek v ulozisti drzime
 	local data: DataHrace
 	local sklad = uloziste
 	if sklad then
-		local ok, vysledek = opakovat(function(): any
-			return sklad:GetAsync(klic(hrac))
-		end)
-		if not ok then
-			-- Radsi hrace nepustit, nez mu prepsat ulozena data prazdnymi
-			warn(`[Data] Nacteni {hrac.Name} selhalo: {vysledek}`)
-			hrac:Kick(Texty.DATA_SELHALA)
+		local zamek = novyZamek()
+		ukladaSe += 1 -- server se nesmi vypnout mezi zapsanim zamku a jeho pustenim
+		local nactene = nacistZUloziste(hrac, sklad, zamek)
+		ukladaSe -= 1
+		if not nactene then
 			return
 		end
-		-- Kdyby prevod ulozenych dat selhal, hrac nesmi zustat ve hre bez profilu
-		local prevedeno, opravene = pcall(opravit, vysledek)
-		if not prevedeno then
-			warn(`[Data] Prevod profilu {hrac.Name} selhal: {opravene}`)
-			hrac:Kick(Texty.DATA_SELHALA)
-			return
-		end
-		data = opravene
+		data = nactene
+		mujZamek = zamek
 	elseif bezUkladani then
 		data = noveData()
 	else
@@ -758,10 +886,13 @@ local function nacist(hrac: Player)
 		hrac:Kick(Texty.DATA_SELHALA)
 		return
 	end
+	if mujZamek and hrac.Parent ~= Players then
+		pustitZamek(hrac.UserId, mujZamek) -- profil nevznikne, zamek relace po nem nesmi zustat
+	end
 	if hrac.Parent ~= Players then
 		return -- odesel behem nacitani
 	end
-	profily[hrac] = { data = data, zmeneno = false }
+	profily[hrac] = { data = data, zmeneno = false, zamek = mujZamek }
 	ukazat(hrac, data)
 	for _, funkce in poNacteni do
 		task.spawn(funkce, hrac, data)
@@ -786,7 +917,7 @@ function Data.ulozitHned(hrac: Player): boolean
 	end
 	profil.zmeneno = true
 	ulozit(hrac)
-	return profily[hrac] == profil and not profil.zmeneno
+	return profily[hrac] == profil and not profil.zmeneno and not profil.ztracen
 end
 
 -- Zapise ID zpracovaneho nakupu (pamatujeme si jen posledni)
@@ -809,7 +940,7 @@ local function ulozitNaKonec(hrac: Player)
 		task.wait(0.1)
 	end
 	ukladaSe -= 1
-	ulozit(hrac)
+	ulozit(hrac, true, true) -- zapsat a pustit zamek relace, at ho dalsi server hned nacte
 end
 
 local function odejit(hrac: Player)
@@ -854,7 +985,7 @@ function Data.start()
 		while true do
 			task.wait(Config.ZLATO.UKLADAT_KAZDYCH)
 			for hrac in profily do
-				task.spawn(ulozit, hrac)
+				task.spawn(ulozit, hrac, true) -- i bez zmen: obnovi zamek relace
 			end
 		end
 	end)

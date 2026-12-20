@@ -15,6 +15,8 @@ local Texty = {
 	VOLNY_OSTROV = "Free Island",
 	SERVER_PLNY = "There is no free island on this server. Please try joining again.",
 	DATA_SELHALA = "Your data could not be loaded. Please rejoin in a moment.",
+	DATA_JINDE_UKLADA = "Your progress is still saving on another server. Please rejoin in a minute.",
+	DATA_JINDE = "Your island was opened on another server.",
 
 	-- Menu
 	OBCHOD = "Shop",

@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix='Element-Isles-QA-') as tmp:
     stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     build(d,'Preview')
     data=d/'src/server/Systems/Data.luau'
-    swap(data,'local function ulozit(hrac: Player)','local function nacist(hrac: Player)','local function ulozit(_hrac: Player) end')
+    swap(data,'local function novyZamek(): string','local function nacist(hrac: Player)','local function ulozit(_hrac: Player, _vzdy: boolean?, _uvolnit: boolean?) end')
     swap(data,'local data: DataHrace\n\tlocal sklad = uloziste','if hrac.Parent ~= Players then\n\t\treturn -- odesel','local data: DataHrace = noveData()')
     swap(data,'function Data.init()','function Data.start()', '''function Data.init()
     print("[TEST] Local session only. Saving and purchases are disabled.")

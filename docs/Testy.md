@@ -572,3 +572,59 @@ Nápad autora N2: „Až odemknu celý Farmland, vyberu si, na který ostrov pů
 13. **Poškozený profil** (`zony` 8, `mosty` `{-1,-1,-1,0,0,0,0}`): most na Frost nestojí, nic se neodemkne.
 14. **Host:** vidí stejné mosty a skládání prken, koupit úsek nemůže.
 15. **Telefon:** cedule a výzva jdou přečíst a stisknout prstem.
+
+## T39 Ostrovy v libovolném pořadí (Frost před Blossomem)
+
+Pole `zony` má vždy 24 čísel (3 ostrovy × 8 parcel), parcely ostrova, který hráč nemá, mají −2. Profil má značku `ostrovy = 1`; profil bez ní měl ostrovy popořadě a převede se při načtení jednou. Úseky mostů: 1 až 3 Blossom (100, 150, 250), 4 až 7 Frost (300, 400, 550, 750). Zkušební profil: `ServerStorage.Test:Invoke("profil", {...})`, úsek mostu `Invoke("uklid", { most = n })`. Starý profil bez značky se zkouší s `ostrovy = false`.
+
+1. **Nový profil:** `zony` = 63, sedm × −1 a šestnáct × −2, `mosty` sedm × −1, `ostrovy` 1. Na ostrově je 8 parcel Farmlandu, náhledy `Preview_2` a `Preview_3`, u obou mostů cedule „Hatch your first pet first“.
+2. **Mazlíček a Farmland bez dvou parcel:** obě cedule říkají „Bridge to Blossom / Frost · Unlock all of Farmland first · 2 plots to go“. Úsek 4 nejde koupit, zlato se nezmění.
+3. **Celý Farmland:** cedule „Bridge to Blossom · 100 gold“ a „Bridge to Frost · 300 gold“ zároveň (nahrazuje „Reach Blossom first“ z T38 kroku 3). Úsek 5 před úsekem 4 nejde.
+4. **Frost první:** úseky 4, 5, 6 a 7 (zlato −300, −400, −550, −750). Po čtvrtém je `zony` = Farmland, osm × −2, osm × 63; na Frostu 8 parcel s nepořádkem, plot `Fence_3`, krajina Frost, průlet kamery a nápis „Frost · New island unlocked!“. Blossom zůstává náhled s cedulí. Úsek 7 podruhé nejde.
+5. **Oba mosty rozestavěné:** úsek 1 (Blossom) jde koupit, i když most na Frost už má úseky; cedule Blossomu pak nabízí úsek 2.
+6. **Stavba:** `Postavit("habitat", "Voda", 3, x, z, r)` na volném místě Frostu projde (−60 zlata), totéž s ostrovem 2 server odmítne (zlato beze změny, důvod `misto`).
+7. **Okno Build:** karty „Farmland · N habitats“, „Blossom · Locked“ (tmavá), „Frost · 0 habitats“ (zelená). Blossom: náhled ostrova, „Bridge parts built: 0/3“ a rada o rozcestí. Frost: nabídka staveb. Otevření Build u postavy vybere nejbližší ostrov, který hráč má.
+8. **Rady v Hud** (tři dospělí mazlíčci, `patro = 2`, zlato 5000): nic nepostaveno → „…bridge to Blossom“ (nejlevnější); rozestavěný jen Frost → „…bridge to Frost“; Frost hotový → Blossom; Blossom hotový → Frost; rozestavěné oba → ten, kde zbývá zaplatit míň; všechny ostrovy → rada k mostu zmizí.
+9. **Potom Blossom:** úseky 1 až 3, `zony` bez −2, `Preview_2` zmizí, `Fence_2` a krajina Blossom přibudou.
+10. **Staré profily bez značky:** délka 3 (pruhy) a 8 → jen Farmland a šestnáct × −2; délka 16 → Farmland a Blossom, most na Blossom stojí celý, Frost −2; délka 24 → všechny tři, oba mosty stojí. Po načtení má každý značku `ostrovy = 1` a 24 čísel.
+11. **Celý zaplacený most bez ostrova:** `mosty = {0,0,0,-1,-1,-1,-1}` a `zony` 8 → hráč dostane Blossom; `mosty = {-1,-1,-1,0,0,0,0}` → dostane Frost bez Blossomu. (Nahrazuje T38 krok 13: zaplacený most na Frost je teď platný stav.)
+12. **Poškozený profil se značkou:** −2 jen v půlce Blossomu → Blossom hráč má, poškozené parcely jsou 63; samé nesmysly a −2 na Frostu → Frost nemá; −2 na Farmlandu → parcela zdarma 63, placená −1, Farmland má vždy.
+13. **Stavba na ostrově, který hráč nemá:** profil s výběhem `o = 2` a bez Blossomu se načte bez toho výběhu, jeho mazlíček má `domov = 0`.
+14. **Zkušební profil s méně ostrovy za sebou:** po profilu se všemi ostrovy a potom jen s Frostem zmizí krajina a parcely Blossomu a vrátí se `Preview_2`.
+15. **Host:** výzvy „Buy land“ a „Build bridge part“ má na cizím ostrově vypnuté hned po příchodu (štítek `OwnerPrompt`, atribut `Majitel`), majitel je má zapnuté.
+16. **Dva klienti:** host vidí Frost bez Blossomu stejně jako majitel (krajina, náhled, mosty) a na Frostu může pomáhat s úklidem.
+
+## T40 Slovo tower, štítek s dalším milníkem a rada k mostu
+
+Štítek kreslí `Controllers/Milnik.luau` (rámeček `Hud.Plocha.Goal`, atributy `Stage`, `Done`, `Total` a počitadlo poskočení `Bumped`), umisťuje a schovává ho `postavitZlato` v `Hud.luau`. Zkušební profil vždy s `pribeh = 1`.
+
+1. **Slova:** v textech pro hráče není `castle` ani `hatchery`. Okno Breed s hotovým vejcem říká `Collect it to send it to a free tower nest.`, s plnými hnízdy `All tower nests are busy. Hatch an egg, then collect this one.`; okno Passes u Extra Nest `One more tower nest: hatch one more egg at the same time.`; okno Shop s prázdnými hnízdy `The tower nests are empty. Buy an egg!`; výzva u věže má druhý řádek `Tower`; v Build při pokusu zastavět cestu `Keep the path to the tower and the bridge free.`; vejce z příběhu `Free … egg in a tower nest!`. Název okna `Nests` a pass `Extra Nest` zůstávají.
+2. **Štítek, parcely:** s profilem `zony = {0,0,0,0,0,-1,-1,-1}` je vlevo pod `+N gold/min` jeden řádek se zámkem `Farmland 5/8 plots` a pod ním tenký pruh vyplněný z pěti osmin. Bez příjmu (žádný mazlíček ve výběhu, `Collect` není vidět) stojí štítek na místě `Collect`.
+3. **Postup:** kup u cedule další parcelu. Text se změní na `Farmland 6/8 plots`, štítek krátce poskočí a pruh zeleně doroste (`Bumped` se zvýší o 1). Při prvním stavu po vstupu do hry se neděje nic.
+4. **Most:** po osmé parcele štítek poskočí a říká `Bridge to Blossom 0/3` s obrázkem mostu a prázdným pruhem; po každém úseku `1/3`, `2/3`. Po třetím úseku `Bridge to Frost 0/4`.
+5. **Všechny ostrovy:** po posledním úseku mostu na Frost `All islands unlocked` s plným pruhem; asi po 10 sekundách štítek zmizí a po novém vstupu do hry se ukáže zase jen na 10 sekund.
+6. **Nepřekáží:** štítek nepřekrývá `Collect`, příjem, radu nahoře ani dlaždice dole. Panel výběhu na levé straně na PC začíná až pod ním; když ho panel přesto překryje (telefon), štítek zmizí a po zavření panelu se vrátí. Klepnutí na štítek nic nedělá a projde do světa.
+7. **Schování:** při souboji (okno Battle jako pruh dole), v Build, při scéně líhnutí nebo nového ostrova, v přístavu a na cizím ostrově štítek není vidět. Na malé obrazovce zmizí s `Collect`, když je otevřené okno.
+8. **Telefon:** na simulovaném iPhonu 16 (733 × 391) je štítek celý pod příjmem, text se vejde bez zmenšení pod 11 px a nedotýká se rady ani dlaždic.
+9. **Rada k mostu bez první výhry:** dospělý mazlíček, `patro = 0`, žádná aréna (ruina neobjevená nebo mazlíček pod úrovní pro ruinu), všech 8 parcel, `mosty` samé −1, zlato 500. Rada říká `Walk to the signpost at the far end of Farmland and pay for the next part of the bridge to Blossom!` (před N2 by mlčela do první výhry). Se zlatem 30 říká rada, na co šetřit (`…the first bridge part`).
+10. **Rada neposílá k ceduli, která odmítne:** stejný profil se 7 parcelami: rada o mostě mlčí (cedule říká `Unlock all of Farmland first · 1 plot to go`, model `Bridge_1` má `Kupovat = false`). Bez mazlíčka rada o mostě také mlčí.
+11. **U rozcestí:** se zlatem na úsek dojdi k ceduli mostu (do 22 studů od svítící plošky). Rada říká `You are at the bridge sign! Pay for the next part and the bridge to Blossom builds itself.` a nezmění se, ani když je na věži hotové vejce, zralá úroda nebo plný výběh. O pár kroků dál se vrátí běžná rada.
+12. **Po první výhře:** pořadí zůstává jako dřív (první úsek, druhý mazlíček, chovna, další úseky, pozvánka do přístavu jen s `patro > 0`).
+
+## T41 Zámek relace při ukládání
+
+Riziko z kontroly kódu: hráč odejde ze serveru A, jehož odchodové uložení se ještě opakuje, a hned se připojí na server B. B načte starší profil a později jím přepíše až dvě minuty postupu. Od 20. 12. má uložený profil pole `zamek = { s = id relace, t = čas }` (`shared/Zamek.luau` pravidla, `server/Systems/Data.luau` zápis přes `UpdateAsync`). Id relace je id serveru a pořadové číslo načtení, takže i návrat na tentýž server je nová relace. Zámek platí `Zamek.PLATI` = 180 s od poslední obnovy, průběžné uložení ho obnovuje každých 120 s i u nezměněného profilu.
+
+Ve Studiu se cizí zámek při načtení nehlídá (zkouška na vlastním profilu nemá čekat). Pro zkoušku zámku nastav před Play v Edit `workspace:SetAttribute("HlidatZamek", true)`. Zkoušej jen s jiným názvem úložiště než `Hraci_v1` (dočasná úprava `JMENO_ULOZISTE` ve zkušební kopii, místo neukládat), cizí server se předstírá zápisem pole `zamek` přes `UpdateAsync` z příkazového řádku.
+
+1. **Nový hráč:** po načtení je v úložišti jen `{ prazdny = true, zamek }`, hráč má výchozí profil. První průběžné uložení zapíše celý profil, `prazdny` zmizí, zámek zůstává náš.
+2. **Průběžné uložení** obnovuje čas zámku, i když se profil nezměnil.
+3. **Odchod (Stop):** uloží se poslední stav a pole `zamek` z uložené hodnoty zmizí.
+4. **Živý cizí zámek při načtení** (mladší než 180 s, `HlidatZamek`): hráč po 20 s čekání dostane `Your progress is still saving on another server. Please rejoin in a minute.`, uložená hodnota i cizí zámek zůstanou beze změny.
+5. **Prošlý cizí zámek** (starší než 180 s): profil se načte hned, zámek je náš.
+6. **Převzetí za běhu:** jiná relace zapíše svůj zámek a změní profil. Nejbližší uložení tady nic nepřepíše, hráč dostane `Your island was opened on another server.`, v úložišti zůstane stav druhé relace.
+7. **Opožděný zápis po puštění:** jiná relace profil změní a zámek smaže. Uložení tady zase nic nepřepíše a hráč je vyhozen stejnou hláškou.
+8. **Starý profil bez pole `zamek`** se načte beze změny dat.
+9. **Návrat na tentýž server** během odchodového uložení: nová relace čeká, až stará dopíše; opožděné puštění staré relace nový zámek nesmaže (zatím jen výpočet).
+10. **Dva skutečné servery** na testovací hře: přeskok mezi servery hned po změně profilu nevrátí postup (otevřené, jde jen na zveřejněné testovací hře).
+11. **Čistý začátek bez ukládání** (`LocalTest.rbxl`) se sestaví a běží bez úložiště.

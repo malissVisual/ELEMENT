@@ -32,7 +32,7 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 - [x] **Habitaty, volná stavba a nepravidelný ostrov** (zadání autora 19. 12., 0.29.0) · Habitaty podle živlu pro 2 až 4 mazlíčky rostou s úrovní, mazlíčci se v nich procházejí, nad plným je mince. Stavby kromě hradu volně s náhledem, staví se i mezi nepořádkem. Ostrov má nepravidelný tvar. [[Testy#T12 Habitaty a volná stavba|T12]] prošel v Play s jedním klientem na PC, zbývá dotyk, dva klienti a uložení.
 - [x] **První vejce v náručí a hrad líhně** (zadání autora 19. 12.) · Dva stojany s vejcem zdarma, nošení v rukou, líheň jako hrad s krystaly. [[Testy#T10 První vejce a hrad|T10]] prošel v Play na PC s jedním klientem. Chybí dotyk a uložení.
 - [ ] **Další budovy** · Sklad nebo věž jako stavba. Čeká na rozhodnutí autora po vyzkoušení líhně a záhonů.
-- [ ] Zámek relace v ukládání (`UpdateAsync`), aby přeskok mezi servery nemohl vrátit postup o poslední dvě minuty. Popis rizika je v deníku u kontroly zabezpečení.
+- [x] Zámek relace v ukládání (`UpdateAsync`), aby přeskok mezi servery nemohl vrátit postup o poslední dvě minuty. Hotovo 20. 12. (`shared/Zamek.luau`, [[Testy]] T41, Play se zkušebním úložištěm); dva skutečné servery zůstávají otevřené ve Vydání.
 - [ ] Porovnat siluety z herní kamery na úrovni 1 a 10, otestovat 36 nových modelů pohromadě na telefonu a ověřit viditelnost vzoru vlajky druhého hráče.
 
 Nový směr od autora. Tohle jsou samostatné pokusy pro [[Přístav přílivu|navržený přístav]]. Odškrtávej podle výsledků ve Studiu a pozorování lidí.
@@ -128,7 +128,7 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [x] V Game Settings > Places nastavit **Server Size = 8** (stejné číslo jako `MAX_HRACU` v `src/shared/Config.luau`, jinak se hráči navíc nevejdou na ostrovy)
 - [x] Založit hru na Robloxu: soukromý zážitek „Element Isles“ (universe `10790533470`, place `100240995594480`), zapnutý přístup Studia k API
 - [ ] Zveřejnit hru pro hráče: nahrát finální verzi (File > Publish to Roblox) a přepnout z Private na Public (dělá hráč sám, ne Claude)
-- [ ] Zámek relace při ukládání (nález kontroly kódu 20. 12.): když odchodové uložení na jednom serveru ještě opakuje pokus a hráč se mezitím připojí jinam, druhý server načte starší profil a později přepíše až 120 s postupu. Řešení je `UpdateAsync` se značkou serveru a času v `server/Systems/Data.luau`. Jde ověřit jen s ukládáním na testovacím účtu, proto se dělá spolu s [[Testy#T5 Návrat do hry|T5]].
+- [ ] Zámek relace při ukládání: **kód hotový 20. 12.** ([[Testy]] T41 kroky 1 až 7 v Play se zkušebním úložištěm), otevřený zůstává krok 10 se dvěma skutečnými servery. Původní nález kontroly kódu 20. 12.: když odchodové uložení na jednom serveru ještě opakuje pokus a hráč se mezitím připojí jinam, druhý server načte starší profil a později přepíše až 120 s postupu. Řešení je `UpdateAsync` se značkou serveru a času v `server/Systems/Data.luau`. Jde ověřit jen s ukládáním na testovacím účtu, proto se dělá spolu s [[Testy#T5 Návrat do hry|T5]].
 - [ ] Začít zapisovat [[Čísla]]
 
 ---
