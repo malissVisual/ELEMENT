@@ -219,7 +219,8 @@ local function habitatHotov(id: number, uroven: number)
 	end, function(misto: CFrame)
 		local slozka = slozkaHabitatu(id)
 		local vybeh = if slozka then slozka:GetAttribute("Vybeh") else nil
-		local pul = (if typeof(vybeh) == "number" then vybeh else 14) / 2 + 1
+		-- Vybeh je polovina plochy pro mazlicky (strana / 2 - 2,8): plot stoji o 2,8 dal
+		local pul = if typeof(vybeh) == "number" then vybeh + 2.8 else 9
 		for i = 0, 7 do
 			local uhel = i * math.pi / 4
 			local bod = misto * CFrame.new(math.cos(uhel) * pul, 0.6, math.sin(uhel) * pul)

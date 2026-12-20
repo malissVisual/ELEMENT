@@ -6,6 +6,7 @@ local Studs = require(script.Parent.Studs)
 local Druhy = require(script.Parent.Druhy)
 local HomeKit = require(script.Parent.HomeKit)
 local Ozdoby = require(script.Parent.Ozdoby)
+local Dominanty = require(script.Parent.Dominanty)
 local Stavby = require(script.Parent.Stavby)
 local Krajina = {}
 local rgb = Color3.fromRGB
@@ -85,6 +86,7 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 	Ozdoby.kvetiny(model, stred, function(_sx: number, _sz: number): number
 		return 52
 	end, { 0, 180 }, vzhled, index)
+	Dominanty.postavit(model, stred, index) -- tresen na Blossomu, jezirko na Frostu
 	if nahled then
 		for _, p in model:GetDescendants() do
 			if p:IsA("BasePart") then
