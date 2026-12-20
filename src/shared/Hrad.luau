@@ -129,6 +129,49 @@ local function vejce(model: Model, n: number, druh: Druhy.Druh, misto: CFrame, m
 	end
 end
 
+-- Vyzdoba (zadani autora 20. 12.: vizualni stranka), nejvys 19 dilu: praporky na vezich se strechou,
+-- dve pochodne na pilirich prujezdu a pruh latky v barve hradu pod klenbou brany. Jen na pohled:
+-- nekoliduje a nejde zasahnout mysi ani paprskem. Pochodne visi na celech piliru, do prujezdu nezasahuji.
+local function vyzdoba(model: Model, povrch: CFrame, barva: Color3, pocet: number)
+	local function ozdoba(jmeno: string, x: number, spodek: number, z: number, sx: number, vyska: number, sz: number, barvaDilu: Color3): Part
+		local p = dil(model, jmeno, povrch, x, spodek, z, sx, vyska, sz, barvaDilu)
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		return p
+	end
+	for _, s in { -1, 1 } do
+		-- Praporek na zerdi nad majakem strechy. Predni vez ho ma, jen dokud na ni neni hnizdo.
+		for _, predni in { true, false } do
+			if not predni or pocet < (if s < 0 then 2 else 3) then
+				local vrch = (if predni then 14 else 19) + 9.37
+				local z = if predni then -3 else 3
+				ozdoba("PennantPole", 9 * s, vrch, z, 0.3, 2.6, 0.3, DREVO)
+				ozdoba("Pennant", 9 * s + 1.05, vrch + 1.5, z, 1.8, 1, 0.2, barva)
+			end
+		end
+		-- Pochoden na cele piliru vedle prujezdu
+		ozdoba("Torch", 3.5 * s, 4.4, -6.05, 0.4, 1.6, 0.4, DREVO)
+		ozdoba("TorchCup", 3.5 * s, 6, -6.05, 0.7, 0.25, 0.7, ZLATA)
+		local plamen = ozdoba("TorchFlame", 3.5 * s, 6.25, -6.05, 0.6, 0.9, 0.6, Color3.fromRGB(255, 170, 70))
+		plamen.Material = Enum.Material.Neon
+		plamen.CastShadow = false
+		local zare = Instance.new("PointLight")
+		zare.Color = Color3.fromRGB(255, 190, 110)
+		zare.Range = 12
+		zare.Brightness = 1.1
+		zare.Shadows = false
+		zare.Parent = plamen
+	end
+	-- Latka pod klenbou: pruh pres celou sirku prujezdu, zlaty lem a tri cipy
+	ozdoba("Drape", 0, 7.5, -5.95, 6, 0.8, 0.2, barva)
+	ozdoba("DrapeTrim", 0, 8.3, -5.95, 6, 0.16, 0.24, ZLATA)
+	for _, x in { -2, 0, 2 } do
+		local delka = if x == 0 then 0.9 else 0.6
+		ozdoba("DrapeTip", x, 7.5 - delka, -5.95, 1, delka, 0.2, barva)
+	end
+end
+
 -- Kde lezi dno hnizda n (vzhledem k povrchu) a jak je velke
 local HNIZDA = {
 	{ misto = CFrame.new(0, 26, 0), pul = 2.5, velke = true, meritko = 1.8 },
@@ -219,6 +262,7 @@ function Hrad.postavit(povrch: CFrame, jmeno: string, pocet: number, druhy: { [n
 		end
 		model:SetAttribute("Sviti_" .. n, -1)
 	end
+	vyzdoba(model, povrch, barva, pocet)
 	return model
 end
 
