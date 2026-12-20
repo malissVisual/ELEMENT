@@ -280,3 +280,24 @@ Autor zadal: commitovat sám, testovat a vylepšovat. Commit `3c1c20a` obsahuje 
 - **Důkaz:** Play, jeden klient, PC, [sestavení 060049](../builds/Element-Isles-0.31.0-20261220-060049/LocalTest.rbxl), konzole bez chyb herních skriptů. Dva moje dřívější pokusy o tutéž zkoušku byly neplatné: okno Studia mělo jinou šířku a kliknutí mířila vedle, poznal jsem to ze snímku.
 - **Neověřeno:** dotyk, dva klienti, skutečný telefon, uložení.
 - **První další krok:** T14 se dvěma klienty, potom malé cíle pro prst v oknech (křížek, Hatch!).
+
+## 20. 12. 2026 · 06:05 · Pomocná relace Claude · Dotyk na začátku hry, sestavení 054952
+
+**Jak se zkoušelo:** Play ve vlastním okně Studia z kopie `builds/Element-Isles-0.31.0-20261220-054952/LocalTest.rbxl`, čistý profil, jeden klient, simulace iPhonu 16 (733 × 391 px). Dotyky posílal nástroj, skutečný telefon to nebyl. Stav čtený na serveru přes `ServerStorage.Test`. Do `src/` jsem nesahal.
+
+- **Prošlo · habitat bez úklidu:** **Take** → joystickem do brány (`startHotov = true`) → **Build** → **Fire Habitat**. Půdorys je zelený hned po výběru karty na místě x 14, z −14, klepnutí na trávník není potřeba. Jedno klepnutí na trávník ho přesunulo na x 22, z −16 a zůstal zelený. **Build here** postavil habitat, `zony[1]` zůstalo 63, zlato 100.
+- **Prošlo · záhon bez úklidu:** **Farm Plot** nabídl zelený půdorys hned vedle habitatu (x 8, z −12), **Build here** ho postavil, `zony[1]` stále 63.
+- **Prošlo · tlačítka parcel v Build:** text se vejde do všech osmi (`TextFits` je pravda), levý sloupec končí na x 282 a pravý začíná na x 332, sloupce se nepřekrývají. Písmo je 10 px u „Locked“ a 8 px u „Buy · 50 gold“ (tlačítko 48 × 26 px), to je na telefonu na hraně čitelnosti. Horní dvě tlačítka leží 20 px nad horním okrajem bezpečné plochy, na snímku jsou vidět celá. Štítek první parcely zakrývá střechu hradu. Snímky [Build](Dotyk-054952-build.jpg), [zelený půdorys](Dotyk-054952-pudorys.jpg).
+- **Prošlo · překážka vedle hradu:** **Mine** u balvanů (tlačítko 144 × 72 px) podržené 2,9 s: `zony[1]` 63 → 62, zlato 105, kamera 0,0°, postava 0,00 studu. Druhá výzva **Dig** ležela po přiblížení kamery celá v oblasti joysticku (střed 267, 267): podržení 2,9 s odklidilo kus (62 → 58, zlato 110), joystick se nespustil a postava se nepohnula.
+- **Nález · kamera po návratu z Build:** před Build se kamera dívá pod úhlem −17° ze 45 studů, po **Build → Back** kolmo dolů (−79°, 46 studů) a tak zůstane. Stejně na telefonu i na PC, stačí čistý profil a dvě klepnutí. Postava se pak ztrácí pod stromy a u hradu zakryje zeď půl obrazovky. Návrat pohledu v `client/Stavba.luau` (řádky 701–707) se neprojeví. Snímek [po návratu](Dotyk-054952-kamera.jpg).
+- **Drobnosti:** rada v Build pořád říká „Build anywhere between the junk. Clear junk for gold and more room.“ Rada po odevzdání vejce říká „press Hatch!“. Konzole dál hlásí 6× `rbxassetid://203785492`.
+- **Neověřeno:** skutečný telefon, dva klienti, uložení, Castle → Hatch! na tomto sestavení.
+- **První další krok:** opravit návrat kamery z Build a zopakovat Build → Back na PC i v simulaci telefonu.
+
+## 20. 12. 2026 · Claude · 0.31.0 · Hatch! → Place na sestavení 060049
+
+- **Play, jeden klient, PC, sestavení 060049:** zkušební profil s hotovým vejcem a habitatem Fire. Castle → Hatch! → Place: mazlíček má `domov = 1`, gemy 0 → 1, Build se zavřel sám, okno Castle zůstalo zavřené a kamera se vrátila na 32,5 studu se sklonem −0,34.
+- **Vysvětlení dřívějšího nálezu z dotyku:** Build se po Place zavírá sám. Klepnutí na místo, kde bylo Back, pak trefí dlaždici Castle, která leží pod ním. Chyba v otevírání okna to není.
+- **Dotyk na 054952 (pomocná relace, záznam výše):** habitat i záhon bez úklidu prošly, texty tlačítek parcel nepřetékají. Její nález s kamerou po Back platí pro 054952, v 060049 je opravený (viz předchozí záznam).
+- **Zbývá z dotyku:** `Buy · 50 gold` má na telefonu písmo 8 px a štítek leží přes střechu hradu. Rada v Build pořád říká `Build anywhere between the junk`.
+- **První další krok:** T14 se dvěma klienty.
