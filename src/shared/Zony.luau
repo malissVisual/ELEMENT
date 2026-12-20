@@ -304,7 +304,8 @@ end
 -- Stred zony na povrchu ostrova. domov = povrch domovskeho ostrova.
 function Zony.stred(domov: CFrame, zona: number): CFrame
 	local x, z = Zony.stredMista(zona)
-	return Pozemky.stred(domov, Zony.ostrov(zona)) * CFrame.new(x, 0, z)
+	local ostrov = Zony.ostrov(zona)
+	return Pozemky.stred(domov, ostrov) * CFrame.new(x, Obrys.vyska(ostrov, x, z), z)
 end
 
 -- Kde stoji cedule parcely: u cesty a celem k ni, at k ni hrac dojde. U prvni rady az za hradem.
@@ -313,7 +314,7 @@ function Zony.cedule(domov: CFrame, zona: number): CFrame
 	local rada = Zony.rada(zona)
 	local x = o.strana * (if rada == 0 then 12 else U_CESTY - 1.2)
 	local z = if rada == 0 then rady(o.ostrov)[1] - 4 else (o.z0 + o.z1) / 2
-	return Pozemky.stred(domov, o.ostrov) * CFrame.new(x, 0, z) * CFrame.Angles(0, -o.strana * math.pi / 2, 0)
+	return Pozemky.stred(domov, o.ostrov) * CFrame.new(x, Obrys.vyska(o.ostrov, x, z), z) * CFrame.Angles(0, -o.strana * math.pi / 2, 0)
 end
 
 -- Kde v parcele lezi prekazky: podil sirky (od cesty k brehu) a hloubky parcely
@@ -423,7 +424,8 @@ end
 
 function Zony.kus(domov: CFrame, zona: number, kus: number): CFrame
 	local x, z = Zony.mistoKusu(zona, kus)
-	return Pozemky.stred(domov, Zony.ostrov(zona)) * CFrame.new(x, 0, z) * CFrame.Angles(0, (zona * 7 + kus * 3) % 6, 0)
+	local ostrov = Zony.ostrov(zona)
+	return Pozemky.stred(domov, ostrov) * CFrame.new(x, Obrys.vyska(ostrov, x, z), z) * CFrame.Angles(0, (zona * 7 + kus * 3) % 6, 0)
 end
 
 -- Za kolikatou uklizenou parcelu je gem: parcel je vic nez byvalo pruhu, gemu ma zustat stejne

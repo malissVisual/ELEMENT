@@ -203,6 +203,10 @@ local function volno(ostrov: number, x: number, z: number, pul: number): boolean
 			return false
 		end
 	end
+	-- Na hrane terasy, tesne pod skalni stenou ani na vrcholu nic neroste (kus by lezel napul ve stene)
+	if Obrys.presHranu(ostrov, z - pul - 1, z + pul + 1) or Obrys.uVrcholu(ostrov, x, z, pul + 1) then
+		return false
+	end
 	return not Stavby.uHradu(ostrov, x, z, pul * 2 + 4)
 end
 
@@ -239,7 +243,7 @@ local function rozsypat(ostrov: number, povrch: CFrame): { Kus }
 			if not samo then
 				continue
 			end
-			local stred = povrch * ram * CFrame.new(x, 0, z)
+			local stred = povrch * ram * CFrame.new(x, Obrys.vyska(ostrov, x, z), z)
 			local dily: { Part } = {}
 			for _, n in navrhy do
 				table.insert(dily, novyDil(n, stred))
@@ -275,7 +279,8 @@ local function zapsat(koren: Instance, povrch: CFrame, mriz: { [number]: boolean
 			local pul = d.Size / 2
 			local px, py, pz = m.RightVector, m.UpVector, m.LookVector
 			local ey = math.abs(px.Y) * pul.X + math.abs(py.Y) * pul.Y + math.abs(pz.Y) * pul.Z
-			if m.Y - ey <= NAD_ZEMI and m.Y + ey >= 0.02 then
+			local my = m.Y - Obrys.vyska(1, m.X, m.Z) -- vyska nad zemi terasy (dalsi ostrovy jsou rovne)
+			if my - ey <= NAD_ZEMI and my + ey >= 0.02 then
 				local ex = math.abs(px.X) * pul.X + math.abs(py.X) * pul.Y + math.abs(pz.X) * pul.Z + OKOLI
 				local ez = math.abs(px.Z) * pul.X + math.abs(py.Z) * pul.Y + math.abs(pz.Z) * pul.Z + OKOLI
 				for ix = math.floor((m.X - ex) / MRIZ), math.floor((m.X + ex) / MRIZ) do

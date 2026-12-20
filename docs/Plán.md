@@ -119,7 +119,7 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
   - [x] N5c · Animace dorůstání (commit d16985f, verze 14, [[Testy]] T25).
   - [x] N2 · Rozcestí na konci Farmlandu se dvěma mosty, které se po zaplacení úseku staví samy (`shared/Mosty.luau`, `Krajina.rozcesti`, `Controllers/MostStavba.luau`, [[Testy]] T38, Play s jedním klientem 20. 12.).
   - [x] N2 · Volba pořadí: vlastnictví ostrovů jako množina, Frost jde koupit před Blossomem (`zony` vždy 24 čísel, −2 = ostrov hráč nemá, značka `ostrovy`, [[Testy]] T39). Otevřené: dva klienti (host na Frostu bez Blossomu).
-  - [ ] N3 · Kopec s terasami na konci Farmlandu, rozcestí na vrcholu (`Obrys.vyska`, oddělená kopie třetí relace, [[Testy]] T36).
+  - [x] N3 · Kopec s terasami na konci Farmlandu, rozcestí na vrcholu (`Obrys.vyska`, `shared/Terasy.luau`, [[Testy]] T36). Otevřené: skutečný telefon, host na terasách.
   - [x] N6 · Příběh: tři kapitoly se zkouškami a strážci, král na konci, trofeje na zdi arény (`Boj.etapa`, `server/Systems/Pribeh.luau`, [[Testy]] T35, Play s jedním klientem na PC u prvního strážce). Zbývá telefon, ostatní strážci v Play a mapa příběhu.
   - [x] N7 · Vejce z hnízd na skalkách v moři: doplavat, vzít do náruče a donést do věže (`shared/Skalky.luau`, [[Testy]] T34, Play s jedním klientem na PC). Zbývá dotyk, dva klienti a plavba člunem.
   - [x] N8 · Aréna a chovna jako zarostlé ruiny na vlastních parcelách Farmlandu: hráč je objeví koupí a úklidem parcely, potom je smí přesunout. Hotovo ve verzi 18 (`shared/Ruiny.luau`, `Controllers/Objev.luau`, [[Testy]] T33).

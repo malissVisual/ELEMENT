@@ -67,7 +67,8 @@ end
 
 -- Kvetiny v kruhu kousek pred plotem. polomer(sx, sz) = jak daleko je v tom smeru okraj travy,
 -- mezery = uhly ve stupnich (0 = +Z, 180 = -Z), kde je branka a kvetiny tam nerostou.
-function Ozdoby.kvetiny(rodic: Instance, povrch: CFrame, polomer: (sx: number, sz: number) -> number, mezery: { number }, vzhled: Vzhled, semeno: number)
+-- zem(x, z) = vyska zeme nad povrchem (Farmland ma terasy, Obrys.vyska); nil = rovny ostrov.
+function Ozdoby.kvetiny(rodic: Instance, povrch: CFrame, polomer: (sx: number, sz: number) -> number, mezery: { number }, vzhled: Vzhled, semeno: number, zem: ((x: number, z: number) -> number)?)
 	local nahoda = Random.new(semeno * 31 + 7)
 	local POCET = 18
 	for i = 1, POCET do
@@ -92,7 +93,7 @@ function Ozdoby.kvetiny(rodic: Instance, povrch: CFrame, polomer: (sx: number, s
 		local uhel = math.rad(stupne)
 		local sx, sz = math.sin(uhel), math.cos(uhel)
 		local r = polomer(sx, sz) - odstup
-		local misto = povrch * CFrame.new(sx * r, 0, sz * r) * CFrame.Angles(0, uhel + (otoceni - math.pi / 2) * 0.1, 0)
+		local misto = povrch * CFrame.new(sx * r, if zem then zem(sx * r, sz * r) else 0, sz * r) * CFrame.Angles(0, uhel + (otoceni - math.pi / 2) * 0.1, 0)
 		local stonek = Studs.dil(rodic, "Stem", misto * CFrame.new(0, vyska / 2, 0), Vector3.new(0.4, vyska, 0.4), vzhled.stonek)
 		stonek.CastShadow = false
 		ozdoba(stonek)

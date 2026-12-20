@@ -186,24 +186,37 @@ local function vnejsi(ostrov: number): number
 	return if dx > 0 then -1 else 1
 end
 
+-- Misto na mostovce (x napric, z po ose mostu) se svislou osou Y: cedule, kuly provazu a zabrana stoji
+-- rovne, i kdyz most z rozcesti klesa. Pred zacatkem mostu (z < 0) lezi misto na rovne plosine rozcesti.
+local function rovne(domov: CFrame, ostrov: number, x: number, z: number): CFrame
+	local bod = Mosty.osa(domov, ostrov) * Vector3.new(x, 0, math.max(z, 0))
+	local _, _, uhel = Pozemky.smer(ostrov)
+	return (domov.Rotation + bod) * CFrame.Angles(0, uhel, 0) * CFrame.new(0, Mosty.VRCH, math.min(z, 0))
+end
+
 -- Kde stoji cedule useku: na konci toho, co uz stoji (u prvniho useku na plosine rozcesti), u vnejsiho
 -- zabradli a natocena k prichazejicimu hraci.
 function Mosty.cedule(domov: CFrame, usek: number): CFrame
 	local z0 = Mosty.usek(usek)
 	local ven = vnejsi(Mosty.ostrov(usek))
-	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(-2.9 * ven, Mosty.VRCH, z0 - 1.3) * CFrame.Angles(0, math.rad(-12) * ven, 0)
+	return rovne(domov, Mosty.ostrov(usek), -2.9 * ven, z0 - 1.3) * CFrame.Angles(0, math.rad(-12) * ven, 0)
 end
 
 -- Svitici ploska na zemi pred nepostavenym usekem (jako tlacitko v tycoonu, plati se u cedule vedle)
 function Mosty.ploska(domov: CFrame, usek: number): CFrame
 	local z0 = Mosty.usek(usek)
-	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(1.2 * vnejsi(Mosty.ostrov(usek)), Mosty.VRCH + 0.08, z0 - 1.7)
+	local x = 1.2 * vnejsi(Mosty.ostrov(usek))
+	if z0 - 1.7 < 0 then
+		-- Prvni usek: ploska lezi na rovne plosine rozcesti
+		return rovne(domov, Mosty.ostrov(usek), x, z0 - 1.7) * CFrame.new(0, 0.08, 0)
+	end
+	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(x, Mosty.VRCH + 0.08, z0 - 1.7)
 end
 
 -- Provaz s praporky pres konec toho, co uz stoji: stred na mostovce a pul delky
 function Mosty.provaz(domov: CFrame, usek: number): (CFrame, number)
 	local z0 = Mosty.usek(usek)
-	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(0, Mosty.VRCH, z0 - 0.3), Mosty.SIRKA / 2 - 0.7
+	return rovne(domov, Mosty.ostrov(usek), 0, z0 - 0.3), Mosty.SIRKA / 2 - 0.7
 end
 
 -- Stred useku na mostovce (konfety, napisy)
@@ -215,7 +228,7 @@ end
 -- Neviditelna zabrana na konci toho, co uz stoji: dal je jen voda, hrac nema spadnout z otevreneho konce
 function Mosty.zabrana(domov: CFrame, usek: number): CFrame
 	local z0 = Mosty.usek(usek)
-	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(0, Mosty.VRCH, z0 + 0.5)
+	return rovne(domov, Mosty.ostrov(usek), 0, z0 + 0.5)
 end
 
 return Mosty

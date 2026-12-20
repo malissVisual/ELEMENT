@@ -12,6 +12,7 @@ local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Prijezd = require(ReplicatedStorage.Shared.Prijezd)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Studs = require(ReplicatedStorage.Shared.Studs)
+local Terasy = require(ReplicatedStorage.Shared.Terasy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 
 local Svet = {}
@@ -210,6 +211,9 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 
 	local povrch = stred * CFrame.new(0, O.VYSKA_TRAVY, 0)
 
+	-- Kopec na konci ostrova (N3): dve terasy, schody v ceste a vrchol. Vysky urcuje Obrys.vyska.
+	Terasy.postavit(model, povrch, index)
+
 	-- Spawn je zapusteny v trave (horni strana v urovni travy) a neviditelny.
 	-- Je otoceny celem ke stredu ostrova, takze hrac po objeveni vidi svuj ostrov.
 	local bodSpawnu = Instance.new("SpawnLocation")
@@ -274,7 +278,14 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 		end
 		local sx, sz = math.sin(uhel), -math.cos(uhel)
 		local vzdalenost = Obrys.polomer(1, sx, sz) - nahoda:NextNumber(4.4, 5) -- kvetiny u plotu rostou 2,7 az 2,8 od okraje, kmen je mine
-		local misto = povrch * CFrame.new(sx * vzdalenost, 0, sz * vzdalenost)
+		local tx, tz = sx * vzdalenost, sz * vzdalenost
+		-- Strom tesne u hrany terasy by stal napul ve stene: uhne o kus dal od hrany
+		for _, t in Obrys.TERASY do
+			if math.abs(tz - t.z) < 2.5 then
+				tz = if tz < t.z then t.z - 2.5 else t.z + 2.5
+			end
+		end
+		local misto = povrch * CFrame.new(tx, Obrys.vyska(1, tx, tz), tz)
 		strom(misto, nahoda:NextNumber(7, 10), dekorace, (i - 1) % 3 + 1)
 	end
 
@@ -286,16 +297,26 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	local predHradem = Config.HRAD.Z - Config.HRAD.PUL_HLOUBKY - 1
 	local zaHradem = Config.HRAD.Z + Config.HRAD.PUL_HLOUBKY + 1
 	Ozdoby.cesta(dekorace, povrch, -(O.SPAWN_OD_STREDU + 4), predHradem, vzhled)
-	Ozdoby.cesta(dekorace, povrch, zaHradem, Mosty.kraj(1) - 1, vzhled) -- dal uz lezi plosina rozcesti
-	Krajina.rozcesti(povrch, dekorace)
-	-- Lucerny mezi cedulemi parcel, at je nezakryvaji: prvni mezi hradem a ceduli prvni rady, dalsi na hranicich rad
+	-- Za hradem cesta stoupa po terasach: dlazba lezi na kazde rovine zvlast, mezi nimi jsou schody (Terasy)
+	local odkud, vyska = zaHradem, 0
+	for _, t in Obrys.TERASY do
+		Ozdoby.cesta(dekorace, povrch * CFrame.new(0, vyska, 0), odkud, t.z, vzhled)
+		odkud, vyska = t.z + Obrys.SCHODY.delka, t.vyska
+	end
+	Ozdoby.cesta(dekorace, povrch * CFrame.new(0, vyska, 0), odkud, Obrys.VRCHOL.schody, vzhled) -- dal jsou schody na vrchol
+	Krajina.rozcesti(povrch, dekorace) -- basta s plosinou a rozcestnikem na vrcholu
+	-- Lucerny: prvni mezi hradem a ceduli prvni rady, dalsi nahore na stene vedle schodu kazde terasy
 	local rady = Zony.rady(1)
-	for i, z in { math.round((zaHradem - 1 + rady[1] - 4) / 2), rady[2], rady[3] } do
-		Ozdoby.lucerna(dekorace, povrch * CFrame.new(if i % 2 == 1 then -3.6 else 3.6, 0, z))
+	Ozdoby.lucerna(dekorace, povrch * CFrame.new(-3.6, 0, math.round((zaHradem - 1 + rady[1] - 4) / 2)))
+	for i, t in Obrys.TERASY do
+		local lx, lz = (if i % 2 == 1 then 1 else -1) * (Obrys.SCHODY.pul + 1.6), t.z + 1.5
+		Ozdoby.lucerna(dekorace, povrch * CFrame.new(lx, Obrys.vyska(1, lx, lz), lz))
 	end
 	Ozdoby.kvetiny(dekorace, povrch, function(sx: number, sz: number): number
 		return Obrys.polomer(1, sx, sz)
-	end, { 0, 180 }, vzhled, index)
+	end, { 0, 180 }, vzhled, index, function(x: number, z: number): number
+		return Obrys.vyska(1, x, z)
+	end)
 
 	-- Par kamenu na plazi
 	for i = 1, 4 do
@@ -312,7 +333,8 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	for _, stupne in { 105, 255 } do
 		local uhel = math.rad(stupne + nahoda:NextNumber(-5, 5))
 		local px, pz = math.sin(uhel), -math.cos(uhel)
-		local vzdalenost = Obrys.polomer(1, px, pz) + Obrys.PLAZ * 0.55
+		-- Skala teras presahuje travu az o 4,7 studu: palmy stoji dal na plazi, at kmen nestoji ve skale
+		local vzdalenost = Obrys.polomer(1, px, pz) + Obrys.PLAZ * 0.72
 		palma(stred * CFrame.new(px * vzdalenost, O.VYSKA_PLAZE, pz * vzdalenost) * CFrame.Angles(0, uhel + math.pi / 2, 0), dekorace)
 	end
 	for i, stupne in { 72, 88, 162, 198, 272, 288 } do

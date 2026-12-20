@@ -593,6 +593,7 @@ Pole `zony` má vždy 24 čísel (3 ostrovy × 8 parcel), parcely ostrova, kter�
 14. **Zkušební profil s méně ostrovy za sebou:** po profilu se všemi ostrovy a potom jen s Frostem zmizí krajina a parcely Blossomu a vrátí se `Preview_2`.
 15. **Host:** výzvy „Buy land“ a „Build bridge part“ má na cizím ostrově vypnuté hned po příchodu (štítek `OwnerPrompt`, atribut `Majitel`), majitel je má zapnuté.
 16. **Dva klienti:** host vidí Frost bez Blossomu stejně jako majitel (krajina, náhled, mosty) a na Frostu může pomáhat s úklidem.
+17. **Okno Build u ostrova, který hráč nemá:** rada je na dvou řádcích uvnitř panelu a hned pod ní jsou karty ostrovů a Back (žádný prázdný pruh po tlačítkách staveb). Na PC má panel výšku 104 místo 156, na 733 × 391 je písmo rady aspoň 11 px a karty ostrovů aspoň 40 px vysoké. Po kliknutí na vlastní ostrov se panel vrátí na plnou výšku se stavbami.
 
 ## T40 Slovo tower, štítek s dalším milníkem a rada k mostu
 

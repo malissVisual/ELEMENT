@@ -521,6 +521,7 @@ local function opravit(ulozene: any): DataHrace
 			Stavby.poZvetseni(data :: any)
 		end
 		Stavby.vyhnoutHradu(data :: any) -- hrad se 20. 12. prestehoval: co stalo na jeho novem miste, uhne
+		Stavby.poTerasach(data :: any) -- kopec s terasami (N3): co lezelo pres hranu terasy, uhne do sve rady
 		Stavby.uvolnitZony(data :: any) -- parcely se 20. 12. zmenily: kde hrac stavi, tam mu zeme patri
 		-- Profil ulozeny pred arenou (pole arenaZdarma v nem neni) nesmi o souboje prijit: kdo uz ma mazlicka
 		-- nebo ve vezi vyhral, dostane arenu zdarma na nejblizsim volnem miste. Kdyz misto neni, ma ji v zasobe

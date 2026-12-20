@@ -54,4 +54,102 @@ function Obrys.uvnitr(ostrov: number, x: number, z: number, okraj: number): bool
 	return x * x + z * z <= math.max(0, Obrys.polomer(ostrov, x, z) - okraj) ^ 2
 end
 
+-- Kopec na konci Farmlandu (napad autora N3, 20. 12.: "Farmland ne jen rovny, hornaty povrch, kde se da
+-- dal stavet, nahore nejvyssi misto"). Zadni cast ostrova stoupa ve dvou terasach: treti rada parcel
+-- (Zony: z od 18) lezi o 4 study vys, ctvrta (z od 41) o 8. Hrana terasy je kolma skalni stena pres celou
+-- sirku ostrova. Cestou uprostred vedou kamenne schody zaseknute do terasy: pruh |x| < SCHODY.pul
+-- stoupa od hrany po stupnich SCHODY.delka studu do hloubky. Na konci cesty je vrchol s rozcestim
+-- (napad N2): kamenna basta s drevenou plosinou, ze ktere klesaji mosty k dalsim ostrovum. Plosinu stavi
+-- Krajina.rozcesti jako Studs.kruh o polomeru VRCHOL.polomer kolem z = VRCHOL.z (Pozemky.ROZCESTI,
+-- POLOMER_PLOSINY a VYSKA_ROZCESTI se berou odsud), k ni vede sest stupnu.
+-- Vysky jsou nad travou ostrova (povrch). Vsechno, co na Farmlandu stoji na zemi, se pta Obrys.vyska.
+Obrys.TERASY = { { z = 18, vyska = 4 }, { z = 41, vyska = 8 } } -- z = hrana (zacatek rady parcel), vyska = nad travou
+Obrys.SCHODY = { pul = 4, delka = 10, stupnu = 8 }
+-- z = stred plosiny (cesta konci pred ni), pul = pul sirky slozene plosiny, hrana = jeji predni okraj nad cestou
+Obrys.VRCHOL = { z = math.floor(Obrys.polomer(1, 0, 1)) + 1, polomer = 8.5, pul = 8, vyska = 11, schody = 54, hrana = 60, stupnu = 6 }
+Obrys.POD_HRANOU = 1 -- pruh pod skalni stenou, kde se nestavi (rimsy steny do nej vycnivaji)
+
+-- Lezi bod na plosine vrcholu? Plosina je Studs.kruh: pruhy siroke 4 study, kazdy dlouhy podle kruhu
+-- zaokrouhlene na cele study. Tady je stejny vypocet, aby vyska sedela s dily na stud presne
+-- (pro polomer 8,5: x od -4 do 4 a z od 60 do 76, x od -8 do 8 a z od 62 do 74).
+function Obrys.naVrcholu(x: number, z: number): boolean
+	local vr = Obrys.VRCHOL
+	local sx = (math.floor(x / 4) + 0.5) * 4
+	if math.abs(sx) >= vr.polomer then
+		return false
+	end
+	local pul = math.floor(math.sqrt(vr.polomer * vr.polomer - sx * sx) + 0.5)
+	return z >= vr.z - pul and z < vr.z + pul
+end
+
+-- Vyska zeme nad travou ostrova v miste x, z (mistni souradnice). Ostrovy Blossom a Frost jsou rovne.
+-- Mimo travu je 0 (plaz lezi niz, o tu se stara stavba ostrova), jen vrchol presahuje nad plaz.
+function Obrys.vyska(ostrov: number, x: number, z: number): number
+	if ostrov ~= 1 or z < Obrys.TERASY[1].z then
+		return 0
+	end
+	local vr = Obrys.VRCHOL
+	if Obrys.naVrcholu(x, z) then
+		return vr.vyska
+	end
+	if not Obrys.uvnitr(1, x, z, 0) then
+		return 0
+	end
+	local sch = Obrys.SCHODY
+	local naSchodech = math.abs(x) < sch.pul
+	local vyska = 0
+	for _, t in Obrys.TERASY do
+		if z >= t.z then
+			if naSchodech and z < t.z + sch.delka then
+				-- Stupen: prvni zacina hned na hrane a je o jeden dil vys nez zem pod stenou
+				local stupen = math.floor((z - t.z) / (sch.delka / sch.stupnu)) + 1
+				return vyska + (t.vyska - vyska) * stupen / sch.stupnu
+			end
+			vyska = t.vyska
+		end
+	end
+	if naSchodech and z >= vr.schody and z < vr.hrana then
+		local stupen = math.floor((z - vr.schody) / ((vr.hrana - vr.schody) / vr.stupnu)) + 1
+		return vyska + (vr.vyska - vyska) * stupen / vr.stupnu
+	end
+	return vyska
+end
+
+-- Vysky rovin, na kterych se na ostrove stavi, od nejvyssi (pro prumet kurzoru v rezimu stavby)
+function Obrys.urovne(ostrov: number): { number }
+	if ostrov ~= 1 then
+		return { 0 }
+	end
+	local urovne = { 0 }
+	for _, t in Obrys.TERASY do
+		table.insert(urovne, 1, t.vyska)
+	end
+	return urovne
+end
+
+-- Lezi pas od z0 do z1 pres hranu terasy (nebo v pruhu tesne pod stenou)? Stavba musi stat cela na jedne rovine.
+function Obrys.presHranu(ostrov: number, z0: number, z1: number): boolean
+	if ostrov ~= 1 then
+		return false
+	end
+	for _, t in Obrys.TERASY do
+		if z0 < t.z and z1 > t.z - Obrys.POD_HRANOU then
+			return true
+		end
+	end
+	return false
+end
+
+-- Zasahuje ctverec se stredem x, z a pulstranou `pul` na vrchol nebo tesne k jeho skale?
+function Obrys.uVrcholu(ostrov: number, x: number, z: number, pul: number): boolean
+	if ostrov ~= 1 then
+		return false
+	end
+	local vr = Obrys.VRCHOL
+	if z + pul <= vr.hrana - Obrys.POD_HRANOU then
+		return false
+	end
+	return math.abs(x) - pul < vr.pul + Obrys.POD_HRANOU
+end
+
 return Obrys

@@ -1513,3 +1513,32 @@ Snímky: [začátek příběhu](T37-1-pruh-zacatek-pc.jpg) · [před králem](T3
 - **Neověřeno:** dva klienti (T39 kroky 15 a 16, zadáno pomocné relaci), telefon, zvuk nového ostrova poslechem, staré profily v konečné kombinaci (pomocná relace je prošla na svém sestavení), analyzátor `--!strict`.
 - **Při zveřejnění:** restartovat všechny servery (značka `ostrovy`: starší server by −2 přepsal a daroval Blossom i Frost).
 - **První další krok:** relace s terasami přehraje N3 na tento commit; potom Play celku a verze 19.
+
+### 20. 12. 2026 15:40 · Claude (pomocná relace) · N3 přehráno na e3cb936 (množina ostrovů), jen výpočet nad moduly, necommitnuto
+
+- **Přehrání:** `sh n3/prehrat.sh e3cb936` prošlo bez úpravy kotev, všech 13 souborů sedí. Sestavení `C:\Users\malis\AppData\Local\Temp\claude\s\393865260741\scratchpad\n3\work\builds\Element-Isles-0.32.0-20261220-153233\LocalTest.rbxl`. Řádek `Stavby.poTerasach` je v `Data.luau` dál mezi `vyhnoutHradu` a `uvolnitZony`.
+- **Výpočet v režimu Edit téže kopie (moduly `Shared`, bez Play, volných bylo 1,2 GB):** rozcestí 68, výška 11, délka obou mostů 60,2; zábrana, cedule a provaz všech sedmi úseků stojí svisle. Starý profil se stavbami přes hranu ve dvou podobách, jen Farmland a Frost bez Blossomu (`Stavby.ma` = ano, ne, ano): po `Stavby.poTerasach` projde každá stavba `Stavby.lze`, stavby na Frostu zůstaly na místě. Terén mimo Studio: 268 674 bodů, 0 neshod.
+- **Chyba nalezená výpočtem a opravená (`03_pravidla.py`):** výběh úrovně 3 na (58,30) při aréně na (29,−20) neměl v dosahu ±45 studů žádné místo a zůstal ležet přes hranu terasy. `poTerasach` teď při neúspěchu hledá ještě na druhé straně cesty; výběh skončí na (−41,4).
+- **Neověřeno:** Play přehrané kopie (načtení, chůze, stavba, most na novém základu). Play celku dělá vedoucí relace.
+- **První další krok:** Play ke skriptu sklizně `sber\nahrady_sber.py`, až bude volných aspoň 3,5 GB.
+
+### 20. 12. 2026 15:40 · Claude (pomocná relace) · dva klienti na e3cb936: host na Frostu bez Blossomu, stavba mostu u hosta, štítek milníku; panel Build u zamčeného ostrova (skript, necommitováno)
+
+Kopie `git archive e3cb936` + `nahrady_panel_build.py`, sestavení 153104, vlastní Studio, PC. Jeden klient pro okno Build, potom místní server a dva klienti přes `ExecuteMultiplayerTestAsync(2, "x")`. Majitel Player1: celý Farmland, Frost (8 parcel po 63), bez Blossomu, 5000 zlata. Host Player2: nový profil, 100 zlata.
+
+- **T39 krok 15 prošel:** host měl výzvu majitele „Build bridge part · 100 gold“ vypnutou už před cestou i 0,1 až 3,3 s po příchodu (žádný okamžik se zapnutou cizí výzvou), majitel ji měl zapnutou. Když ji host u sebe zapnul násilím, do 0,2 s se zase vypnula a podržení nic nezměnilo (zlato 105 → 105).
+- **T39 krok 16 prošel:** host i majitel mají stejný obsah ostrova (krajina `Frost` 188 dílů, `Preview_2` 189, `Fence_3` 215, `Zone_17` až `Zone_24`, mosty `Bridge_1` až `Bridge_7` se stejnými počty dílů). Host na Frostu odklidil „Frozen Creek“ v parcele 17: host 100 → 105, majitel 5000 → 5005, parcela 63 → 62. [Snímek](T39-4-host-na-frostu-bez-blossomu.jpg).
+- **T38 stavba mostu viděná hostem prošla:** majitel zaplatil všechny tři úseky k Blossomu skutečnou výzvou u cedule (5005 → 4905 → 4755 → 4505). U hosta se pokaždé objevila složka `BridgeBuildFx` s 19 kopiemi, skutečná prkna byla po dobu skládání schovaná a kopie mizely jedna po druhé (první úsek 1,6 s; třetí zpomalený přes `BridgeBuildSpeed`, [snímek](T38-host-stavba-tretiho-useku.jpg)). Cedule dalšího úseku u hosta ukázala „Bridge to Blossom · 150 gold“ a potom 250. Po dostavění host přešel pěšky z rozcestí na Blossom (8 kroků po 8 studech, výška 5,0 až 5,1, nikde nepropadl) a viděl `Fence_2`, krajinu Blossomu a 16 parcel, `Preview_2` zmizel.
+- **Štítek milníku u hosta prošel:** na cizím ostrově `Goal.Visible = false` (po příchodu i po odemčení Blossomu), po návratu domů se ukázal s „Farmland 1/8 plots“. Majitel měl „Bridge to Blossom 0/3“, po prvním úseku 1/3.
+- **Panel Build u zamčeného ostrova (`nahrady_panel_build.py`, 4 náhrady ve `client/Stavba.luau`, nad e3cb936, prošel i nad dnešní pracovní složkou):** karty ostrovů a Back se posunou hned pod radu a panel má výšku 104 místo 156. Na PC rada 671 × 15 v poli 684 × 38, na simulovaném iPhonu 16 (733 × 391, měřítko 0,75) písmo 11,3 px, karty 133 × 40, panel 526 × 78; po kliknutí na vlastní ostrov zpět 156 se stavbami. Snímky [PC](T39-2-build-zamceny-ostrov-pc.jpg) a [telefon](T39-3-build-zamceny-ostrov-iphone16.jpg). Do [[Testy]] přidán krok 17 u T39.
+- **Konzole:** server i host bez chyb, jen známé varování k assetu 203785492.
+- **Neověřeno:** skutečný telefon, host na simulovaném telefonu, stavba mostu sledovaná z velké dálky (hranice 260 studů).
+- **První další krok:** přehrát `nahrady_panel_build.py` do repa a commitnout; potom verze 19.
+
+### 20. 12. 2026 15:45 · Claude · N3 terasy commitnuté, Play celku nad množinou ostrovů
+
+- **Commit:** skripty N3 pomocné relace (13 souborů, nový `shared/Terasy.luau`) přehrané na e3cb936 bez úpravy kotev, k tomu skript panelu Build u zamčeného ostrova (4 náhrady ve `Stavba.luau`, ověřený v Play pomocnou relací nad e3cb936; v kombinaci s N3 jen přehrání a sestavení 154309).
+- **Kontrola zdroje:** přečetl jsem celý rozdíl N3 (`Obrys`, `Pozemky`, `Zony`, `Stavby`, `Mosty`, `Krajina`, `Ploty`, `Svet`, `Stavba`, `Terasy`).
+- **Play celku, jeden klient, PC, moje Studio, sestavení 153331 z oddělené kopie (HEAD e3cb936 + N3):** nový hráč načten, model `Terasy` 264 dílů, ostrov 2 694 dílů, plošina rozcestí ve výšce 11 nad trávou; chůze `MoveTo` od věže po cestě na vrchol: výšky nohou 0 → 1,55 → 3,98 → 5,42 → 7,99 → 9,44 → 11,09, **0 skoků**; Frost první (úseky 4 až 7, 9000 → 7000), chůze po klesajícím mostě z vrcholu na Frost 0 skoků, nejnižší výška 5,0 (nikde nepropadl), skončil na trávě Frostu; starý profil se stavbami přes hranu: výběh úrovně 2 z (30,18) na (30,29), výběh z (−30,42) na (−30,50), farmy, aréna (−21,0) a chovna (29,0) na místě, domovy mazlíčků zachované, výběhy stojí ve výšce své terasy (průměr dílů 3,5 / 7,2 / 11,1); 12 736 instancí, 60 fps, server i klient 0 chyb a varování.
+- **Neověřeno mnou:** stavba myší a prstem na terase a odmítnutí přes hranu (prošla pomocná relace nad 6f1b22c), skutečný telefon, host na terasách, analyzátor `--!strict`.
+- **První další krok:** pojistky sklizně a T42 od pomocných relací, potom verze 19 do cloudu s krátkým Play na profilu autora (starý profil bez zámku a bez značky `ostrovy`, stavby vůči terasám).

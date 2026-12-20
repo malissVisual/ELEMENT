@@ -494,6 +494,7 @@ local Texty = {
 	NEJDE_NEPORADEK = "Junk is in the way. Clear it or pick another spot.",
 	NEJDE_RUST = "No room to grow here.\nMove it first.",
 	NEJDE_OBSAZENO = "Something already stands here.",
+	NEJDE_TERASA = "Too close to the cliff. Build on one level.",
 	NEJDE_RUINA = "Old ruins stand here. Clear around them first.",
 	NEJDE_ZLATO = "Not enough gold.",
 	NEJDE_ZIVEL = "Build a habitat for your egg first.",

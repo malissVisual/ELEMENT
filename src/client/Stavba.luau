@@ -156,6 +156,8 @@ local smerVolne: Vector3? = nil -- kam se hrac dival, nez kameru prevzala stavba
 local NEJVETSI_ODDALENI = 130
 local SIRKA_MENU = 700
 local RADA_PISMO = 17 -- pismo rady nad tlacitky; dlouha rada se zalomi na dva radky o 2 body mensi
+local RADA_OSTROVU = 124 -- stred rady s kartami ostrovu a tlacitkem Back od vrchu nabidky
+local RADA_ZAMCENY = 70 -- totez u ostrova, ktery hrac nema: hned pod radou (tlacitka maji na telefonu az 56 na vysku)
 -- Plocha pro prst (nalez z iPhonu 16, 20. 12.): kdyz je nabidka zmensena (telefon), maji tlacitka
 -- na obrazovce aspon 40 px. Pri meritku 1 (PC) zustava vsechno, jak bylo.
 local PRST = 40
@@ -221,11 +223,18 @@ local function rozlozitKartu()
 	local sPokladnou = pokladna.Visible
 	-- Pri pokladani stavby zbyde z nabidky jen radek s radou: ovladani je primo u stavby
 	local pokladam = umisteni ~= nil
-	menu.Size = UDim2.fromOffset(SIRKA_MENU, if pokladam then 36 elseif sKartou then 98 else 156)
+	-- U ostrova, ktery hrac nema, se nic nestavi: z nabidky zbyde rada (dva radky) a rada ostrovu.
+	-- Prazdny pruh po tlacitkach staveb mizi, rada ostrovu se posune pod radu.
+	local s = stav
+	local zamceny = not pokladam and not sKartou and oznacena == nil and presazuji == nil and s ~= nil and not Stavby.ma(s.zony, vybrany)
+	local radaOstrovu = UDim.new(0, if zamceny then RADA_ZAMCENY else RADA_OSTROVU)
+	menu.Size = UDim2.fromOffset(SIRKA_MENU, if pokladam then 36 elseif sKartou then 98 elseif zamceny then RADA_ZAMCENY + 34 else 156)
 	for _, t in karty do
 		t.Visible = not sKartou and not pokladam
+		t.Position = UDim2.new(t.Position.X, radaOstrovu)
 	end
 	konecStavby.Visible = not sKartou and not pokladam
+	konecStavby.Position = UDim2.new(konecStavby.Position.X, radaOstrovu)
 	if uzka then
 		-- Jeden radek: jmeno, hvezdicky, popis a u habitatu pokladna vpravo
 		karta.Size = UDim2.fromOffset(SIRKA_MENU, 40)
@@ -332,7 +341,8 @@ end
 local function textDuvodu(duvod: string?): string?
 	return if duvod == "breh" then Texty.NEJDE_BREH elseif duvod == "cesta" then Texty.NEJDE_CESTA
 		elseif duvod == "zona" then Texty.NEJDE_ZONA elseif duvod == "neporadek" then Texty.NEJDE_NEPORADEK
-		elseif duvod == "obsazeno" then Texty.NEJDE_OBSAZENO elseif duvod == "ruina" then Texty.NEJDE_RUINA else nil
+		elseif duvod == "obsazeno" then Texty.NEJDE_OBSAZENO elseif duvod == "ruina" then Texty.NEJDE_RUINA
+		elseif duvod == "terasa" then Texty.NEJDE_TERASA else nil
 end
 
 -- Cena toho, co hrac umistuje (presun je zdarma). nil = uz dalsi postavit nejde.
@@ -1084,9 +1094,20 @@ local function ukazatNa(pozice: Vector3)
 	local paprsek = cam:ScreenPointToRay(pozice.X, pozice.Y)
 	local stred = Pozemky.stred(zaklad, vybrany)
 	if math.abs(paprsek.Direction.Y) < 1e-4 then return end
-	local t = (stred.Position.Y - paprsek.Origin.Y) / paprsek.Direction.Y
-	if t <= 0 then return end
-	local mistni = stred:PointToObjectSpace(paprsek.Origin + paprsek.Direction * t)
+	-- Farmland ma terasy (Obrys.vyska): paprsek se zkusi s rovinou kazde terasy od nejvyssi a plati prvni,
+	-- kde zem v miste pruseciku opravdu tak vysoko lezi. Nahled pak lezi na zemi, na kterou hrac ukazuje.
+	local mistni: Vector3? = nil
+	for _, vyska in Obrys.urovne(vybrany) do
+		local t = (stred.Position.Y + vyska - paprsek.Origin.Y) / paprsek.Direction.Y
+		if t > 0 then
+			local bod = stred:PointToObjectSpace(paprsek.Origin + paprsek.Direction * t)
+			if vyska == 0 or Obrys.vyska(vybrany, math.round(bod.X), math.round(bod.Z)) >= vyska then
+				mistni = bod
+				break
+			end
+		end
+	end
+	if not mistni then return end
 	-- Dal nez na kraj ostrova nahled nejede: v mori by ho hrac pri posunu kamery ztratil z oci
 	local x = math.clamp(math.round(mistni.X), -Obrys.NEJVETSI, Obrys.NEJVETSI)
 	local z = math.clamp(math.round(mistni.Z), -Obrys.NEJVETSI, Obrys.NEJVETSI)
@@ -1294,7 +1315,8 @@ local function kamera(dt: number?)
 			end
 			pohled = kde
 			-- Stavba je kousek nad stredem obrazovky, pod ni je misto na tlacitka
-			chciCil = (stred * CFrame.new(kde.X, 0, kde.Y - 0.1 * chciVysku)).Position
+			-- Na terase (Obrys.vyska) kamera stoupa se zemi, at je stavba porad stejne velka a na stejnem miste obrazovky
+			chciCil = (stred * CFrame.new(kde.X, Obrys.vyska(vybrany, math.round(kde.X), math.round(kde.Y)), kde.Y - 0.1 * chciVysku)).Position
 		else
 			pohled = nil
 		end
@@ -1892,7 +1914,7 @@ function Stavba.start(hlavni: ScreenGui)
 	-- Ostrovy a navrat
 	for i, info in Config.OSTROVY do
 		local sirka = (SIRKA_MENU - 130) / #Config.OSTROVY
-		local t = vMenu("Island_" .. i, info.jmeno, list, 6 + sirka * (i - 0.5), 124, sirka - 12, 50)
+		local t = vMenu("Island_" .. i, info.jmeno, list, 6 + sirka * (i - 0.5), RADA_OSTROVU, sirka - 12, 50)
 		t.Activated:Connect(function()
 			uklidit()
 			vybrany = i
@@ -1903,7 +1925,7 @@ function Stavba.start(hlavni: ScreenGui)
 		end)
 		karty[i] = t
 	end
-	local konec = vMenu("Back", Texty.ZPET, modra, SIRKA_MENU - 62, 124, 106, 50)
+	local konec = vMenu("Back", Texty.ZPET, modra, SIRKA_MENU - 62, RADA_OSTROVU, 106, 50)
 	konec.TextSize = 18
 	konec.Activated:Connect(zavrit)
 	konecStavby = konec

@@ -134,8 +134,10 @@ end
 
 -- Stred stavby ve svete. domov = povrch domovskeho ostrova. r = otoceni stavby (nil = 0):
 -- stavitele kladou dily vuci tomuto mistu, takze se s nim otoci cela stavba vcetne dveri.
+-- Stavba stoji na zemi ve vysce sveho stredu (Farmland ma terasy, Obrys.vyska); pres hranu terasy
+-- stavet nejde (Stavby.lze), takze cely pudorys lezi na jedne rovine.
 function Stavby.svet(domov: CFrame, o: number, x: number, z: number, r: number?): CFrame
-	return Pozemky.stred(domov, o) * CFrame.new(x, 0, z) * OTOCENI[Stavby.otoceni(r)]
+	return Pozemky.stred(domov, o) * CFrame.new(x, Obrys.vyska(o, x, z), z) * OTOCENI[Stavby.otoceni(r)]
 end
 
 local function prekryv(ax: number, az: number, a: number, bx: number, bz: number, b: number): boolean
@@ -174,7 +176,8 @@ end
 -- uroven = uroven habitatu, o ktery jde (urcuje velikost; novy habitat ma 1).
 -- strana = vlastni pudorys stavby misto vychoziho (jen prepocet starych profilu: puvodni maly habitat).
 -- Vraci false a duvod: "misto" (spatne souradnice nebo ostrov), "breh", "cesta", "zona" (nekoupena),
--- "neporadek" (v ceste lezi kus neporadku), "obsazeno", "ruina" (stoji tu neobjevena ruina nebo je to pred jejimi dvermi).
+-- "neporadek" (v ceste lezi kus neporadku), "obsazeno", "ruina" (stoji tu neobjevena ruina nebo je to pred jejimi dvermi),
+-- "terasa" (stavba by lezela pres hranu terasy, tesne pod skalni stenou nebo na vrcholu kopce).
 function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?, strana: number?): (boolean, string?)
 	if typeof(o) ~= "number" or typeof(x) ~= "number" or typeof(z) ~= "number" then
 		return false, "misto"
@@ -196,6 +199,10 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 	end
 	if math.abs(x) < Stavby.CESTA + pul or Stavby.uHradu(o, x, z, s) then
 		return false, "cesta"
+	end
+	-- Cela stavba musi stat na jedne rovine: ne pres hranu terasy a ne tesne pod skalni stenou
+	if Obrys.presHranu(o, z - pul, z + pul) or Obrys.uVrcholu(o, x, z, pul) then
+		return false, "terasa"
 	end
 	-- Zona musi byt hrace. Okraje o kousek dovnitr, at stavba na hranici dvou zon patri jen do te, kde opravdu lezi.
 	-- Stavet se da i mezi neporadkem, jen ne pres kus, ktery jeste lezi.
@@ -490,6 +497,72 @@ function Stavby.poZvetseni(r: Rozlozeni): number
 			return
 		end
 		local x, z = presunout(r, volne, typ, m.o, m.x, m.z, vynechat, uroven, strana)
+		if x ~= m.x or z ~= m.z then
+			m.x, m.z = x, z
+			posunuto += 1
+		end
+	end
+	for _, h in r.habitaty do
+		srovnat("habitat", h, h.id, h.uroven, Stavby.stranaHabitatu(h))
+	end
+	for i, m in r.zahony do
+		srovnat("zahon", m, i, nil, Stavby.ZAHON)
+	end
+	local arena = r.arena
+	if arena then
+		srovnat("arena", arena, 1, nil, Stavby.ARENA)
+	end
+	local chovna = r.chovna
+	if chovna then
+		srovnat("chovna", chovna, 1, nil, Stavby.CHOVNA)
+	end
+	return posunuto
+end
+
+-- Kopec s terasami (N3): stavba ulozena pred terasami muze lezet pres hranu nebo na vrcholu. Posune se do rady, ve ktere
+-- ma stred, na nejblizsi misto, kde stat smi (nejdriv volna zem hrace, pak jeho neuklizena, nakonec nekoupena;
+-- zemi pod ni pak srovna uvolnitZony). Kdyz v te rade misto neni, hleda se kdekoli na ostrove, a kdyz ani
+-- tam, zustane stat (o stavbu hrac neprijde, stoji pak ve vysce sveho stredu). Vraci, kolik staveb se posunulo.
+-- Vola se pri kazdem nacteni profilu: stavba, ktera pres hranu nelezi, se ani nezkouma dal.
+function Stavby.poTerasach(r: Rozlozeni): number
+	local volne = bezNeporadku(r)
+	local posunuto = 0
+	local function srovnat(typ: string, m: { o: number, x: number, z: number }, vynechat: number, uroven: number?, strana: number)
+		if not Obrys.presHranu(m.o, m.z - strana / 2, m.z + strana / 2) and not Obrys.uVrcholu(m.o, m.x, m.z, strana / 2) then
+			return
+		end
+		local rada = Zony.rada(Zony.zonaMista(m.o, m.x, m.z))
+		local nejlepsi: Posun? = nil
+		local nejlepsiTrida = 4
+		for _, p in posuny() do -- od nejblizsiho
+			local x, z = m.x + p.dx, m.z + p.dz
+			if Zony.rada(Zony.zonaMista(m.o, x, z)) == rada then
+				local lze, duvod = Stavby.lze(r, typ, m.o, x, z, typ, vynechat, uroven, strana)
+				local trida = if lze then 1 elseif duvod == "neporadek" then 2 elseif duvod == "zona" then 3 else 4
+				if trida > 1 and trida < nejlepsiTrida and not Stavby.lze(volne, typ, m.o, x, z, typ, vynechat, uroven, strana) then
+					trida = 4
+				end
+				if trida < nejlepsiTrida then
+					nejlepsi, nejlepsiTrida = p, trida
+					if trida == 1 then
+						break
+					end
+				end
+			end
+		end
+		local x, z = m.x, m.z
+		if nejlepsi then
+			x, z = m.x + nejlepsi.dx, m.z + nejlepsi.dz
+		else
+			x, z = presunout(r, volne, typ, m.o, m.x, m.z, vynechat, uroven, strana)
+			if x == m.x and z == m.z then
+				-- V dosahu misto neni (velky vybeh na zastavenem ostrove): hledej jeste na druhe strane cesty
+				local jx, jz = presunout(r, volne, typ, m.o, -m.x, m.z, vynechat, uroven, strana)
+				if jx ~= -m.x or jz ~= m.z then
+					x, z = jx, jz
+				end
+			end
+		end
 		if x ~= m.x or z ~= m.z then
 			m.x, m.z = x, z
 			posunuto += 1

@@ -70,10 +70,34 @@ end
 -- svetla = krajni kuly dostanou lucernu (stoji u branky).
 -- rohy = cisla bodu, kde stoji vyssi rohovy kul s praporkem.
 -- zabrana = plot zastavi chuzi (neviditelna stena do vysky 4 studu, da se preskocit).
-function Ploty.cara(rodic: Instance, povrch: CFrame, body: { Vector2 }, vzhled: Vzhled, uzavrit: boolean?, svetla: boolean?, rohy: { [number]: boolean }?, zabrana: boolean?)
+-- vyska(x, z) = vyska zeme nad povrchem v miste kulu (Farmland ma terasy); nil = rovna zem.
+function Ploty.cara(rodic: Instance, povrch: CFrame, body: { Vector2 }, vzhled: Vzhled, uzavrit: boolean?, svetla: boolean?, rohy: { [number]: boolean }?, zabrana: boolean?, vyska: ((x: number, z: number) -> number)?)
 	local kul = Vector3.new(vzhled.sirka, vzhled.vrch + vzhled.spodek, vzhled.sirka)
+	-- Prkna (a neviditelna zabrana) mezi dvema misty ve svete
+	local function prkna(a: Vector3, b: Vector3)
+		local delka = (b - a).Magnitude
+		if delka <= 0.1 then
+			return
+		end
+		local smer = CFrame.lookAt(a:Lerp(b, 0.5), b, povrch.UpVector)
+		for _, y in vzhled.prkna do
+			dil(rodic, "Rail", smer * CFrame.new(0, y, 0), Vector3.new(vzhled.tloustka, vzhled.vyska, delka), vzhled.prkno, vzhled.hladke)
+		end
+		if zabrana then
+			local stena = Instance.new("Part")
+			stena.Name = "Wall"
+			stena.Anchored = true
+			stena.Transparency = 1
+			stena.Size = Vector3.new(0.8, 4, delka + 0.8)
+			stena.CFrame = smer * CFrame.new(0, 2, 0)
+			stena.CanTouch = false
+			stena.CanQuery = false
+			stena.CastShadow = false
+			stena.Parent = rodic
+		end
+	end
 	for i, bod in body do
-		local misto = povrch * CFrame.new(bod.X, 0, bod.Y)
+		local misto = povrch * CFrame.new(bod.X, if vyska then vyska(bod.X, bod.Y) else 0, bod.Y)
 		if rohy and rohy[i] then
 			local s = vzhled.sirka + 0.3
 			local vrch = vzhled.vrch + 1.6
@@ -99,27 +123,44 @@ function Ploty.cara(rodic: Instance, povrch: CFrame, body: { Vector2 }, vzhled: 
 			dalsi = body[1]
 		end
 		if dalsi then
-			local a = misto.Position
-			local b = (povrch * CFrame.new(dalsi.X, 0, dalsi.Y)).Position
-			local delka = (b - a).Magnitude
-			if delka > 0.1 then
-				local smer = CFrame.lookAt(a:Lerp(b, 0.5), b, povrch.UpVector)
-				for _, y in vzhled.prkna do
-					dil(rodic, "Rail", smer * CFrame.new(0, y, 0), Vector3.new(vzhled.tloustka, vzhled.vyska, delka), vzhled.prkno, vzhled.hladke)
-				end
-				if zabrana then
-					local stena = Instance.new("Part")
-					stena.Name = "Wall"
-					stena.Anchored = true
-					stena.Transparency = 1
-					stena.Size = Vector3.new(0.8, 4, delka + 0.8)
-					stena.CFrame = smer * CFrame.new(0, 2, 0)
-					stena.CanTouch = false
-					stena.CanQuery = false
-					stena.CastShadow = false
-					stena.Parent = rodic
-				end
+			local cil: Vector2 = dalsi
+			-- Bod na spojnici kulu (t = 0 az 1), vyska zeme v nem a jeho misto ve svete ve vysce h
+			local function zem(t: number): number
+				return if vyska then vyska(bod.X + (cil.X - bod.X) * t, bod.Y + (cil.Y - bod.Y) * t) else 0
 			end
+			local function svet(t: number, h: number): CFrame
+				return povrch * CFrame.new(bod.X + (cil.X - bod.X) * t, h, bod.Y + (cil.Y - bod.Y) * t)
+			end
+			-- Pres hranu terasy plot nevede sikmo skalou: dole dobehne ke stene, nahore pokracuje
+			-- od hrany dalsim kulem. Hranu hleda puleni intervalu (vyska je po kusech konstantni).
+			local od, vOd, vCil = 0, zem(0), zem(1)
+			local rovne = (cil - bod).Magnitude
+			local pokusu = 0
+			while math.abs(vCil - vOd) > 1 and pokusu < 4 do
+				pokusu += 1
+				local pred, za = od, 1
+				for _ = 1, 14 do
+					local pul = (pred + za) / 2
+					if math.abs(zem(pul) - vOd) > 0.01 then
+						za = pul
+					else
+						pred = pul
+					end
+				end
+				local vZa = zem(za)
+				-- Kul na hrane stoji vzdy na vyssi strane, pul studu od okraje
+				local nahore = if vZa > vOd then math.min(1, za + 0.5 / rovne) else math.max(od, pred - 0.5 / rovne)
+				dil(rodic, "Post", svet(nahore, math.max(vOd, vZa)) * CFrame.new(0, (vzhled.vrch - vzhled.spodek) / 2, 0), kul, vzhled.kul, vzhled.hladke)
+				if vZa > vOd then
+					prkna(svet(od, vOd).Position, svet(pred, vOd).Position)
+					od = nahore
+				else
+					prkna(svet(od, vOd).Position, svet(nahore, vOd).Position)
+					od = za
+				end
+				vOd = vZa
+			end
+			prkna(svet(od, vOd).Position, svet(1, vCil).Position)
 		end
 	end
 end
@@ -150,7 +191,13 @@ function Ploty.obvod(rodic: Instance, povrch: CFrame, ostrov: number, vzhled: Vz
 		for k = 0, if uzavrit then n - 1 else n do
 			table.insert(body, bod(od + (po - od) * k / n))
 		end
-		Ploty.cara(model, povrch, body, vzhled, uzavrit, true, nil, true)
+		Ploty.cara(model, povrch, body, vzhled, uzavrit, true, nil, true, function(x: number, z: number): number
+			return Obrys.vyska(ostrov, x, z)
+		end)
+	end
+	-- Branka k mostu na Farmlandu je sirsi: plot konci vedle skaly vrcholu, na vrchol neleze
+	local function branka(stupne: number): number
+		return if ostrov == 1 and stupne % 360 == 0 then math.max(Ploty.PUL_BRANKY, Obrys.VRCHOL.pul + 1.5) else Ploty.PUL_BRANKY
 	end
 	local uhly = table.clone(mezery)
 	table.sort(uhly)
@@ -160,7 +207,7 @@ function Ploty.obvod(rodic: Instance, povrch: CFrame, ostrov: number, vzhled: Vz
 		for i, stupne in uhly do
 			local dalsi = if i == #uhly then uhly[1] + 360 else uhly[i + 1]
 			local a, b = math.rad(stupne), math.rad(dalsi)
-			usek(a + Ploty.PUL_BRANKY / bod(a).Magnitude, b - Ploty.PUL_BRANKY / bod(b).Magnitude, false)
+			usek(a + branka(stupne) / bod(a).Magnitude, b - branka(dalsi) / bod(b).Magnitude, false)
 		end
 	end
 	model.WorldPivot = povrch
@@ -193,6 +240,12 @@ function Ploty.parcela(rodic: Instance, povrch: CFrame, ostrov: number, z0: numb
 	while nahore > dole and not kraj(nahore) do
 		nahore -= 0.5
 	end
+	-- Pod skalni stenou terasy drzi provaz odstup, at kuly nestoji v rimsach steny
+	for _, t in (if ostrov == 1 then Obrys.TERASY else {}) do
+		if nahore <= t.z and nahore > t.z - 1.6 then
+			nahore = t.z - 1.6
+		end
+	end
 	if nahore - dole < 6 then
 		return false
 	end
@@ -217,7 +270,9 @@ function Ploty.parcela(rodic: Instance, povrch: CFrame, ostrov: number, z0: numb
 	end
 	usek(krajNahore, nahore, pruchod, nahore)
 	usek(pruchod, nahore, pruchod, dole)
-	Ploty.cara(rodic, povrch, body, vzhled, true, false, rohy)
+	-- Parcela lezi cela na jedne rovine (rady parcel se kryji s terasami): provaz stoji ve vysce jejiho stredu
+	local naTerase = povrch * CFrame.new(0, Obrys.vyska(ostrov, strana * (pruchod + 6), (dole + nahore) / 2), 0)
+	Ploty.cara(rodic, naTerase, body, vzhled, true, false, rohy)
 	return true
 end
 

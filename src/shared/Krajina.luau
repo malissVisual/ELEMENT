@@ -56,12 +56,19 @@ function Krajina.mostUsek(osa: CFrame, z0: number, z1: number, rodic: Instance)
 	end
 end
 
+local POD_HLADINOU = -3 -- y sveta, kam az sahaji kuly nepostaveneho mostu
+
 -- Usek, ktery jeste nestoji: z vody trci jen kuly, na ktere mostovka dosedne. Ukazuji, kudy most povede.
 function Krajina.mostKuly(osa: CFrame, z0: number, z1: number, rodic: Instance)
 	for _, strana in { -1, 1 } do
 		for _, cast in { 0.25, 0.75 } do
-			local bod = osa * CFrame.new(4.8 * strana, 0, z0 + (z1 - z0) * cast)
-			dil(rodic, "Pile", bod * CFrame.new(0, -1.5, 0), Vector3.new(0.85, 2, 0.85), drevo, Enum.Material.Wood)
+			-- Most z vrcholu kopce klesa (Mosty.osa): kul stoji svisle pod mostovkou a saha az pod hladinu,
+			-- takze z vody trci piloty ruzne vysky. Hladina lezi pod y sveta 0, ostrovy maji travu na y 2.
+			local hlava = (osa * CFrame.new(4.8 * strana, 0, z0 + (z1 - z0) * cast)).Position
+			local smer = osa.LookVector
+			local bod = CFrame.new(hlava) * CFrame.Angles(0, math.atan2(-smer.X, -smer.Z), 0)
+			local delka = math.max(2, hlava.Y - 0.5 - POD_HLADINOU)
+			dil(rodic, "Pile", bod * CFrame.new(0, -0.5 - delka / 2, 0), Vector3.new(0.85, delka, 0.85), drevo, Enum.Material.Wood)
 			dil(rodic, "PileCap", bod * CFrame.new(0, -0.4, 0), Vector3.new(1.15, 0.25, 1.15), rgb(200, 145, 88), Enum.Material.Wood)
 		end
 	end
@@ -72,7 +79,8 @@ end
 function Krajina.rozcesti(domov: CFrame, rodic: Instance)
 	local stred = domov * CFrame.new(0, Pozemky.VYSKA_ROZCESTI, Pozemky.ROZCESTI)
 	local polomer = Pozemky.POLOMER_PLOSINY
-	Studs.kruh(rodic, "ForkBase", stred, polomer - 0.6, -5, -0.4, rgb(142, 142, 136))
+	-- Plosina stoji na vrcholu kopce (Obrys.VRCHOL): kamenna basta pod ni saha az pod uroven plaze
+	Studs.kruh(rodic, "ForkBase", stred, polomer - 0.6, -5 - Pozemky.VYSKA_ROZCESTI, -0.4, rgb(142, 142, 136))
 	-- Vrch plosiny lezi tesne pod vrchem prken mostu, at se plochy neprekryvaji ve stejne vysce
 	Studs.kruh(rodic, "ForkDeck", stred, polomer, -0.4, Mosty.VRCH - 0.03, rgb(186, 132, 80))
 	-- Rozcestnik stoji mezi ustimi mostu, cesta k obema zustava volna
