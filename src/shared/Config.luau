@@ -101,7 +101,7 @@ local Config = {
 	BUDOVY = {
 		LIHEN = 0, -- hrad lihne stoji od zacatku (0.28.0), cena se uz nepouziva
 		ZAHONY = { 0, 40, 120, 300 }, -- cena prvni az ctvrte farmy
-		ARENA = 400, -- arena (zadani autora 20. 12.): jedna na hrace, bez ni se ve vezi nebojuje
+		ARENA = 300, -- arena (zadani autora 20. 12.): jedna na hrace, bez ni se ve vezi nebojuje
 		CHOVNA = 300, -- chovna (zadani autora 20. 12.): jedna na hrace, bez ni se nekrizi
 	},
 

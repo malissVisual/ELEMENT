@@ -269,6 +269,17 @@ local function pasujeNaVejce(s: Stav, element: string): boolean
 	return false
 end
 
+-- Zivel prvniho vejce, ktere hrac ma (v hnizde nebo v naruci): jeho habitat stavi hrac bez mazlicka
+local function zivelVejce(s: Stav): string?
+	local id = if s.nese and s.nese ~= "" then s.nese else nil
+	for n = 1, 3 do
+		local v = vHnizde(s, n)
+		if not id and v then id = v.druh end
+	end
+	local druh = if id then Druhy.najit(id) else nil
+	return if druh then Druhy.JMENA_ELEMENTU[druh.elementy[1]] else nil
+end
+
 -- Uroven habitatu, ktery hrac prave stehuje (urcuje velikost). Nova stavba ma uroven 1.
 local function urovenUmisteni(s: Stav, u: Umisteni): number
 	if u.typ == "habitat" and u.presun then
@@ -336,10 +347,18 @@ local function najitMisto(s: Stav, u: Umisteni): (number?, number?)
 		end)
 		kandidati = seznam
 	end
+	-- Nejdriv misto, ktere necha volno pred dvermi areny a chovny (Stavby.volnoPredDvermi), jinak prvni, kam se vejde
+	local zalozni: Vector3? = nil
 	for _, bod in kandidati :: { Vector3 } do
 		if Stavby.lze(s :: any, u.typ, vybrany, bod.X, bod.Z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u)) then
-			return bod.X, bod.Z
+			if Stavby.volnoPredDvermi(s :: any, u.typ, vybrany, bod.X, bod.Z, urovenUmisteni(s, u)) then
+				return bod.X, bod.Z
+			end
+			zalozni = zalozni or bod
 		end
+	end
+	if zalozni then
+		return zalozni.X, zalozni.Z
 	end
 	return nil, nil
 end
@@ -561,9 +580,13 @@ local function obnovit()
 		-- Ve vyberu zivlu staci jmeno zivlu: ze jde o habitat, rika rada nad tlacitky (kratky text je na telefonu citelny)
 		local jmeno = if zaznam.element then Druhy.JMENA_ELEMENTU[zaznam.element :: Druhy.Element]
 			elseif zaznam.typ == "arena" then Texty.ARENA elseif zaznam.typ == "chovna" then Texty.CHOVNA else Texty.ZAHON
-		t.Text = if c then Texty.cenaStavby(jmeno, c) else `{jmeno}\n{if zaznam.typ == "arena" or zaznam.typ == "chovna" then Texty.ARENA_STOJI else Texty.VYLEPSENI_MAX}`
+		-- Hrac bez mazlicka stavi jen habitat pro sve vejce: jiny zivel nesmi vypadat jako "Free" a mlcet
+		local bezVejce = zaznam.element ~= nil and #s.tvorove == 0 and not pasujeNaVejce(s, zaznam.element)
+		t.Text = if bezVejce then Texty.zivelBezVejce(jmeno)
+			elseif c then Texty.cenaStavby(jmeno, c)
+			else `{jmeno}\n{if zaznam.typ == "arena" or zaznam.typ == "chovna" then Texty.ARENA_STOJI else Texty.VYLEPSENI_MAX}`
 		local lze = c ~= nil and mam >= c and uklizeno and (zaznam.typ == "habitat" or not chybiNaVejce(s, c))
-		if lze and zaznam.element and #s.tvorove == 0 and not pasujeNaVejce(s, zaznam.element) then
+		if bezVejce then
 			lze = false
 		end
 		-- Pri lihnuti zvyraznime habitat zivlu, ktery vejce potrebuje
@@ -680,7 +703,7 @@ local function obnovit()
 		elseif presazuji then (if volnyCil then Texty.PRESADIT else Texty.chybiHabitat(zivel))
 		elseif lihnuti then (if volnyCil then Texty.umistitDo(zivel) else Texty.chybiHabitat(zivel))
 		elseif volba then (if oz and oz.typ == "arena" then Texty.STAVBA_ARENA elseif oz and oz.typ == "chovna" then Texty.STAVBA_CHOVNA else Texty.STAVBA_KARTA)
-		elseif nabidka and vyberZivlu then Texty.STAVBA_ZIVEL
+		elseif nabidka and vyberZivlu then (if #s.tvorove == 0 and zivelVejce(s) then Texty.stavbaZivelVejce(zivelVejce(s) :: string) else Texty.STAVBA_ZIVEL)
 		elseif not uklizeno and naProdej then Texty.STAVBA_KOUPIT
 		elseif neuklizeno then Texty.STAVBA_NEPORADEK
 		else Texty.STAVBA_VYBER
@@ -1208,8 +1231,8 @@ function Stavba.start(hlavni: ScreenGui)
 	-- Sirky podle delky nazvu (soucet 4 dily): Breeding Den je nejdelsi, at ma stejne velke pismo jako ostatni
 	local hlavni = {
 		{ typ = "zahon", jmeno = "Farm", ikona = "Farma", dilu = 1.0 },
-		{ typ = "arena", jmeno = "Arena", ikona = "Souboj", dilu = 0.9 },
-		{ typ = "chovna", jmeno = "Den", ikona = "Krizeni", dilu = 1.2 },
+		{ typ = "arena", jmeno = "Arena", ikona = "Arena", dilu = 0.9 },
+		{ typ = "chovna", jmeno = "Den", ikona = "Chovna", dilu = 1.2 },
 	}
 	local dil = (SIRKA_MENU - 12) / 4
 	local DILU_HABITAT = 0.9

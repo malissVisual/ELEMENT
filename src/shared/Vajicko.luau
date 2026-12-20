@@ -120,4 +120,42 @@ function Vajicko.postavit(druh: Druhy.Druh, misto: CFrame, meritko: number): Mod
 	return model
 end
 
+-- Svetle praskliny pro scenu lihnuti (Controllers/Lihnuti): klikata cara ze svitivych dilku na vsech
+-- ctyrech stenach vejce postaveneho v `misto` s meritkem `meritko`. stupen 1 = jen kolem pruhu,
+-- 2 = pres pet vrstev, 3 = od spodku po spicku. Vraci jen dily, ktere ve stupni pribyly.
+local KLIKATA = { 0.22, -0.16, 0.2, -0.24, 0.12, -0.2, 0.1 } -- posun podel steny pro vrstvy 1 az 7
+local PRASKLINA = Color3.fromRGB(255, 250, 214)
+local VE_STUPNI = { { 3, 4, 5 }, { 2, 6 }, { 1, 7 } }
+
+function Vajicko.praskliny(rodic: Instance, misto: CFrame, meritko: number, stupen: number): { Part }
+	local dily: { Part } = {}
+	for strana = 1, 4 do
+		local n, u = NORMALY[strana], TECNY[strana]
+		for _, vrstva in VE_STUPNI[math.clamp(stupen, 1, #VE_STUPNI)] do
+			local sirka = VRSTVY[vrstva]
+			-- Kazda stena ma caru posunutou jinam, at vejce nepraska soumerne
+			local t = (KLIKATA[vrstva] + (strana - 2.5) * 0.06) * sirka * 0.5
+			local dalsi = KLIKATA[vrstva % #KLIKATA + 1] * sirka * 0.5
+			local stred = n * (sirka / 2 + 0.04) + u * t + Vector3.new(0, (vrstva - 0.5) * VYSKA, 0)
+			local velikost = if strana % 2 == 1 then Vector3.new(0.2, VYSKA * 1.12, 0.1) else Vector3.new(0.1, VYSKA * 1.12, 0.2)
+			local p = Instance.new("Part")
+			p.Name = "Crack"
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Material = Enum.Material.Neon
+			p.Color = PRASKLINA
+			p.Size = velikost * meritko
+			-- Naklon k sousedni vrstve dela z dilku klikatou caru
+			local naklon = math.clamp((dalsi - t) * 0.9, -0.6, 0.6) * (if vrstva % 2 == 0 then 1 else -1)
+			p.CFrame = misto * CFrame.new(stred * meritko) * CFrame.fromAxisAngle(n, naklon)
+			p.Parent = rodic
+			table.insert(dily, p)
+		end
+	end
+	return dily
+end
+
 return Vajicko

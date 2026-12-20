@@ -197,6 +197,63 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 	return true, nil
 end
 
+-- Arena a chovna maji dvere na strane k -Z a pred nimi vyzvu. Zustane u dveri volno, kdyz stavba `typ`
+-- stane na miste o, x, z?
+-- 1. Nova stavba (jakakoli) nesmi stat ve ctverci PRED_DVERMI pred dvermi areny nebo chovny, ktera uz stoji.
+-- 2. Pred dvermi nove areny nebo chovny nesmi lezet kus neporadku (jeho vyzva by se hraci pletla s vyzvou
+--    budovy), stat jina stavba ani vez, a stred ctverce musi byt na trave.
+-- uroven = uroven habitatu (urcuje velikost). Jen doporuceni pro vyber mista: stavet jinde hrac smi.
+Stavby.PRED_DVERMI = 6
+function Stavby.volnoPredDvermi(r: Rozlozeni, typ: string, o: number, x: number, z: number, uroven: number?): boolean
+	local d = Stavby.PRED_DVERMI
+	local s = Stavby.strana(typ, uroven)
+	local stojiArena, stojiChovna = r.arena, r.chovna
+	if stojiArena and typ ~= "arena" and stojiArena.o == o and prekryv(x, z, s, stojiArena.x, stojiArena.z - Stavby.ARENA / 2 - d / 2, d) then
+		return false
+	end
+	if stojiChovna and typ ~= "chovna" and stojiChovna.o == o and prekryv(x, z, s, stojiChovna.x, stojiChovna.z - Stavby.CHOVNA / 2 - d / 2, d) then
+		return false
+	end
+	if typ ~= "arena" and typ ~= "chovna" then
+		return true
+	end
+	local zd = z - s / 2 - d / 2
+	if not Obrys.uvnitr(o, x, zd, Obrys.OKRAJ) or Stavby.uHradu(o, x, zd, d) then
+		return false
+	end
+	for zona, stav in r.zony do
+		if stav > 0 and Zony.ostrov(zona) == o then
+			for kus = 1, Zony.KUSU do
+				if Zony.lezi(stav, kus) then
+					local kx, kz = Zony.mistoKusu(zona, kus)
+					if prekryv(x, zd, d, kx, kz, Stavby.KUS) then
+						return false
+					end
+				end
+			end
+		end
+	end
+	for _, h in r.habitaty do
+		if h.o == o and prekryv(x, zd, d, h.x, h.z, Stavby.stranaHabitatu(h)) then
+			return false
+		end
+	end
+	for _, m in r.zahony do
+		if m.o == o and prekryv(x, zd, d, m.x, m.z, Stavby.ZAHON) then
+			return false
+		end
+	end
+	local arena = r.arena
+	if arena and typ ~= "arena" and arena.o == o and prekryv(x, zd, d, arena.x, arena.z, Stavby.ARENA) then
+		return false
+	end
+	local chovna = r.chovna
+	if chovna and typ ~= "chovna" and chovna.o == o and prekryv(x, zd, d, chovna.x, chovna.z, Stavby.CHOVNA) then
+		return false
+	end
+	return true
+end
+
 -- Po nacteni profilu: kde uz stavba stoji, tam parcela hraci patri a pod stavbou nic nelezi.
 -- Rozlozeni parcel a prekazek se muze mezi verzemi zmenit, stavby hrace maji prednost.
 function Stavby.uvolnitZony(r: Rozlozeni)
@@ -373,18 +430,25 @@ function Stavby.mistoBudovy(r: Rozlozeni, typ: string): Misto?
 	end
 	local neuklizene: Misto? = nil
 	for o = 1, Stavby.ostrovu(r.zony) do
+		-- Nejdriv misto s volnem pred dvermi (volnoPredDvermi), jinak prvni, kam se stavba na ostrove vejde
+		local zalozni: Misto? = nil
 		for _, strana in strany do
 			local x0 = strana * (Stavby.CESTA + velikost / 2 + 6)
 			for _, p in posuny() do -- od nejblizsiho
 				local x, z = x0 + p.dx, p.dz
 				local lze, duvod = Stavby.lze(r, typ, o, x, z)
 				if lze then
-					return { o = o, x = x, z = z }
-				end
-				if duvod == "neporadek" and not neuklizene and Stavby.lze(volne, typ, o, x, z) then
+					if Stavby.volnoPredDvermi(r, typ, o, x, z) then
+						return { o = o, x = x, z = z }
+					end
+					zalozni = zalozni or { o = o, x = x, z = z }
+				elseif duvod == "neporadek" and not neuklizene and Stavby.lze(volne, typ, o, x, z) then
 					neuklizene = { o = o, x = x, z = z }
 				end
 			end
+		end
+		if zalozni then
+			return zalozni
 		end
 	end
 	return neuklizene

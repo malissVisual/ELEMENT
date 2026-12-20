@@ -35,7 +35,7 @@ type Podoby = { model: Model?, souboj: Souboj, konec: string }
 local podoby: { [Player]: Podoby } = {}
 -- Souper je o neco vetsi nez stejne stary mazlicek hrace a s kazdym patrem roste, boss je obr
 local SOUPER_ZA_PATRO = 0.025
-local MERITKO_BOSSE = 1.6
+local MERITKO_BOSSE = 1.3
 
 local function uklidit(hrac: Player)
 	local zaznam = podoby[hrac]

@@ -17,9 +17,9 @@ local Plodiny = {}
 Plodiny.POCET_POLI = 4
 
 Plodiny.SEZNAM = {
-	{ id = "bobule", jmeno = "Berries", barva = Color3.fromRGB(200, 60, 110), cena = 10, cas = 20, jidlo = 15, uroven = 1 },
-	{ id = "meloun", jmeno = "Melon", barva = Color3.fromRGB(90, 190, 90), cena = 40, cas = 90, jidlo = 70, uroven = 2 },
-	{ id = "dyne", jmeno = "Pumpkin", barva = Color3.fromRGB(240, 150, 40), cena = 150, cas = 300, jidlo = 300, uroven = 3 },
+	{ id = "bobule", jmeno = "Berries", barva = Color3.fromRGB(200, 60, 110), cena = 10, cas = 20, jidlo = 25, uroven = 1 },
+	{ id = "meloun", jmeno = "Melon", barva = Color3.fromRGB(90, 190, 90), cena = 40, cas = 90, jidlo = 150, uroven = 2 },
+	{ id = "dyne", jmeno = "Pumpkin", barva = Color3.fromRGB(240, 150, 40), cena = 150, cas = 300, jidlo = 700, uroven = 3 },
 } :: { Plodina }
 
 -- Urovne farmy (zadani autora 20. 12.): farma je domecek, vylepsenim odemyka dalsi plodiny

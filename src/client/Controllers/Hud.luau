@@ -995,7 +995,7 @@ local function postavitKrizeni(rodic: Frame, stavetChovnu: () -> ())
 	bezChovny.Visible = false
 	bezChovny.Parent = rodic
 	zaoblit(bezChovny, 14)
-	Obrazky.ikona(bezChovny, "Krizeni", UDim2.new(0.5, 0, 0, 78), 96)
+	Obrazky.ikona(bezChovny, "Chovna", UDim2.new(0.5, 0, 0, 78), 96)
 	local nadpisChovny = text(bezChovny, 26)
 	nadpisChovny.Name = "Title"
 	nadpisChovny.Position = UDim2.new(0, 16, 0, 138)
@@ -1375,7 +1375,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 	bezAreny.Visible = false
 	bezAreny.Parent = vyber
 	zaoblit(bezAreny, 14)
-	Obrazky.ikona(bezAreny, "Souboj", UDim2.new(0.5, 0, 0, 78), 96)
+	Obrazky.ikona(bezAreny, "Arena", UDim2.new(0.5, 0, 0, 78), 96)
 	local nadpisAreny = text(bezAreny, 26)
 	nadpisAreny.Name = "Title"
 	nadpisAreny.Position = UDim2.new(0, 16, 0, 138)
@@ -1435,7 +1435,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 				local ja = Boj.bojovnik(druh, tvor.level)
 				local radek = Instance.new("Frame")
 				radek.LayoutOrder = poradi
-				-- Radek 68: na telefonu (okno zmensene asi na 0,56) ma tlacitko Fight i s pruhy pro prst 40 px
+				-- Radek 68 a tlacitko 58: na telefonu (okno ve skutecnem meritku 0,70) ma Fight 40 px i bez pruhu pro prst
 				radek.Size = UDim2.new(1, -10, 0, 68)
 				radek.BackgroundColor3 = SEDA
 				radek.Parent = seznam
@@ -1473,7 +1473,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 				bojovat.Name = "Fight"
 				bojovat.AnchorPoint = Vector2.new(1, 0.5)
 				bojovat.Position = UDim2.new(1, -8, 0.5, 0)
-				bojovat.Size = UDim2.fromOffset(124, 52)
+				bojovat.Size = UDim2.fromOffset(124, 58)
 				prst(bojovat, function()
 					Sit.zprava("SoubojStart"):FireServer(tvor.id)
 				end)
@@ -1535,7 +1535,10 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 	zapis.Name = "Log"
 	zapis.TextWrapped = true
 	zapis.TextColor3 = Color3.fromRGB(210, 216, 235)
-	Obrazky.limit(zapis, 16)
+	zapis.TextScaled = true
+	local pismoZapisu = Instance.new("UITextSizeConstraint")
+	pismoZapisu.MaxTextSize = 16
+	pismoZapisu.Parent = zapis
 
 	-- Tlacitko utoku pres celou vysku pruhu: obrazek nahore, napis pod nim. Na telefonu ma i po
 	-- zmenseni okna vic nez 40 px v obou smerech.
@@ -1568,6 +1571,13 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 	local puvodni: { kotva: Vector2, pozice: UDim2, velikost: UDim2, obsahKde: UDim2, obsahJak: UDim2 }? = nil
 	local hlidamListu = false
 	local jePruh = false
+	local kdePruh = UDim2.new()
+	-- Okno si polohu prepocitava samo (zmena velikosti obrazovky): pruh se pak vrati dolu
+	okno:GetPropertyChangedSignal("Position"):Connect(function()
+		if jePruh and okno.Position ~= kdePruh then
+			okno.Position = kdePruh
+		end
+	end)
 	local function pruhDole(zapnout: boolean)
 		jePruh = zapnout
 		local plocha = okno.Parent
@@ -1590,7 +1600,8 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 				end
 			end
 			okno.AnchorPoint = Vector2.new(0.5, 1)
-			okno.Position = UDim2.new(0.5, 0, 1, -odSpodu)
+			kdePruh = UDim2.new(0.5, 0, 1, -odSpodu)
+			okno.Position = kdePruh
 			okno.Size = UDim2.fromOffset((puvodni :: any).velikost.X.Offset, 140)
 			-- Vpravo nahore zustava krizek okna (zavrenim souboj konci)
 			rodic.Position = UDim2.fromOffset(14, 12)
@@ -1696,6 +1707,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		panelJeho.Visible = not konec
 		zapis.Position = UDim2.fromOffset(0, if konec then 0 else 58)
 		zapis.Size = UDim2.new(0, LEVY, 1, if konec then 0 else -58)
+		pismoZapisu.MaxTextSize = if konec then 22 else 16
 		zakladni.Visible = not konec
 		element.Visible = not konec
 		-- Continue az po chvili, at je videt, jak souboj v arene dopadl
@@ -2730,7 +2742,7 @@ function Hud.start()
 		local usek = if ostrov then Mosty.dalsi(mosty, dalsiOstrov) else nil
 		local cenaUseku = if usek then Mosty.cena(usek) else nil
 		if ostrov and usek and mosty[usek] > 0 then
-			return Texty.radaMostUklid(ostrov.jmeno), "Zamek"
+			return Texty.radaMostUklid(ostrov.jmeno), "Most"
 		end
 		-- Farma: sklidit a nakrmit jde hned
 		local roste, zrale = false, false
@@ -2771,7 +2783,7 @@ function Hud.start()
 			local prvniUsek = if ostrov then Mosty.useky(dalsiOstrov) else nil
 			if ostrov and usek and cenaUseku and dalsiOstrov == 2 and usek == prvniUsek then
 				if mam >= cenaUseku then
-					return Texty.radaMostHud(ostrov.jmeno), "Zamek"
+					return Texty.radaMostHud(ostrov.jmeno), "Most"
 				end
 				return setrit(s, cenaUseku, Texty.CIL_MOST)
 			end
@@ -2833,7 +2845,7 @@ function Hud.start()
 			if mladat == 0 then
 				-- Dalsi usek mostu, kdyz na nej hrac ma
 				if ostrov and usek and cenaUseku and mam >= cenaUseku then
-					return Texty.radaMostHud(ostrov.jmeno), "Zamek"
+					return Texty.radaMostHud(ostrov.jmeno), "Most"
 				end
 				-- Pozvanka do pristavu (jen dokud hrac nema zadnou melodii)
 				if (hrac:GetAttribute("Melodii") or 0) == 0 then

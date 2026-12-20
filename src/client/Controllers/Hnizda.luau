@@ -18,7 +18,12 @@ local Hnizda = {}
 
 local JMENO_DILU = "NestDoor"
 local JMENO_VYZVY = "NestPrompt"
-local DOSAH = 10 -- jako u stojanu s vejci; misto prichodu je od veze 11,5 studu, tam se jeste neukaze
+local JMENO_KOTVY = "NestAnchor"
+-- Dil NestDoor stoji pred branou, 11,5 studu od mista prichodu a stejne daleko od mista, kde hrac stoji po
+-- polozeni vejce (uvnitr veze). Vyzva proto visi na kotve o POSUN studu dal v prujezdu: s dosahem 13 jde E
+-- pred branou i uvnitr veze a u mola (16,5 studu od kotvy) se jeste neukaze.
+local DOSAH = 13
+local POSUN = 5
 
 local hrac = Players.LocalPlayer
 local skryta = true -- hrac si prvni vejce jeste nevzal nebo ho nese
@@ -42,7 +47,17 @@ local function obnovit()
 	if not dil then
 		return
 	end
-	local vyzva = dil:FindFirstChild(JMENO_VYZVY)
+	local stara = dil:FindFirstChild(JMENO_KOTVY)
+	local kotva: Attachment
+	if stara and stara:IsA("Attachment") then
+		kotva = stara
+	else
+		kotva = Instance.new("Attachment")
+		kotva.Name = JMENO_KOTVY
+		kotva.Position = Vector3.new(0, 0, POSUN) -- dil ma osu Z do veze (Hrad: z = -7,5 od stredu)
+		kotva.Parent = dil
+	end
+	local vyzva = kotva:FindFirstChild(JMENO_VYZVY)
 	if not (vyzva and vyzva:IsA("ProximityPrompt")) then
 		local nova = Instance.new("ProximityPrompt")
 		nova.Name = JMENO_VYZVY
@@ -55,7 +70,7 @@ local function obnovit()
 		nova.Triggered:Connect(function()
 			Hud.otevrit("Hrad")
 		end)
-		nova.Parent = dil
+		nova.Parent = kotva
 		vyzva = nova
 	end
 	if vyzva:IsA("ProximityPrompt") and vyzva.Enabled == skryta then

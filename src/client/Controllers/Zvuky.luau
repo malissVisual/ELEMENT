@@ -21,11 +21,32 @@ local ZVUKY: { [string]: Popis } = {
 	sklizen = { zvuk = "rbxassetid://9120914507", hlasitost = 0.4, rychlost = 1.5 },
 	vyhra = { zvuk = "rbxassetid://9114898840", hlasitost = 0.6, rychlost = 1 },
 	prohra = { zvuk = "rbxassetid://9120914507", hlasitost = 0.5, rychlost = 0.5 },
+	-- Nove udalosti z 20. 12.: stejne zvuky v jine vysce, zadny novy asset
+	most = { zvuk = "rbxassetid://9120914507", hlasitost = 0.55, rychlost = 1.2 }, -- zaplaceny usek mostu
+	ostrov = { zvuk = "rbxassetid://9114898840", hlasitost = 0.65, rychlost = 1.2 }, -- most je volny, dalsi ostrov odemceny
+	krizeni = { zvuk = "rbxassetid://9116394545", hlasitost = 0.55, rychlost = 0.75 }, -- rodice odesli do chovny
+	vejceHotovo = { zvuk = "rbxassetid://9116394876", hlasitost = 0.7, rychlost = 1.6 }, -- v chovne lezi vejce
+	vejceVyzvednuto = { zvuk = "rbxassetid://9113849492", hlasitost = 0.55, rychlost = 0.85 },
+	vylepseni = { zvuk = "rbxassetid://9116394876", hlasitost = 0.65, rychlost = 1.05 }, -- farma na dalsi urovni
+	dosed = { zvuk = "rbxassetid://9120914507", hlasitost = 0.35, rychlost = 1.35 }, -- presunuta stavba dosedla
+	-- Scena lihnuti (Controllers/Lihnuti): praskliny tikaji, pri vybuchu skorapky hraje `lihnuti`
+	prasklina = { zvuk = "rbxassetid://12221976", hlasitost = 0.45, rychlost = 1.7 },
+	-- Souboj v arene (Controllers/Zapas hraje zvuk ve chvili zasahu, ne pri prichodu zpravy)
+	uder = { zvuk = "rbxassetid://9120914507", hlasitost = 0.45, rychlost = 1.6 },
+	uderSilny = { zvuk = "rbxassetid://9120914507", hlasitost = 0.8, rychlost = 1 }, -- vyhoda zivlu: hlubsi a hlasitejsi
+	uderSlaby = { zvuk = "rbxassetid://12221976", hlasitost = 0.4, rychlost = 0.75 }, -- nevyhoda: jen tuknuti
+	boss = { zvuk = "rbxassetid://9114898840", hlasitost = 0.6, rychlost = 0.6 }, -- nastup bosse: vitezna znelka o oktavu niz
 }
 
-type Habitat = { id: number, uroven: number, zlato: number, prijem: number?, strop: number? }
+type Habitat = { id: number, uroven: number, zlato: number, prijem: number?, strop: number?, o: number?, x: number?, z: number? }
+type Misto = { o: number, x: number, z: number, uroven: number? }
 type Stav = {
 	habitaty: { Habitat },
+	zahony: { Misto }?,
+	arena: Misto?,
+	chovna: Misto?,
+	mosty: { number }?,
+	krizeni: { druh: string? }?, -- druh je znamy az u hotoveho vejce
 	zony: { number }?,
 	lihenStoji: boolean?,
 	zahonu: number?,
@@ -88,6 +109,66 @@ local function soucet(seznam: { number }?): number
 		n += polozka
 	end
 	return n
+end
+
+-- Koupil hrac usek mostu? (-1 = nekoupeny, viz Shared.Mosty)
+local function koupenUsek(stary: Stav, novy: Stav): boolean
+	local driv = stary.mosty or {}
+	for i, stavUseku in novy.mosty or {} do
+		if driv[i] == -1 and stavUseku ~= -1 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Ubyl kus zavalu na koupenem useku mostu? (cislo useku jsou bity zbylych kusu, 0 = cisty)
+local function uklizenKusMostu(stary: Stav, novy: Stav): boolean
+	local driv = stary.mosty or {}
+	for i, stavUseku in novy.mosty or {} do
+		local predtim = driv[i]
+		if predtim and predtim > 0 and stavUseku >= 0 and stavUseku < predtim then
+			return true
+		end
+	end
+	return false
+end
+
+-- Soucet urovni farem: stoupne po vylepseni (nova farma zvysi i pocet, ta ma zvuk stavby)
+local function urovniFarem(zahony: { Misto }?): number
+	local n = 0
+	for _, z in zahony or {} do
+		n += z.uroven or 1
+	end
+	return n
+end
+
+local function jinde(a: Misto?, b: Misto?): boolean
+	return a ~= nil and b ~= nil and (a.o ~= b.o or a.x ~= b.x or a.z ~= b.z)
+end
+
+-- Presunul hrac nekterou stavbu?
+local function presunuto(stary: Stav, novy: Stav): boolean
+	if jinde(stary.arena, novy.arena) or jinde(stary.chovna, novy.chovna) then
+		return true
+	end
+	local farmy = stary.zahony or {}
+	for i, z in novy.zahony or {} do
+		if jinde(farmy[i], z) then
+			return true
+		end
+	end
+	local driv: { [number]: Habitat } = {}
+	for _, h in stary.habitaty do
+		driv[h.id] = h
+	end
+	for _, h in novy.habitaty do
+		local predtim = driv[h.id]
+		if predtim and predtim.x ~= nil and (predtim.o ~= h.o or predtim.x ~= h.x or predtim.z ~= h.z) then
+			return true
+		end
+	end
+	return false
 end
 
 function Zvuky.start()
@@ -154,18 +235,36 @@ function Zvuky.start()
 				rust = rust or Druhy.faze(tvor.level) > Druhy.faze(predtim)
 			end
 		end
+		local kPred, kPo = stary.krizeni, novy.krizeni
+		-- Novy mazlicek nema zvuk tady: `lihnuti` hraje scena u veze ve chvili, kdy pukne skorapka (Controllers/Lihnuti)
 		if #novy.tvorove > #stary.tvorove then
-			Zvuky.hrat("lihnuti")
+			return
 		elseif rust then
 			Zvuky.hrat("rust")
 		elseif povyseni then
 			Zvuky.hrat("level")
+		elseif #(novy.zony or {}) > #(stary.zony or {}) then
+			Zvuky.hrat("ostrov") -- posledni usek mostu je volny
+		elseif koupenUsek(stary, novy) then
+			Zvuky.hrat("most")
+		elseif kPred and kPo and kPred.druh == nil and kPo.druh ~= nil then
+			Zvuky.hrat("vejceHotovo")
+		elseif kPo and not kPred then
+			Zvuky.hrat("krizeni")
+		elseif kPred and not kPo then
+			Zvuky.hrat("vejceVyzvednuto")
 		elseif urovni(novy.habitaty) > urovni(stary.habitaty)
 			or (novy.zahonu or 0) > (stary.zahonu or 0)
 			or (novy.lihenStoji == true and stary.lihenStoji == false)
+			or (novy.arena ~= nil and stary.arena == nil)
+			or (novy.chovna ~= nil and stary.chovna == nil)
 		then
 			Zvuky.hrat("stavba")
-		elseif soucet(novy.zony) < soucet(stary.zony) then
+		elseif (novy.zahonu or 0) == (stary.zahonu or 0) and urovniFarem(novy.zahony) > urovniFarem(stary.zahony) then
+			Zvuky.hrat("vylepseni")
+		elseif presunuto(stary, novy) then
+			Zvuky.hrat("dosed")
+		elseif soucet(novy.zony) < soucet(stary.zony) or uklizenKusMostu(stary, novy) then
 			Zvuky.hrat("sklizen") -- uklizeny kus neporadku (i kdyz ho uklidil host)
 		elseif novy.jidlo > stary.jidlo then
 			Zvuky.hrat("sklizen")
@@ -174,13 +273,7 @@ function Zvuky.start()
 		end
 	end)
 
-	Sit.zprava("Souboj").OnClientEvent:Connect(function(zprava: { konec: string? })
-		if zprava.konec == "vyhra" then
-			Zvuky.hrat("vyhra")
-		elseif zprava.konec == "prohra" then
-			Zvuky.hrat("prohra")
-		end
-	end)
+	-- Vyhru, prohru a udery souboje hraje Controllers/Zapas spolu s pohybem v arene
 end
 
 return Zvuky

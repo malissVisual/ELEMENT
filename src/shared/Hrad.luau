@@ -319,9 +319,17 @@ local function okoli(model: Model, povrch: CFrame)
 	end
 end
 
+-- Kde lezi spodek vejce v hnizde n vzhledem k povrchu veze (atribut Povrch modelu) a jeho meritko.
+-- Klient podle toho stavi vejce pro scenu lihnuti (Controllers/Lihnuti).
+function Hrad.vejce(n: number): (CFrame, number)
+	local h = HNIZDA[math.clamp(n, 1, Hrad.MAX_HNIZD)]
+	return h.misto * CFrame.new(0, 1.4 * h.zvetseni, 0), h.meritko
+end
+
 function Hrad.postavit(povrch: CFrame, jmeno: string, pocet: number, druhy: { [number]: Druhy.Druh }, pruchod: boolean?): Model
 	local model = Instance.new("Model")
 	model.Name = jmeno
+	model:SetAttribute("Povrch", povrch)
 	local hlavni = druhy[1]
 	-- Latka ma barvu prvniho vejce, ztlumenou do kamene, at vez nepusobi pohadkove
 	local barva = (if hlavni then Druhy.BARVY_ELEMENTU[hlavni.elementy[1]] else LATKA):Lerp(KAMEN, 0.2)

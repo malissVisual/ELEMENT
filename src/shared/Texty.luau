@@ -1,6 +1,11 @@
 --!strict
 -- Texty, ktere vidi hrac. Hra je v anglictine (viz docs/Hra.md).
 -- Vsechny texty jsou na jednom miste, at se daji snadno upravit.
+-- Neurcity clen pred jmenem zivlu: "a Water Habitat", ale "an Earth Habitat"
+local function clen(slovo: string): string
+	return if string.find(slovo, "^[AEIOU]") then "an" else "a"
+end
+
 local Texty = {
 	VOLNY_OSTROV = "Free Island",
 	SERVER_PLNY = "There is no free island on this server. Please try joining again.",
@@ -202,6 +207,9 @@ local Texty = {
 	BOJ_ODOLAVA = "Resists",
 	POKRACOVAT = "Continue",
 	SOUBOJ_ZACINA = "Pick an attack!",
+	NOVY_DRUH = "New!", -- scena lihnuti: druh, ktery hrac ve sbirce jeste nemel
+	PRESKOCIT_KLEP = "Tap to skip",
+	PRESKOCIT_KLIK = "Click to skip",
 	ZADNY_TVOR = "Hatch a creature first!",
 	VYBER_BOJOVNIKA = "Choose your fighter",
 	BOSS = "Tower Boss",
@@ -235,20 +243,20 @@ local Texty = {
 	RADA_CEKEJ = "Your pets are earning gold. Clear junk with your tools for a quick bonus!",
 	-- Druhy mazlicek ma byt jineho zivlu (jen tak z krizeni vznikne novy druh): nejdriv habitat, pak vejce
 	radaDruhyHabitat = function(zivel: string, cena: number): string
-		return `Two different pets can make a new kind. Open Build and add a {zivel} Habitat ({cena} gold)!`
+		return `Two different pets can make a new kind. Open Build and add {clen(zivel)} {zivel} Habitat ({cena} gold)!`
 	end,
 	radaDruheVejce = function(zivel: string): string
-		return `Your {zivel} Habitat is waiting. Open the Shop and buy a {zivel} egg!`
+		return `Your {zivel} Habitat is waiting. Open the Shop and buy {clen(zivel)} {zivel} egg!`
 	end,
 	cilHabitat = function(zivel: string): string
-		return `a {zivel} Habitat`
+		return `{clen(zivel)} {zivel} Habitat`
 	end,
 	cilVejce = function(zivel: string): string
-		return `a {zivel} egg`
+		return `{clen(zivel)} {zivel} egg`
 	end,
 	-- Karta vejce v obchode, kdyz ho nejde koupit jen proto, ze nema kde bydlet
 	vejceChceHabitat = function(zivel: string): string
-		return `Needs a free spot\nin a {zivel} Habitat`
+		return `Needs a free spot\nin {clen(zivel)} {zivel} Habitat`
 	end,
 	RADA_KRIZ = "Two of your pets are grown up. Walk to your Breeding Den and breed them!",
 	RADA_VEJCE_V_CHOVNE = "Your new egg is ready! Walk to your Breeding Den and collect it.",
@@ -372,6 +380,13 @@ local Texty = {
 	KRIZENI_VE_SBIRCE = "Breed two pets at your Breeding Den to get a new kind.",
 	HABITAT = "Habitat", -- dlazdice v rade staveb, ktera rozbali vyber zivlu
 	STAVBA_ZIVEL = "Pick an element for the new habitat.",
+	-- Hrac bez mazlicka stavi habitat jen pro vejce, ktere ma: ostatni zivly rikaji proc ne
+	stavbaZivelVejce = function(zivel: string): string
+		return `Your egg needs {clen(zivel)} {zivel} Habitat. The first one is free!`
+	end,
+	zivelBezVejce = function(jmeno: string): string
+		return `{jmeno}\nNo egg yet`
+	end,
 	ZPET_NA_STAVBY = "<", -- sipka z vyberu zivlu zpet na radu staveb
 	cenaStavby = function(jmeno: string, cena: number): string
 		return if cena > 0 then `{jmeno}\n{cena} gold` else `{jmeno}\nFree`

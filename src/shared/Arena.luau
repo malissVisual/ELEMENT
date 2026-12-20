@@ -17,14 +17,17 @@ Arena.STRANA = 22 -- strana pudorysu ve studech
 -- na sebe pres kamenny znak, od brany jsou oba videt z boku.
 Arena.BOJOVNIK = {
 	CFrame.new(3.2, 0.37, 0) * CFrame.Angles(0, math.pi / 2, 0),
-	CFrame.new(-3.4, 0.37, 0) * CFrame.Angles(0, -math.pi / 2, 0),
+	CFrame.new(-3.2, 0.37, 0) * CFrame.Angles(0, -math.pi / 2, 0),
 }
+-- Podoby jsou ruzne velke (mlade 1,4 studu, boss skoro 5). Arena.obsadit proto kazdou posune po jeji
+-- ose tak, aby mela nos NOS od stredu: mali stoji bliz u sebe, velci si nelezou do tela.
+Arena.NOS = 1.5
+Arena.NEJDAL = 6.3 -- dal od stredu podoba nestoji, za ni uz je kamenny stupen pro divaky
 Arena.JMENO_SOUBOJE = "Fight" -- model s podobami bojovniku uvnitr modelu Arena
 Arena.STITEK_SOUBOJE = "ArenaFight" -- stitek modelu Fight, podle ktereho ho klient najde (Controllers/Zapas)
--- Odkud se na souboj diva majitel (okno Battle se pri souboji zmensi na pruh dole): kamera stoji
--- uvnitr za branou, bojovnici jsou z boku a za nimi zadni zed s praporci.
-Arena.POHLED_ODKUD = Vector3.new(0, 4, -7.8)
-Arena.POHLED_KAM = Vector3.new(0, 1.1, 0.4)
+-- Majitel se na souboj diva kamerou uvnitr areny za branou (Controllers/Zapas): bojovnici jsou z boku
+-- a za nimi zadni zed s praporci. Dal nez POHLED_NEJDAL od stredu uz je zed s branou.
+Arena.POHLED_NEJDAL = 9
 Arena.JMENA_BOJOVNIKU = { "Mine", "Foe" }
 
 -- Podoba jednoho bojovnika: druh, krok mrizky (velikost), faze rustu a jestli je to boss veze
@@ -216,9 +219,19 @@ function Arena.obsadit(model: Model, ja: Podoba?, souper: Podoba?): Model?
 	souboj.Name = Arena.JMENO_SOUBOJE
 	local misto = model:GetPivot()
 	for i, podoba in { ja, souper } do
-		local tvor = StudsPets.create(podoba.druh, misto * Arena.BOJOVNIK[i], podoba.krok, podoba.faze)
+		local kde = misto * Arena.BOJOVNIK[i]
+		local tvor = StudsPets.create(podoba.druh, kde, podoba.krok, podoba.faze)
 		if tvor then
 			tvor.Name = Arena.JMENA_BOJOVNIKU[i]
+			-- Nos podoby (predek je -Z) ma byt NOS od stredu areny
+			local nos = 0
+			for _, d in tvor:GetChildren() do
+				if d:IsA("BasePart") then
+					nos = math.max(nos, -kde:PointToObjectSpace(d.Position).Z + d.Size.Z / 2)
+				end
+			end
+			local odStredu = math.abs(Arena.BOJOVNIK[i].X)
+			tvor:PivotTo(kde * CFrame.new(0, 0, math.min(Arena.NOS + nos, Arena.NEJDAL) - odStredu))
 			if podoba.boss then
 				korunka(tvor)
 			end

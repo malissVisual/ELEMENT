@@ -810,3 +810,128 @@ Zadání od vedoucí relace (rozhodnutí k nálezům z 09:20): otevřené okno m
 - **Neměřeno:** skutečný telefon a prst, na výšku, nezmenšené okno PC (původní karta je ověřená jen čtením zdroje), tablet, přepnutí vstupu z dotyku na myš při otevřeném okně, analyzátor `--!strict`.
 - **Vedlejší nález (cizí text):** okno Shop píše `in a Earth Habitat` a `in a Air Habitat`, správně `an`.
 - **První další krok:** Zed commitne `Hud.luau`, `Stavba.luau`, `Testy.md` a snímky; relace se soubojem přidá řádku Fight 0,3 px (řádek 53 nebo mezera 6).
+
+## 20. 12. 2026 · 09:32 · Pomocná relace Claude · 0.32.0 · První hodina nového hráče: průchod, řetěz nápověd a čísla tempa
+
+Zadání od vedoucí relace: projít novou hru za sebou jako nový hráč, opravit řetěz nápověd tak, aby v každé chvíli byla právě jedna věc a šla udělat, a navrhnout úpravy čísel. Ceny a časy jsem neměnil.
+
+**Průchod · Play v mém vlastním Studiu, jeden klient na PC, čistý profil, sestavení 085941 (70 skriptů)** · Jen výzvy (E), klepnutí a okna, bez `Test:Invoke("profil")`. Zkrácen byl jen růst Berries: 36 sklizní po 20 s, celkem 720 s, pokaždé s připsáním zlata, které by habitaty za tu dobu vydělaly. Líhnutí (15 s) i křížení (60 s) běžely skutečný čas. „Čas hry" je skutečný čas plus přeskočené vteřiny.
+
+| Krok | Rada nahoře (obrázek) | Čas hry | Zlato má / potřebuje | Vede správně? |
+|---|---|---|---|---|
+| Start u mola | `Welcome to Farmland! Walk up to an egg and take your first pet egg. It is free.` (hnízdo) | 0:00 | 100 / 0 | ano, stojany jsou 8 studů před postavou |
+| Vejce v rukou | `Carry your egg into the Hatchery castle!` (hrad) | 0:13 | 100 / 0 | ano, 24 studů |
+| Vejce ve věži | `Open Build and place a Fire Habitat for your pet. The first one is free!` (Build) | 0:16 | 100 / 0 | ano |
+| Habitat stojí | `Your egg is ready! Open Nests, press Hatch! and pick a habitat.` (hrad, vykřičník na Nests) | 0:47 | 100 / 0 | ano |
+| Vylíhnuto | `Your baby is hungry! Open Build and add a farm house to grow food.` (Build) | 1:41 | 100 / 0 | ano |
+| Farm House | `Feed your baby with food from the farm. Plant Berries in the Farm!` (farma) | 1:59 | 100 / 10 | ano |
+| Zasazeno | `Your crops are growing…`, po 18 s `Your crops are ready…` | 2:08 | 90 | ano |
+| 30 jídla | `You have food! Open Collection and feed your baby so it grows up.` (sbírka) | 3:27 | 70 | ano |
+| Lv 2 | před opravou `…add an Arena (400 gold)!` s 80 zlata, po opravě dál farma | 3:44 | 70 / 10 | **zásek, opraveno** |
+| Junior Lv 4 | `Your pets earned enough for an Arena. Tap Collect (top left)!` (zlato) | 12:10 | 115 + 317 v pokladně / 400 | ano |
+| Collect | `Your pet is ready to fight. Open Build and add an Arena (400 gold)!` (Build) | 12:17 | 442 / 400 | ano |
+| Aréna stojí | `Your pet is ready. Try the Battle tower!` (souboj) | 12:44 | 42 | věta přepsána, „tower" je teď líheň |
+| První výhra | `The bridge to Blossom is blocked. Walk there, buy the next part at its sign and clear it!` (zámek) | 13:38 | 102 / 100 | ano, 97 studů po cestě |
+| Úsek koupen | `Your bridge part is paid. Walk to the bridge to Blossom and clear it with your tools!` | 14:05 | 2 | ano |
+| Úsek uklizen | 085941: `…enough for a second egg…`, obchod prodá jen Cindrake, ostatní vejce šedá bez důvodu | 14:48 | 17 + 246 / 110 | **zásek, opraveno** |
+| Water Habitat | start parcela plná (habitat, farma, aréna, 6 překážek), Build here šedé, text beze změny | 15:30 | 263 / 60 | **zásek, opraveno** |
+| Druhé mládě | 085941: rada o dalším úseku mostu, po opravě farma | 19:51 | 183 | **opraveno** |
+| Druhý Junior | `Your pets are grown up. Open Build and add a Breeding Den (300 gold)!` (Build) | 28:50 | 407 / 300 | ano, ale viz další řádek |
+| Chovna | nevejde se ani na uklizenou start parcelu, Build here šedé bez důvodu; po koupi parcely 2 (50) se vejde | 30:10 | 407 / 350 | **zásek, opraveno** |
+| Chovna stojí | `Your pets earned enough for breeding. Tap Collect (top left)!`, po Collect `Two of your pets are grown up. Walk to your Breeding Den and breed them!` (srdce) | 31:11 | 57 + 1247 / 200 | ano |
+| Křížení běží | okno `Vapurr 100% Uncommon`, Breed (200), `Breeding… 58s`; rada mezitím míří na další úsek mostu | 32:30 | 1109 | ano |
+| Vejce hotové | `Your new egg is ready! Walk to your Breeding Den and collect it.` (srdce) | 33:30 | 1109 | ano |
+| Vyzvednuto | vejce je v hnízdě věže, chovna prázdná | 34:04 | 1109 | ano |
+
+Konzole: žádná chyba hry (jediná zapsaná chyba byla z mého měřicího skriptu).
+
+**Opravy řetězu (`Hud.luau`, `radaSMazlickem`; texty v `Texty.luau`)**
+
+- Po vylíhnutí vede farma až do Juniora. Arénu rada nabídne až Juniorovi a jen když na ni hráč má; jinak říká cíl a cenu (`Next goal: … Collect your gold and clear junk to get there!`), nebo že stačí vybrat pokladny (`Your pets earned enough for … Tap Collect (top left)!`). Stejně u prvního úseku mostu, habitatu, vejce, chovny, křížení a parcely.
+- Po první výhře: první úsek mostu → zaplacený úsek uklidit → habitat jiného živlu → vejce toho živlu → vykrmit mládě → chovna → křížení → vyzvednout vejce → další úseky mostu → přístav. Dvě stejná mláďata dají jen stejný druh, proto rada chce jiný živel a nejdřív habitat (obchod vejce bez domova neprodá).
+- Dokud má hráč mládě, má farma přednost před dalším úsekem mostu a přístavem.
+- Když se stavba na zem hráče nevejde, rada pošle uklidit vlastní nepořádek, a když je uklizeno, koupit další parcelu. Hledá se stejnou mřížkou jako náhled v Build a výsledek se pamatuje do změny rozložení.
+- Obchod: vejce bez místa v habitatu má pod jménem žlutě `Needs a free spot in a Water Habitat` (člen `an` u Earth a Air).
+- Build (`Stavba.luau`, jeden řádek): když náhled nenajde žádné místo, píše `No room on your land. Clear junk with your tools or buy more land first.`
+- `RADA_BOJUJ` je `Your pet is ready to fight! Open Battle and beat Tower Floor 1.`
+
+**Ověření oprav · Play, sestavení 092356 a 092754 (71 skriptů), stavy nastavené zkušebním háčkem** · Junior s 50 zlata bez arény → cíl aréna; s 380 v pokladně → Collect; s arénou → nová věta o souboji; po výhře s 50 zlata → cíl první úsek mostu; s uklizeným úsekem a plnou start parcelou → úklid; po úklidu → Water Habitat (60); s Water habitatem → Water egg; s mládětem a 500 zlata → farma; dva Junioři bez místa → parcela (50) a hláška v Build; chovna a 50 zlata → cíl křížení. 0 chyb i varování v konzoli klienta.
+
+**Drobnosti z bodu 3 · Play** · Podoby rodičů v chovně mají fázi rodičů (`Chovna.obsadit(…, fazeA, fazeB)`, `Budovy.luau`): dospělý Cindrake Lv 7 je vysoký 3,01 studu (54 dílů), junior Puddlefin 2,07 (45 dílů); po dorostení na Lv 7 během čekání se podoba vyměnila na 2,58 (48 dílů), srdce nad hnízdem dál stoupají. Hotové vejce v chovně (`Vejce.luau`) poskakuje 0,42 studu a naklání se do 3,4°, 242 snímků za 4 s, bez dalšího emitoru jisker.
+
+**Čas podle dnešních čísel (výpočet v Pythonu, hráč jde podle rad, jedna farma, sklizeň s obsluhou 24 s)** · Junior 9,6 min, aréna 10,6 min, první úsek mostu uklizen 12,0 min, druhý Junior 20,6 min, vejce z chovny 22,6 min. Na zlato se nikde nečeká déle než 4 s. Do Juniora je to ale 19 stejných sklizní po 20 s (7,6 min), u druhého mazlíčka znovu.
+
+**Návrhy čísel (nezměněno, rozhoduje vedoucí relace)**
+
+1. Berries 15 → 25 jídla: Junior v 6,8 min (12 sklizní), vejce z chovny v 17,6 min.
+2. K tomu aréna 400 → 300: jinak rychlejší krmení skončí čekáním 63 s na zlato na arénu (se dvěma farmami 197 s). S 25 jídla a arénou za 300 vyjde aréna na 7,7 min a most na 9,1 min bez čekání.
+3. Druhá farma (40 zlata) zkrátí krmení na polovinu, žádná rada ji nezmiňuje. Při dnešní ceně arény by jen přesunula čekání ze sázení na zlato.
+
+**Nálezy v cizích souborech (neměněno)**
+
+- Výběr živlu v Build (085007): hráč s Fire vejcem viděl u Water, Earth a Air `Free`, klepnutí nic neudělalo a nic neřeklo.
+- Výzva Nests u dveří věže má dosah 10 studů a hráč po položení vejce stojí 11 studů od ní; E tam nic neudělá, dlaždice Nests funguje.
+- Automatické místo chovny dalo dveře 4 study od překážky; výzva `Dig` má přednost před `Breed`, dokud ji hráč neodklidí.
+- V konzoli je známá zpráva o assetu 203785492.
+
+**Snímky** · `T22-rada-arena-vyber-pc.jpg`, `T22-obchod-sede-bez-duvodu-pc.jpg` (před), `T22-obchod-duvod-pc.jpg` (po), `T22-chovna-neni-misto-pc.jpg` (před), `T22-build-neni-misto-pc.jpg` (po), `T22-breed-pc.jpg`.
+
+**Neověřeno** · Celý průchod od nuly jen klepáním na konečném sestavení (nové rady jsou ověřené na nastavených stavech), délka nových rad na telefonu, dva klienti, skutečný telefon, uložení na testovacím účtu, analyzátor `--!strict`.
+
+**První další krok** · Vedoucí relace rozhodne o Berries 25 a aréně 300 a commitne `Texty.luau` (člen `an`), `Testy.md`, `Deník.md` a dva nové snímky; potom [[Testy#T22 První hodina nového hráče|T22]] na simulovaném iPhonu.
+
+## 20. 12. 2026 · 09:45 · Claude (druhá pomocná relace) · 0.32.0 · Souboj je vidět v aréně
+
+**Zadání od vedoucí relace** · Souboj se dnes odehrával jen v okně Battle. Má být vidět v aréně: podoba mazlíčka proti soupeři z věže, každý tah pohybem a číslem, výhra a prohra efektem, host to vidí taky. Rozhoduje dál jen server.
+
+**Co hráč uvidí** · Po Fight se okno Battle zmenší na pruh dole a kamera se podívá do arény. Vlevo stojí jeho mazlíček ve skutečné fázi a velikosti, vpravo soupeř, nad oběma jméno a pruh životů. Po klepnutí na útok mazlíček skočí, soupeř se otřese a blikne, vyletí číslo poškození a soupeř úder vrátí. Poražený soupeř se rozpadne na kostičky pod konfetami, poražený mazlíček se zmenší a zmizí v obláčku. Boss má zlatý nápis, korunku a je větší.
+
+**Změny** · `shared/Arena.luau`: `Arena.BOJOVNIK`, `NOS`, `NEJDAL`, `STITEK_SOUBOJE`, `POHLED_NEJDAL`, `Arena.obsadit(model, ja, souper)` (model `Fight` s `Mine` a `Foe`, korunka bosse). `Systems/Souboje.luau`: podoby při začátku, atributy tahu (`Dal`, `MujNasobek`, `MujTyp`, `Dostal`, `JehoNasobek`, `JehoTyp`, `Konec`, `ZivotyJa`, `ZivotySouper`, nakonec `Tah`), úklid při `SoubojKonec`, novém souboji a odchodu, znovupostavení po přesunu arény. `Systems/Tvorove.luau`: `Tvorove.krokVzhledu(level)`. Nový `client/Controllers/Zapas.luau` (pohyb, čísla, pruhy, výhra, prohra, kamera `Zapas.sledovat`). `Controllers/Hud.luau` jen v `postavitSouboj`: řádky 68 a Fight 124 × 58, souboj jako pruh dole, `SoubojKonec` při zavření okna. `Controllers/Pohyby.luau`: vyšší plameny při souboji. `Texty.SOUBOJ_ZACINA`. `Nápady.md`: poznámka o plavání k sousedovi.
+
+**Volba pohledu** · Pruh dole místo tlačítka Watch: hráč nemusí nic přepínat a aréna je vidět po celý souboj. Kamera stojí uvnitř za bránou, bojovníci jsou z boku. Majitel i host jdou stejnou cestou přes atributy modelu, zprávu `Souboj` používá jen okno.
+
+**Ověřeno v Play** · Vlastní minimalizované Studio, zkušební profil, čtyři sestavení za sebou. Konečný vzhled na PC, telefon a dva klienti na `builds/Element-Isles-0.32.0-20261220-093642`, poslední kontrola kroků 3, 4 a 8 na `…-094238` (proti 093642 jen přejmenovaný štítek). Křížek, přesun arény, plameny a výkon na `…-092952`; po něm se měnil jen záběr kamery, velikost pruhů životů, barva čísel a výška plamene. [[Testy#T23 Souboj v aréně|T23]] kroky 1 až 13:
+- Patro 1, Cindrake 1 proti Mossbackovi 1: 5 tahů, čísla −15, −9 … podle zpráv, výhra, patro 0 → 1, zlato 5000 → 5060, gemy 0 → 1, po Continue žádný `Fight`.
+- Boss: Mossback 9 a Cindrake 1 proti Magmaw 10 s korunkou. Prohra Cindraka ve dvou tazích (−56, −51 v barvě ohně), mazlíček schovaný, `Konec = prohra`.
+- Čísla: 22 čísel ve třech záznamech (9, 6 a 7 u hosta) odpovídá `dal` a `dostal` ze zpráv. Slabý zásah šířka 2,6 a šedá, běžný 3,6, silný 5,4 s vykřičníkem.
+- Tři druhy ve třech fázích proti patru 5: krok 0,120 · 0,165 · 0,212, soupeř 0,185, atributy tahu stejné jako zpráva.
+- Křížek uprostřed souboje, útok po konci, přesun arény při souboji (životy 97/411 zůstaly, tah pokračoval) a po prohře.
+- Plamen: nejvýš 1,10 bez souboje, 3,06 se soubojem, jen když postava stojí do 90 studů. Potom jsem násobek výšky snížil z 2,1 na 1,65 (na snímku zvenku byl plamen moc velký) a znovu neměřil.
+- Výkon: 5907 dílů bez souboje, 6001 s bossem (92 dílů podob), 181 snímků za 3 s v obou případech.
+- Telefon: simulovaný iPhone 16, celý souboj klepáním, rozměry v kroku 12.
+- Dva klienti: host viděl 7 čísel shodných se zprávami majitele, konec, zmizení po Continue a po vyhození majitele ze hry. Kamera hosta zůstala `Custom`.
+- Konzole serveru čistá. U klienta jen známý asset 203785492.
+
+**Nálezy mimo zadání** · Nový `Controllers/Vystavba.luau` jiné relace píše u klienta `[Vystavba] The current thread cannot call 'GetDebugId' (lacking capability Plugin)` (řádek 541, funkce `opustit`), čtyřikrát po nastavení profilu se stavbami a znovu po odchodu majitele. `screen_capture` nekreslí BillboardGui s `AlwaysOnTop`, pruhy životů a čísla ho proto nemají.
+
+**Snímky** · `T23-zacatek-pc.jpg`, `T23-zasah-pc.jpg`, `T23-vyhra-pc.jpg`, `T23-boss-pc.jpg`, `T23-boss-utoci-pc.jpg`, `T23-prohra-pc.jpg`, `T23-vyber-iphone16.jpg`, `T23-boss-iphone16.jpg`, `T23-tah-iphone16.jpg`, `T23-host.jpg`, `T23-host-konec.jpg`. Snímky boss-utoci a prohra jsou ze sestavení 092952 se starším záběrem kamery a většími pruhy životů.
+
+**Neověřeno** · Skutečný telefon, zvuky tahů, souběh přesunu arény s efektem `Vystavba`, více než dva hráči, analyzátor `--!strict`.
+
+**První další krok** · Vedoucí relace commitne `Arena.luau`, `Souboje.luau`, `Zapas.luau`, `Pohyby.luau`, část `Hud.luau` a `Texty.luau`, `Testy.md`, `Deník.md` a snímky T23; relace s `Vystavba.luau` opraví `GetDebugId`.
+
+## 20. 12. 2026 · 09:54 · Pomocná relace Claude · 0.32.0 · Stavby rostou, dosedají a zní; vlastní obrázky arény, chovny a mostu
+
+Zadání Zeda (vzhled a pocit). Vlastní Studio, zkušební profil, bez nákupů. Sestavení pracovní složky `093748`, `094349` a `095119`.
+
+**Co hráč uvidí** · Farm House, aréna, chovna a habitat už nenaskočí střihem. Díly se během 0,8 s vynoří ze země odspodu nahoru s malým překmitem, u země se zvedne prach, na konci vyletí hvězdičky. Vylepšení farmy a habitatu stavbu „přestaví“ (stejný růst, rychlejší sled dílů). Po přesunu stavba dosedne z výšky 1,6 studu s prachem. Při příchodu na ostrov a na návštěvě stojí všechno hned hotové.
+
+**Jak to funguje** · Nový `client/Controllers/Vystavba.luau`, po síti nejde nic nového. Klient sleduje složku `Obsah` každého ostrova: nový model `Arena` nebo `BreedingDen` (atribut `Misto`), `Home` v `Habitat_<id>` (atribut `Podpis`) a `Dum_<i>` ve `Farma` (atribut `Uroven`, poloha záhonu). Nová stavba roste, vyšší úroveň se přestaví, jiná poloha dosedne. Dokud na ostrově nestojí věž a neuplyne sekunda klidu, všechno se jen zapíše bez efektu. Díly, které řídí `Pohyby.luau` (plameny, srdce, lopatky…), se jen skryjí přes `LocalTransparencyModifier` a nehýbe se s nimi; `State`, `Fight` a `Coin` zůstávají bez zásahu. Po efektu se každému dílu vrátí uložená velikost a poloha; při chybě také. `GetDebugId` ve zdroji není (nahlášená chyba byla ze staršího rozpracovaného sestavení), ostrovy mají vlastní čítač.
+
+**Play PC, jeden klient (634 × 420, sestavení 093748)** · Načtení ostrova: `Efektu` = nil. Každá akce jednou přes skutečnou zprávu (9 zpráv, každá jednou): stavba arény (74 viditelných dílů, první sekunda 59 snímků, průměr 59,4 fps, nejdelší snímek 32,4 ms), chovny (95 dílů, 60,4 fps, nejdelší 18,2 ms) a farmy (60,4 fps), vylepšení farmy a habitatu (60,2 až 60,4 fps), přesun arény, chovny, farmy a habitatu. Růst: v čase 0,11 s je menších 88 z 95 dílů chovny, od 0,81 s jsou všechny díly na místě a v plné velikosti; dosednutí je hotové do 0,41 s. Po všech akcích je otisk dílů (poloha na 0,01 studu, natočení, velikost, průhlednost) na klientu stejný jako na serveru: Arena 73 dílů, BreedingDen 91, Dum_1 úrovně 2 11, Farma 33, Habitat_1 47, Habitat_2 37; skrytých dílů 0.
+
+**Play PC, sestavení 095119** · Před vykreslením není žádný snímek s hotovou arénou bez efektu (105 snímků, 0 bez efektu; první snímek má 17 % objemu, to je nehybná základová deska). Zrušená a znovu postavená aréna roste znovu, přesun dá dosednutí. Konzole bez chyby skriptu.
+
+**Dva klienti a třetí hráč (místní server, sestavení 094349)** · Po připojení mají majitel i host na obou ostrovech `Efektu` = nil. Majitel postavil arénu, chovnu a farmu, vylepšil farmu a přesunul arénu: oba klienti mají na jeho ostrově 7 efektů a host má otisk dílů shodný se serverem (Arena 73, BreedingDen 91, Farma 33), 0 skrytých. Třetí hráč přidaný potom: na žádném ze čtyř ostrovů efekt nehrál (4760 dílů, 0 skrytých). Napodobený příchod majitele s uloženými stavbami (prázdný `Obsah`, za 2 s věž a pět staveb najednou): žádný efekt; habitat přidaný o 3 s později vyrostl. Po odchodu majitele je konzole hosta bez hlášení `[Vystavba]`. U třetího hráče vypsalo Studio vlastní chyby CoreScriptů (`Invalid value for enum CreatorType`), ze hry žádná.
+
+**Zvuky (simulovaný iPhone 16, sestavení 094349 a 095119)** · Stejné prostředky jako dosud, jen jiná výška a hlasitost, žádný nový asset. Měřeno spuštěním přehrávače v `PlayerGui.Sounds`: koupě úseku mostu `most`, uklizený kus závalu `sklizen`, odemčení ostrova `ostrov`, začátek křížení `krizeni`, hotové vejce `vejceHotovo`, vyzvednutí `vejceVyzvednuto`, vylepšení farmy `vylepseni`, přesun `dosed`, stavba arény a chovny `stavba`.
+
+**Obrázky** · V `Obrazky.luau` nové vzory `Arena` (brána se zkříženými meči), `Chovna` (domek se srdcem) a `Most` (lávka s provazem nad vodou). Použité v dlaždicích řady staveb, v kartách `Build an Arena` a `Build a Breeding Den` a v radách o mostu. Snímky `T17-ikona-arena-pc.jpg`, `T17-ikona-arena-iphone16.jpg`, `T20-ikona-chovna-pc.jpg`, `T20-ikona-chovna-iphone16.jpg`, `T18-ikona-most-rada-pc.jpg`, `T18-ikona-most-rada-iphone16.jpg`, `T18-ikony-rada-staveb-pc.jpg`, `T18-ikony-rada-staveb-iphone16.jpg`.
+
+**Text v Shopu** · Člen `a`/`an` podle první hlásky už ve `Texty.luau` opravila jiná relace (`clen`), tady beze změny.
+
+**Neověřeno** · Růst jsem neviděl na snímku uprostřed efektu (13 snímků zachytilo stavbu vždy před efektem nebo po něm), průběh je doložený jen měřením dílů po snímcích. Zvuky poslechem. Snímková frekvence během efektu na telefonu. Větev pro `StreamingEnabled` (jen čtení zdroje, sestavení má streamování vypnuté). Skutečný telefon, analyzátor `--!strict`.
+
+**Soubory** · `src/client/Controllers/Vystavba.luau` (nový), `Zvuky.luau`, `Obrazky.luau`, dvě dlaždice ve `Stavba.luau`, pět obrázků v `Hud.luau`, `docs/Testy.md` (T16 krok 12, T17 krok 13, T18 krok 14, T20 krok 16).
+
+**První další krok** · Autor nebo vedoucí relace se podívá na růst arény a chovny vlastníma očima a poslechne nové zvuky; podle dojmu doladit dobu (`VYSKOK`, `ROZFAZOVANI` ve `Vystavba.luau`) a výšku tónů v `Zvuky.luau`.

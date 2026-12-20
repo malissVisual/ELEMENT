@@ -542,14 +542,27 @@ local function vylihnout(hrac: Player, cislo: unknown, ktera: unknown)
 		return
 	end
 	usadit(data)
-	table.insert(data.tvorove, { id = data.dalsiId, druh = lihen.druh, level = 1, xp = 0, domov = h.id })
+	local idTvora = data.dalsiId
+	table.insert(data.tvorove, { id = idTvora, druh = lihen.druh, level = 1, xp = 0, domov = h.id })
 	data.dalsiId += 1
-	if not data.objevene[lihen.druh] then
+	local novyDruh = not data.objevene[lihen.druh]
+	if novyDruh then
 		data.objevene[lihen.druh] = true
 		Data.pridatGemy(hrac, Config.GEMY.ZA_NOVY_DRUH) -- novy druh ve sbirce
 	end
 	Data.doHnizda(data, hnizdo, nil)
 	Data.zmeneno(hrac)
+	-- Jen na pohled: klienti podle toho prehraji scenu u veze (Controllers/Lihnuti). Posila se pred
+	-- prestavbou veze, at scena zacne drive, nez vejce z hnizda zmizi.
+	Sit.zprava("Lihnuti"):FireAllClients({
+		majitel = hrac.UserId,
+		ostrov = hrac:GetAttribute("Ostrov"),
+		hnizdo = hnizdo,
+		druh = lihen.druh,
+		habitat = h.id,
+		tvor = idTvora,
+		novy = novyDruh,
+	})
 	obnovit(hrac)
 end
 

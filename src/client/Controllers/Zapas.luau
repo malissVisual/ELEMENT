@@ -8,6 +8,8 @@
 --   zivoty           -> pruh se jmenem nad obema bojovniky
 --   vyhra            -> souper se rozpadne na kosticky, hvezdy a konfety, mazlicek poskakuje
 --   prohra           -> mazlicek se zmensi a zmizi v oblacku, souper si poskoci
+--   zvuky            -> uder (silny hloubeji, slaby jen tukne), vyhra, prohra a nastup bosse hraji
+--                       ve chvili, kdy se to v arene stane (Controllers/Zvuky.hrat)
 -- Majitel i host jdou stejnou cestou (atributy), takze oba vidi totez. O nicem se tu nerozhoduje
 -- a nic se neposila serveru. Za snimek se hybe jen se dvema modely a jen kdyz je souboj blizko.
 local CollectionService = game:GetService("CollectionService")
@@ -20,6 +22,7 @@ local TweenService = game:GetService("TweenService")
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Zvuky = require(script.Parent.Zvuky)
 
 local Zapas = {}
 
@@ -39,6 +42,7 @@ local KONFETY = {
 	Color3.fromRGB(214, 140, 255),
 }
 local FONT = Font.new("rbxasset://fonts/families/FredokaOne.json")
+local POMER_STITKU = 0.28 -- vyska pruhu zivotu se jmenem vuci jeho sirce
 
 -- Jeden pohyb podoby: od casu `od` trva `trva` sekund, `jak(t)` vraci posun vuci mistu (t 0 az 1)
 type Pohyb = { od: number, trva: number, jak: (t: number) -> CFrame }
@@ -48,6 +52,8 @@ type Bojovnik = {
 	zaklad: CFrame, -- kde stoji (nohy), predkem k souperi
 	nos: number, -- jak daleko pred mistem konci telo
 	vyska: number,
+	nadHlavou: number, -- jak vysoko nad piskem je stred pruhu zivotu
+	vrch: number, -- horni okraj pruhu zivotu nad piskem (kvuli zaberu kamery)
 	pohyby: { Pohyb },
 	faze: number, -- posun dychani, at se oba nehybou stejne
 	pryc: boolean, -- porazeny uz neni videt
@@ -96,22 +102,44 @@ local function namirit()
 	if not sleduji or not kamera then
 		return
 	end
-	for model in souboje do
+	for model, s in souboje do
 		local arena = model.Parent
 		if model:GetAttribute("Majitel") == hrac.UserId and arena and arena:IsA("Model") then
 			local misto = arena:GetPivot()
-			-- Na uzke obrazovce (telefon na vysku) kamera couvne, at jsou videt oba bojovnici
+			-- Zaber podle velikosti bojovniku: dole zabira asi tretinu obrazovky pruh okna Battle (nohy
+			-- bojovniku jsou proto nad nim), nahore je zlato a tlacitko Harbor, pod ktere patri pruhy zivotu.
 			local okno = kamera.ViewportSize
-			local dal = math.clamp(1.5 / math.max(okno.X / math.max(okno.Y, 1), 0.4), 1, 2.2)
-			local kam = misto:PointToWorldSpace(Arena.POHLED_KAM)
-			local odkud = misto:PointToWorldSpace(Arena.POHLED_KAM + (Arena.POHLED_ODKUD - Arena.POHLED_KAM) * dal)
+			local pomer = math.max(okno.X / math.max(okno.Y, 1), 0.4)
+			local nahore, doStran = 0, 0
+			for _, b in { s.ja, s.souper } do
+				nahore = math.max(nahore, b.vrch + 0.2)
+				doStran = math.max(doStran, math.abs(misto:PointToObjectSpace(b.zaklad.Position).X) + b.nos + 1.2)
+			end
+			local NOHY = 0.58 -- kde na vysce obrazovky stoji bojovnici (0 nahore, 1 dole)
+			local POD_HUDEM = 0.2 -- horni petina obrazovky patri HUDu (na telefonu je vyssi nez na PC)
+			local vyskaZaberu = math.max(nahore / (NOHY - POD_HUDEM), 2 * doStran / (0.92 * pomer))
+			local fov = 60
+			local dal = vyskaZaberu / (2 * math.tan(math.rad(fov / 2)))
+			if dal > Arena.POHLED_NEJDAL then
+				-- Dal uz je zed s branou: misto couvani se rozsiri zaber
+				dal = Arena.POHLED_NEJDAL
+				fov = math.min(78, math.deg(2 * math.atan(vyskaZaberu / (2 * dal))))
+			end
+			dal = math.max(dal, 5.5)
+			local polovina = math.tan(math.rad(fov / 2))
+			local sklon = math.rad(12) -- kamera se diva mirne dolu
+			local podStredem = math.atan((NOHY - 0.5) * 2 * polovina)
+			local nohy = s.ja.zaklad.Position.Y - misto.Position.Y
+			local vyska = nohy + dal * math.tan(sklon + podStredem)
+			local odkud = misto:PointToWorldSpace(Vector3.new(0, vyska, -dal))
+			local kam = misto:PointToWorldSpace(Vector3.new(0, vyska - dal * math.tan(sklon), 0))
 			kamera.CameraType = Enum.CameraType.Scriptable
 			if pohled then
 				pohled:Cancel()
 			end
 			local t = TweenService:Create(kamera, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 				CFrame = CFrame.lookAt(odkud, kam),
-				FieldOfView = 60,
+				FieldOfView = fov,
 			})
 			pohled = t
 			t:Play()
@@ -196,6 +224,7 @@ local function poskozeni(misto: Vector3, text: string, barva: Color3, sirka: num
 	local stitek = Instance.new("BillboardGui")
 	stitek.Name = "Damage"
 	stitek.Size = UDim2.fromScale(sirka, sirka * 0.42)
+	stitek.StudsOffset = Vector3.new(0, 0, 2.5) -- bliz ke kamere, at cislo neskonci za pruhem zivotu
 	stitek.LightInfluence = 0
 	stitek.MaxDistance = DOSAH
 	stitek.Adornee = dil
@@ -215,22 +244,22 @@ local function poskozeni(misto: Vector3, text: string, barva: Color3, sirka: num
 	mera.Scale = 0.4
 	mera.Parent = napis
 	TweenService:Create(mera, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	TweenService:Create(stitek, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0) }):Play()
+	TweenService:Create(stitek, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = Vector3.new(0, 2, 0) }):Play()
 	local mizet = TweenInfo.new(0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 0.8)
 	TweenService:Create(napis, mizet, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 end
 
 -- Pruh zivotu se jmenem nad hlavou. Vraci kotvu, vypln pruhu a napis s cisly.
-local function stitekZivotu(misto: Vector3, jmeno: string, boss: boolean): (Part, Frame, TextLabel)
+local function stitekZivotu(misto: Vector3, jmeno: string, boss: boolean, sirka: number): (Part, Frame, TextLabel)
 	local dil = kotva(misto)
 	local stitek = Instance.new("BillboardGui")
 	stitek.Name = "Health"
-	stitek.Size = UDim2.fromScale(if boss then 5.2 else 3.8, if boss then 1.4 else 1.05)
+	stitek.Size = UDim2.fromScale(sirka, sirka * POMER_STITKU)
 	stitek.LightInfluence = 0
 	stitek.MaxDistance = DOSAH
 	stitek.Adornee = dil
 	local napis = Instance.new("TextLabel")
-	napis.Name = "Name"
+	napis.Name = "Title" -- ne "Name": to je vlastnost kazde instance
 	napis.BackgroundTransparency = 1
 	napis.Size = UDim2.fromScale(1, 0.5)
 	napis.FontFace = FONT
@@ -310,12 +339,17 @@ local function novyBojovnik(model: Model, jmeno: string, max: number, druhId: st
 	end
 	local druh = Druhy.najit(druhId)
 	local barva = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[1]] else BILA
-	local dil, pruh, zivoty = stitekZivotu((zaklad * CFrame.new(0, vyska + (if boss then 1.5 else 1.1), 0)).Position, jmeno, boss)
+	-- Pruh zivotu je velky podle bojovnika: nad mladetem maly, nad bossem siroky
+	local sirka = math.clamp(1.3 + vyska * 0.85, 2.4, 5.2)
+	local nadHlavou = vyska + 0.4 + sirka * POMER_STITKU / 2
+	local dil, pruh, zivoty = stitekZivotu((zaklad * CFrame.new(0, nadHlavou, 0)).Position, jmeno, boss, sirka)
 	return {
 		model = model,
 		zaklad = zaklad,
 		nos = nos,
 		vyska = vyska,
+		nadHlavou = nadHlavou,
+		vrch = nadHlavou + sirka * POMER_STITKU / 2,
 		pohyby = {},
 		faze = poradi * 2.3,
 		pryc = false,
@@ -323,7 +357,7 @@ local function novyBojovnik(model: Model, jmeno: string, max: number, druhId: st
 		pruh = pruh,
 		zivoty = zivoty,
 		max = max,
-		barva = (barva or BILA):Lerp(BILA, 0.2),
+		barva = (barva or BILA):Lerp(BILA, 0.35),
 		kostky = kostky,
 	}
 end
@@ -373,7 +407,10 @@ local function poskocit(b: Bojovnik, zaJak: number, vyska: number)
 end
 
 -- Zasah: otres, bliknuti, cislo a pruh zivotu. Vraci nic, jen ukaze.
-local function zasah(utocnik: Bojovnik, cil: Bojovnik, kolik: number, nasobek: number, zivel: boolean, zbyva: number)
+local function zasah(utocnik: Bojovnik, cil: Bojovnik, kolik: number, nasobek: number, zivel: boolean, zbyva: number, nahlas: boolean)
+	if nahlas then
+		Zvuky.hrat(if nasobek > 1 then "uderSilny" elseif nasobek < 1 then "uderSlaby" else "uder")
+	end
 	otrest(cil, if nasobek > 1 then 1.5 elseif nasobek < 1 then 0.6 else 1)
 	local barva = if nasobek < 1 then SEDA elseif zivel then utocnik.barva else BILA
 	local sirka = if nasobek > 1 then 5.4 elseif nasobek < 1 then 2.6 else 3.6
@@ -406,10 +443,13 @@ end
 local function rozpad(b: Bojovnik)
 	local stred = (b.zaklad * CFrame.new(0, b.vyska * 0.5, 0)).Position
 	local nahoda = Random.new()
+	local zem = b.zaklad.Position.Y
+	local mera = math.clamp(b.vyska / 2.4, 0.7, 1.8)
 	for i, barva in b.kostky do
-		local s = nahoda:NextNumber(0.3, 0.6) * math.clamp(b.vyska / 2.4, 0.7, 1.8)
+		local s = nahoda:NextNumber(0.4, 0.75) * mera
 		local k = Instance.new("Part")
 		k.Name = "FightCube"
+		k.Anchored = true
 		k.Size = Vector3.new(s, s, s)
 		k.Color = barva
 		k.Material = Enum.Material.Plastic
@@ -418,14 +458,22 @@ local function rozpad(b: Bojovnik)
 		k.CanQuery = false
 		k.CanTouch = false
 		k.CastShadow = false
-		k.CFrame = CFrame.new(stred + Vector3.new(nahoda:NextNumber(-0.6, 0.6), nahoda:NextNumber(-0.5, 0.6), nahoda:NextNumber(-0.6, 0.6)) * b.vyska * 0.4)
-			* CFrame.Angles(nahoda:NextNumber(0, 6), nahoda:NextNumber(0, 6), 0)
+		local start = stred + Vector3.new(nahoda:NextNumber(-0.6, 0.6), nahoda:NextNumber(-0.5, 0.6), nahoda:NextNumber(-0.6, 0.6)) * b.vyska * 0.4
+		k.CFrame = CFrame.new(start)
 		k.Parent = workspace
-		local uhel = i / #b.kostky * math.pi * 2
-		k.AssemblyLinearVelocity = Vector3.new(math.cos(uhel) * nahoda:NextNumber(5, 11), nahoda:NextNumber(14, 24), math.sin(uhel) * nahoda:NextNumber(5, 11))
-		k.AssemblyAngularVelocity = Vector3.new(nahoda:NextNumber(-12, 12), nahoda:NextNumber(-12, 12), nahoda:NextNumber(-12, 12))
-		TweenService:Create(k, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.6), { Size = Vector3.zero, Transparency = 1 }):Play()
-		Debris:AddItem(k, 1.15)
+		-- Vyleti do stran a nahoru, spadne na pisek, odskoci a zmizi
+		local uhel = i / #b.kostky * math.pi * 2 + nahoda:NextNumber(-0.3, 0.3)
+		local smer = Vector3.new(math.cos(uhel), 0, math.sin(uhel))
+		local dolet = nahoda:NextNumber(1.6, 3.6) * mera
+		local vrchol = CFrame.new(start + smer * dolet * 0.55 + Vector3.new(0, nahoda:NextNumber(1.6, 3.2) * mera, 0)) * CFrame.Angles(nahoda:NextNumber(0, 6), nahoda:NextNumber(0, 6), 0)
+		local dopad = CFrame.new(Vector3.new(start.X, zem + s / 2, start.Z) + smer * dolet) * CFrame.Angles(0, nahoda:NextNumber(0, 6), 0)
+		local nahoru = TweenService:Create(k, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = vrchol })
+		nahoru.Completed:Once(function()
+			TweenService:Create(k, TweenInfo.new(0.5, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { CFrame = dopad }):Play()
+		end)
+		nahoru:Play()
+		TweenService:Create(k, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.15), { Size = Vector3.zero, Transparency = 1 }):Play()
+		Debris:AddItem(k, 1.6)
 	end
 	schovat(b)
 end
@@ -476,25 +524,38 @@ local function porazka(s: Souboj)
 	poskocit(s.souper, 0.55, 0.45)
 end
 
+-- Zvuky souboje slysi majitel a kdo stoji s kamerou do 70 studu od areny
+local function slysim(s: Souboj): boolean
+	if s.model:GetAttribute("Majitel") == hrac.UserId then
+		return true
+	end
+	local kamera = workspace.CurrentCamera
+	return kamera ~= nil and (kamera.CFrame.Position - s.stred).Magnitude <= 70
+end
+
 -- Prehraje jeden tah. `rychle` zkrati cekani, kdyz uz ceka dalsi tah.
 local function prehrat(s: Souboj, tah: Tah)
 	local function cekat(kolik: number)
 		task.wait(if #s.fronta > 0 then kolik * 0.45 else kolik)
 	end
 	local ja, souper = s.ja, s.souper
+	local nahlas = slysim(s)
 	local mezera = (ja.zaklad.Position - souper.zaklad.Position).Magnitude
 	local skok = math.max(0.8, mezera - ja.nos - souper.nos + 0.25)
 	if tah.dal > 0 or tah.konec == "vyhra" then
 		vyrazit(ja, skok)
 		task.wait(NARAZ)
 		if s.zrusen then return end
-		zasah(ja, souper, tah.dal, tah.mujNasobek, tah.mujTyp == "element", tah.zivotySouper)
+		zasah(ja, souper, tah.dal, tah.mujNasobek, tah.mujTyp == "element", tah.zivotySouper, nahlas)
 	end
 	if tah.konec == "vyhra" then
 		cekat(0.3)
 		if s.zrusen then return end
 		rozpad(souper)
 		oslava(s)
+		if nahlas then
+			Zvuky.hrat("vyhra")
+		end
 		return
 	end
 	cekat(0.55)
@@ -503,11 +564,14 @@ local function prehrat(s: Souboj, tah: Tah)
 		vyrazit(souper, skok)
 		task.wait(NARAZ)
 		if s.zrusen then return end
-		zasah(souper, ja, tah.dostal, tah.jehoNasobek, tah.jehoTyp == "element", tah.zivotyJa)
+		zasah(souper, ja, tah.dostal, tah.jehoNasobek, tah.jehoTyp == "element", tah.zivotyJa, nahlas)
 	end
 	if tah.konec == "prohra" then
 		cekat(0.4)
 		if s.zrusen then return end
+		if nahlas then
+			Zvuky.hrat("prohra")
+		end
 		porazka(s)
 		return
 	end
@@ -600,6 +664,10 @@ local function pridat(model: Instance)
 	end
 	if model:GetAttribute("Majitel") == hrac.UserId then
 		namirit()
+	end
+	-- Nastup bosse: jen na zacatku souboje, ne kdyz se podoby stavi znovu po presunu areny
+	if boss and konec == "" and cislo(model:GetAttribute("ZivotySouper"), 0) >= souper.max and cislo(model:GetAttribute("ZivotyJa"), 0) >= ja.max and slysim(s) then
+		Zvuky.hrat("boss")
 	end
 	table.insert(s.spojeni, model:GetAttributeChangedSignal("Tah"):Connect(function()
 		if cislo(model:GetAttribute("Tah"), 0) <= 0 then

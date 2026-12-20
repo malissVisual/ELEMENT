@@ -22,6 +22,10 @@ local vzory: {[string]: string} = {
 	Souboj = ".........###/........#ww#/.......#wcs#/......#wcs#/..##.#wcs#/..#y#wcs#/...#yss#/....#yy#/...#a#yy#/..#a#.##/.#y#/.##",
 	Passy = "....####/...#wyyw#/...#yyyy#/###yyyyyy###/#wyyywyyyyy#/.#ywwwyyyy#/..#yyyyyo#/..#yyyyyo#/.#yyyoooyo#/.#yoo##oyo#/.#o##..##o#/..#......#",
 	Krizeni = "/..###..###/.#rrr##rrr#/#rwwrrrrrrr#/#rwrrrrrrrp#/#rrrrrrrrrp#/.#rrrrrrrp#/..#rrrrrp#/...#rrrp#/....#rp#/.....##",
+	-- Stavby a most (20. 12.): brana se zkrizenymi meci, domek se srdcem, lavka s provazem nad vodou
+	Arena = "#s#.#ss#.#s#/#ss#ssss#ss#/#ssssssssss#/#s#kkkkkk#s#/#s#wkkkkw#s#/#s#kwkkwk#s#/#s#kkwwkk#s#/#s#kkwwkk#s#/#s#kykkyk#s#/#s#akkkka#s#/#k#kkkkkk#k#/############",
+	Chovna = ".....#/....#o#/...#ooo#/..#ooaoo#/.#ooaaaoo#/###########/.#wwwwwww#/.#wrrwrrw#/.#wrrrrrw#/.#wwrrrww#/.#wwwrwww#/.#########",
+	Most = "/##........##/#a#......#a#/#ay#....#ya#/#a#yy..yy#a#/#a#..yy..#a#/#a########a#/#oaoaoaoaoa#/#oaoaoaoaoa#/############/.cc.bcc.bcc/bbcbbbbcbbbb",
 	Hrad = ".....#rrr/.....#pp/....#b#/.#.#bcb#..#/#b##www#.#b#/#cb#wkw##bc#/#ww#wkw#www#/#skwwwwwsks#/#ssww##wwss#/#swssaassws#/#ssssaassss#/############",
 	Zlato = "....####/..##wyyy##/.#wwyyyyyo#/.#wyooooyo#/#wyooyyyooo#/#yyoywwyooo#/#yyoyyyyooo#/#yyoyyyyooo#/.#yoooooyo#/.#oyyyyyoa#/..##oooa##/....####",
 	Gemy = "...######/..#ccwwcc#/.#cwwccwwc#/#cwwccccwwc#/#bbbbwwbbbb#/.#bbccccbb#/.#kbccccbk#/..#kbccbk#/...#kbbk#/....#kk#/.....##",

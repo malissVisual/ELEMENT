@@ -2,7 +2,7 @@
 -- Efekty ve svete (zadani autora 20. 12.: vizualni stranka). Jen na klientovi a jen na pohled:
 -- poslouchame stav ze serveru, porovname ho s minulym a na miste udalosti vypustime castice.
 --   vybrane zlato z habitatu  -> zlate jiskry a cislo "+N", ktere vystoupa nad habitat
---   novy mazlicek             -> barevny vybuch jisker u mazlicka
+--   novy mazlicek             -> scena lihnuti u veze a hvezdy pri dopadu do vybehu (Controllers/Lihnuti)
 --   mazlicek povysil          -> sloup hvezdicek nad mazlickem
 --   mazlicek dorostl do dalsi faze (mlade, junior, dospely) -> vymeneny model se nafoukne,
 --                                hvezdy do vsech stran a zprava "Cindrake grew into a Junior!"
@@ -28,8 +28,6 @@ local Efekty = {}
 local ZLATA = Color3.fromRGB(255, 214, 92)
 local BILA = Color3.fromRGB(255, 255, 255)
 local RUZOVA = Color3.fromRGB(255, 150, 200)
-local TYRKYS = Color3.fromRGB(120, 232, 255)
-local ZELENA = Color3.fromRGB(150, 236, 130)
 
 -- Jak dlouho cekat, nez server postavi model, ke kteremu efekt patri (habitat se stavi po zprave Stav)
 local CEKAT = 2
@@ -185,25 +183,6 @@ local function zlatoVybrano(id: number, kolik: number)
 	cislo(nad + Vector3.new(0, 1.5, 0), `+{kolik}`, ZLATA)
 end
 
-local function novyTvor(tvor: Tvor)
-	az(function()
-		return mistoTvora(tvor)
-	end, function(misto: Vector3)
-		local dil = kotva(misto + Vector3.new(0, 1, 0), 2.5)
-		for _, barva in { ZLATA, RUZOVA, TYRKYS, ZELENA } do
-			vypustit(dil, {
-				barva = barva,
-				pocet = 10,
-				velikost = 1,
-				rychlost = NumberRange.new(10, 20),
-				zivot = NumberRange.new(0.7, 1.3),
-				rozptyl = 180,
-				tiha = 22,
-			})
-		end
-	end)
-end
-
 local function povyseni(tvor: Tvor)
 	az(function()
 		return mistoTvora(tvor)
@@ -314,9 +293,8 @@ function Efekty.start()
 		end
 		for _, tvor in novy.tvorove do
 			local predtim = levely[tvor.id]
-			if predtim == nil then
-				novyTvor(tvor)
-			elseif tvor.level > predtim then
+			-- Novy mazlicek (predtim == nil) ma vlastni scenu v Controllers/Lihnuti
+			if predtim ~= nil and tvor.level > predtim then
 				local faze = Druhy.faze(tvor.level)
 				if faze > Druhy.faze(predtim) then
 					rust(tvor, faze)

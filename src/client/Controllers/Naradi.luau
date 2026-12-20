@@ -5,6 +5,7 @@
 --   Nastroj  = "krumpac" | "sekera" | "lopata"
 --   PraceCil = Vector3, kde prekazka stoji
 -- O uklidu a odmene rozhoduje server, tady se nic neposila.
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -355,8 +356,78 @@ local function skrytCizi(vyzva: ProximityPrompt)
 	end
 end
 
+-- U dveri vlastni veze, areny a chovny ma prednost vyzva budovy pred vyzvou uklidu. Roblox z vyzev na stejne
+-- klavese ukaze jen jednu a vybira podle pohledu kamery, ne podle vzdalenosti: s prekazkou vedle dveri by hrac
+-- misto Breed videl Dig. Kdo stoji do U_DVERI studu od dveri, tomu se proto vyzvy uklidu v dosahu mistne vypnou
+-- a po odchodu zase zapnou. Uklid to nerozbije: o par kroku dal od dveri jde prekazka odklidit jako vzdy.
+-- Vyzva, kterou hrac prave drzi, se nevypina. Server o tom nevi a nic se neposila.
+local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDen", "DenDoor" } }
+local U_DVERI = 6
+local potlacene: { [ProximityPrompt]: boolean } = {}
+local drzena: ProximityPrompt? = nil
+
+local function uDveri(kde: Vector3): boolean
+	local cislo = Players.LocalPlayer:GetAttribute("Ostrov")
+	local ostrovy = workspace:FindFirstChild("Ostrovy")
+	if typeof(cislo) ~= "number" or not ostrovy then
+		return false
+	end
+	local ostrov = ostrovy:FindFirstChild("Ostrov_" .. cislo)
+	local obsah = ostrov and ostrov:FindFirstChild("Obsah")
+	if not obsah then
+		return false
+	end
+	for _, jmena in DVERE do
+		local budova = obsah:FindFirstChild(jmena[1])
+		local dil = budova and budova:FindFirstChild(jmena[2])
+		if dil and dil:IsA("BasePart") and (dil.Position - kde).Magnitude <= U_DVERI then
+			local vyzva = dil:FindFirstChildWhichIsA("ProximityPrompt", true) -- u veze visi na kotve v dilu
+			if vyzva and vyzva.Enabled then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function prednostBudov()
+	local postava = Players.LocalPlayer.Character
+	local kde = if postava then postava:GetPivot().Position else nil
+	if kde and uDveri(kde) then
+		for _, dil in CollectionService:GetTagged(Prekazky.STITEK) do
+			local vyzva = dil:FindFirstChild("Work")
+			if vyzva and vyzva:IsA("ProximityPrompt") and vyzva.Enabled and vyzva ~= drzena and dil:IsA("BasePart")
+				and (dil.Position - kde).Magnitude <= vyzva.MaxActivationDistance + 4 then
+				potlacene[vyzva] = true
+				vyzva.Enabled = false
+			end
+		end
+	elseif next(potlacene) then
+		for vyzva in potlacene do
+			if vyzva.Parent then
+				vyzva.Enabled = true
+			end
+		end
+		table.clear(potlacene)
+	end
+end
+
 function Naradi.start()
 	ProximityPromptService.PromptShown:Connect(skrytCizi)
+	ProximityPromptService.PromptButtonHoldBegan:Connect(function(vyzva: ProximityPrompt)
+		drzena = vyzva
+	end)
+	ProximityPromptService.PromptButtonHoldEnded:Connect(function(vyzva: ProximityPrompt)
+		if drzena == vyzva then
+			drzena = nil
+		end
+	end)
+	task.spawn(function()
+		while true do
+			prednostBudov()
+			task.wait(0.2)
+		end
+	end)
 	RunService.PreSimulation:Connect(krok)
 	RunService.PreRender:Connect(drzet)
 end
