@@ -41,7 +41,7 @@ local function dil(model: Model, jmeno: string, misto: CFrame, y0: number, y1: n
 	return p
 end
 
-local function trofej(model: Model, misto: CFrame, etapa: Boj.Etapa, ziskana: boolean, poradi: number)
+local function trofej(model: Model, misto: CFrame, etapa: Boj.Etapa, ziskana: boolean, poradi: number, korun: number)
 	dil(model, "Base", misto, 0, 0.4, 1.8, KAMEN)
 	if not ziskana then
 		return -- prazdny podstavec ceka na dalsiho strazce
@@ -60,6 +60,12 @@ local function trofej(model: Model, misto: CFrame, etapa: Boj.Etapa, ziskana: bo
 			local hrot = dil(model, "Crown", misto, 0.4 + 2.1 * m, 0.4 + 2.5 * m, 0.3, ZLATA)
 			hrot.Size = Vector3.new(1.5, hrot.Size.Y, 0.3)
 			hrot.CFrame *= CFrame.Angles(0, uhel, 0)
+		end
+		-- Koruny z odvet krale (T42): zlate kaminky v rade na predni hrane podstavce, vidi je i navsteva
+		for k = 1, korun do
+			local kaminek = dil(model, "CrownPip", misto * CFrame.new((k - (korun + 1) / 2) * 0.34, 0, -0.72), 0.4, 0.66, 0.26, ZLATA)
+			kaminek.Material = Enum.Material.Neon
+			kaminek.CastShadow = false
 		end
 	end
 	local tabule = Instance.new("BillboardGui")
@@ -95,7 +101,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local misto = arena:GetPivot() -- stred areny na trave, otoceny s arenou
 	local p = misto.Position
 	local _, uhel = misto:ToOrientation()
-	local podpis = `{Boj.porazenychStrazcu(data.patro)}|{math.round(p.X * 10)},{math.round(p.Y * 10)},{math.round(p.Z * 10)},{math.round(math.deg(uhel))}`
+	local podpis = `{Boj.porazenychStrazcu(data.patro)}|{data.kral}|{math.round(p.X * 10)},{math.round(p.Y * 10)},{math.round(p.Z * 10)},{math.round(math.deg(uhel))}`
 	if stare and stare:GetAttribute("Podpis") == podpis then
 		return
 	end
@@ -106,11 +112,12 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	model.Name = JMENO
 	model:SetAttribute("Podpis", podpis)
 	model:SetAttribute("Ziskano", Boj.porazenychStrazcu(data.patro))
+	model:SetAttribute("Korun", data.kral)
 	local z = Arena.STRANA / 2 - 0.8
 	for i, s in strazci do
 		local x = MISTA_X[i]
 		if x then
-			trofej(model, misto * CFrame.new(x, VRCH_ZDI, z), s.etapa, data.patro >= s.patro, i)
+			trofej(model, misto * CFrame.new(x, VRCH_ZDI, z), s.etapa, data.patro >= s.patro, i, if s.etapa.kral then data.kral else 0)
 		end
 	end
 	model.WorldPivot = misto

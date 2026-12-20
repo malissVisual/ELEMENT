@@ -107,6 +107,34 @@ function Boj.porazenychStrazcu(patro: number): number
 	return pocet
 end
 
+-- Odveta krale (T42): po prvni vyhre nad kralem ho hrac muze vyzvat znovu. Kazda poprve vyhrana odveta
+-- da korunu (data.kral, 0 az Boj.KORUN) a pristi kral ma vic zivotu. Mazlicci konci na levelu 10, proto
+-- zivoty rostou jen malo. Simulace 20 000 souboju na dvojici, hrac voli lepsi utok, krizenci na levelu 10:
+-- korunu 1 az 5 vyhraje nejlepsi z nich asi v 63, 57, 44, 28 a 19 % pokusu (kral bez korun 64 az 68 %).
+-- Nejlip jdou Bloomtail a Dunerake, Frostnip do treti koruny; zakladni druhy krale neporazi.
+export type Odveta = { zivoty: number, zlato: number, gemy: number }
+local ODVETY: { Odveta } = {
+	{ zivoty = 1.33, zlato = 1600, gemy = 2 },
+	{ zivoty = 1.36, zlato = 1700, gemy = 2 },
+	{ zivoty = 1.39, zlato = 1800, gemy = 3 },
+	{ zivoty = 1.45, zlato = 2000, gemy = 3 },
+	{ zivoty = 1.55, zlato = 2500, gemy = 5 },
+}
+Boj.KORUN = #ODVETY
+
+-- O kterou korunu hrac prave hraje: 0 = krale jeste neporazil (bezny pribeh), jinak 1 az Boj.KORUN.
+-- Se vsemi korunami se opakuje posledni odveta (uz jen za ctvrtinu zlata krale).
+function Boj.koruna(patro: number, korun: number): number
+	if patro < Boj.POCET_PATER then
+		return 0
+	end
+	return math.clamp(korun + 1, 1, Boj.KORUN)
+end
+
+function Boj.odveta(koruna: number): Odveta?
+	return ODVETY[koruna]
+end
+
 -- Kdo koho porazi: Voda > Ohen > Vzduch > Zeme > Voda
 local PORAZI: { [Druhy.Element]: Druhy.Element } = {
 	Voda = "Ohen",
@@ -164,10 +192,11 @@ function Boj.poskozeni(utocnik: Bojovnik, obrance: Bojovnik, typ: string, nahoda
 	return math.max(1, math.floor(zaklad * nahoda)), nasobek
 end
 
--- Souper v dane etape pribehu (1 az Boj.POCET_PATER)
-function Boj.souper(patro: number): Bojovnik
+-- Souper v dane etape pribehu (1 az Boj.POCET_PATER). koruna = odveta krale (Boj.koruna), nil = bezny pribeh.
+function Boj.souper(patro: number, koruna: number?): Bojovnik
 	local etapa = Boj.etapa(patro)
-	return Boj.bojovnik(Druhy.najit(etapa.druh) :: Druhy.Druh, etapa.level, etapa.zivoty)
+	local odveta = if koruna and etapa.kral then ODVETY[koruna] else nil
+	return Boj.bojovnik(Druhy.najit(etapa.druh) :: Druhy.Druh, etapa.level, if odveta then odveta.zivoty else etapa.zivoty)
 end
 
 function Boj.odmena(patro: number): number

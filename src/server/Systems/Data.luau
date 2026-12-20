@@ -87,6 +87,7 @@ export type DataHrace = {
 	nasbirano: number, -- zlato k vybrani mimo habitaty (zbytek ze starsich verzi)
 	vyberOd: number, -- os.time(), odkdy se pocita dalsi vydelek
 	patro: number, -- nejvyssi porazene patro veze (0 = zadne)
+	kral: number, -- koruny z odvet krale (0 az Boj.KORUN); pocitaji se az po dohranem pribehu
 	jidlo: number,
 	farma: { Pole }, -- vzdy Plodiny.POCET_POLI poli
 	objevene: { [string]: boolean }, -- druhy, ktere hrac uz nekdy mel
@@ -194,6 +195,7 @@ local function noveData(): DataHrace
 		nasbirano = 0,
 		vyberOd = os.time(),
 		patro = 0,
+		kral = 0,
 		jidlo = 0,
 		farma = prazdnaFarma(),
 		objevene = {},
@@ -439,6 +441,10 @@ local function opravit(ulozene: any): DataHrace
 				patro = Boj.PREVOD_VEZE[math.min(patro, #Boj.PREVOD_VEZE)] or 0
 			end
 			data.patro = math.clamp(patro, 0, Boj.POCET_PATER)
+		end
+		-- Koruny z odvet krale ma jen ten, kdo pribeh dohral; stary profil bez pole zacina od nuly
+		if typeof(ulozene.kral) == "number" and ulozene.kral == ulozene.kral and data.patro >= Boj.POCET_PATER then
+			data.kral = math.clamp(math.floor(ulozene.kral), 0, Boj.KORUN)
 		end
 		if typeof(ulozene.jidlo) == "number" then
 			data.jidlo = math.max(0, math.floor(ulozene.jidlo))

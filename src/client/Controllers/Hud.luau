@@ -57,6 +57,7 @@ type Stav = {
 	prijem: number, -- zlato za sekundu
 	jidlo: number,
 	patro: number,
+	kral: number?, -- koruny z odvet krale (0 az Boj.KORUN)
 	farma: { { plodina: string, zbyva: number } },
 	objevene: { [string]: boolean },
 	skalky: { [string]: number }?, -- sekundy do noveho vejce na skalkach podle zivlu (Systems/Skalky); nil = stary server
@@ -1325,6 +1326,7 @@ type ZpravaSouboje = {
 	gemy: number?,
 	titul: string?, -- veta po prvni vyhre nad strazcem (pribeh)
 	vRuce: boolean?, -- vejce strazce se neveslo do hnizd, hrac ho nese
+	koruna: number?, -- odveta krale: tahle vyhra dala korunu s timto cislem
 	udalost: string?,
 }
 
@@ -1428,7 +1430,11 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		popisAreny.Text = if s.arenaZdarma then Texty.ARENA_POPIS else Texty.ARENA_RUINA_POPIS
 		postavArenu.Visible = s.arenaZdarma == true
 		local patro = math.min(s.patro + 1, Boj.POCET_PATER)
-		local souper = Boj.souper(patro)
+		-- Odveta krale (T42): po dohranem pribehu se hraje o koruny, kral ma s kazdou vic zivotu
+		local korun = s.kral or 0
+		local koruna = Boj.koruna(s.patro, korun)
+		local odveta = if koruna > 0 and korun < Boj.KORUN then Boj.odveta(koruna) else nil
+		local souper = Boj.souper(patro, if koruna > 0 then koruna else nil)
 		local druhSoupere = Druhy.najit(souper.druh)
 		Obrazky.portret(protivnik, souper.druh, false)
 		local nazev = Boj.nazev(patro) -- etapa pribehu: kapitola a zkouska, nebo jmeno strazce
@@ -1439,10 +1445,14 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		-- Strazce ma jmeno v nazvu etapy, u zkousky rekne druh radek se silou
 		local etapa = Boj.etapa(patro)
 		local kdo = if etapa.jmeno then Texty.panelUroven(souper.level) else Texty.level(if druhSoupere then druhSoupere.jmeno else "?", souper.level)
-		nazevEtapy.Text = nazev
+		nazevEtapy.Text = if koruna == 0 then nazev
+			elseif odveta then Texty.odvetaNazev(etapa.jmeno or "", koruna, Boj.KORUN)
+			else Texty.odvetaHotovoNazev(etapa.jmeno or "", Boj.KORUN)
 		silaSoupere.Text = `{kdo}  ·  {table.concat(elementySoupere, " + ")}  ·  HP {souper.maxZivoty}`
-		vetaEtapy.Text = if s.patro >= Boj.POCET_PATER then Texty.PRIBEH_HOTOV else etapa.uvod
-		ukazCestu(s.patro)
+		vetaEtapy.Text = if koruna == 0 then etapa.uvod
+			elseif odveta then Texty.odvetaUvod(koruna, odveta.zlato, odveta.gemy)
+			else Texty.ODVETA_HOTOVO
+		ukazCestu(s.patro, korun)
 		obnovitPortrety()
 		for _, stary in seznam:GetChildren() do
 			if stary:IsA("GuiObject") then
@@ -1544,10 +1554,12 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		local cislo = text(pozadi, 13)
 		cislo.Size = UDim2.fromScale(1, 1)
 		cislo.ZIndex = 2
-		return ramecek, function(b: Boj.Bojovnik)
+		-- strazce = jmeno strazce z pribehu (nil = druh a level jako u mazlicka)
+		return ramecek, function(b: Boj.Bojovnik, strazce: string?)
 			local druh = Druhy.najit(b.druh)
 			Obrazky.portret(portret, b.druh, false)
-			jmeno.Text = Texty.level(if druh then druh.jmeno else "?", b.level)
+			jmeno.Text = strazce or Texty.level(if druh then druh.jmeno else "?", b.level)
+			jmeno.TextColor3 = if strazce then Color3.fromRGB(255, 210, 74) else Color3.new(1, 1, 1)
 			local pomer = math.clamp(b.zivoty / b.maxZivoty, 0, 1)
 			TweenService:Create(pruh, TweenInfo.new(0.25), { Size = UDim2.fromScale(pomer, 1) }):Play()
 			pruh.BackgroundColor3 = if pomer > 0.5 then ZELENA elseif pomer > 0.2 then Color3.fromRGB(240, 180, 50) else Color3.fromRGB(230, 80, 80)
@@ -1695,8 +1707,10 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		vyber.Visible = false
 		arena.Visible = true
 		doAreny(true)
+		-- Strazce a kral maji v pruhu souboje i v zapisu tahu sve jmeno (nad hlavou v arene ho maji taky)
+		local jmenoStrazce = Boj.jmenoSoupere(zprava.patro)
 		ukazMe(zprava.ja)
-		ukazSoupere(zprava.souper)
+		ukazSoupere(zprava.souper, jmenoStrazce)
 		local mujDruh = Druhy.najit(zprava.ja.druh)
 		if mujDruh then Obrazky.nastav(zivel, mujDruh.elementy[1]) end
 		local jehoDruh = Druhy.najit(zprava.souper.druh)
@@ -1705,7 +1719,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 			table.insert(radkyZapisu, Texty.zasah(mujDruh.jmeno, zprava.dal, zprava.mujNasobek or 1))
 		end
 		if zprava.dostal and jehoDruh then
-			table.insert(radkyZapisu, Texty.zasah(jehoDruh.jmeno, zprava.dostal, zprava.jehoNasobek or 1))
+			table.insert(radkyZapisu, Texty.zasah(jmenoStrazce or jehoDruh.jmeno, zprava.dostal, zprava.jehoNasobek or 1))
 		end
 		if zprava.udalost == "zacatek" then
 			-- Pribeh: jedna veta, proc se tu bojuje
@@ -1713,8 +1727,14 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		end
 		if zprava.konec == "vyhra" then
 			table.insert(radkyZapisu, `{zprava.titul or Texty.VYHRA}  {Texty.odmena(zprava.odmena or 0)}`)
+			if zprava.koruna then
+				table.insert(radkyZapisu, Texty.korunaZiskana(zprava.koruna, Boj.KORUN))
+			end
 			if zprava.vejce then
 				table.insert(radkyZapisu, if zprava.vRuce then Texty.vejceDoRuky(zprava.vejce) else Texty.vejceZdarma(zprava.vejce))
+			elseif zprava.titul and Boj.etapa(zprava.patro).strazce then
+				-- Prvni vyhra nad strazcem bez vejce: plna hnizda i naruc, server dal gemy navic
+				table.insert(radkyZapisu, Texty.VEJCE_NAHRADA)
 			end
 			if zprava.gemy and zprava.gemy > 0 then
 				table.insert(radkyZapisu, Texty.gemyZaVyhru(zprava.gemy))
@@ -1723,8 +1743,9 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 			table.insert(radkyZapisu, Texty.PROHRA)
 			-- Jedna rada, co zkusit priste
 			if mujDruh and jehoDruh then
-				table.insert(radkyZapisu, if zprava.mujTyp == "element" and Boj.nasobekElementu(mujDruh.elementy, jehoDruh.elementy) < 1 then Texty.radaOdolny(jehoDruh.jmeno)
-					elseif Boj.nasobekElementu(jehoDruh.elementy, mujDruh.elementy) > 1 then Texty.radaSilny(jehoDruh.jmeno)
+				local kdo = jmenoStrazce or jehoDruh.jmeno
+				table.insert(radkyZapisu, if zprava.mujTyp == "element" and Boj.nasobekElementu(mujDruh.elementy, jehoDruh.elementy) < 1 then Texty.radaOdolny(kdo)
+					elseif Boj.nasobekElementu(jehoDruh.elementy, mujDruh.elementy) > 1 then Texty.radaSilny(kdo)
 					else Texty.RADA_PO_PROHRE_ROST)
 			end
 		end

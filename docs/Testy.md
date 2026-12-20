@@ -652,3 +652,40 @@ Ve Studiu se cizí zámek při načtení nehlídá (zkouška na vlastním profil
 14. **Překryvy:** díly ozdob a obsahu ostrova proti terénu teras: nejvýš dva balvany u paty skály a jeden kůl plotu u stěny.
 15. **Výkon:** počet dílů ostrova a snímky za sekundu před změnou a po ní na stejném místě.
 16. **Otevřené:** skutečný telefon, host na terasách se dvěma klienty, kontrola typů `--!strict` ve Studiu.
+
+## T42 Zbylí strážci, král a odveta o koruny
+
+Zkušební profil vždy s `pribeh = 1`, všech 8 parcel Farmlandu (aréna se objeví sama), čtyři dospělí kříženci úrovně 10 (`blesk`, `led`, `pisek`, `priroda`) a `patro` o jedna menší než etapa strážce (7, 11, 12). Kroky 9 až 13 platí až po použití skriptu `builds/t42_kral.py` (odveta krále, pole profilu `kral`).
+
+**Pozor při zkoušce přes MCP:** nástroj `execute_luau` po svém návratu vrací typ kamery, který se během volání změnil (v konzoli `The execute_luau changed camera type. Resetting from Scriptable back to Custom`). Souboj proto spouštěj z vlákna odloženého přes `task.delay`, které poběží až po návratu volání; jinak záběr arény zmizí a vypadá to jako chyba hry.
+
+1. **Okno Battle před strážcem:** `patro = 7` ukáže `Lady Petalwing · Guardian of Blossom`, `Lv 7  ·  Water + Earth  ·  HP 334` a větu `Lady Petalwing rules the Petal Court. Earth and Air break her guard.`; `patro = 11` `Frostjaw · Guardian of Frost`, `Lv 10  ·  Water + Air  ·  HP 337`; `patro = 12` `The Ember King · The Old Tower`, `Lv 10  ·  Fire + Earth  ·  HP 427`. Všechny tři texty se vejdou (`TextFits`). V pruhu jsou vyhrané etapy s fajfkou, další dýchá, zbytek je zamčený.
+2. **Záběr souboje:** kamera míří do arény (`Scriptable`, zorné pole 78) a zůstane tam až do `Continue`. Strážce má zlaté jméno nad hlavou místo druhu a úrovně, korunku z pěti dílů a je větší než můj mazlíček (naměřeno: Lady Petalwing 3,7 × 4,6 × 3,5, Frostjaw 4,1 × 4,5 × 4,5, král 5,0 × 4,6 × 3,9 proti 3,5 × 3,5 × 3,4).
+3. **Pruh souboje:** u strážce stojí vedle portrétu jeho jméno zlatě (`Lady Petalwing`, `Frostjaw`, `The Ember King`), ne druh a úroveň. Zápis tahů i rada po prohře mluví jménem strážce (`The Ember King hits for 78. Super effective!`).
+4. **Jmenovky v záběru:** během souboje nejsou vidět jmenovky trofejí na zdi arény (po skriptu; před ním svítily vedle jména soupeře). Po výhře nad strážcem se trofeje postaví znovu a jejich jména se ukážou.
+5. **Výhra nad strážcem:** `Lady Petalwing yields!  +700 gold`, `Free Bloomtail egg in a tower nest!`, `+3 gems`; `Frostjaw melts away!  +1100 gold`; `The Ember King kneels!  +1500 gold`, `Free Magmaw egg in a tower nest!`, `+5 gems`. Text se vejde do pruhu na PC i na telefonu.
+6. **Vejce strážce s plnými hnízdy:** s vejcem v jediném hnízdě řekne výhra `Frostnip egg in your arms! Carry it to the tower.` a profil má `nese = "led"`. S plným hnízdem i náručí řekne `No room for the egg: bonus gems instead.` a gemů je o 5 víc (král `+10 gems`).
+7. **Pruh po výhře:** po `Continue` se medailon strážce rozsvítí (jeden záblesk a 8 jisker, atribut `Lit` pruhu = číslo etapy), dostane fajfku a další značka začne dýchat. U krále stejný efekt na medailonu s korunou.
+8. **Trofeje:** model `Trophies` v obsahu ostrova má po kapitole 2 dva poháry, po kapitole 3 tři, po králi čtyři a královský má korunku (`Ziskano` 2, 3, 4).
+9. **Prohra:** `Defeated...` a rada (`Tip: The Ember King is strong against this pet. Try another one.`), kamera zůstává v aréně, `Continue` vrátí okno Battle se stejnou etapou.
+10. **Po králi (odveta):** okno Battle nabízí `The Ember King · Crown 1/5`, `HP 437` a větu `The King is back and stronger. Win crown 1: 1600 gold and 2 gems!`; medailon krále v pruhu dýchá. Bez skriptu tu stojí jen původní král s větou `Every guardian bows to you…` a výhra dává 375 zlata.
+11. **Koruna:** výhra v odvetě dá `Victory!  +1600 gold`, `Crown 1 of 5 is yours!`, `+2 gems`; profil má `kral = 1`. Po `Continue` se medailon krále rozsvítí a místo fajfky má zlatý odznak s číslem `1`; okno nabízí `Crown 2/5`, `HP 447`, 1700 zlata. Na podstavci královy trofeje přibude zlatý kamínek (`CrownPip`, atribut `Korun`). Životy krále podle koruny: 437, 447, 457, 477, 509; odměny 1600/2, 1700/2, 1800/3, 2000/3, 2500/5 (zlato/gemy).
+12. **Všechny koruny:** s `kral = 5` říká okno `The Ember King · 5/5 crowns`, `HP 509` a `You wear every crown! The Ember King still loves a duel.`; medailon nedýchá, odznak `5`, pět kamínků. Výhra dává 375 zlata, žádnou korunu ani gemy.
+13. **Profil:** `kral = 3` s `patro = 7` se načte jako 0 (koruny jen po dohraném příběhu), `kral = 9` jako 5, starý profil bez pole jako 0.
+14. **Telefon (simulovaný iPhone 16):** okno Battle 501 × 278, pruh příběhu 467 × 27 se všemi 13 značkami (medailon krále 30 px, odznak 12 px), tři texty etapy se vejdou; pruh souboje ukazuje `The Ember King`; text výhry se vejde (236 × 80 z 238 × 80); po `Continue` nabídka `Crown 1/5`.
+15. **Otevřené:** koruny 2 až 4 vlastním hraním, vzhled kamínků na trofeji pohledem, pohled hosta na trofej s korunami, skutečný telefon, kontrola typů `--!strict` ve Studiu, uložení pole `kral` na testovacím účtu.
+
+## T44 Sklizeň jen úmyslným stiskem
+
+**Proč:** při zkoušce se dvěma klienty server třikrát dostal `Sklidit(1)`, aniž kdo otevřel okno. Bez vstupu se zpráva neposílá, ale sklidit mohl stisk určený něčemu jinému ([[Deník]] 20. 12. 15:35). Pojistky jsou v `client/Controllers/Sber.luau`: klik přímo na farmu (`SberKlik`) platí do `KLIK_DOSAH` = 32 studů a ne přes viditelné GUI, výzva E farmy ustupuje každé bližší zapnuté výzvě na ostrově, plochy ikon nejdou vybrat ovladačem, klepnutí na ikonu se přesměruje jen mezi farmami a z překrývající se mince a ikony farmy platí ta bližší místu klepnutí. Ikona nad farmou platí dál do 170 studů.
+
+1. **E u cedule parcely:** zralá farma 13 studů od cedule, postava 5 studů od cedule a 8 od farmy. Svítí jen `Buy land`, výzva `Harvest` je vypnutá. Držení E koupí parcelu, jídlo se nezmění a plodina zůstane.
+2. **E u farmy bez bližší výzvy** sklidí hned (jídlo +25 za Berries).
+3. **Klik přímo na záhon z 20 studů** (mimo plochu ikony) sklidí. U rostoucí farmy otevře výlohu.
+4. **Klik přímo na záhon ze 40 studů** u rostoucí farmy nic neudělá. U zralé farmy leží z té dálky celá farma pod plochou ikony, klik je tedy klik na ikonu a sklidí.
+5. **Klik přes neaktivní GUI:** rada nahoře leží na obrazovce přes záhon, klik na ni nesklidí (hlídač farmy klik dostane, `stiskNadGui` ho zahodí). Stejný klik bez rady sklidí.
+6. **Ikona nad farmou** myší z 30 studů sklidí, prstem na telefonu také.
+7. **Klepnutí přímo na farmu prstem** (12 studů, prázdná farma) otevře výlohu.
+8. **Mince a ikona farmy přes sebe** (výběh za farmou, telefon): klepnutí blíž minci vybere zlato, klepnutí blíž ikoně sklidí nebo otevře výlohu.
+9. **Na terasách:** ikona stojí 2,5 studu nad střechou domku jako dole, mince 6 studů nad podlahou výběhu. Panel výběhu se otevře klávesou E u branky, jídlo z panelu dopadne na podlahu výběhu. Výloha se otevře klávesou E u farmy na terase a zasadí.
+10. **Šipka dveří v Build:** aréna na terase s dveřmi ke srázu nebo ke skalní stěně má šipku oranžovou, bokem bílou (`Stavby.volnoPredDvermi`).

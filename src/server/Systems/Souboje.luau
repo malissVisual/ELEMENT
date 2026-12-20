@@ -23,6 +23,7 @@ local Souboje = {}
 
 type Souboj = {
 	patro: number,
+	koruna: number, -- odveta krale: o kterou korunu se hraje (0 = bezny pribeh)
 	ja: Boj.Bojovnik,
 	souper: Boj.Bojovnik,
 }
@@ -141,10 +142,12 @@ local function zacit(hrac: Player, idTvora: unknown)
 			local druh = Druhy.najit(tvor.druh)
 			if druh then
 				local patro = dalsiPatro(data)
+				local koruna = Boj.koruna(data.patro, data.kral)
 				local souboj: Souboj = {
 					patro = patro,
+					koruna = koruna,
 					ja = Boj.bojovnik(druh, tvor.level),
-					souper = Boj.souper(patro),
+					souper = Boj.souper(patro, if koruna > 0 then koruna else nil),
 				}
 				souboje[hrac] = souboj
 				uklidit(hrac) -- podoby z minuleho souboje, ktery hrac nezavrel
@@ -190,7 +193,11 @@ local function utok(hrac: Player, typ: unknown)
 		souboje[hrac] = nil
 		local odmena = Boj.odmena(souboj.patro)
 		local poprve = souboj.patro > data.patro
-		if not poprve then
+		-- Odveta krale: korunu a plnou odmenu da jen prvni vyhra v dane odvete
+		local odveta = if not poprve and souboj.koruna == data.kral + 1 then Boj.odveta(souboj.koruna) else nil
+		if odveta then
+			odmena = odveta.zlato
+		elseif not poprve then
 			odmena = math.floor(odmena / 4) -- opakovana vyhra dava min
 		end
 		Data.pridatZlato(hrac, odmena)
@@ -219,6 +226,11 @@ local function utok(hrac: Player, typ: unknown)
 					zprava.gemy = gemy + GEMY_MISTO_VEJCE
 				end
 			end
+		elseif odveta then
+			data.kral = souboj.koruna
+			Data.pridatGemy(hrac, odveta.gemy)
+			zprava.gemy = odveta.gemy
+			zprava.koruna = souboj.koruna
 		end
 		Data.zmeneno(hrac)
 		poslat(hrac, souboj, zprava)

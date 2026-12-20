@@ -35,6 +35,7 @@ type Znacka = {
 	portret: Frame?,
 	odznak: Frame?, -- kolecko s fajfkou nebo zamkem u medailonu
 	odznakZnak: Frame?,
+	koruny: TextLabel?, -- pocet korun z odvet v odznaku krale
 	fajfka: Frame?, -- fajfka v tecce
 	strazce: boolean,
 	kapitola: number,
@@ -91,7 +92,8 @@ end
 
 -- rodic = vyber bojovnika v okne Battle, sirka = jeho sirka v bodech navrhu.
 -- Vraci ramecek pruhu a funkci, ktera prekresli pruh podle posledni vyhrane etapy.
-function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: number) -> ())
+-- korun = koruny z odvet krale (Boj.KORUN): cislo v odznaku krale, medailon se po nove korune rozsviti.
+function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: number, korun: number?) -> ())
 	local pruh = Instance.new("Frame")
 	pruh.Name = "StoryPath"
 	pruh.Size = UDim2.new(1, 0, 0, CestaPribehu.VYSKA)
@@ -149,6 +151,18 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 				local koruna = Obrazky.ikona(ram, "Koruna", UDim2.new(0.5, 0, 0, 1), math.floor(prumer * 0.5))
 				koruna.Name = "Crown"
 				koruna.ZIndex = 6
+				local pocet = Instance.new("TextLabel")
+				pocet.Name = "Crowns"
+				pocet.Size = UDim2.fromScale(1, 1)
+				pocet.BackgroundTransparency = 1
+				pocet.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+				pocet.TextScaled = true
+				pocet.TextColor3 = TMAVA
+				pocet.Text = ""
+				pocet.Visible = false
+				pocet.ZIndex = 8
+				pocet.Parent = odznak
+				z.koruny = pocet
 			end
 		else
 			local fajfka = Obrazky.ikona(ram, "Fajfka", UDim2.fromScale(0.5, 0.5), math.max(6, tecka - 4))
@@ -167,6 +181,8 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 
 	local cil = 0 -- posledni vyhrana etapa podle serveru
 	local videl: number? = nil -- posledni vyhrana etapa, kterou pruh uz ukazal
+	local korun = 0 -- koruny z odvet krale podle serveru
+	local videlKorun: number? = nil -- kolik korun pruh uz ukazal
 	local pulzuje: Znacka? = nil
 
 	local function nakreslit(i: number, vyhrano: number)
@@ -194,6 +210,17 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 			z.odznak.Visible = stav ~= "dalsi"
 			z.odznak.BackgroundColor3 = if stav == "vyhrano" then ZELENA else TMAVA
 			Obrazky.nastav(z.odznakZnak, if stav == "vyhrano" then "Fajfka" else "Zamek")
+			-- Kral s korunami z odvet: misto fajfky zlaty odznak s jejich poctem
+			local pocet = z.koruny
+			if pocet then
+				local sKorunami = stav == "vyhrano" and korun > 0
+				pocet.Visible = sKorunami
+				pocet.Text = tostring(korun)
+				z.odznakZnak.Visible = not sKorunami
+				if sKorunami then
+					z.odznak.BackgroundColor3 = ZLATA
+				end
+			end
 		end
 		if z.fajfka then
 			z.fajfka.Visible = stav == "vyhrano"
@@ -208,6 +235,13 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 			nakreslit(i, vyhrano)
 		end
 		pulzuje = znacky[vyhrano + 1]
+		-- Po dohrani pribehu dycha kral, dokud ma hrac o jakou korunu hrat
+		local kral = znacky[#znacky]
+		local odveta = vyhrano >= #znacky and korun < Boj.KORUN
+		kral.ram:SetAttribute("Rematch", odveta)
+		if odveta then
+			pulzuje = kral
+		end
 		zlataCara.Size = UDim2.fromOffset(if vyhrano >= 1 then znacky[math.min(vyhrano, #znacky)].stred - znacky[1].stred else 0, 4)
 	end
 
@@ -245,9 +279,17 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 
 	local function ukazat()
 		local minule = videl
+		local minuleKorun = videlKorun
+		videlKorun = korun
+		pruh:SetAttribute("Crowns", korun)
 		if minule == nil or cil <= minule then
 			videl = cil
 			vsechno(cil)
+			-- Nova koruna z odvety: medailon krale se rozsviti jako po vyhre nad strazcem
+			if minule ~= nil and minuleKorun ~= nil and korun > minuleKorun then
+				rozsvitit(znacky[#znacky])
+				pruh:SetAttribute("Crowned", korun) -- pro kontrolu v Play
+			end
 			return
 		end
 		-- Postup od minuleho pohledu: nove vyhrane znacky se rozsviti jedna po druhe
@@ -284,19 +326,23 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 			if z.ram:GetAttribute("State") == "dalsi" then
 				z.mera.Scale = 1 + vlna * (if z.strazce then 0.1 else 0.3)
 				z.obrys.Thickness = 2 + vlna * 1.5
+			elseif z.ram:GetAttribute("Rematch") == true then
+				z.mera.Scale = 1 + vlna * 0.08
+				z.obrys.Thickness = 3 + vlna * 1.5
 			end
 		end
 	end)
 
 	-- Souboj vyber schova: postup se ukaze, az se hrac po Continue vrati na vyber
 	rodic:GetPropertyChangedSignal("Visible"):Connect(function()
-		if rodic.Visible and cil ~= videl then
+		if rodic.Visible and (cil ~= videl or korun ~= videlKorun) then
 			ukazat()
 		end
 	end)
 
-	return pruh, function(vyhrano: number)
+	return pruh, function(vyhrano: number, korunHrace: number?)
 		cil = math.clamp(vyhrano, 0, Boj.POCET_PATER)
+		korun = math.clamp(korunHrace or 0, 0, Boj.KORUN)
 		if videl == nil or jeVidet() then
 			ukazat()
 		end

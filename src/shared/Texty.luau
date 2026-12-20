@@ -262,6 +262,7 @@ local Texty = {
 	vejceZdarma = function(jmeno: string): string
 		return `Free {jmeno} egg in a tower nest!`
 	end,
+	VEJCE_NAHRADA = "No room for the egg: bonus gems instead.",
 
 	-- Tutorial: rada nahore na obrazovce
 	RADA_KUP_VEJCE = "Open the Shop and buy your first egg!",
@@ -710,6 +711,20 @@ function Texty.radaMostTady(ostrov: string): string
 end
 
 Texty.PRIBEH_HOTOV = "Every guardian bows to you. Challenge the Ember King again any time!"
+-- Odveta krale (T42): nadpis etapy, veta pod nim a radek po vyhre
+function Texty.odvetaNazev(jmeno: string, koruna: number, celkem: number): string
+	return `{jmeno} · Crown {koruna}/{celkem}`
+end
+function Texty.odvetaHotovoNazev(jmeno: string, celkem: number): string
+	return `{jmeno} · {celkem}/{celkem} crowns`
+end
+function Texty.odvetaUvod(koruna: number, zlato: number, gemy: number): string
+	return `The King is back and stronger. Win crown {koruna}: {zlato} gold and {gemy} gems!`
+end
+Texty.ODVETA_HOTOVO = "You wear every crown! The Ember King still loves a duel."
+function Texty.korunaZiskana(koruna: number, celkem: number): string
+	return `Crown {koruna} of {celkem} is yours!`
+end
 
 -- Pruh do dalsi urovne: "120 / 180 XP"
 function Texty.xp(mam: number, treba: number): string

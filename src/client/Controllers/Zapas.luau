@@ -104,14 +104,16 @@ local schovaneCedule: { BillboardGui } = {}
 
 local function schovatCedule(arena: Instance)
 	local obsah = arena.Parent
-	local zony = obsah and obsah:FindFirstChild("Zones")
-	if not zony then
-		return
-	end
-	for _, prvek in zony:GetDescendants() do
-		if prvek:IsA("BillboardGui") and prvek.Enabled then
-			prvek.Enabled = false
-			table.insert(schovaneCedule, prvek)
+	-- "Trophies" = trofeje strazcu na zdi areny (Systems/Pribeh): jejich jmenovky by svitily vedle jmena soupere
+	for _, jmeno in { "Zones", "Trophies" } do
+		local slozka = obsah and obsah:FindFirstChild(jmeno)
+		if slozka then
+			for _, prvek in slozka:GetDescendants() do
+				if prvek:IsA("BillboardGui") and prvek.Enabled then
+					prvek.Enabled = false
+					table.insert(schovaneCedule, prvek)
+				end
+			end
 		end
 	end
 end
