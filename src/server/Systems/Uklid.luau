@@ -215,6 +215,20 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, zona: number, kus: n
 	end
 end
 
+-- Potok tece k druhemu kusu potoka v teze parcele (kdyz tam je), at dva kusy tvori jeden tok.
+-- Zavisi jen na druzich kusu, ne na tom, jestli soused jeste lezi: potok vypada po kazdem postaveni stejne.
+local function sousedPotoka(povrch: CFrame, zona: number, kus: number, cisloOstrova: number): Vector3?
+	if not Prekazky.potok(Prekazky.druh(zona, kus), cisloOstrova) then
+		return nil
+	end
+	for jiny = 1, Zony.KUSU do
+		if jiny ~= kus and Prekazky.potok(Prekazky.druh(zona, jiny), cisloOstrova) then
+			return Zony.kus(povrch, zona, jiny).Position
+		end
+	end
+	return nil
+end
+
 -- Neporadek a cedule na ostrove. Zona se prestavi jen tehdy, kdyz se jeji stav zmenil.
 local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local slozka = ostrov.obsah:FindFirstChild("Zones")
@@ -259,9 +273,9 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		for kus = 1, Zony.KUSU do
 			if stav == -1 or Zony.lezi(stav, kus) then
 				local druh = Prekazky.druh(zona, kus)
-				local popis = Prekazky.popis(druh)
+				local popis = Prekazky.popis(druh, cisloOstrova)
 				local misto = Zony.kus(ostrov.povrch, zona, kus)
-				local vec = Prekazky.postavit(model, misto, druh, cisloOstrova)
+				local vec = Prekazky.postavit(model, misto, druh, cisloOstrova, sousedPotoka(ostrov.povrch, zona, kus, cisloOstrova))
 				vec.Name = "Junk_" .. kus
 				local hlavni = vec.PrimaryPart
 				if stav > 0 and hlavni then
