@@ -129,7 +129,7 @@ local function vejce(model: Model, n: number, druh: Druhy.Druh, misto: CFrame, m
 	end
 end
 
--- Vyzdoba (zadani autora 20. 12.: vizualni stranka), nejvys 19 dilu: praporky na vezich se strechou,
+-- Vyzdoba (zadani autora 20. 12.: vizualni stranka), nejvys 17 dilu: praporky na vezich se strechou,
 -- dve pochodne na pilirich prujezdu a pruh latky v barve hradu pod klenbou brany. Jen na pohled:
 -- nekoliduje a nejde zasahnout mysi ani paprskem. Pochodne visi na celech piliru, do prujezdu nezasahuji.
 local function vyzdoba(model: Model, povrch: CFrame, barva: Color3, pocet: number)
@@ -142,8 +142,10 @@ local function vyzdoba(model: Model, povrch: CFrame, barva: Color3, pocet: numbe
 	end
 	for _, s in { -1, 1 } do
 		-- Praporek na zerdi nad majakem strechy. Predni vez ho ma, jen dokud na ni neni hnizdo.
+		-- Zadni prava vez ho nema: primo nad ni vlaji cipy prave vlajky hlavni veze a zerd by jimi prochazela.
 		for _, predni in { true, false } do
-			if not predni or pocet < (if s < 0 then 2 else 3) then
+			local stavet = if predni then pocet < (if s < 0 then 2 else 3) else s < 0
+			if stavet then
 				local vrch = (if predni then 14 else 19) + 9.37
 				local z = if predni then -3 else 3
 				ozdoba("PennantPole", 9 * s, vrch, z, 0.3, 2.6, 0.3, DREVO)

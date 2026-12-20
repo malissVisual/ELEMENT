@@ -95,6 +95,12 @@ local NEJVYSSI_RADEK = 56 -- vys uz by se dva radky nabidky nevesly pod sebe
 local NEJMENSI_PISMO = 11 -- stitek parcely na telefonu
 local tlMenu: { { t: TextButton, vyska: number } } = {} -- tlacitka nabidky a jejich navrzena vyska
 local vyskaPrst = 0 -- nejmensi vyska tlacitek nabidky, ktera je prave nastavena
+-- Stredy a sirky viditelnych tlacitek nad stavbami v poslednim snimku (px), pro omezeni plochy pro prst
+local videtTl: { TextButton } = {}
+local videtHabitat: { boolean } = {}
+local videtX: { number } = {}
+local videtY: { number } = {}
+local videtSirka: { number } = {}
 
 local function domov(): CFrame?
 	local index = hrac:GetAttribute("Ostrov")
@@ -777,6 +783,7 @@ local function kamera()
 			kartaZlato.Text = Texty.pokladna(math.floor(ceka), math.floor(h.strop))
 		end
 	end
+	local videt = 0
 	for _, zaznam in tlStavby do
 		local t = zaznam.t
 		if not t.Visible then continue end
@@ -786,11 +793,29 @@ local function kamera()
 		local okraj = cam:WorldToViewportPoint((misto * CFrame.new(pul, 0, 0)).Position)
 		local sirka = math.abs(okraj.X - bod.X) * 2
 		t.Position = UDim2.fromOffset(bod.X, bod.Y)
+		t.TextSize = math.clamp(sirka * 0.2, 9, 20)
+		videt += 1
+		videtTl[videt] = t
+		videtHabitat[videt] = zaznam.typ == "habitat"
+		videtX[videt], videtY[videt], videtSirka[videt] = bod.X, bod.Y, sirka
+	end
+	for i = 1, videt do
+		local sirka = videtSirka[i]
 		-- Na telefonu vychazi habitat na obrazovce maly, tlacitko nad nim ma aspon plochu pro prst.
 		-- Zahony lezi tesne vedle sebe, tam by se vetsi tlacitka prekryvala.
-		local prst = if zmenseno and zaznam.typ == "habitat" then PRST else 0
-		t.Size = UDim2.fromOffset(math.max(sirka, prst), math.max(sirka * 0.83, prst))
-		t.TextSize = math.clamp(sirka * 0.2, 9, 20)
+		local prst = 0
+		if zmenseno and videtHabitat[i] and sirka * 0.83 < PRST then
+			prst = PRST
+			-- Pri velkem oddaleni jsou stavby na obrazovce bliz nez 40 px: plocha pro prst konci
+			-- v pulce cesty k sousednimu tlacitku (nebo u jeho okraje), at klepnuti nevybere souseda.
+			for j = 1, videt do
+				if j ~= i then
+					local d = math.max(math.abs(videtX[j] - videtX[i]), math.abs(videtY[j] - videtY[i]))
+					prst = math.min(prst, 2 * d - math.max(d, videtSirka[j]))
+				end
+			end
+		end
+		videtTl[i].Size = UDim2.fromOffset(math.max(sirka, prst), math.max(sirka * 0.83, prst))
 	end
 end
 

@@ -21,8 +21,9 @@ local ZVUKY: { [string]: Popis } = {
 	prohra = { zvuk = "rbxassetid://9120914507", hlasitost = 0.5, rychlost = 0.5 },
 }
 
+type Habitat = { id: number, uroven: number, zlato: number, prijem: number?, strop: number? }
 type Stav = {
-	habitaty: { { uroven: number, zlato: number } },
+	habitaty: { Habitat },
 	zony: { number }?,
 	lihenStoji: boolean?,
 	zahonu: number?,
@@ -44,7 +45,7 @@ function Zvuky.hrat(jmeno: string)
 end
 
 -- Soucet urovni habitatu: stoupne po stavbe noveho habitatu i po vylepseni
-local function urovni(habitaty: { { uroven: number, zlato: number } }): number
+local function urovni(habitaty: { Habitat }): number
 	local n = 0
 	for _, h in habitaty do
 		n += h.uroven
@@ -52,13 +53,30 @@ local function urovni(habitaty: { { uroven: number, zlato: number } }): number
 	return n
 end
 
--- Zlato, ktere ceka v pokladnach habitatu
-local function pokladny(stav: Stav): number
-	local n = stav.nasbirano
-	for _, h in stav.habitaty do
-		n += h.zlato
+-- Vybral hrac zlato z nektere pokladny? Stav chodi jen po udalostech a mezi nimi zlato roste, proto
+-- starou pokladnu dopocitame stejne jako Controllers/Efekty (prijem za sekundu, nejvys do stropu).
+-- Vyber pokladnu vynuluje, mensi pokles (zaokrouhleni odhadu) vyber neni.
+local function vybrano(stary: Stav, novy: Stav, ubehlo: number): boolean
+	if stary.nasbirano - novy.nasbirano >= 1 then
+		return true -- zlato mimo habitaty (stare profily)
 	end
-	return n
+	local driv: { [number]: Habitat } = {}
+	for _, h in stary.habitaty do
+		driv[h.id] = h
+	end
+	for _, h in novy.habitaty do
+		local predtim = driv[h.id]
+		if predtim then
+			local bylo = predtim.zlato
+			if predtim.prijem and predtim.strop then
+				bylo = math.max(bylo, math.min(predtim.strop, bylo + ubehlo * predtim.prijem))
+			end
+			if h.zlato < 1 and bylo - h.zlato >= 1 then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- Soucet stavu zon: po uklizeni kusu klesne, po koupi zony stoupne
@@ -113,9 +131,12 @@ function Zvuky.start()
 
 	-- Zmeny stavu: nejvyraznejsi udalost vyhrava, at nehraje vic zvuku pres sebe
 	local minuly: Stav? = nil
+	local minulyCas = os.clock()
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		local stary = minuly
+		local ubehlo = os.clock() - minulyCas
 		minuly = novy
+		minulyCas = os.clock()
 		if not stary then
 			return
 		end
@@ -143,7 +164,7 @@ function Zvuky.start()
 			Zvuky.hrat("sklizen") -- uklizeny kus neporadku (i kdyz ho uklidil host)
 		elseif novy.jidlo > stary.jidlo then
 			Zvuky.hrat("sklizen")
-		elseif pokladny(stary) >= 1 and pokladny(novy) <= pokladny(stary) - 1 then
+		elseif vybrano(stary, novy, ubehlo) then
 			Zvuky.hrat("zlato")
 		end
 	end)

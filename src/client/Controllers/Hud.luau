@@ -100,6 +100,7 @@ end
 -- ma aspon 40 px v obou smerech. Jeji velikost v pixelech je v atributech DotykX a DotykY.
 -- Pri meritku 1 (PC) pruhy vubec nevzniknou.
 local PRST = 40
+local PRES_RADEK = 3 -- o kolik px navrhu smi pruh nad a pod tlacitkem presahnout ramecek, ve kterem tlacitko lezi
 type Dotyk = { tlacitko: GuiButton, akce: () -> (), pruhy: { TextButton } }
 local dotyky: { Dotyk } = {}
 
@@ -150,12 +151,28 @@ local function obnovitDotyky(okno: Frame, celek: number, vOkne: number)
 			end
 		end
 		local pulX, pulY = navicX / 2, navicY / 2
-		pruhy[1].Visible = navicY > 0
-		pruhy[1].Position = UDim2.new(0, -pulX, 0, -pulY)
-		pruhy[1].Size = UDim2.new(1, navicX, 0, pulY)
-		pruhy[2].Visible = navicY > 0
+		-- Tlacitko uvnitr vyssiho ramecku (radek seznamu, hnizdo, karta): pruh nad a pod nim presahne
+		-- ramecek nejvys o PRES_RADEK, jinak by pruh dalsiho radku prekryl pruh nebo i tlacitko radku
+		-- nad sebou (pozdejsi radek lezi vys). Tlacitko, ktere vyplnuje celou vysku rodice (rada plodin,
+		-- dlazdice dole), sousedy nad sebou nema a zustava bez omezeni.
+		local nahore, dole = pulY, pulY
+		local rodic = t.Parent
+		if rodic and rodic:IsA("GuiObject") and rodic.AbsoluteSize.Y > velikost.Y + 1 then
+			local odVrchu = t.AbsolutePosition.Y - rodic.AbsolutePosition.Y
+			local odSpodu = rodic.AbsoluteSize.Y - odVrchu - velikost.Y
+			nahore = math.clamp(odVrchu / m + PRES_RADEK, 0, pulY)
+			dole = math.clamp(odSpodu / m + PRES_RADEK, 0, pulY)
+		end
+		-- Vypnute tlacitko nema reagovat ani okrajem (ani kliknutim ve Zvuky)
+		for _, p in pruhy do
+			p.Active = t.Active
+		end
+		pruhy[1].Visible = nahore > 0
+		pruhy[1].Position = UDim2.new(0, -pulX, 0, -nahore)
+		pruhy[1].Size = UDim2.new(1, navicX, 0, nahore)
+		pruhy[2].Visible = dole > 0
 		pruhy[2].Position = UDim2.new(0, -pulX, 1, 0)
-		pruhy[2].Size = UDim2.new(1, navicX, 0, pulY)
+		pruhy[2].Size = UDim2.new(1, navicX, 0, dole)
 		pruhy[3].Visible = navicX > 0
 		pruhy[3].Position = UDim2.new(0, -pulX, 0, 0)
 		pruhy[3].Size = UDim2.new(0, pulX, 1, 0)
@@ -163,7 +180,7 @@ local function obnovitDotyky(okno: Frame, celek: number, vOkne: number)
 		pruhy[4].Position = UDim2.new(1, 0, 0, 0)
 		pruhy[4].Size = UDim2.new(0, pulX, 1, 0)
 		t:SetAttribute("DotykX", math.floor(velikost.X + navicX * m + 0.5))
-		t:SetAttribute("DotykY", math.floor(velikost.Y + navicY * m + 0.5))
+		t:SetAttribute("DotykY", math.floor(velikost.Y + (nahore + dole) * m + 0.5))
 	end
 end
 

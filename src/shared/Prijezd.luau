@@ -23,7 +23,6 @@ local DREVO_TMAVE = rgb(96, 66, 46)
 local FOSNY = rgb(196, 134, 70)
 local TRAM = rgb(150, 100, 62)
 local STRISKA = rgb(96, 60, 44)
-local PRKNO = rgb(244, 236, 214)
 local PROVAZ = rgb(232, 208, 150)
 local ZARE = rgb(255, 215, 136)
 local TRUP = rgb(138, 71, 48)
@@ -118,8 +117,9 @@ local function kulBranky(strana: number): Vector2
 	return Vector2.new(sx * r, sz * r)
 end
 
--- Vitaci brana (13 dilu): dva sloupy tesne pred krajnimi kuly plotu, tram se striskou, visici prkno
--- bez napisu a dva praporky. Stoji sikmo jako branka v plotu a je sirsi nez ona, pruchod nezuzuje.
+-- Vitaci brana (10 dilu): dva sloupy tesne pred krajnimi kuly plotu, tram se striskou a dva praporky.
+-- Stoji sikmo jako branka v plotu a je sirsi nez ona, pruchod nezuzuje. Visici prkno tu neni:
+-- v uvodnim pohledu zakryvalo jmenovky vajec na stojanech a branu hradu (Play 20. 12.).
 local function brana(rodic: Instance, povrch: CFrame)
 	local a, b = kulBranky(1), kulBranky(-1)
 	if a.X > b.X then
@@ -137,11 +137,9 @@ local function brana(rodic: Instance, povrch: CFrame)
 		ozdoba(kvadr(rodic, "GatePost", ram, x, z, 0.8, 11.6, 1.2, 1.2, DREVO))
 		ozdoba(kvadr(rodic, "GateFlagPole", ram, x, z, 12, 13.8, 0.3, 0.3, DREVO))
 		ozdoba(kvadr(rodic, "GateFlag", ram, x + 0.85, z, 12.9, 13.8, 1.4, 0.16, Ploty.PRAPOREK))
-		lano(rodic, "GateRope", (ram * CFrame.new(s * 2.6, 10.6, z)).Position, (ram * CFrame.new(s * 2.6, 10, z)).Position)
 	end
 	ozdoba(kvadr(rodic, "GateBeam", ram, 0, z, 10.6, 11.6, 2 * pul + 3, 1.4, TRAM))
 	ozdoba(kvadr(rodic, "GateRoof", ram, 0, z, 11.6, 12, 2 * pul + 4.4, 2.4, STRISKA))
-	ozdoba(kvadr(rodic, "GateSign", ram, 0, z, 8.4, 10, 7, 0.3, PRKNO))
 end
 
 -- Postavi prijezd do modelu dekoraci domovskeho ostrova. povrch = stred travy na jejim povrchu.
