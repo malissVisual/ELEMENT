@@ -95,9 +95,14 @@ function Stavby.muzeBydlet(druh: Druhy.Druh, element: string): boolean
 	return table.find(druh.elementy, element :: any) ~= nil
 end
 
--- Kolik ostrovu hrac ma
-function Stavby.ostrovu(zony: { number }): number
-	return math.floor(#zony / Zony.NA_OSTROV)
+-- Ma hrac ostrov? Ostrovy nejdou popořadě (na rozcesti si hrac vybira), proto se pta na kazdy zvlast.
+function Stavby.ma(zony: { number }, o: number): boolean
+	return Zony.ma(zony, o)
+end
+
+-- Kolik ostrovu hrac ma (vcetne domovskeho). Neni to cislo posledniho ostrova: na to je Stavby.ma.
+function Stavby.pocetOstrovu(zony: { number }): number
+	return Zony.ostrovu(zony)
 end
 
 -- Otoceni stavby (napad autora N4, 20. 12.): 0 az 3 ctvrtotacky kolem svisle osy ve stredu stavby.
@@ -174,7 +179,7 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 	if typeof(o) ~= "number" or typeof(x) ~= "number" or typeof(z) ~= "number" then
 		return false, "misto"
 	end
-	if o % 1 ~= 0 or x % 1 ~= 0 or z % 1 ~= 0 or o < 1 or o > Stavby.ostrovu(r.zony) then
+	if o % 1 ~= 0 or x % 1 ~= 0 or z % 1 ~= 0 or o < 1 or not Stavby.ma(r.zony, o) then
 		return false, "misto"
 	end
 	local s = strana or Stavby.strana(typ, uroven)
@@ -413,7 +418,14 @@ end
 -- Stejne rozlozeni s uklizenymi zonami: `lze` v nem hlida jen breh, cestu, hrad a ostatni stavby.
 -- Nahradni misto (na neuklizene nebo nekoupene zemi) tak nikdy nelezi pres jinou stavbu.
 local function bezNeporadku(r: Rozlozeni): Rozlozeni
-	return { zony = table.create(#r.zony, 0), habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, ruiny = r.ruiny, startHotov = r.startHotov }
+	-- Parcely ostrova, ktery hrac nema, zustavaji cizi: nahradni misto na nem byt nesmi
+	local uklizene = table.create(#r.zony, 0)
+	for zona, stav in r.zony do
+		if stav == Zony.BEZ_OSTROVA then
+			uklizene[zona] = stav
+		end
+	end
+	return { zony = uklizene, habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, ruiny = r.ruiny, startHotov = r.startHotov }
 end
 
 -- Nejblizsi misto, kde stavba stat smi: nejdriv volna zem hrace, pak jeho neuklizena, nakonec nekoupena.
@@ -544,7 +556,7 @@ function Stavby.mistoBudovy(r: Rozlozeni, typ: string): Misto?
 		end
 	end
 	local neuklizene: Misto? = nil
-	for o = 1, Stavby.ostrovu(r.zony) do
+	for o = 1, #Config.OSTROVY do -- na ostrove, ktery hrac nema, `lze` nic nepovoli
 		-- Nejdriv misto s volnem pred dvermi (volnoPredDvermi) a s odstupem od ostatnich staveb (maOdstup),
 		-- potom jen s volnem pred dvermi, potom jen s odstupem, nakonec prvni, kam se stavba na ostrove vejde.
 		-- V kazde tride vyhrava misto nejbliz stredu sve strany, pri shode prvni zkousena strana.
@@ -597,7 +609,7 @@ Stavby.RUINY = {
 -- ma misto, kde je volno i pred dvermi. nil = na ostrove neni kam, stavbu pak hrac dostane do zasoby.
 function Stavby.mistoRuiny(r: Rozlozeni, typ: string): Misto?
 	local pevne = Stavby.RUINY[typ]
-	if not pevne or pevne.o > Stavby.ostrovu(r.zony) then
+	if not pevne or not Stavby.ma(r.zony, pevne.o) then
 		return nil
 	end
 	local volne = bezNeporadku(r)

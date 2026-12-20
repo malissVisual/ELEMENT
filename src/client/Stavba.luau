@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
+local TextService = game:GetService("TextService")
 local Obrazky = require(script.Parent.Obrazky)
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Chovna = require(ReplicatedStorage.Shared.Chovna)
@@ -154,6 +155,7 @@ local PRVNI_ODDALENI = 32 -- bliz nez driv: hrad je hned u clunu a na telefonu m
 local smerVolne: Vector3? = nil -- kam se hrac dival, nez kameru prevzala stavba nebo melodie
 local NEJVETSI_ODDALENI = 130
 local SIRKA_MENU = 700
+local RADA_PISMO = 17 -- pismo rady nad tlacitky; dlouha rada se zalomi na dva radky o 2 body mensi
 -- Plocha pro prst (nalez z iPhonu 16, 20. 12.): kdyz je nabidka zmensena (telefon), maji tlacitka
 -- na obrazovce aspon 40 px. Pri meritku 1 (PC) zustava vsechno, jak bylo.
 local PRST = 40
@@ -642,8 +644,7 @@ local function obnovit()
 	local zaklad = domov()
 	local s = stav
 	if not zaklad or not s then return end
-	local pocet = Stavby.ostrovu(s.zony)
-	local zamceno = vybrany > pocet
+	local zamceno = not Stavby.ma(s.zony, vybrany) -- ostrovy nejdou popořadě, hrac muze mit Frost bez Blossomu
 	local mam = zlato()
 	if not zamceno or nahledZeServeru(vybrany) then
 		uklidit() -- nahled dalsiho ostrova stavi server spolu se zastavenym mostem, druhy pres nej nedelame
@@ -658,9 +659,9 @@ local function obnovit()
 		for _, h in s.habitaty do
 			if h.o == i then staveb += 1 end
 		end
-		local detail = if i > pocet then Texty.ZAMCENY_OSTROV else Texty.pocetHabitatu(staveb)
+		local detail = if not Stavby.ma(s.zony, i) then Texty.ZAMCENY_OSTROV else Texty.pocetHabitatu(staveb)
 		t.Text = info.jmeno .. "\n" .. detail
-		t.BackgroundColor3 = if i == vybrany then zlata elseif i <= pocet then list else ink
+		t.BackgroundColor3 = if i == vybrany then zlata elseif Stavby.ma(s.zony, i) then list else ink
 		t.TextColor3 = if i == vybrany then ink else bila
 	end
 	nakup.Visible = zamceno and umisteni == nil
@@ -670,8 +671,7 @@ local function obnovit()
 	local uklizeno, useku = Mosty.uklizeno(s.mosty or {}, vybrany)
 	nakup.BackgroundColor3 = ink
 	nakup.Active = false
-	nakup.Text = if vybrany > pocet + 1 then Texty.nejdriv(Config.OSTROVY[vybrany - 1].jmeno)
-		elseif not mamTvora then Texty.ZADNY_TVOR else Texty.mostStav(uklizeno, useku)
+	nakup.Text = if not mamTvora then Texty.ZADNY_TVOR else Texty.mostStav(uklizeno, useku)
 
 	local druh = hledanyDruh(s)
 	local u = umisteni
@@ -925,14 +925,14 @@ local function obnovit()
 	local druhyZivel = if druh and druh.elementy[2] then Druhy.JMENA_ELEMENTU[druh.elementy[2]] else nil
 	-- Prvni usek mostu jde postavit az s celym koupenym Farmlandem (server: Uklid.coBraniUseku)
 	local zbyvaParcel = 0
-	if zamceno and vybrany == pocet + 1 and Mosty.uklizeno(s.mosty or {}, vybrany) == 0 then
+	if zamceno and Mosty.uklizeno(s.mosty or {}, vybrany) == 0 then
 		for zona = 1, Zony.NA_OSTROV do
 			if not Zony.koupena(s.zony, zona) then
 				zbyvaParcel += 1
 			end
 		end
 	end
-	rada.Text = if zamceno then (if vybrany ~= pocet + 1 then Texty.ZAMCENO elseif zbyvaParcel > 0 then Texty.radaMostFarmland(Config.OSTROVY[vybrany].jmeno, zbyvaParcel) else Texty.radaMost(Config.OSTROVY[vybrany].jmeno))
+	rada.Text = if zamceno then (if zbyvaParcel > 0 then Texty.radaMostFarmland(Config.OSTROVY[vybrany].jmeno, zbyvaParcel) else Texty.radaMost(Config.OSTROVY[vybrany].jmeno))
 		elseif u then (if u.x and u.z then Texty.STAVBA_MISTO else Texty.STAVBA_PLNO)
 		elseif presazuji then (if volnyCil then Texty.PRESADIT else Texty.chybiHabitat(zivel, druhyZivel))
 		elseif lihnuti then (if volnyCil then Texty.umistitDo(zivel, druhyZivel) else Texty.chybiHabitat(zivel, druhyZivel))
@@ -941,6 +941,18 @@ local function obnovit()
 		elseif not uklizeno and naProdej then Texty.STAVBA_KOUPIT
 		elseif neuklizeno then Texty.STAVBA_NEPORADEK
 		else Texty.STAVBA_VYBER
+	-- Dlouha rada (most k zamcenemu ostrovu) se na jeden radek do nabidky nevejde a pretekala pres jeji okraj.
+	-- Zalomi se na dva radky mensim pismem: dva radky po 15 bodech se vejdou nad tlacitka a na telefonu
+	-- (nabidka v meritku 0,75) je to porad 11 px.
+	if TextService:GetTextSize(rada.Text, RADA_PISMO, Enum.Font.FredokaOne, Vector2.new(10000, 100)).X > SIRKA_MENU - 24 then
+		rada.TextSize = RADA_PISMO - 2
+		rada.Size = UDim2.new(1, -16, 0, 38)
+		rada.Position = UDim2.fromOffset(8, 0)
+	else
+		rada.TextSize = RADA_PISMO
+		rada.Size = UDim2.new(1, -16, 0, 30)
+		rada.Position = UDim2.fromOffset(8, 3)
+	end
 end
 
 local function zavrit()
@@ -1110,9 +1122,9 @@ function Stavba.otevrit(vejce: boolean, ktera: number?)
 	elseif hrac.Character then
 		local misto = hrac.Character:GetPivot().Position
 		local nejbliz = math.huge
-		for i = 1, Stavby.ostrovu(s.zony) do
+		for i = 1, #Config.OSTROVY do
 			local vzdalenost = (Pozemky.stred(stred, i).Position - misto).Magnitude
-			if vzdalenost < nejbliz then
+			if Stavby.ma(s.zony, i) and vzdalenost < nejbliz then
 				vybrany = i
 				nejbliz = vzdalenost
 			end
@@ -1684,7 +1696,8 @@ function Stavba.start(hlavni: ScreenGui)
 	rada.Position = UDim2.fromOffset(8, 3)
 	rada.BackgroundTransparency = 1
 	rada.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	rada.TextSize = 17
+	rada.TextSize = RADA_PISMO
+	rada.TextWrapped = true
 	rada.TextColor3 = bila
 	rada.ZIndex = 4
 	rada.Parent = menu

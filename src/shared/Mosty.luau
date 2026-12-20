@@ -12,6 +12,7 @@
 local Config = require(script.Parent.Config)
 local Obrys = require(script.Parent.Obrys)
 local Pozemky = require(script.Parent.Pozemky)
+local Zony = require(script.Parent.Zony)
 
 local Mosty = {}
 
@@ -64,16 +65,16 @@ function Mosty.nove(): { number }
 	return table.create(Mosty.POCET, -1)
 end
 
--- Nacte mosty z ulozeneho profilu. ostrovu = kolik ostrovu hrac ma. Most na ostrov, ktery hrac uz ma,
--- stoji vzdy cely: stary profil (bez pole `mosty`) o nic neprijde a nic neplati znovu. Usek koupeny
--- v dobe zavalenych mostu (kladne cislo = lezici prekazky) je zaplaceny, proto stoji taky.
-function Mosty.nacist(ulozene: any, ostrovu: number): { number }
+-- Nacte mosty z ulozeneho profilu. ma = ktere ostrovy hrac ma (Zony.maVProfilu). Most na ostrov, ktery
+-- hrac uz ma, stoji vzdy cely: stary profil (bez pole `mosty`) o nic neprijde a nic neplati znovu. Usek
+-- koupeny v dobe zavalenych mostu (kladne cislo = lezici prekazky) je zaplaceny, proto stoji taky.
+-- Rozestavene smi byt mosty ke vsem ostrovum, ktere hrac nema (na rozcesti si vybira).
+function Mosty.nacist(ulozene: any, ma: { boolean }): { number }
 	local mosty: { number } = {}
 	local seznam = if typeof(ulozene) == "table" then ulozene else {}
 	for usek, u in USEKY do
 		local hodnota = seznam[usek]
-		-- Stavet jde jen most na dalsi ostrov v poradi: usek na vzdalenejsi ostrov je poskozeny profil
-		local stoji = u.ostrov <= ostrovu or (u.ostrov == ostrovu + 1 and typeof(hodnota) == "number" and hodnota >= 0)
+		local stoji = ma[u.ostrov] == true or (typeof(hodnota) == "number" and hodnota >= 0)
 		mosty[usek] = if stoji then 0 else -1
 	end
 	-- Useky se stavi popořadě: za prvni mezerou uz nic stat nemuze (poskozeny profil)
@@ -103,11 +104,35 @@ function Mosty.hotovy(mosty: { number }, ostrov: number): boolean
 	return celkem > 0 and n == celkem
 end
 
--- Smi hrac usek postavit? Jen na moste k dalsimu ostrovu v poradi a az za predchozim usekem.
--- ostrovu = kolik ostrovu hrac ma.
-function Mosty.lzeKoupit(mosty: { number }, usek: number, ostrovu: number): boolean
+-- Smi hrac usek postavit? Na moste ke kazdemu ostrovu, ktery jeste nema, a az za predchozim usekem.
+-- zony = parcely hrace (podle nich se pozna, ktere ostrovy ma).
+function Mosty.lzeKoupit(mosty: { number }, usek: number, zony: { number }): boolean
 	local u = USEKY[usek]
-	return u ~= nil and mosty[usek] == -1 and u.ostrov == ostrovu + 1 and (u.poradi == 1 or mosty[usek - 1] == 0)
+	return u ~= nil and mosty[usek] == -1 and not Zony.ma(zony, u.ostrov) and (u.poradi == 1 or mosty[usek - 1] == 0)
+end
+
+-- Ke kteremu ostrovu hrace vest (rady v Hud): k tomu s rozestavenym mostem, jinak k nejlevnejsimu, ktery
+-- jeste nema. Pri shode rozhoduje, kolik zlata do konce mostu zbyva. 0 = hrac ma vsechny ostrovy.
+function Mosty.cil(mosty: { number }, zony: { number }): number
+	local cil, cilStoji, cilZbyva = 0, false, math.huge
+	for ostrov = 2, #Config.OSTROVY do
+		if Zony.ma(zony, ostrov) then
+			continue
+		end
+		local prvni, posledni = Mosty.useky(ostrov)
+		local stoji, zbyva = false, 0
+		for usek = prvni, posledni do
+			if mosty[usek] == 0 then
+				stoji = true
+			else
+				zbyva += USEKY[usek].cena
+			end
+		end
+		if posledni >= prvni and ((stoji and not cilStoji) or (stoji == cilStoji and zbyva < cilZbyva)) then
+			cil, cilStoji, cilZbyva = ostrov, stoji, zbyva
+		end
+	end
+	return cil
 end
 
 -- Prvni usek, ktery na moste k danemu ostrovu jeste nestoji (nil = most je cely)

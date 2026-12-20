@@ -68,7 +68,8 @@ export type DataHrace = {
 	ruiny: { [string]: Stavby.Misto }, -- neobjevene ruiny areny a chovny ("arena", "chovna"; viz Stavby.RUINY). Objevena stavba je v `arena` / `chovna`.
 	krizeni: Krizeni?, -- co se v chovne prave krizi nebo ceka na vyzvednuti (nil = nic)
 	svet: number, -- verze sveta, ve ktere jsou ulozena mista staveb (Obrys.SVET). Profil bez ni je ze sveta 1.
-	zony: { number }, -- stav zon (viz Shared.Zony): -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
+	zony: { number }, -- stav zon vsech ostrovu (viz Shared.Zony): -2 ostrov hrac nema, -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
+	ostrovy: number, -- 1 = `zony` maji parcely vsech ostrovu a -2 u tech, ktere hrac nema; profil bez znacky mel ostrovy popořadě
 	mosty: { number }, -- useky mostu z rozcesti (viz Shared.Mosty): -1 nestoji, 0 stoji
 	dalsiId: number,
 	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
@@ -175,6 +176,7 @@ local function noveData(): DataHrace
 		krizeni = nil,
 		svet = Obrys.SVET,
 		zony = Zony.nove(),
+		ostrovy = 1,
 		mosty = Mosty.nove(),
 		zlato = Config.ZLATO.NA_ZACATKU,
 		tvorove = {},
@@ -221,13 +223,13 @@ local function opakovat<T>(funkce: () -> T): (boolean, T | string)
 	return false, tostring(chyba)
 end
 
--- Misto stavby z ulozeneho profilu (cele souradnice na ostrove, ktery hrac ma)
-local function nacistMisto(m: any, ostrovu: number): Stavby.Misto?
+-- Misto stavby z ulozeneho profilu (cele souradnice na ostrove, ktery hrac ma). ma = ktere ostrovy hrac ma.
+local function nacistMisto(m: any, ma: { boolean }): Stavby.Misto?
 	local o, x, z = m.o, m.x, m.z
 	if typeof(o) ~= "number" or typeof(x) ~= "number" or typeof(z) ~= "number" or x ~= x or z ~= z then
 		return nil
 	end
-	if o % 1 ~= 0 or o < 1 or o > ostrovu then
+	if o % 1 ~= 0 or o < 1 or not ma[o] then
 		return nil
 	end
 	-- r = otoceni stavby (20. 12.): profil ulozeny pred otacenim pole nema a stavba stoji jako driv (0)
@@ -245,17 +247,14 @@ local function obyvatel(data: DataHrace, habitat: number): number
 end
 Data.obyvatel = obyvatel
 
--- Habitaty a domovy mazlicku. Vraci, kolik ostrovu hrac ma.
+-- Habitaty a domovy mazlicku. Vraci, ktere ostrovy hrac ma (ma[ostrov], viz Zony.maVProfilu).
 -- Profil od 0.29.0 ma pole `habitaty`. Starsi profil mel pevne pozemky (jeden vybeh na mazlicka):
 -- z kazdeho vybehu se stane habitat prvni urovne na stejnem miste.
 -- id = stare id mazlicka -> nove (mazlicci se pri nacteni cisluji znovu od 1).
-local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: number }): number
-	local maxOstrovu = #Config.OSTROVY
-	local ostrovu = 1
+local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: number }): { boolean }
+	local ostrovu = Zony.prvnich(1)
 	if typeof(ulozene.habitaty) == "table" then
-		if typeof(ulozene.zony) == "table" then
-			ostrovu = math.clamp(Zony.ostrovuVProfilu(ulozene.zony), 1, maxOstrovu)
-		end
+		ostrovu = Zony.maVProfilu(ulozene.zony, ulozene.ostrovy == 1)
 		local noveId: { [number]: number } = {}
 		for _, h in ulozene.habitaty do
 			if typeof(h) ~= "table" or not Stavby.jeElement(h.element) then
@@ -286,7 +285,7 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 		end
 	else
 		local pole = Pozemky.nacist(ulozene.pozemky, id, #data.tvorove)
-		ostrovu = math.clamp(math.floor(#pole / Pozemky.POCET), 1, maxOstrovu)
+		ostrovu = Zony.prvnich(math.floor(#pole / Pozemky.POCET))
 		-- Prazdny vybeh dostane zivel vejce, ktere na nej ceka v hnizde, jinak zivly popořadě
 		local cekaji: { string } = {}
 		for _, jmeno in { "lihen", "lihen2", "lihen3" } do
@@ -490,9 +489,11 @@ local function opravit(ulozene: any): DataHrace
 		-- Mosty: kdo ostrov uz ma, ma jeho most cely uklizeny (stary profil pole `mosty` nema).
 		-- A kdyby profil mel most cely uklizeny bez ostrova (ulozeni uprostred), ostrov dostane.
 		data.mosty = Mosty.nacist(ulozene.mosty, ostrovu)
-		while ostrovu < #Config.OSTROVY and Mosty.hotovy(data.mosty, ostrovu + 1) do
-			Zony.pridatOstrov(data.zony)
-			ostrovu += 1
+		for o = 2, #Config.OSTROVY do
+			if not ostrovu[o] and Mosty.hotovy(data.mosty, o) then
+				Zony.datOstrov(data.zony, o)
+				ostrovu[o] = true
+			end
 		end
 		-- Arena (20. 12.): ulozena stoji tam, kde byla. Kdyz jeji misto neplati, ma ji hrac v zasobe.
 		local ulozenaArena = ulozene.arena
@@ -569,7 +570,7 @@ local function opravit(ulozene: any): DataHrace
 					end
 				end
 				local volne: Stavby.Rozlozeni = { zony = vlastni, habitaty = data.habitaty, zahony = data.zahony, arena = data.arena, chovna = data.chovna, ruiny = data.ruiny }
-				if predRuinami and pevne.o <= ostrovu and Stavby.lze(volne, typ, pevne.o, pevne.x, pevne.z) then
+				if predRuinami and ostrovu[pevne.o] and Stavby.lze(volne, typ, pevne.o, pevne.x, pevne.z) then
 					local misto: Stavby.Misto = { o = pevne.o, x = pevne.x, z = pevne.z, r = pevne.r }
 					if jeArena then
 						data.arena = misto

@@ -178,11 +178,6 @@ local function koupit(hrac: Player, zona: unknown)
 	end
 end
 
--- Kolik ostrovu hrac ma (kazdy ostrov prinasi Zony.NA_OSTROV parcel)
-local function ostrovuHrace(data: Data.DataHrace): number
-	return math.floor(#data.zony / Zony.NA_OSTROV)
-end
-
 -- Proc hrac dalsi usek mostu postavit nesmi: text na ceduli. nil = smi.
 -- Most se stavi az s prvnim mazlickem a s celym koupenym Farmlandem (napad autora N2: „az odemknu cely
 -- Farmland, vyberu si, na ktery ostrov pujdu"); rozestaveny most se dostavi i bez toho.
@@ -192,9 +187,6 @@ local function coBraniUseku(data: Data.DataHrace, usek: number): string?
 	local popis = Config.OSTROVY[cil]
 	if #data.tvorove == 0 then
 		return Texty.usekBezTvora(cena)
-	end
-	if not Mosty.lzeKoupit(data.mosty, usek, ostrovuHrace(data)) then
-		return Texty.usekPoOstrove(popis.jmeno, Config.OSTROVY[cil - 1].jmeno)
 	end
 	if Mosty.uklizeno(data.mosty, cil) == 0 then
 		local zbyva = 0
@@ -214,14 +206,15 @@ end
 -- poklada jedno po druhem (Controllers/MostStavba). Po poslednim useku je ostrov za mostem majitele.
 local function postavitUsek(hrac: Player, data: Data.DataHrace, usek: number)
 	local cena = Mosty.cena(usek)
-	if not cena or data.mosty[usek] ~= -1 or coBraniUseku(data, usek) ~= nil or not Data.pridatZlato(hrac, -cena) then
+	-- Stavi se most ke kazdemu ostrovu, ktery hrac jeste nema: na rozcesti si vybira, kam pujde driv
+	if not cena or not Mosty.lzeKoupit(data.mosty, usek, data.zony) or coBraniUseku(data, usek) ~= nil or not Data.pridatZlato(hrac, -cena) then
 		return
 	end
 	data.mosty[usek] = 0
 	local cil = Mosty.ostrov(usek)
-	local odemceno = Mosty.hotovy(data.mosty, cil) and ostrovuHrace(data) == cil - 1
+	local odemceno = Mosty.hotovy(data.mosty, cil) and not Stavby.ma(data.zony, cil)
 	if odemceno then
-		Zony.pridatOstrov(data.zony) -- parcely noveho ostrova jsou v cene mostu
+		Zony.datOstrov(data.zony, cil) -- parcely noveho ostrova jsou v cene mostu
 	end
 	Data.zmeneno(hrac)
 	Tvorove.obnovit(hrac)
@@ -379,6 +372,7 @@ local function cedule(rodic: Instance, misto: CFrame, ostrov: Ostrovy.Ostrov, ku
 	local nakup = vyzva(kul, akce, Texty.cenaParcely(cena), 0.6, 12)
 	nakup.Name = "Buy"
 	nakup:SetAttribute("Majitel", ostrov.vlastnik.UserId) -- klient hosta si vyzvu schova
+	nakup:AddTag("OwnerPrompt") -- podle stitku ji Controllers/Naradi schova hned, jak hostovi dorazi
 	nakup.Triggered:Connect(function(kdo: Player)
 		if kdo == ostrov.vlastnik then
 			koupe(kdo)
@@ -414,22 +408,22 @@ end
 -- svitici plosku a provaz, zbytek trasy jen kuly ve vode. Ostrov, ktery hrac jeste nema, je videt
 -- jako nepruchozi nahled. Usek se prestavi jen tehdy, kdyz se zmenil jeho podpis.
 local function postavitMosty(data: Data.DataHrace, ostrov: Ostrovy.Ostrov, slozka: Instance)
-	local ostrovu = ostrovuHrace(data)
 	local povrch = ostrov.povrch
 	for o = 2, #Config.OSTROVY do
 		local nahled = slozka:FindFirstChild("Preview_" .. o)
-		if o > ostrovu and not nahled then
+		local ma = Stavby.ma(data.zony, o)
+		if not ma and not nahled then
 			local novy = Krajina.ostrov(povrch, o, true)
 			novy.Name = "Preview_" .. o
 			novy.Parent = slozka
-		elseif o <= ostrovu and nahled then
+		elseif ma and nahled then
 			nahled:Destroy()
 		end
 	end
 	for usek, ulozeny in data.mosty do
 		local cil = Mosty.ostrov(usek)
 		-- Most k ostrovu, ktery hrac ma, stoji cely
-		local stoji = cil <= ostrovu or ulozeny == 0
+		local stoji = Stavby.ma(data.zony, cil) or ulozeny == 0
 		local poradi = Mosty.poradi(usek)
 		local dalsi = not stoji and (poradi == 1 or data.mosty[usek - 1] == 0)
 		local brani = if dalsi then coBraniUseku(data, usek) else nil
@@ -511,6 +505,14 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	assert(slozka)
 	for zona, stav in data.zony do
 		local jmeno = "Zone_" .. zona
+		if stav == Zony.BEZ_OSTROVA then
+			-- Ostrov, ktery hrac nema, je jen nahled: zadny neporadek ani cedule
+			local stara = slozka:FindFirstChild(jmeno)
+			if stara then
+				stara:Destroy() -- zkusebni profil, ktery ostrov uz nema
+			end
+			continue
+		end
 		-- Koupit jde jen dalsi parcela v poradi: ta ma u cedule vyzvu, ostatni jsou jen ohrazene
 		local kupovat = stav == -1 and Zony.lzeKoupit(data.zony, zona)
 		if zustava(slozka, jmeno, stav, kupovat, Zony.KUSU) then
@@ -547,18 +549,18 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		model.Parent = slozka
 	end
 	-- Plot kolem dalsich ostrovu hrace (domovsky ho ma od zacatku ze Svet.postavitOstrov)
-	local ostrovu = ostrovuHrace(data)
 	for o = 2, #Config.OSTROVY do
 		local jmeno = "Fence_" .. o
 		local stary = slozka:FindFirstChild(jmeno)
-		if o <= ostrovu and not stary then
+		local ma = Stavby.ma(data.zony, o)
+		if ma and not stary then
 			local mezery = { 180 } -- na dalsi ostrovy prichazi most z rozcesti ze strany -Z (plot Farmlandu stavi Svet)
 			Ploty.obvod(slozka, Pozemky.stred(ostrov.povrch, o), o, Ploty.OSTROVY[o] or Ploty.OSTROVY[1], mezery).Name = jmeno
-		elseif o > ostrovu and stary then
+		elseif not ma and stary then
 			stary:Destroy()
 		end
 	end
-	-- Zony, ktere profil uz nema (zkusebni profil s mene ostrovy)
+	-- Zony, ktere profil uz nema (pole je kratsi jen u poskozeneho profilu)
 	for _, prvek in slozka:GetChildren() do
 		local cislo = tonumber(prvek.Name:match("^Zone_(%d+)$"))
 		if cislo and cislo > #data.zony then

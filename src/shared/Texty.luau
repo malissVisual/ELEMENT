@@ -68,9 +68,6 @@ local Texty = {
 	usekPoFarmlandu = function(ostrov: string, zbyva: number): string
 		return `Bridge to {ostrov}\nUnlock all of Farmland first · {zbyva} {if zbyva == 1 then "plot" else "plots"} to go`
 	end,
-	usekPoOstrove = function(ostrov: string, predchozi: string): string
-		return `Bridge to {ostrov}\nReach {predchozi} first`
-	end,
 	USEK_UKLIZEN = "Bridge part built!",
 	OSTROV_ODEMCEN = "New island unlocked!", -- pod jmenem ostrova na velkem napisu (Controllers/NovyOstrov)
 	mostStav = function(uklizeno: number, celkem: number): string
@@ -133,12 +130,8 @@ local Texty = {
 	RADA_UKLID = "Tip: walk to a rock or tree and hold E. Your pickaxe, axe and shovel clear it for gold.",
 	UMISTENI = "Pick a home for your pet. Tap + to build one first.",
 	PRESUN = "Pick a free spot to move here. Tap the selected home to cancel.",
-	ZAMCENO = "More room for pets. Same gold and battle stats.",
 	PLNO = "No free habitat spot. Open Build to add or upgrade one.",
 	ZAMCENY_OSTROV = "Locked",
-	nejdriv = function(jmeno: string): string
-		return `Unlock {jmeno} first`
-	end,
 	REZERVA = "Save gold for your first egg!",
 	RADA_STAVET = "Land is clear! Open Build and tap + to place your first pet home.",
 	odemknout = function(cena: number, zlato: number): string

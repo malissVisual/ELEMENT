@@ -348,8 +348,12 @@ local function drzet()
 	end
 end
 
--- Vyzvu ke koupi parcely ma videt jen majitel ostrova (server by koupi hosta stejne odmitl)
-local function skrytCizi(vyzva: ProximityPrompt)
+-- Vyzvu ke koupi parcely nebo useku mostu ma videt jen majitel ostrova (server by koupi hosta stejne
+-- odmitl). Schova se hned, jak hostovi dorazi (stitek OwnerPrompt), ne az ve chvili, kdy by se ukazala.
+local function skrytCizi(vyzva: Instance)
+	if not vyzva:IsA("ProximityPrompt") then
+		return
+	end
 	local majitel = vyzva:GetAttribute("Majitel")
 	if typeof(majitel) == "number" and majitel ~= Players.LocalPlayer.UserId then
 		vyzva.Enabled = false
@@ -430,6 +434,10 @@ end
 
 function Naradi.start()
 	ProximityPromptService.PromptShown:Connect(skrytCizi)
+	CollectionService:GetInstanceAddedSignal("OwnerPrompt"):Connect(skrytCizi)
+	for _, vyzva in CollectionService:GetTagged("OwnerPrompt") do
+		skrytCizi(vyzva)
+	end
 	ProximityPromptService.PromptButtonHoldBegan:Connect(function(vyzva: ProximityPrompt)
 		drzena = vyzva
 	end)

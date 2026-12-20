@@ -2726,7 +2726,7 @@ function Hud.start()
 		local uDveriDaleko = math.huge
 		local jakekoli: { Stavby.Kus }? = nil -- nejlepsi misto, kam se stavba po uklidu aspon vejde
 		local jakekoliDaleko = math.huge
-		for o = 1, Stavby.ostrovu(r.zony) do
+		for o = 1, #Config.OSTROVY do -- na ostrove, ktery hrac nema, `lze` nic nepovoli
 			for x = -70, 70, 2 do
 				for z = -70, 70, 2 do
 					if not Stavby.lze(volne, typ, o, x, z) then
@@ -2935,11 +2935,13 @@ function Hud.start()
 			end
 		end
 		-- Most k dalsimu ostrovu vede z rozcesti na konci Farmlandu a stavi se po usecich (Shared.Mosty)
-		local dalsiOstrov = Stavby.ostrovu(s.zony) + 1
-		local ostrov = Config.OSTROVY[dalsiOstrov]
+		-- Ostrovy nejdou popořadě: rady vedou k mostu, ktery hrac uz stavi, jinak k nejlevnejsimu (Mosty.cil)
 		local mosty = s.mosty or {}
+		local dalsiOstrov = Mosty.cil(mosty, s.zony)
+		local ostrov = Config.OSTROVY[dalsiOstrov]
+		local jenDomov = Stavby.pocetOstrovu(s.zony) == 1 -- hrac jeste zadny dalsi ostrov nema
 		local usek = if ostrov then Mosty.dalsi(mosty, dalsiOstrov) else nil
-		if usek and dalsiOstrov == 2 and Mosty.poradi(usek) == 1 then
+		if usek and Mosty.poradi(usek) == 1 then
 			-- Prvni usek jde postavit az s celym koupenym Farmlandem (server: Uklid.coBraniUseku).
 			-- Do te doby rada k mostu mlci a hrace vedou parcely.
 			for zona = 1, Zony.NA_OSTROV do
@@ -2974,7 +2976,7 @@ function Hud.start()
 		-- naPrvni = jeho cena, dokud je na rade.
 		local prvniUsek = if ostrov then Mosty.useky(dalsiOstrov) else nil
 		local naPrvni: number? = nil
-		if ostrov and usek and cenaUseku and dalsiOstrov == 2 and usek == prvniUsek then
+		if ostrov and usek and cenaUseku and jenDomov and usek == prvniUsek then
 			naPrvni = cenaUseku
 		end
 		local maNaPrvni = naPrvni ~= nil and mam >= naPrvni

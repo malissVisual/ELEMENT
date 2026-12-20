@@ -559,7 +559,7 @@ Nápad autora N2: „Až odemknu celý Farmland, vyberu si, na který ostrov pů
 
 1. **Nový hráč:** z konce cesty je vidět plošina s rozcestníkem (růžové rameno `Blossom`, modré `Frost`), oba ostrovy jako náhledy a mezi nimi a plošinou řady kůlů ve vodě. U ústí každého mostu stojí cedule u vnějšího zábradlí, nápisy se nepřekrývají. Bez mazlíčka říká cedule `Bridge part · 100 gold / Hatch your first pet first`.
 2. **Farmland není celý koupený:** s mazlíčkem a aspoň jednou nekoupenou parcelou říká cedule Blossomu `Bridge to Blossom / Unlock all of Farmland first · 1 plot to go` (číslo podle zbývajících parcel), výzva ke koupi chybí a ploška na zemi je šedá. Rada nahoře o mostě mlčí, okno Build u zamčeného Blossomu říká totéž co cedule. Zkušební koupě vrátí `usek mostu se nepodarilo postavit` a zlato se nezmění.
-3. **Celý Farmland koupený:** cedule říká `Bridge to Blossom · 100 gold / Pay and watch it build itself`, ploška svítí zeleně. Cedule Frostu říká `Bridge to Frost / Reach Blossom first`.
+3. **Celý Farmland koupený:** cedule říká `Bridge to Blossom · 100 gold / Pay and watch it build itself`, ploška svítí zeleně. Cedule Frostu říká `Bridge to Frost / Reach Blossom first`. *(Od množiny ostrovů 20. 12. říká cedule Frostu `Bridge to Frost · 300 gold` a oba mosty jdou stavět zároveň, viz T39 krok 3.)*
 4. **Koupě:** podrž E u cedule. Zlato klesne o cenu, nad úsekem vyletí konfety a nápis `Bridge part built!`, prkna přiletí shora jedno po druhém od plošiny k ostrovu (asi 2 s), potom vyrostou sloupky, zábradlí a světla. Po úseku se dá hned jít. Další cedule stojí na konci postaveného úseku s cenou dalšího (150, potom 250).
 5. **Zábrana:** za koncem postaveného úseku a před nepostaveným mostem hráč neprojde (neviditelná stěna), do vody nespadne.
 6. **Pořadí a opakování na serveru:** třetí úsek před druhým, úsek Frostu před Blossomem a stejný úsek podruhé se nekoupí; zlato se nezmění.
@@ -569,7 +569,7 @@ Nápad autora N2: „Až odemknu celý Farmland, vyberu si, na který ostrov pů
 10. **Frost:** čtyři úseky (300, 400, 550, 750), potom `Frost · New island unlocked!`, profil má 24 parcel a hráč dojde po mostě až na led.
 11. **Starý profil s Blossomem** (`zony` 16 čísel, `mosty` třeba `{0,0,0,5,-1,-1,-1}`): most na Blossom stojí celý, úsek 4 koupený ve starých zavalených mostech stojí taky, nic se neplatí znovu.
 12. **Starý profil s rozestavěným mostem** (`zony` 8, `mosty` `{0,3,-1,…}`): stojí první dva úseky, cedule nabízí třetí. Profil se všemi třemi úseky a bez ostrova dostane Blossom při načtení.
-13. **Poškozený profil** (`zony` 8, `mosty` `{-1,-1,-1,0,0,0,0}`): most na Frost nestojí, nic se neodemkne.
+13. **Poškozený profil** (`zony` 8, `mosty` `{-1,-1,-1,0,0,0,0}`): most na Frost nestojí, nic se neodemkne. *(Od množiny ostrovů je celý zaplacený most na Frost platný stav a hráč Frost dostane, viz T39 krok 11.)*
 14. **Host:** vidí stejné mosty a skládání prken, koupit úsek nemůže.
 15. **Telefon:** cedule a výzva jdou přečíst a stisknout prstem.
 

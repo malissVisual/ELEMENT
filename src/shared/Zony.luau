@@ -12,6 +12,10 @@
 --   -1 = zona jeste neni koupena
 --    0 = uklizeno, da se stavet
 --   >0 = koupeno, bity rikaji, ktere kusy neporadku jeste lezi (bit k-1 = kus k)
+--   -2 = zona lezi na ostrove, ktery hrac nema
+-- Pole ma od 20. 12. vzdy parcely vsech ostrovu (znacka profilu `ostrovy`): hrac si na rozcesti vybira,
+-- ke kteremu ostrovu postavi most driv, takze muze mit Frost bez Blossomu. Starsi profil mel jen parcely
+-- ostrovu, ktere hrac ma, a ty sly vzdy popořadě (delka 8, 16 nebo 24).
 local Config = require(script.Parent.Config)
 local Obrys = require(script.Parent.Obrys)
 local Pozemky = require(script.Parent.Pozemky)
@@ -22,6 +26,7 @@ Zony.NA_OSTROV = Config.ZONY.NA_OSTROV
 Zony.STARE_NA_OSTROV = 3 -- profily pred parcelami mely tri pruhy na ostrov
 Zony.KUSU = Config.ZONY.KUSU
 Zony.PLNA = 2 ^ Config.ZONY.KUSU - 1 -- vsechny kusy na miste
+Zony.BEZ_OSTROVA = -2 -- zona na ostrove, ktery hrac nema
 
 -- Ostrov, na kterem zona lezi
 function Zony.ostrov(zona: number): number
@@ -68,20 +73,46 @@ function Zony.lzeKoupit(zony: { number }, zona: number): boolean
 	return zony[zona] == -1 and Zony.cena(zona) ~= nil and (zona == 1 or zony[zona - 1] ~= -1)
 end
 
--- Novy hrac: prvni zona je jeho (neuklizena), dalsi si koupi
+-- Novy hrac: prvni zona je jeho (neuklizena), dalsi si koupi. Dalsi ostrovy jeste nema.
 function Zony.nove(): { number }
 	local zony = {}
-	for zona = 1, Zony.NA_OSTROV do
-		zony[zona] = if Zony.cena(zona) == 0 then Zony.PLNA else -1
+	for zona = 1, #Config.OSTROVY * Zony.NA_OSTROV do
+		zony[zona] = if zona > Zony.NA_OSTROV then Zony.BEZ_OSTROVA elseif Zony.cena(zona) == 0 then Zony.PLNA else -1
 	end
 	return zony
 end
 
--- Novy ostrov prinese koupene, ale neuklizene zony
-function Zony.pridatOstrov(zony: { number })
-	for _ = 1, Zony.NA_OSTROV do
-		table.insert(zony, Zony.PLNA)
+-- Ma hrac ostrov? Ostrovy nejdou popořadě: po Farmlandu si hrac vybira, takze se pta na kazdy zvlast.
+function Zony.ma(zony: { number }, ostrov: number): boolean
+	local stav = zony[(ostrov - 1) * Zony.NA_OSTROV + 1]
+	return stav ~= nil and stav ~= Zony.BEZ_OSTROVA
+end
+
+-- Kolik ostrovu hrac ma (vcetne domovskeho)
+function Zony.ostrovu(zony: { number }): number
+	local pocet = 0
+	for ostrov = 1, #Config.OSTROVY do
+		if Zony.ma(zony, ostrov) then
+			pocet += 1
+		end
 	end
+	return pocet
+end
+
+-- Novy ostrov prinese koupene, ale neuklizene zony
+function Zony.datOstrov(zony: { number }, ostrov: number)
+	for zona = (ostrov - 1) * Zony.NA_OSTROV + 1, ostrov * Zony.NA_OSTROV do
+		zony[zona] = Zony.PLNA
+	end
+end
+
+-- Mnozina prvnich `pocet` ostrovu (stare profily, kde ostrovy sly popořadě)
+function Zony.prvnich(pocet: number): { boolean }
+	local ma: { boolean } = {}
+	for ostrov = 1, #Config.OSTROVY do
+		ma[ostrov] = ostrov == 1 or ostrov <= pocet
+	end
+	return ma
 end
 
 -- Je to pole zon z doby pred parcelami (tri pruhy na ostrov)? Delky 3, 6, 9 proti dnesnim 8, 16, 24.
@@ -89,9 +120,36 @@ function Zony.jsouStare(ulozene: { any }): boolean
 	return #ulozene % Zony.NA_OSTROV ~= 0 and #ulozene % Zony.STARE_NA_OSTROV == 0
 end
 
--- Kolik ostrovu ma hrac podle ulozeneho pole zon (stareho i noveho)
-function Zony.ostrovuVProfilu(ulozene: { any }): number
-	return math.floor(#ulozene / (if Zony.jsouStare(ulozene) then Zony.STARE_NA_OSTROV else Zony.NA_OSTROV))
+-- Je to platny stav zony ostrova, ktery hrac ma?
+local function platnyStav(hodnota: any): boolean
+	return typeof(hodnota) == "number" and hodnota % 1 == 0 and hodnota >= -1 and hodnota <= Zony.PLNA
+end
+
+-- Ktere ostrovy hrac ma podle ulozeneho pole zon. Vraci ma[ostrov] pro vsechny ostrovy, domovsky je vzdy jeho.
+-- znacka = profil ma znacku `ostrovy`, tedy pole se vsemi ostrovy a s -2 u tech, ktere nema.
+-- Profil bez znacky mel ostrovy popořadě a rozhoduje delka pole (3, 6, 9 pruhu nebo 8, 16, 24 parcel).
+-- Poskozeny profil se znackou: ostrov je hrace, kdyz ma aspon jednu platnou parcelu (o koupeny ostrov
+-- hrac neprijde); kdyz jsou vsechny -2 nebo nesmysl, ostrov nema.
+function Zony.maVProfilu(ulozene: any, znacka: boolean): { boolean }
+	if typeof(ulozene) ~= "table" then
+		return Zony.prvnich(1)
+	end
+	local stare = Zony.jsouStare(ulozene)
+	local ma = Zony.prvnich(math.floor(#ulozene / (if stare then Zony.STARE_NA_OSTROV else Zony.NA_OSTROV)))
+	if znacka and not stare then
+		for ostrov = 2, #Config.OSTROVY do
+			if ma[ostrov] then
+				ma[ostrov] = false
+				for zona = (ostrov - 1) * Zony.NA_OSTROV + 1, ostrov * Zony.NA_OSTROV do
+					if platnyStav(ulozene[zona]) then
+						ma[ostrov] = true
+						break
+					end
+				end
+			end
+		end
+	end
+	return ma
 end
 
 -- Prevod starych pruhu na parcely. Pruh 1 lezel od spawnu po stred ostrova (dnes prvni dve rady),
@@ -108,20 +166,25 @@ function Zony.zeStarych(ulozene: { any }): { any }
 end
 
 -- Nacte zony z ulozeneho profilu. Profil ulozeny pred zonami (bez pole `zony`) ma vsechno uklizene,
--- at stary hrac o nic neprijde. ostrovu = kolik ostrovu hrac ma. zastaveno[zona] = v zone stoji stavba
+-- at stary hrac o nic neprijde. ma = ktere ostrovy hrac ma (Zony.maVProfilu). zastaveno[zona] = v zone stoji stavba
 -- ze stareho profilu s pevnymi pozemky, takova zona je vzdy uklizena.
-function Zony.nacist(ulozene: any, ostrovu: number, zastaveno: { [number]: boolean }): { number }
+-- Vraci vzdy parcely vsech ostrovu: ostrov, ktery hrac nema, je ma na BEZ_OSTROVA.
+function Zony.nacist(ulozene: any, ma: { boolean }, zastaveno: { [number]: boolean }): { number }
 	local zony: { number } = {}
 	local stare = typeof(ulozene) ~= "table"
 	if not stare and Zony.jsouStare(ulozene) then
 		ulozene = Zony.zeStarych(ulozene)
 	end
-	for zona = 1, ostrovu * Zony.NA_OSTROV do
+	for zona = 1, #Config.OSTROVY * Zony.NA_OSTROV do
+		if not ma[Zony.ostrov(zona)] then
+			zony[zona] = Zony.BEZ_OSTROVA
+			continue
+		end
 		local hodnota = if stare then 0 else ulozene[zona]
 		local cena = Zony.cena(zona)
 		-- Chybejici nebo poskozena hodnota: parcela, ktera neco stoji, zustane na prodej
 		local stav = if cena and cena > 0 then -1 else Zony.PLNA
-		if typeof(hodnota) == "number" and hodnota % 1 == 0 and hodnota >= -1 and hodnota <= Zony.PLNA then
+		if platnyStav(hodnota) then
 			stav = hodnota
 		end
 		if stav == -1 and (cena == nil or cena == 0) then

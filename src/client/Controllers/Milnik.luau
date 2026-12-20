@@ -44,10 +44,10 @@ function Milnik.parcel(zony: { number }): number
 	return n
 end
 
--- Ostrov, ke kteremu hrac stavi dalsi most (cislo v Config.OSTROVY; kdyz ma vsechny, cislo za poslednim).
--- Jedine misto, kde stitek vybira cilovy ostrov: az bude vlastnictvi ostrovu mnozina, zmeni se jen tady.
+-- Ostrov, ke kteremu hrac stavi dalsi most (cislo v Config.OSTROVY; kdyz ma vsechny, 0). Ostrovy nejdou
+-- popořadě: je to most, ktery hrac uz stavi, jinak nejlevnejsi (Mosty.cil), stejne jako v radach Hud.
 local function cilovyOstrov(s: Stav): number
-	return Stavby.ostrovu(s.zony) + 1
+	return Mosty.cil(s.mosty or {}, s.zony) -- 0 = hrac ma vsechny ostrovy
 end
 
 -- Milnik podle stavu: etapa (1 parcely, 2 most, 3 hotovo), kolik je hotovo a z kolika, text a obrazek

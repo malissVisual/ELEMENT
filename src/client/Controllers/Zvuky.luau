@@ -103,6 +103,18 @@ local function vybrano(stary: Stav, novy: Stav, ubehlo: number): boolean
 	return false
 end
 
+-- Kolik parcel lezi na ostrovech, ktere hrac ma (-2 = ostrov nema, Zony.BEZ_OSTROVA). Pole zon ma od
+-- mnoziny ostrovu vzdy stejnou delku, novy ostrov se proto nepozna podle delky.
+local function parcelHrace(zony: { number }?): number
+	local pocet = 0
+	for _, stav in zony or {} do
+		if stav ~= -2 then
+			pocet += 1
+		end
+	end
+	return pocet
+end
+
 -- Soucet stavu zon: po uklizeni kusu klesne, po koupi zony stoupne
 local function soucet(seznam: { number }?): number
 	local n = 0
@@ -240,7 +252,7 @@ function Zvuky.start()
 		-- Povyseni a dorustani take ne: `level` a `rust` hraje Controllers/Krmeni ve chvili, kdy je to ve vybehu videt
 		if #novy.tvorove > #stary.tvorove or povyseni then
 			return
-		elseif #(novy.zony or {}) > #(stary.zony or {}) then
+		elseif parcelHrace(novy.zony) > parcelHrace(stary.zony) then
 			Zvuky.hrat("ostrov") -- posledni usek mostu je volny
 		elseif koupenUsek(stary, novy) then
 			Zvuky.hrat("most")

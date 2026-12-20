@@ -465,9 +465,15 @@ local function obnovitOstrov(hrac: Player)
 	-- Vybehy nemenime pri kazde sklizni. Model prestavime jen po presunu,
 	-- vylihnuti nebo zvyseni levelu. Farma (Systems/Farma, podle podpisu) a lihen maji vlastni obnovu.
 	postavitHrad(hrac, data, ostrov.povrch * CFrame.new(0, 0, Config.HRAD.Z), ostrov.obsah)
-	for i = 2, Stavby.ostrovu(data.zony) do
-		if not ostrov.rozsireni:FindFirstChild(Config.OSTROVY[i].jmeno) then
-			Krajina.ostrov(ostrov.povrch, i, false).Parent = ostrov.rozsireni
+	for i = 2, #Config.OSTROVY do
+		-- Krajina jen pro ostrovy, ktere hrac ma (nemusi jit popořadě); ostatni jsou nahled (Systems/Uklid)
+		local krajina = ostrov.rozsireni:FindFirstChild(Config.OSTROVY[i].jmeno)
+		if Stavby.ma(data.zony, i) then
+			if not krajina then
+				Krajina.ostrov(ostrov.povrch, i, false).Parent = ostrov.rozsireni
+			end
+		elseif krajina then
+			krajina:Destroy() -- zkusebni profil, ktery ostrov uz nema
 		end
 	end
 	-- Habitaty. Model prestavime jen tehdy, kdyz se zmenil (misto, uroven, obyvatele nebo jejich level).
