@@ -2,3 +2,4 @@ mam napad udělal bych jak se budou dostavat ruzné vajíčka proste bude to ně
 
 - **Parcely (20. 12.)** · Značka nad překážkou podle nářadí místo koštěte. Vlastní zvuk pro kámen, dřevo a hlínu. Volba parcely mimo pořadí, pokud sousedí s koupenou. Lepší nářadí za gemy (rychlejší práce). Rada v Build, která překážka brání prvnímu habitatu.
 - **Ploty a Build (20. 12.)** · Náhled v Build, který při klepnutí vedle sám skočí na nejbližší platné místo. Tlačítka parcel v Build na telefonu, která nezalézají pod horní lištu.
+- **Host na uvolněném ostrově (20. 12., zkouška se dvěma klienty):** když majitel odejde, host zůstane stát na jeho ostrově, který je hned volný a může ho dostat nový hráč. Zvážit návrat hosta do přístavu. Zprávy `Zona` a `Postavit` také nehlídají, kde hráč stojí: z cizího ostrova si může koupit vlastní parcelu a postavit vlastní habitat (cizí majetek se nemění, cena platí).
