@@ -111,6 +111,16 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [ ] **Den 21:** ikona a thumbnaily (Higgsfield), závěrečný test
 - [ ] **Kontrola:** kamarád hru zahraje bez vysvětlování
 
+- [ ] **Nápady autora z 20. 12. odpoledne** (znění a stav ve [[Nápady|frontě nápadů]]):
+  - [ ] N1 · Ikony sběru nad budovami s příletem k počítadlu, Collect All jako levný pass.
+  - [ ] N4 · Pokládání staveb zblízka s ✓ ✗ ⟳ u stavby, otáčení po 90° (nové pole `r` v profilu).
+  - [ ] N5a · Výloha plodin u farmy, sázení kliknutím na domek, okno Farm jako skleník pro hromadné sázení.
+  - [ ] N5b, N5d · Krmení z panelu u výběhu s jídlem házeným od hráče, okno Pets a kniha sbírky.
+  - [x] N5c · Animace dorůstání (commit d16985f, verze 14, [[Testy]] T25).
+  - [ ] N2, N3 · Kopec s terasami na konci Farmlandu, na vrcholu rozcestník; hráč si vybere ostrov a most se po zaplacení staví sám.
+  - [ ] N6 · Příběh: strážci ostrovů a kapitoly soubojů místo holé věže.
+  - [ ] N7 · Vejce z hnízd na skalkách v moři, doplavat nebo doplout člunem a donést do věže.
+
 ## 🚀 Vydání
 - [x] V Game Settings > Places nastavit **Server Size = 8** (stejné číslo jako `MAX_HRACU` v `src/shared/Config.luau`, jinak se hráči navíc nevejdou na ostrovy)
 - [x] Založit hru na Robloxu: soukromý zážitek „Element Isles“ (universe `10790533470`, place `100240995594480`), zapnutý přístup Studia k API
