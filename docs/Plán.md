@@ -112,15 +112,15 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [ ] **Kontrola:** kamarád hru zahraje bez vysvětlování
 
 - [ ] **Nápady autora z 20. 12. odpoledne** (znění a stav ve [[Nápady|frontě nápadů]]):
-  - [ ] N1 · Ikony sběru nad budovami s příletem k počítadlu, Collect All jako levný pass.
-  - [ ] N4 · Pokládání staveb zblízka s ✓ ✗ ⟳ u stavby, otáčení po 90° (nové pole `r` v profilu).
-  - [ ] N5a · Výloha plodin u farmy, sázení kliknutím na domek, okno Farm jako skleník pro hromadné sázení.
-  - [ ] N5b, N5d · Krmení z panelu u výběhu s jídlem házeným od hráče, okno Pets a kniha sbírky.
+  - [x] N1 · Ikony sběru nad budovami s příletem k počítadlu, Collect All jako pass (`Controllers/Sber.luau`, `Config.PASSY.SBER_VSEHO` = 0, dokud pass neexistuje; [[Testy]] T32, verze 18). Zbývá vytvořit pass na Robloxu a doplnit ID.
+  - [x] N4 · Pokládání staveb zblízka s ✓ ✗ ⟳ u stavby, otáčení po 90° (pole `r` v profilu, `Stavby.svet(..., r)`; [[Testy]] T30, verze 18).
+  - [x] N5a · Výloha plodin u farmy, sázení kliknutím na domek, okno Farm jako skleník pro hromadné sázení (`Controllers/Vyloha.luau`; [[Testy]] T32, verze 18).
+  - [x] N5b, N5d · Krmení z panelu u výběhu s jídlem házeným od hráče, okno Pets a kniha sbírky (`Controllers/VybehPanel.luau`, `Mazlicci.luau`, `Kniha.luau`; [[Testy]] T31, verze 18).
   - [x] N5c · Animace dorůstání (commit d16985f, verze 14, [[Testy]] T25).
   - [ ] N2, N3 · Kopec s terasami na konci Farmlandu, na vrcholu rozcestník; hráč si vybere ostrov a most se po zaplacení staví sám.
   - [x] N6 · Příběh: tři kapitoly se zkouškami a strážci, král na konci, trofeje na zdi arény (`Boj.etapa`, `server/Systems/Pribeh.luau`, [[Testy]] T35, Play s jedním klientem na PC u prvního strážce). Zbývá telefon, ostatní strážci v Play a mapa příběhu.
   - [x] N7 · Vejce z hnízd na skalkách v moři: doplavat, vzít do náruče a donést do věže (`shared/Skalky.luau`, [[Testy]] T34, Play s jedním klientem na PC). Zbývá dotyk, dva klienti a plavba člunem.
-  - [ ] N8 · Aréna a chovna jako zarostlé ruiny na vlastních parcelách Farmlandu: hráč je objeví koupí a úklidem parcely, potom je smí přesunout.
+  - [x] N8 · Aréna a chovna jako zarostlé ruiny na vlastních parcelách Farmlandu: hráč je objeví koupí a úklidem parcely, potom je smí přesunout. Hotovo ve verzi 18 (`shared/Ruiny.luau`, `Controllers/Objev.luau`, [[Testy]] T33).
 
 ## 🚀 Vydání
 - [x] V Game Settings > Places nastavit **Server Size = 8** (stejné číslo jako `MAX_HRACU` v `src/shared/Config.luau`, jinak se hráči navíc nevejdou na ostrovy)
