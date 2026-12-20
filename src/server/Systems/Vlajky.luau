@@ -19,8 +19,8 @@ local Pristav = require(script.Parent.Pristav)
 local Vlajky = {}
 
 local MERITKO_VLAJKY = 1.8
--- Kousek pred mistem, kde se hrac doma objevi (latka miri od farmy, pod ni zustava volna trava)
-local MISTO_VLAJKY = CFrame.new(0, 0, -(Config.OSTROV.SPAWN_OD_STREDU + 13))
+-- Vedle mista, kde se hrac doma objevi (hrad stoji hned za spawnem, vlajka vlevo u brehu)
+local MISTO_VLAJKY = CFrame.new(-11, 0, -(Config.OSTROV.SPAWN_OD_STREDU - 3))
 local uMola: { [Player]: Model } = {}
 
 -- Neviditelny dil s vyzvou (ProximityPrompt). Hrac ji spusti klavesou, klepnutim nebo ovladacem.

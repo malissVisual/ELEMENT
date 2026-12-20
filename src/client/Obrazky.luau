@@ -1,0 +1,169 @@
+--!strict
+-- Male pixelove znacky a staticke portrety ze stejnych dilu jako na ostrove.
+local Shared = game:GetService("ReplicatedStorage").Shared
+local StudsPets = require(Shared.StudsPets)
+local HarborKit = require(Shared.HarborKit)
+
+local Obrazky = {}
+local barvy: {[string]: Color3} = {
+	["#"] = Color3.fromHex("142039"), w = Color3.fromHex("FFF9DF"), s = Color3.fromHex("99B6D7"),
+	k = Color3.fromHex("435783"), c = Color3.fromHex("7AF4FF"), b = Color3.fromHex("359AFF"),
+	r = Color3.fromHex("FF5961"), p = Color3.fromHex("B52956"), y = Color3.fromHex("FFDF4B"),
+	o = Color3.fromHex("F98928"), a = Color3.fromHex("9F4F2A"), l = Color3.fromHex("B4F455"),
+	g = Color3.fromHex("45BF64"), d = Color3.fromHex("167754"),
+}
+-- Mrizka 12 x 12. Tecka je pruhledna, lomitko zacina dalsi radek.
+local vzory: {[string]: string} = {
+	Build = "...####/..#wwww##/.#wwsswww#/..##kkssss#/...#y#sss##/..#yo##k#ss#/..#oa#..#ss#/.#yo#....##/#yoa#/#oa#/#aa#/.##",
+	Obchod = "..########/.#rrwwrrww#/.#rrwwrrww#/#rrrwwrrwww#/#rrrwwrrwww#/#pppssppsss#/.#yaaaayya#/.#y#bb#ya#/.#y#bb#ya#/.#y####yy#/.#ooooooo#/.#########",
+	Farma = ".......####/.####.#llg#/.#llg#llgg#/.#glgggg##/..###dg#/#....#g#..#/.##..#g#.##/...##aa##/.##ooaooa##/#oaoaaaaooa#/#aaaaaaaaaa#/..########",
+	Sbirka = "...##..##/..#ww##ww#/..#ww##ww#/.#.ss##ss.#/#ww##..##ww#/#ww#.##.#ww#/.ss#wwww#ss#/.##wwwwww##/.#wwwwwwww#/.#wwwsswww#/..#ss##ss#/...##..##",
+	Souboj = ".........###/........#ww#/.......#wcs#/......#wcs#/..##.#wcs#/..#y#wcs#/...#yss#/....#yy#/...#a#yy#/..#a#.##/.#y#/.##",
+	Passy = "....####/...#wyyw#/...#yyyy#/###yyyyyy###/#wyyywyyyyy#/.#ywwwyyyy#/..#yyyyyo#/..#yyyyyo#/.#yyyoooyo#/.#yoo##oyo#/.#o##..##o#/..#......#",
+	Hrad = ".....#rrr/.....#pp/....#b#/.#.#bcb#..#/#b##www#.#b#/#cb#wkw##bc#/#ww#wkw#www#/#skwwwwwsks#/#ssww##wwss#/#swssaassws#/#ssssaassss#/############",
+	Zlato = "....####/..##wyyy##/.#wwyyyyyo#/.#wyooooyo#/#wyooyyyooo#/#yyoywwyooo#/#yyoyyyyooo#/#yyoyyyyooo#/.#yoooooyo#/.#oyyyyyoa#/..##oooa##/....####",
+	Gemy = "...######/..#ccwwcc#/.#cwwccwwc#/#cwwccccwwc#/#bbbbwwbbbb#/.#bbccccbb#/.#kbccccbk#/..#kbccbk#/...#kbbk#/....#kk#/.....##",
+	bobule = "......###/..###.#lg#/.#llg#lg#/..#ggdg##/.##rr#rrr#/#rwwrr#rwr#/#rwrrr#rrrp#/#rrrrpp#rrp#/#rrrppp#pp#/.#pppp#p##/..####",
+	meloun = ".....##/....#rr#/...#rwr#/...#rrkr#/..#rkrrr#/.#rrrrrrr#/.#rrkrrkrr#/#rkrrrrrrrr#/#wwwwwwwwww#/.#llllllll#/..#gggggg#/...######",
+	dyne = "......##/.....#gg#/....#dg#/..##oaao##/.#oyyooyyo#/#oyoyyyoyoo#/#oyoyyyoyoo#/#oyoyyooyoo#/#oooyyooyoa#/.#aooooaoa#/..##aaa##/....###",
+	Pristav = ".....#rrr/....##/....#w##/...#ww#r#/..#www#rr#/.#wwws#rrr#/.#sss#pppp#/.....#/#yyyyyyyyyy#/.#oaaaaaoo#/..#aaaaaa#/.ccbbccbbcc",
+	Domu = ".....##/....#rr#..##/...#rrrr##a#/..#rrwwrr#a#/.#rrwyywrr#/#rrwyyyywrr#/.##yybbww##/..#yyssww#/..#yaawww#/..#yaowww#/..#yaawss#/..########",
+	Plachty = ".#####/..#y#rr###/..#y#rrrwr##/..#y#rrwww#/..#y#rrrwr#/..#y#rrrrrr#/..#y###rrr##/..#y#..###/..#y#/..#y#/..#o#/..###",
+	Hnizdo = ".....##/....#ww#/...#wwws#/..#wwwwss#/..#wwwwss#/..#wwwsss#/#.#wwssss#.#/#yo#ssss#oy#/.#yoyooyoy#/.#aaooyoaa#/..#aaaaaa#/...######",
+	Zamek = "....####/...#wwww#/..#ws##ws#/..#ws..ss#/..#ss..ss#/.##########/.#wyyyyyyo#/.#yyy##yyo#/.#yyy##yyo#/.#yyyyyyyo#/.#ooooooo#/..#######",
+	Cas = ".##########/.#yyyyyyyo#/..#wwwwws#/..#cyyyys#/...#cyys#/....#ys#/....#yc#/...#cyws#/..#wwyyws#/..#yyyyys#/.#yooooooo#/.##########",
+	Ohen = ".....##/.....#r#/....#rr#/.#..#rrr#/.#r#rryr#./.#rrryyr#r#/#rrryywrrr#/#rryywwyrr#/#pryywwyrp#/.#pyyyyrp#/..#pooop#/...#####",
+	Voda = ".....##/....#cc#/....#cc#/...#cccb#/..#cwwcbb#/..#cwccbb#/.#bwcccbbk#/.#bcccbbbk#/.#bbbbbbkk#/..#bbbbkk#/...#kkk#/....###",
+	Zeme = "........###/.....###ll#/...##llllg#/..#lllllgg#/.#lllldggg#/.#llldgggg#/.#lldgggg#/..#dgggg#/.#d####/.#d#/..#",
+	Vzduch = "//....####/...#wwww#/..#wwwwww##/.#wwwwwwwww#/#wwwwwwwwww#/#wccccccccc#/.#ssssssss#/..########",
+}
+
+function Obrazky.misto(rodic: GuiObject, pozice: UDim2, velikost: number): Frame
+	local f = Instance.new("Frame")
+	f.Name = "Art"
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = pozice
+	f.Size = UDim2.fromOffset(velikost, velikost)
+	f.BackgroundTransparency = 1
+	f.ZIndex = rodic.ZIndex + 1
+	f.Parent = rodic
+	return f
+end
+
+-- Spojime sousedni pixely do obdelniku, i pres vice radku.
+function Obrazky.nastav(f: Frame, klic: string)
+	if f:GetAttribute("Icon") == klic then return end
+	f:ClearAllChildren()
+	f:SetAttribute("Icon", klic)
+	local minule: {[string]: Frame} = {}
+	for y, radek in string.split(vzory[klic] or vzory.Zamek, "/") do
+		local ted: {[string]: Frame} = {}
+		local x = 1
+		while x <= #radek do
+			local znak = string.sub(radek, x, x)
+			local konec = x + 1
+			while string.sub(radek, konec, konec) == znak do
+				konec += 1
+			end
+			if znak ~= "." then
+				local id = `{znak}{x}-{konec}`
+				local dil = minule[id]
+				if dil then
+					dil.Size += UDim2.fromScale(0, 1/12)
+				else
+					dil = Instance.new("Frame")
+					dil.BorderSizePixel = 0
+					dil.BackgroundColor3 = barvy[znak]
+					dil.Position = UDim2.fromScale((x - 1)/12, (y - 1)/12)
+					dil.Size = UDim2.fromScale((konec - x)/12, 1/12)
+					dil.ZIndex = f.ZIndex
+					dil.Parent = f
+				end
+				ted[id] = dil
+			end
+			x = konec
+		end
+		minule = ted
+	end
+end
+
+function Obrazky.ikona(rodic: GuiObject, klic: string, pozice: UDim2, velikost: number): Frame
+	local f = Obrazky.misto(rodic, pozice, velikost)
+	Obrazky.nastav(f, klic)
+	return f
+end
+
+function Obrazky.limit(t: TextLabel | TextButton, velikost: number)
+	t.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = velikost
+	limit.Parent = t
+end
+
+-- Text zustava na tlacitku, vcetne zmen cen a dostupnosti.
+function Obrazky.vedle(t: TextButton, klic: string, velikost: number): Frame
+	local f = Obrazky.ikona(t, klic, UDim2.new(0, 7 + velikost/2, 0.5, 0), velikost)
+	local napis = Instance.new("TextLabel")
+	napis.Name = "Caption"
+	napis.BackgroundTransparency = 1
+	napis.Position = UDim2.fromOffset(velikost + 10, 4)
+	napis.Size = UDim2.new(1, -velikost - 16, 1, -8)
+	napis.FontFace = t.FontFace
+	napis.ZIndex = t.ZIndex + 1
+	Obrazky.limit(napis, t.TextSize)
+	napis.Parent = t
+	local function aktualizuj()
+		napis.Text = t.Text
+		napis.TextColor3 = t.TextColor3
+	end
+	t.TextTransparency = 1
+	t:GetPropertyChangedSignal("Text"):Connect(aktualizuj)
+	t:GetPropertyChangedSignal("TextColor3"):Connect(aktualizuj)
+	aktualizuj()
+	return f
+end
+
+-- Kamera je u -Z, kde maji tvorove oblicej. Do ctverce se musi vejit
+-- vsech osm rohu obalky, vcetne ocasu a vysokych usi.
+function Obrazky.portret(f: Frame, id: string, vejce: boolean)
+	local klic = if vejce then "egg_" .. id else id
+	if f:GetAttribute("Icon") == klic then return end
+	local model = if vejce then HarborKit.create(klic, CFrame.identity, 1)
+		else StudsPets.create(id, CFrame.identity, 0.25)
+	if not model then
+		Obrazky.nastav(f, "Zamek")
+		return
+	end
+	f:ClearAllChildren()
+	f:SetAttribute("Icon", klic)
+	local pohled = Instance.new("ViewportFrame")
+	pohled.BackgroundTransparency = 1
+	pohled.Size = UDim2.fromScale(1, 1)
+	pohled.Active = false
+	pohled.Ambient = Color3.fromRGB(178, 185, 204)
+	pohled.LightColor = Color3.fromRGB(255, 246, 220)
+	pohled.LightDirection = Vector3.new(0.45, -0.75, 0.65)
+	pohled.ZIndex = f.ZIndex
+	local kamera = Instance.new("Camera")
+	kamera.FieldOfView = 24
+	local stred, rozmery = model:GetBoundingBox()
+	local smer = Vector3.new(-0.31, 0.22, -1).Unit
+	local osy = CFrame.lookAt(Vector3.zero, -smer)
+	local vzdalenost = 0
+	local tangens = math.tan(math.rad(kamera.FieldOfView / 2))
+	for x = -1, 1, 2 do
+		for y = -1, 1, 2 do
+			for z = -1, 1, 2 do
+				local roh = osy:VectorToObjectSpace(stred:VectorToWorldSpace(rozmery * Vector3.new(x, y, z) / 2))
+				vzdalenost = math.max(vzdalenost, roh.Z + math.max(math.abs(roh.X), math.abs(roh.Y)) / tangens)
+			end
+		end
+	end
+	kamera.CFrame = CFrame.lookAt(stred.Position + smer * vzdalenost, stred.Position)
+	kamera.Parent = pohled
+	pohled.CurrentCamera = kamera
+	model.Parent = pohled
+	pohled.Parent = f
+end
+
+return Obrazky

@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
+local Obrazky = require(script.Parent.Obrazky)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
@@ -83,7 +84,7 @@ local duch: Part? = nil
 
 local volnaKamera = false -- kameru prave ovlada hrac (vychozi kamera Robloxu)
 local prvniPohled = false
-local PRVNI_ODDALENI = 38
+local PRVNI_ODDALENI = 45
 local NEJVETSI_ODDALENI = 130
 local SIRKA_MENU = 700
 
@@ -343,8 +344,8 @@ local function obnovit()
 	for i, t in tlacitkaZon do
 		local zona = indexZony(i)
 		local z = stavZony(zona)
-		-- Pri umistovani stavby stitek neuklizene zony schovame, stavi se i mezi neporadkem
-		t.Visible = not zamceno and z ~= 0 and not (z > 0 and u ~= nil)
+		-- Stitek ma jen parcela na prodej. Na vlastni neuklizene by prekryval stitky staveb, prekazky jsou videt samy.
+		t.Visible = not zamceno and z == -1
 		if zamceno then continue end
 		if z == 0 then
 			uklizeno = true
@@ -370,7 +371,7 @@ local function obnovit()
 	local potreba: { { typ: string, id: number, x: number, z: number, strana: number } } = {}
 	if not zamceno then
 		for _, h in s.habitaty do
-			if h.o == vybrany then table.insert(potreba, { typ = "habitat", id = h.id, x = h.x, z = h.z, strana = Stavby.strana("habitat", h.uroven) }) end
+			if h.o == vybrany then table.insert(potreba, { typ = "habitat", id = h.id, x = h.x, z = h.z, strana = Stavby.stranaHabitatu(h) }) end
 		end
 		for i, m in s.zahony do
 			if m.o == vybrany then table.insert(potreba, { typ = "zahon", id = i, x = m.x, z = m.z, strana = Stavby.ZAHON }) end
@@ -678,7 +679,7 @@ local function kamera()
 		-- Ostrov je videt cely nad spodni nabidkou: kamera je vys a miri kus pred hrad
 		local vyska = math.max(158, 124 / pomer)
 		cil = (stred * CFrame.new(0, 0, -24)).Position
-		odkud = cil + zaklad:VectorToWorldSpace(Vector3.new(0, vyska, -0.42 * vyska))
+		odkud = cil + zaklad:VectorToWorldSpace(Vector3.new(0, vyska, -0.20 * vyska))
 	elseif hrac:GetAttribute("VPristavu") == true and hrajuPisen() then
 		-- Pri spolecne melodii kamera drzi vsechny desky i spoluhrace
 		cil = Molo.STRED:PointToWorldSpace(Molo.STRED_DESEK + Vector3.new(0, 0, 9))
@@ -702,7 +703,7 @@ local function kamera()
 			-- Pak si smer i priblizeni urcuje hrac sam.
 			prvniPohled = true
 			local dovnitr = zaklad:VectorToWorldSpace(Vector3.new(0, 0, 1))
-			cam.CFrame = CFrame.lookAt(koren.Position - dovnitr * 30 + Vector3.new(0, 22, 0), koren.Position)
+			cam.CFrame = CFrame.lookAt(koren.Position - dovnitr * 43 + Vector3.new(0, 13, 0), koren.Position)
 			hrac.CameraMinZoomDistance = PRVNI_ODDALENI
 			task.delay(0.3, function()
 				hrac.CameraMinZoomDistance = 0.5
@@ -720,14 +721,16 @@ local function kamera()
 	for i, t in tlacitkaZon do
 		if not t.Visible then continue end
 		local misto = Zony.stred(zaklad, indexZony(i))
+		local _, _, sirkaZony, hloubkaZony = Zony.stredMista(indexZony(i))
 		local bod = cam:WorldToViewportPoint(misto.Position)
-		local okraj = cam:WorldToViewportPoint((misto * CFrame.new(34, 0, 0)).Position)
-		local dolu = cam:WorldToViewportPoint((misto * CFrame.new(0, 0, 5.5)).Position)
+		local okraj = cam:WorldToViewportPoint((misto * CFrame.new(sirkaZony * 0.42, 0, 0)).Position)
+		local dolu = cam:WorldToViewportPoint((misto * CFrame.new(0, 0, math.min(5.5, hloubkaZony * 0.25))).Position)
 		local sirka = math.abs(okraj.X - bod.X) * 2
 		local vyska = math.max(26, math.abs(dolu.Y - bod.Y) * 2)
 		t.Position = UDim2.fromOffset(bod.X, bod.Y)
 		t.Size = UDim2.fromOffset(sirka, vyska)
-		t.TextSize = math.clamp(vyska * 0.42, 11, 24)
+		-- Na telefonu je tlacitko uzke: pismo se vejde na sirku
+		t.TextSize = math.clamp(math.min(vyska * 0.42, sirka / math.max(1, (utf8.len(t.Text) or 8) * 0.5)), 8, 24)
 	end
 	-- Pokladna oznaceneho habitatu se plni prubezne
 	local oz, s = oznacena, stav
@@ -808,6 +811,9 @@ function Stavba.start(hlavni: ScreenGui)
 	menu.Parent = gui
 	meritkoMenu = Instance.new("UIScale", menu)
 	Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 18)
+	local okrajMenu = Instance.new("UIStroke", menu)
+	okrajMenu.Thickness = 3
+	okrajMenu.Color = modra
 	rada = Instance.new("TextLabel")
 	rada.Name = "Hint"
 	rada.Size = UDim2.new(1, -16, 0, 30)
@@ -910,6 +916,7 @@ function Stavba.start(hlavni: ScreenGui)
 	local dil = (SIRKA_MENU - 12) / #nabidka
 	for i, polozka in nabidka do
 		local t = vMenu("Build_" .. (polozka.element or "Farm"), "", list, 6 + dil * (i - 0.5), 64, dil - 8, 52)
+		Obrazky.vedle(t, polozka.element or "Farma", 30)
 		t.Activated:Connect(function()
 			if t.Active then
 				zamknuto = false

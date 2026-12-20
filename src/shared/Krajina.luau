@@ -118,46 +118,69 @@ local PODLAHY: { [string]: { Color3 } } = {
 
 -- Habitat (zadani autora 19. 12.): ohrada pro vic mazlicku jednoho zivlu. misto = stred na povrchu travy.
 -- Vraci stred podlahy, na ktere mazlicci stoji. Pocet svetel na prednich kulech ukazuje uroven.
-function Krajina.habitat(rodic: Instance, misto: CFrame, element: string, uroven: number, napis: string): CFrame
+function Krajina.habitat(rodic: Instance, misto: CFrame, h: Stavby.Habitat, napis: string): CFrame
 	local model = Instance.new("Model")
 	model.Name = "Home"
-	local s = Stavby.strana("habitat", uroven)
-	local meritko = 1.35 * s / 14 -- kulisy rostou s habitatem
+	local element, uroven = h.element, h.uroven
+	local s = Stavby.stranaHabitatu(h)
+	local meritko = (s - 1) / 11
 	local barvy = PODLAHY[element] or PODLAHY.Zeme
 	local zivel = Druhy.BARVY_ELEMENTU[element :: Druhy.Element] or barvy[1]
-	dil(model, "Base", misto * CFrame.new(0, 0.2, 0), Vector3.new(s, 0.4, s), barvy[2], Enum.Material.Plastic)
-	dil(model, "Floor", misto * CFrame.new(0, 0.5, 0), Vector3.new(s - 2, 0.2, s - 2), barvy[1], Enum.Material.Plastic)
+	-- Nizka podlaha po cele plose. Okraj kruhu ani rohy nemaji schod pod tlapkami.
+	dil(model, "Base", misto * CFrame.new(0, 0.12, 0), Vector3.new(s, 0.24, s), barvy[2], Enum.Material.Plastic)
+	dil(model, "Floor", misto * CFrame.new(0, 0.35, 0), Vector3.new(s - 1, 0.22, s - 1), barvy[1], Enum.Material.Plastic)
 	local roh = s / 2 - 0.5
 	for _, x in { -1, 1 } do
 		for _, z in { -1, 1 } do
-			local kul = misto * CFrame.new(x * roh, 1.7, z * roh)
-			dil(model, "Post", kul, Vector3.new(1, 2.6, 1), drevo, Enum.Material.Plastic)
-			dil(model, "Cap", kul * CFrame.new(0, 1.5, 0), Vector3.new(1, 0.4, 1), zivel, Enum.Material.Plastic).CanCollide = false
+			local kul = misto * CFrame.new(x * roh, 1.25, z * roh)
+			dil(model, "Post", kul, Vector3.new(1, 2, 1), drevo, Enum.Material.Plastic)
+			dil(model, "Cap", kul * CFrame.new(0, 1.12, 0), Vector3.new(1, 0.24, 1), zivel, Enum.Material.Plastic).CanCollide = false
 		end
-		dil(model, "Fence", misto * CFrame.new(x * roh, 1.9, 0), Vector3.new(0.4, 0.6, s - 2), zivel, Enum.Material.Plastic).CanCollide = false
+		dil(model, "Post", misto * CFrame.new(x * roh, 1.16, 0), Vector3.new(0.8, 1.8, 0.8), drevo, Enum.Material.Plastic).CanCollide = false
+		for i, y in { 0.86, 1.65 } do
+			local barva = if i == 1 then drevo else zivel
+			dil(model, "Fence", misto * CFrame.new(x * roh, y, 0), Vector3.new(0.34, 0.32, s - 2), barva, Enum.Material.Plastic).CanCollide = false
+			local delka = s / 2 - 3.5
+			dil(model, "Gate", misto * CFrame.new(x * (2.5 + delka / 2), y, -roh), Vector3.new(delka, 0.32, 0.34), barva, Enum.Material.Plastic).CanCollide = false
+		end
+		dil(model, "GatePost", misto * CFrame.new(x * 2.75, 1.1, -roh), Vector3.new(0.6, 1.7, 0.7), drevo, Enum.Material.Plastic).CanCollide = false
 	end
-	dil(model, "Fence", misto * CFrame.new(0, 1.9, roh), Vector3.new(s - 2, 0.6, 0.4), zivel, Enum.Material.Plastic).CanCollide = false
+	dil(model, "Fence", misto * CFrame.new(0, 1.65, roh), Vector3.new(s - 2, 0.32, 0.34), zivel, Enum.Material.Plastic).CanCollide = false
+	dil(model, "Threshold", misto * CFrame.new(0, 0.36, -roh), Vector3.new(5, 0.28, 1), drevo, Enum.Material.Plastic)
 	-- Uroven: jedno az tri svetla nad vchodem (strana ke spawnu)
 	for i = 1, uroven do
-		dil(model, "Star", misto * CFrame.new((i - (uroven + 1) / 2) * 1.6, 0.9, -roh), Vector3.new(1, 1, 1), rgb(255, 214, 90), Enum.Material.Neon).CanCollide = false
+		dil(model, "Star", misto * CFrame.new((i - (uroven + 1) / 2), 0.51, -roh), Vector3.new(0.45, 0.07, 0.45), rgb(255, 214, 90), Enum.Material.Neon).CanCollide = false
 	end
 	-- Prostredek ze sady HomeKit dodava zivlu jeho kulisy (lavove kameny, mušle, kapradi, oblaka)
-	local kulisy = HomeKit.create(element, misto * CFrame.new(0, 0.6, 0), meritko)
+	local stred = misto * CFrame.new(0, 0.49 - 0.3 * meritko, 0)
+	local kulisy = HomeKit.create(element, stred, meritko)
 	if kulisy then
 		for _, p in kulisy:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.CanCollide = false
+				p.CanQuery = false
+				-- Vysoke kulisy po stranach sady tvori u zadniho plotu dva zahonky.
+				-- Nerostou pres hlavy mazlicku ani na nejvetsi podlaze.
+				local pozice = stred:ToObjectSpace(p.CFrame)
+				if math.abs(pozice.X) > 2 * meritko then
+					local strana = math.sign(pozice.X)
+					local pomer = 0.65 / meritko
+					local zadni = misto * CFrame.new(strana * (s / 2 - 1.8), 0.49 - 0.3 * 0.65, s / 2 - 4.1)
+					p.Size *= pomer
+					p.CFrame = zadni * CFrame.Angles(0, -strana * math.pi / 2, 0)
+						* CFrame.new(pozice.Position * pomer) * pozice.Rotation
+				end
 			end
 		end
 		kulisy.Parent = model
 	end
 	-- Cedulka se zivlem a obsazenosti
-	local kul = dil(model, "Sign", misto * CFrame.new(-roh, 3.6, -roh), Vector3.new(0.4, 1.2, 0.4), drevo, Enum.Material.Plastic)
+	local kul = dil(model, "Sign", misto * CFrame.new(-roh, 2.8, -roh), Vector3.new(0.36, 0.8, 0.36), drevo, Enum.Material.Plastic)
 	kul.CanCollide = false
 	local tabule = Instance.new("BillboardGui")
-	tabule.Size = UDim2.fromScale(9, 1.5)
-	tabule.StudsOffset = Vector3.new(0, 1.4, 0)
-	tabule.MaxDistance = 70
+	tabule.Size = UDim2.fromScale(6, 0.94)
+	tabule.StudsOffset = Vector3.new(0, 0.94, 0)
+	tabule.MaxDistance = 48
 	tabule.Parent = kul
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
@@ -176,7 +199,7 @@ function Krajina.habitat(rodic: Instance, misto: CFrame, element: string, uroven
 	obrys.Color = rgb(30, 30, 30)
 	obrys.Parent = text
 	model.Parent = rodic
-	return misto * CFrame.new(0, 0.6 + 0.3 * meritko, 0)
+	return misto * CFrame.new(0, 0.49, 0)
 end
 
 -- Mince nad habitatem s plnou pokladnou. Vraci model, na ktery server povesi kliknuti.
@@ -184,9 +207,9 @@ function Krajina.mince(rodic: Instance, misto: CFrame): Model
 	local model = Instance.new("Model")
 	model.Name = "Coin"
 	local zlata = rgb(255, 200, 40)
-	local kotouc = dil(model, "Hlavni", misto * CFrame.Angles(0, math.rad(90), 0), Vector3.new(0.7, 4.4, 4.4), zlata, Enum.Material.Neon, Enum.PartType.Cylinder)
+	local kotouc = dil(model, "Hlavni", misto * CFrame.Angles(0, math.rad(90), 0), Vector3.new(0.4, 2.3, 2.3), zlata, Enum.Material.Metal, Enum.PartType.Cylinder)
 	kotouc.CanCollide = false
-	dil(model, "Mark", misto, Vector3.new(0.8, 2.2, 0.9), rgb(255, 240, 170), Enum.Material.Neon).CanCollide = false
+	dil(model, "Mark", misto, Vector3.new(0.44, 1.2, 0.54), rgb(255, 240, 170), Enum.Material.Neon).CanCollide = false
 	-- Neviditelny kvadr kolem mince: at se da trefit mysi i prstem
 	local zasah = Instance.new("Part")
 	zasah.Name = "Hit"
@@ -194,13 +217,13 @@ function Krajina.mince(rodic: Instance, misto: CFrame): Model
 	zasah.CanCollide = false
 	zasah.CanTouch = false
 	zasah.Transparency = 1
-	zasah.Size = Vector3.new(7, 7, 7)
+	zasah.Size = Vector3.new(4.5, 4.5, 4.5)
 	zasah.CFrame = misto
 	zasah.Parent = model
 	local svetlo = Instance.new("PointLight")
 	svetlo.Color = zlata
 	svetlo.Range = 12
-	svetlo.Brightness = 0.6
+	svetlo.Brightness = 0.24
 	svetlo.Parent = kotouc
 	model.PrimaryPart = kotouc
 	model.Parent = rodic

@@ -4,6 +4,15 @@ Průběžné předání mezi Claudem a Codexem a kontrolní seznam pro autora �
 
 Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívější verzi. Nový průchod stavbou je potřeba ověřit v Play.
 
+## Obrázkové menu podle zadání 20. 12.
+
+- [x] Propojit [22 ikon](UI.png) s menu, nápovědou, stavbou a surovinami. Ve sbírce a boji zobrazit modely mazlíčků, v obchodě a hnízdech modely vajec. Kontrola zdroje, výpočet a sestavení 0.30.0 prošly.
+- [ ] [[Testy#T7 Před vydáním|T7]] · V Play vyzkoušet na PC i telefonu výběr podle obrázků, rolování sbírky a zmizení upozornění po sklizni a vylíhnutí.
+
+## Měřítko světa podle zadání 20. 12.
+
+- [ ] [[Testy#T13 Měřítko postavy a hrad|T13]] · Deset 3D mazlíčků ve stylu studs, výběhy 18 až 26 studů a hrad s průjezdem. Náhled, výpočet rozměrů a tři sestavení 0.30.0 prošly. V Play ověř velikost u vlastní postavy, volnou cestu k mostu, dotyk a původní rozložení domovů.
+
 ## Ostrovy a mazlíčci podle zadání 19. 12.
 - [ ] [[Testy#T1 Stavba|T1]] · Jeden otevřený ostrov, vlastní postava, kamera shora, první výběh.
 - [ ] [[Testy#T2 Vejce|T2]] · Ochrana zlata, nákup vejce, volba domova a jeho přesun.
@@ -16,6 +25,7 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 - [x] [[Modely pro Studio|Výtvarná sada]] · Deset mazlíčků, deset vajec, líheň, varhany, člun, čtyři domovy a 36 složitelných vlajek. Samostatná galerie pro Studio a 23 modelů ve FBX i GLB.
 - [x] **Studs styl** (zadání autora 19. 12.) · Svět z plastu s výstupky: ostrovy a molo z pruhů, hranaté stromy, výběhy, mosty, záhony. Play na PC, 60 snímků za sekundu. Chybí telefon a pohled autora.
 - [x] **Farmland a zóny** (zadání autora 19. 12.) · První ostrov se jmenuje Farmland. Zónu hráč koupí, uklidí a pak v ní staví. Host může uklízet s ním a oba dostanou zlato. [[Testy#T8 Farmland, úklid a volná kamera|T8]] prošel v Play na PC s jedním klientem. Chybí dva klienti a dotyk.
+- [x] **Parcely, nářadí a hrad na kraji** (zadání autora 20. 12.) · Ostrov má 8 parcel s provazem a praporky, koupě u cedule klávesou E, překážky se odklízejí krumpáčem, sekerou a lopatou s animací, hrad stojí u člunu a start je malý. Staré tři pruhy se převádějí. [[Testy#T14 Parcely, nářadí a ploty|T14]] prošel v Play na PC s jedním klientem. Chybí dva klienti, dotyk a potvrzení cen autorem.
 - [x] **Volná kamera** (zadání autora 19. 12.) · Při chůzi ji ovládá hráč. Chybí vyzkoušet otáčení myší a dotykem.
 - [x] **Budovy, které hráč staví** (zadání autora 19. 12., návrh potvrzen) · Líheň (zdarma) a čtyři záhony farmy (0, 40, 120, 300 zlatých) si hráč postaví v Build po úklidu první zóny. [[Testy#T9 Budovy na Farmlandu|T9]] prošel v Play na PC s jedním klientem. Chybí dotyk, uložení na testovacím účtu a zkouška s člověkem.
 - [x] **Hrad od začátku, čapí hnízda a gemy** (zadání autora 19. 12.) · Až tři hnízda, vylepšení hnízd a rychlosti za gemy, okno Castle. [[Testy#T11 Hrad, hnízda a gemy|T11]] prošel v Play na PC s jedním klientem. Chybí developer produkty od autora, dotyk a uložení.

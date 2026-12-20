@@ -91,6 +91,7 @@ local function presunout(hrac: Player, typ: unknown, ktery: unknown, o: unknown,
 			return
 		end
 		h.o, h.x, h.z = o :: number, x :: number, z :: number
+		h.puvodni = nil
 	elseif typ == "zahon" then
 		local misto = data.zahony[ktery]
 		if not misto or not Stavby.lze(data :: any, "zahon", o, x, z, "zahon", ktery) then
@@ -120,6 +121,7 @@ local function vylepsit(hrac: Player, id: unknown)
 		return
 	end
 	h.uroven += 1
+	h.puvodni = nil
 	Data.zmeneno(hrac)
 	Tvorove.obnovit(hrac)
 end

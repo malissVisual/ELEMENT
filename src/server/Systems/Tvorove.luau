@@ -9,9 +9,8 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Texty = require(ReplicatedStorage.Shared.Texty)
-local TideKit = require(ReplicatedStorage.Shared.TideKit)
+local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Hrad = require(ReplicatedStorage.Shared.Hrad)
-local Tvary = require(ReplicatedStorage.Shared.Tvary)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
@@ -194,7 +193,7 @@ local function poslatStav(hrac: Player)
 	for i, h in data.habitaty do
 		local prijem = podle[h.id] or 0
 		celkem += prijem
-		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, o = h.o, x = h.x, z = h.z, zlato = h.zlato, prijem = prijem, strop = strop(prijem, h.uroven) }
+		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, puvodni = h.puvodni, o = h.o, x = h.x, z = h.z, zlato = h.zlato, prijem = prijem, strop = strop(prijem, h.uroven) }
 	end
 	local farma = {}
 	for i, pole in data.farma do
@@ -246,9 +245,9 @@ end
 
 local function stitek(text: string, vyska: number, rodic: BasePart)
 	local tabule = Instance.new("BillboardGui")
-	tabule.Size = UDim2.fromScale(10, 1.6)
+	tabule.Size = UDim2.fromScale(6, 0.88)
 	tabule.StudsOffset = Vector3.new(0, vyska, 0)
-	tabule.MaxDistance = 120
+	tabule.MaxDistance = 32
 	tabule.Parent = rodic
 	local napis = Instance.new("TextLabel")
 	napis.Size = UDim2.fromScale(1, 1)
@@ -260,7 +259,7 @@ local function stitek(text: string, vyska: number, rodic: BasePart)
 	napis.Parent = tabule
 	local velikostPisma = Instance.new("UITextSizeConstraint")
 	velikostPisma.MinTextSize = 8
-	velikostPisma.MaxTextSize = 21
+	velikostPisma.MaxTextSize = 16
 	velikostPisma.Parent = napis
 	local obrys = Instance.new("UIStroke")
 	obrys.Thickness = 2
@@ -268,18 +267,18 @@ local function stitek(text: string, vyska: number, rodic: BasePart)
 	obrys.Parent = napis
 end
 
--- Pri 1,22 (navrh sady) byl tvor z herni kamery vysoky jen asi 40 px, proto je vetsi.
-local MERITKO_VZHLEDU = 1.9
+-- Mlade asi ke kolenum, dospely k pasu petistudove postavy.
+local MERITKO_VZHLEDU = 0.125
 
--- Tvor ve vybehu. Vzhled je ze sady TideKit (art/TideKit), druh bez modelu dostane kouli s rohy.
--- zmenseni = mazlicci ve spolecnem habitatu jsou o neco mensi, at se vejdou vedle sebe
-local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance, zmenseni: number)
+-- Jeden dil mrizky v jednotkach stud. Druh bez modelu dostane zalozni vzhled.
+-- Pocet sousedu nema vliv na velikost.
+local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance)
 	local model = Instance.new("Model")
 	model.Name = "Tvor_" .. tvor.id
-	local velikost = (1 + (tvor.level - 1) * 0.06) * zmenseni
-	local s = 3.2 * velikost
+	local velikost = (1 + (tvor.level - 1) * 0.05)
+	local s = 1.04 * velikost
 
-	local vzhled = Tvary.elipsoidy(TideKit.create(druh.id, misto, MERITKO_VZHLEDU * velikost))
+	local vzhled = StudsPets.create(druh.id, misto, MERITKO_VZHLEDU * velikost)
 	local hlavaVzhledu = vzhled and vzhled:FindFirstChild("Head")
 	if vzhled and hlavaVzhledu and hlavaVzhledu:IsA("BasePart") then
 		vzhled.Name = "Vzhled"
@@ -288,7 +287,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		-- Stitek nad nejvyssim dilem (nekdo ma hlavu nizko pod krunyrem nebo hrebenem)
 		local stred, rozmery = vzhled:GetBoundingBox()
 		local vrch = stred.Position.Y + rozmery.Y / 2
-		stitek(Texty.level(druh.jmeno, tvor.level), vrch - hlavaVzhledu.Position.Y + 1.3, hlavaVzhledu)
+		stitek(Texty.level(druh.jmeno, tvor.level), vrch - hlavaVzhledu.Position.Y + 0.74, hlavaVzhledu)
 		model.Parent = rodic
 		return
 	end
@@ -324,7 +323,8 @@ end
 local function postavitHrad(hrac: Player, data: Data.DataHrace, povrch: CFrame, rodic: Instance)
 	local pocet = viditelnychHnizd(hrac, data)
 	local druhy: { [number]: Druhy.Druh } = {}
-	local podpis = tostring(pocet)
+	local pruchod = Stavby.podHradbami(data.habitaty, data.zahony)
+	local podpis = tostring(pocet) .. tostring(pruchod)
 	for n = 1, pocet do
 		local druh = postupLihne(Data.hnizdo(data, n))
 		if druh then
@@ -340,7 +340,7 @@ local function postavitHrad(hrac: Player, data: Data.DataHrace, povrch: CFrame, 
 		if stary then
 			stary:Destroy()
 		end
-		model = Hrad.postavit(povrch, "Lihen", pocet, druhy)
+		model = Hrad.postavit(povrch, "Lihen", pocet, druhy, pruchod)
 		model:SetAttribute("Podpis", podpis)
 		model.Parent = rodic
 	end
@@ -365,7 +365,7 @@ local function obnovitMince(hrac: Player, data: Data.DataHrace, ostrov: Ostrovy.
 		local mince = slozka:FindFirstChild("Coin")
 		if plno and not mince then
 			local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z)
-			local nova = Krajina.mince(slozka, misto * CFrame.new(0, 9, 0))
+			local nova = Krajina.mince(slozka, misto * CFrame.new(0, 6, 0))
 			local id = h.id
 			local klik = Instance.new("ClickDetector")
 			klik.MaxActivationDistance = 80
@@ -393,7 +393,7 @@ local function obnovitOstrov(hrac: Player)
 	for _, prvek in ostrov.obsah:GetChildren() do
 		if prvek.Name == "Farma" then prvek:Destroy() end
 	end
-	postavitHrad(hrac, data, ostrov.povrch, ostrov.obsah)
+	postavitHrad(hrac, data, ostrov.povrch * CFrame.new(0, 0, Config.HRAD.Z), ostrov.obsah)
 	for i = 2, Stavby.ostrovu(data.zony) do
 		if not ostrov.rozsireni:FindFirstChild(Config.OSTROVY[i].jmeno) then
 			Krajina.ostrov(ostrov.povrch, i, false).Parent = ostrov.rozsireni
@@ -413,7 +413,7 @@ local function obnovitOstrov(hrac: Player)
 		local doma = obyvatele[h.id] or {}
 		local jmeno = "Habitat_" .. h.id
 		stoji[jmeno] = true
-		local podpis = `{h.element},{h.uroven},{h.o},{h.x},{h.z}`
+		local podpis = `{h.element},{h.uroven},{h.o},{h.x},{h.z},{Stavby.stranaHabitatu(h)}`
 		for _, tvor in doma do
 			podpis ..= `;{tvor.id}:{tvor.druh}:{tvor.level}`
 		end
@@ -429,15 +429,15 @@ local function obnovitOstrov(hrac: Player)
 		slozka:SetAttribute("Podpis", podpis)
 		slozka:SetAttribute("Id", h.id)
 		local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z)
-		local podlaha = Krajina.habitat(slozka, misto, h.element, h.uroven, Texty.habitat(Druhy.JMENA_ELEMENTU[h.element :: Druhy.Element], #doma, Stavby.kapacita(h.uroven)))
-		local mista = Stavby.mistaTvoru(#doma, h.uroven)
+		local podlaha = Krajina.habitat(slozka, misto, h, Texty.habitat(Druhy.JMENA_ELEMENTU[h.element :: Druhy.Element], #doma, Stavby.kapacita(h.uroven)))
+		local mista = Stavby.mistaTvoru(#doma, h)
 		-- Podle techto udaju klient mazlicky vodi po vybehu (Controllers/Prochazka)
 		slozka:SetAttribute("Podlaha", podlaha)
-		slozka:SetAttribute("Vybeh", Stavby.vybeh(h.uroven))
+		slozka:SetAttribute("Vybeh", Stavby.vybeh(h))
 		for i, tvor in doma do
 			local druh = Druhy.najit(tvor.druh)
 			if druh then
-				postavitTvora(tvor, druh, podlaha * CFrame.new(mista[i] or Vector3.zero), slozka, if #doma > 1 then 0.78 else 1)
+				postavitTvora(tvor, druh, podlaha * CFrame.new(mista[i] or Vector3.zero), slozka)
 			end
 		end
 		slozka.Parent = ostrov.obsah

@@ -128,7 +128,7 @@ end
 
 local function noveData(): DataHrace
 	return {
-		verze = 2,
+		verze = 3,
 		habitaty = {},
 		dalsiHabitat = 1,
 		zahony = {},
@@ -208,7 +208,7 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 	local ostrovu = 1
 	if typeof(ulozene.habitaty) == "table" then
 		if typeof(ulozene.zony) == "table" then
-			ostrovu = math.clamp(math.floor(#ulozene.zony / Zony.NA_OSTROV), 1, maxOstrovu)
+			ostrovu = math.clamp(Zony.ostrovuVProfilu(ulozene.zony), 1, maxOstrovu)
 		end
 		local noveId: { [number]: number } = {}
 		for _, h in ulozene.habitaty do
@@ -226,6 +226,7 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 			table.insert(data.habitaty, {
 				id = cislo,
 				element = h.element,
+				puvodni = if ulozene.verze ~= 3 or h.puvodni == true then true else nil,
 				uroven = if typeof(h.uroven) == "number" then math.clamp(math.floor(h.uroven), 1, Stavby.NEJVIC_UROVEN) else 1,
 				o = misto.o,
 				x = misto.x,
@@ -264,7 +265,7 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 			end
 			local o, misto = Pozemky.misto(index)
 			local cislo = #data.habitaty + 1
-			table.insert(data.habitaty, { id = cislo, element = element, uroven = 1, o = o, x = misto.X, z = misto.Z, zlato = 0 })
+			table.insert(data.habitaty, { id = cislo, element = element, uroven = 1, puvodni = true, o = o, x = misto.X, z = misto.Z, zlato = 0 })
 			if tvor then
 				tvor.domov = cislo
 			end
@@ -400,13 +401,21 @@ local function opravit(ulozene: any): DataHrace
 		local zastaveno: { [number]: boolean } = {}
 		if typeof(ulozene.habitaty) ~= "table" then
 			for _, h in data.habitaty do
-				zastaveno[Zony.zonaMista(h.o, h.z)] = true
+				zastaveno[Zony.zonaMista(h.o, h.x, h.z)] = true
 			end
 			for _, m in data.zahony do
-				zastaveno[Zony.zonaMista(m.o, m.z)] = true
+				zastaveno[Zony.zonaMista(m.o, m.x, m.z)] = true
 			end
 		end
 		data.zony = Zony.nacist(ulozene.zony, ostrovu, zastaveno)
+		Stavby.vyhnoutHradu(data :: any) -- hrad se 20. 12. prestehoval: co stalo na jeho novem miste, uhne
+		Stavby.uvolnitZony(data :: any) -- parcely se 20. 12. zmenily: kde hrac stavi, tam mu zeme patri
+		-- Bez posunu nebo mazani. Kazdy dalsi test uz pocita se zvetsenymi sousedy.
+		for _, h in data.habitaty do
+			if h.puvodni and Stavby.lze(data :: any, "habitat", h.o, h.x, h.z, "habitat", h.id, h.uroven) then
+				h.puvodni = nil
+			end
+		end
 		if typeof(ulozene.objevene) == "table" then
 			for druh, ano in ulozene.objevene do
 				if typeof(druh) == "string" and ano == true and Druhy.najit(druh) then

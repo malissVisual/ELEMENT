@@ -13,11 +13,12 @@ local Tvary = require(ReplicatedStorage.Shared.Tvary)
 
 local Hrad = {}
 
-Hrad.PUDORYS = 8 -- strana hradu ve studech (vejde se do krizovatky mezi vybehy)
 Hrad.MAX_HNIZD = 3
 
-local KAMEN = Color3.fromRGB(163, 162, 165)
-local KAMEN_TMAVY = Color3.fromRGB(120, 120, 128)
+local KAMEN = Color3.fromRGB(215, 205, 184)
+local KAMEN_TMAVY = Color3.fromRGB(74, 83, 109)
+local RIMSA = Color3.fromRGB(255, 234, 188)
+local OKNO = Color3.fromRGB(35, 44, 71)
 local SLAMA = Color3.fromRGB(226, 190, 96)
 local STRECHA = Color3.fromRGB(196, 78, 60) -- prazdny hrad ma cervene strechy
 local ZHASNUTO = Color3.fromRGB(70, 72, 84)
@@ -30,22 +31,31 @@ local function dil(model: Model, jmeno: string, povrch: CFrame, x: number, spode
 	return Studs.dil(model, jmeno, povrch * CFrame.new(x, spodek + vyska / 2, z), Vector3.new(sx, vyska, sz), barva)
 end
 
--- Stupnovita strecha (vystupky jsou jen na kvadrech) a na spici majak
-local function strecha(model: Model, povrch: CFrame, x: number, spodek: number, z: number, strana: number, barva: Color3)
-	local y = spodek
-	for s = strana, 2, -1 do
-		dil(model, "Roof", povrch, x, y, z, s, 1, s, barva)
-		y += 1
-	end
-	local majak = dil(model, "Beacon", povrch, x, y, z, 1, 1, 1, ZHASNUTO)
-	majak.CanCollide = false
+-- Okenni vyklené osteni s teplym svetlem. Barva strechy podle prvniho vejce.
+local function okno(m: Model, cf: CFrame, x: number, y: number, z: number)
+	dil(m, "Window", cf, x, y, z, 1.4, 2.7, 0.22, OKNO)
+	dil(m, "Arch", cf, x, y + 2.7, z, 0.8, 0.42, 0.22, OKNO)
+	dil(m, "Sill", cf, x, y - 0.25, z, 1.9, 0.3, 0.46, RIMSA)
+	local sklo = dil(m, "Glass", cf, x, y + 0.35, z - 0.09, 0.66, 2, 0.14, ZLATA)
+	sklo.Material = Enum.Material.Neon
 end
 
-local function vlajka(model: Model, povrch: CFrame, x: number, spodek: number, z: number, barva: Color3)
-	local zerd = dil(model, "Pole", povrch, x, spodek, z, 0.4, 4, 0.4, DREVO)
-	zerd.CanCollide = false
-	local latka = dil(model, "Flag", povrch, x + 1.2, spodek + 2.4, z, 2, 1.4, 0.2, barva)
-	latka.CanCollide = false
+local function strecha(m: Model, cf: CFrame, x: number, y: number, z: number, barva: Color3)
+	for i = 0, 5 do
+		local s = 7.5 - i * 1.2
+		dil(m, "Roof", cf, x, y + i * 1.22, z, s, 1.22, s, barva:Lerp(OKNO, (5-i) * 0.065))
+	end
+	dil(m, "Finial", cf, x, y + 7.32, z, 1, 0.5, 1, ZLATA)
+	dil(m, "Beacon", cf, x, y + 7.82, z, 0.82, 1.55, 0.82, ZHASNUTO).CanCollide = false
+end
+
+local function vlajka(m: Model, cf: CFrame, x: number, y: number, barva: Color3)
+	dil(m, "Pole", cf, x, y, 3, 0.32, 5.2, 0.32, DREVO)
+	dil(m, "Finial", cf, x, y + 5.2, 3, 0.56, 0.56, 0.56, ZLATA)
+	dil(m, "Flag", cf, x + 1.65, y + 2.7, 3, 3.3, 2.2, 0.24, barva)
+	for _, h in { 2.7, 4.14 } do
+		dil(m, "FlagTip", cf, x + 3.88, y + h, 3, 1.16, 0.76, 0.24, barva)
+	end
 end
 
 -- Vetev trcici z hnizda (jen na ozdobu)
@@ -121,47 +131,88 @@ end
 
 -- Kde lezi dno hnizda n (vzhledem k povrchu) a jak je velke
 local HNIZDA = {
-	{ misto = CFrame.new(0, 8, 0), pul = 2.5, velke = true, meritko = 0.9 },
-	{ misto = CFrame.new(-3, 5, -3), pul = 1.5, velke = false, meritko = 0.55 },
-	{ misto = CFrame.new(3, 5, -3), pul = 1.5, velke = false, meritko = 0.55 },
+	{ misto = CFrame.new(0, 26, 0), pul = 2.5, velke = true, meritko = 1.8 },
+	{ misto = CFrame.new(-9, 14, -3), pul = 1.5, velke = false, meritko = 1.1 },
+	{ misto = CFrame.new(9, 14, -3), pul = 1.5, velke = false, meritko = 1.1 },
 }
 
--- Postavi hrad s `pocet` hnizdy. druhy[n] je druh vejce v hnizde n (nil = prazdne).
-function Hrad.postavit(povrch: CFrame, jmeno: string, pocet: number, druhy: { [number]: Druhy.Druh }): Model
+function Hrad.postavit(povrch: CFrame, jmeno: string, pocet: number, druhy: { [number]: Druhy.Druh }, pruchod: boolean?): Model
 	local model = Instance.new("Model")
 	model.Name = jmeno
 	local hlavni = druhy[1]
 	local barva = if hlavni then Druhy.BARVY_ELEMENTU[hlavni.elementy[1]] else STRECHA
-
-	dil(model, "Base", povrch, 0, 0, 0, 8, 1, 8, KAMEN)
-	dil(model, "Step", povrch, 0, 0, -4.5, 4, 0.5, 1, KAMEN_TMAVY)
-	-- Vezicky v rozich. Zadni maji strechu s majakem, predni strechu nebo dalsi hnizdo.
-	for i, roh in { { -3, -3 }, { 3, -3 }, { -3, 3 }, { 3, 3 } } do
-		dil(model, "Tower", povrch, roh[1], 1, roh[2], 2, 4, 2, KAMEN)
-		if i > 2 or pocet < i + 1 then
-			strecha(model, povrch, roh[1], 5, roh[2], 3, barva)
+	-- Klenuty prujezd po puvodni ceste. Vejce se odevzdava pred vstupem.
+	dil(model, "Bridge", povrch, 0, 0, 0, 6, 0.22, 14, DREVO)
+	for _, s in { -1, 1 } do
+		dil(model, "Inlay", povrch, s * 2.7, 0.22, 0, 0.24, 0.06, 14, ZLATA)
+		dil(model, "Pier", povrch, s * 3.5, 0, 0, 1, 10, 11.6, KAMEN_TMAVY)
+		dil(model, "Corbel", povrch, s * 2.7, 7.4, 0, 0.6, 1.6, 11.6, KAMEN)
+		dil(model, "Corbel", povrch, s * 2, 8.2, 0, 0.8, 0.8, 11.6, RIMSA)
+		-- Na plnem starem ostrove zustane pod bocnimi vezemi volna arkada.
+		local spodek = if pruchod then 9 else 0
+		dil(model, "Wall", povrch, 6 * s, spodek, 0, 4, 13 - spodek, 10, KAMEN)
+		dil(model, "Banner", povrch, 5 * s, 9.2, -5.15, 1.65, 3.6, 0.22, barva)
+		dil(model, "Braid", povrch, 5 * s, 9.22, -5.3, 1.65, 0.35, 0.12, ZLATA)
+		if not pruchod then
+			dil(model, "WallBase", povrch, 6 * s, 0, 0, 4, 1.4, 11, KAMEN_TMAVY)
+			okno(model, povrch, 4.95 * s, 3.7, -5.05)
+		end
+		-- Stupnovite spire vzadu, predni vez ma bud strechu nebo skutecne druhe/treti hnizdo.
+		for _, predni in { true, false } do
+			local x = 9 * s
+			local z = if predni then -3 else 3
+			local vrch = if predni then 14 else 19
+			dil(model, "Tower", povrch, x, spodek, z, 5.8, vrch - spodek, 5.8, KAMEN)
+			dil(model, "Plinth", povrch, x, spodek, z, 6, 1.5, 6, KAMEN_TMAVY)
+			dil(model, "Cornice", povrch, x, vrch - 1.4, z, 6.5, 0.65, 6.5, RIMSA)
+			dil(model, "Parapet", povrch, x, vrch - 0.75, z, 7, 0.75, 7, KAMEN_TMAVY)
+			if not pruchod then
+				dil(model, "Belt", povrch, x, 6.8, z, 6, 0.55, 6, RIMSA)
+				if predni then okno(model, povrch, x, 2.85, z - 2.92) end
+			end
+			if predni then okno(model, povrch, x, 9.25, z - 2.92) end
+			local bocni = povrch * CFrame.Angles(0, -s * math.pi / 2, 0)
+			okno(model, bocni, z * s, vrch - 5, -11.94)
+			if not predni or pocet < (if s < 0 then 2 else 3) then
+				strecha(model, povrch, x, vrch, z, barva)
+			end
 		end
 	end
-	-- Hradby s cimburim vzadu a po stranach, vpredu (smerem ke spawnu) brana
-	dil(model, "Wall", povrch, 0, 1, 3.5, 4, 3, 1, KAMEN)
-	dil(model, "Wall", povrch, -3.5, 1, 0, 1, 3, 4, KAMEN)
-	dil(model, "Wall", povrch, 3.5, 1, 0, 1, 3, 4, KAMEN)
-	for _, posun in { -1.5, 1.5 } do
-		dil(model, "Merlon", povrch, posun, 4, 3.5, 1, 1, 1, KAMEN)
-		dil(model, "Merlon", povrch, -3.5, 4, posun, 1, 1, 1, KAMEN)
-		dil(model, "Merlon", povrch, 3.5, 4, posun, 1, 1, 1, KAMEN)
+	dil(model, "Arch", povrch, 0, 9, 0, 8, 3, 11.6, KAMEN)
+	dil(model, "Keystone", povrch, 0, 8.65, -5.95, 1.6, 2.3, 0.6, ZLATA)
+	dil(model, "Keep", povrch, 0, 12, 0, 11, 12.5, 9, KAMEN)
+	dil(model, "Gallery", povrch, 0, 11.7, 0, 12, 1.1, 12, KAMEN_TMAVY)
+	for x = -5, 5, 2 do
+		dil(model, "Merlon", povrch, x, 12.8, -5.45, 1, 1.1, 1, RIMSA)
 	end
-	dil(model, "Arch", povrch, 0, 4, -3.5, 4, 1, 1, KAMEN_TMAVY)
-	vlajka(model, povrch, 0, 5, -3.5, barva)
-	-- Stredni vez s dvermi; hnizdo je nahore, aby bylo vejce videt odevsad
-	dil(model, "Keep", povrch, 0, 1, 0, 4, 7, 4, KAMEN)
-	local dvere = dil(model, "Door", povrch, 0, 1, -2.1, 2, 3, 0.2, DREVO)
-	dvere.CanCollide = false
+	for _, s in { -1, 1 } do
+		local cf = if s == 1 then povrch else povrch * CFrame.Angles(0, math.pi, 0)
+		for _, x in { -3.4, 0, 3.4 } do
+			okno(model, cf, x, 15, -4.55)
+		end
+		dil(model, "Standard", cf, 0, 19.2, -4.62, 3.6, 4.3, 0.28, barva)
+		local znak = dil(model, "Crest", cf, 0, 20.25, -4.83, 1.9, 1.9, 0.22, ZLATA)
+		znak.CFrame *= CFrame.Angles(0, 0, math.pi / 4)
+		vlajka(model, povrch, s * 5.3, 26, barva)
+	end
+	dil(model, "Cornice", povrch, 0, 24.5, 0, 12, 0.7, 10, RIMSA)
+	dil(model, "Crown", povrch, 0, 25.2, 0, 13, 0.8, 11, KAMEN_TMAVY)
+	for _, z in { -5, 5 } do
+		for x = -6, 6, 2 do
+			dil(model, "Merlon", povrch, x, 26, z, 1, 1.3, 1, KAMEN)
+		end
+	end
 
 	for n = 1, math.clamp(pocet, 1, Hrad.MAX_HNIZD) do
 		local h = HNIZDA[n]
 		local misto = povrch * h.misto
-		local dno = hnizdo(model, misto, n, h.pul, h.velke)
+		-- Zachovat nazvy krystalu primo v modelu pro Hrad.postup.
+		local kos = Instance.new("Model")
+		kos.WorldPivot = misto
+		local dno = hnizdo(kos, misto, n, h.pul, h.velke) * 2
+		kos:ScaleTo(2)
+		for _, cast in kos:GetChildren() do cast.Parent = model end
+		kos:Destroy()
 		local druh = druhy[n]
 		if druh then
 			vejce(model, n, druh, misto * CFrame.new(0, dno, 0), h.meritko)

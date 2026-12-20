@@ -74,6 +74,10 @@ function Pozdrav.start(gallery: Instance?, enabled: (() -> boolean)?)
     local home, floor = CFrame.identity,CFrame.identity
     local yaw = 0
     local previous: Model? = nil
+    -- In the game the pet's outer model (Tvor_<id>) may keep turning toward the player while the
+    -- inner model greets, so the pose is kept relative to the outer model.
+    local holder: Model? = nil
+    local rel = CFrame.identity
     RunService.Heartbeat:Connect(function()
         local t = os.clock()
         if t < nextFrame then return end
@@ -85,7 +89,17 @@ function Pozdrav.start(gallery: Instance?, enabled: (() -> boolean)?)
                 active = nil
                 return
             end
-            if age >= 1.65 or (enabled and not enabled()) or not walking() then
+            local point = walking()
+            local outer = holder
+            if outer then
+                home = outer:GetPivot()*rel
+                floor = home
+                if point then
+                    local delta = home:PointToObjectSpace(point)
+                    yaw = math.clamp(math.atan2(-delta.X,math.max(1,-delta.Z)),-0.48,0.48)
+                end
+            end
+            if age >= 1.65 or (enabled and not enabled()) or not point then
                 m:PivotTo(home)
                 active = nil
                 return
@@ -109,6 +123,9 @@ function Pozdrav.start(gallery: Instance?, enabled: (() -> boolean)?)
             if not target or t-(last[target] or -100)<14 then return end
             last[target] = t
             start,active,home,floor,yaw = t,target,target:GetPivot(),origin,angle
+            local parent = target.Parent
+            holder = if not gallery and parent and parent:IsA("Model") then parent else nil
+            rel = if holder then holder:GetPivot():ToObjectSpace(home) else CFrame.identity
         end
     end)
 end

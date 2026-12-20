@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.29.0",
+	VERZE = "0.31.0",
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
@@ -31,8 +31,10 @@ local Config = {
 	-- Zony (zadani autora 19. 12.): ctyri mista vedle sebe plna neporadku.
 	-- Zonu hrac koupi, uklidi a teprve pak v ni stavi. Ceny jsou pracovni navrh.
 	ZONY = {
-		NA_OSTROV = 3,
-		CENY = { 0, 150, 350 }, -- zony prvniho ostrova; zony dalsich ostrovu jsou v cene ostrova
+		NA_OSTROV = 8, -- parcel na ostrove (rozlozeni je v Shared.Zony); profil pred 20. 12. mel tri pruhy
+		-- Parcely prvniho ostrova; zony dalsich ostrovu jsou v cene ostrova. Pracovni ceny, ceka na autora.
+		CENY = { 0, 50, 100, 150, 200, 250, 350, 450 },
+		GEM_ZA = 3, -- gem je za kazdou treti uklizenou parcelu (drive za kazdy ze tri pruhu)
 		KUSU = 6, -- kusu neporadku v jedne zone (nejvys 6, polohy jsou v Zony.kus)
 		ODMENA = 5, -- zlato za uklizeny kus. Pomocnik na navsteve i majitel dostanou kazdy tolik.
 		DOSAH = 18, -- z jake vzdalenosti jde kus uklidit (study)
@@ -44,6 +46,9 @@ local Config = {
 	-- Hrad lihne (zadani autora 19. 12.): stoji od zacatku a nahore ma capi hnizdo.
 	-- Dalsi hnizda a rychlejsi lihnuti se kupuji za gemy. Ceny jsou pracovni navrh.
 	HRAD = {
+		Z = -34, -- hrad stoji na kraji ostrova u clunu jako brana (mistni z domovskeho ostrova)
+		PUL_SIRKY = 14, -- rezervovana plocha na Farmlandu, od stredu hradu
+		PUL_HLOUBKY = 6,
 		CENA_HNIZDA = { 10, 30 }, -- gemy za druhe a treti hnizdo (vic lihnuti naraz)
 		RYCHLOST = { -- vylepseni hnizd popořadě: cena v gemech a nasobek casu lihnuti
 			{ gemy = 5, nasobek = 0.85 },
@@ -71,7 +76,7 @@ local Config = {
 	-- Kdyz je pokladna habitatu plna, objevi se nad nim mince. Cisla jsou pracovni navrh.
 	HABITATY = {
 		KAPACITA = { 2, 3, 4 }, -- kolik mazlicku se vejde podle urovne
-		STRANA = { 12, 16, 20 }, -- strana pudorysu podle urovne: vylepseny habitat zabere vic mista (suda cisla)
+		STRANA = { 18, 22, 26 }, -- strana pudorysu podle urovne v jednotkach stud
 		CENY = { 0, 60, 150, 300, 500, 800, 1200 }, -- zlato za prvni, druhy... habitat (dalsi stoji jako posledni)
 		VYLEPSENI = { 250, 900 }, -- zlato za uroven 2 a 3
 		MINUT = { 20, 60, 240 }, -- na kolik minut vydelku svych mazlicku ma habitat misto
@@ -92,7 +97,7 @@ local Config = {
 		POLOMER_PLAZE = 66, -- priblizny polomer ostrova s plazi: rozestup ostrovu a clun u brehu
 		VYSKA_TRAVY = 2, -- povrch travy nad hladinou
 		VYSKA_PLAZE = 1, -- povrch plaze nad hladinou
-		SPAWN_OD_STREDU = 24, -- hrac se objevi kousek pred stredem ostrova (smerem ke stredu sveta)
+		SPAWN_OD_STREDU = 53, -- hrac se objevi na kraji ostrova u clunu, pred branou hradu
 		VYSKA_CEDULE = 22, -- jmeno vlastnika visi nad ostrovem
 		MEZERA = 100, -- more mezi dvema sousednimi ostrovy
 		MIN_POLOMER_KRUHU = 240, -- ostrovy lezi v kruhu kolem stredu sveta

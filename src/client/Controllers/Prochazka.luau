@@ -2,10 +2,11 @@
 -- Mazlicci se ve svem habitatu prochazeji (zadani autora 19. 12.). Jen pohled na klientovi:
 -- server stavi modely Tvor_<id> ve slozce Habitat_<id> a v atributech slozky rika, kde je podlaha
 -- (Podlaha) a jak daleko od stredu se smi chodit (Vybeh). Nic se neposila ani neuklada.
--- Kdyz hrac prijde blizko, mazlicek se zastavi a chvili stoji: v klidu ho pak muze pozdravit Pozdrav,
--- ktery hybe vnitrnim modelem Vzhled (kdyby se pri tom hybal i vnejsi model, vzhled by se posunul).
+-- Kdyz hrac prijde blizko, mazlicek se zastavi, otoci se k nemu a chvili stoji. Pak ho muze pozdravit
+-- Pozdrav, ktery hybe vnitrnim modelem Vzhled vzhledem k vnejsimu (ten se pri tom smi dal otacet).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 
 local Prochazka = {}
 
@@ -16,7 +17,8 @@ type Chuze = {
 	cilZ: number,
 	smer: number, -- kam se diva (uhel kolem Y)
 	ceka: number, -- os.clock(), do kdy stoji
-	krok: number, -- faze poskakovani
+	krok: number, -- faze kroku podle ujite vzdalenosti
+	kostra: Pohyb.Kostra?,
 	podlaha: CFrame, -- podlaha, pro kterou stav plati (po prestavbe habitatu zacina znovu)
 }
 
@@ -37,10 +39,45 @@ end
 
 local function novyCil(stav: Chuze, vybeh: number)
 	stav.cilX = nahoda:NextNumber(-vybeh, vybeh)
-	stav.cilZ = nahoda:NextNumber(-vybeh, vybeh)
+	stav.cilZ = nahoda:NextNumber(-vybeh, vybeh - 1.8) -- pred kulisami zadniho plotu
 end
 
-local ROZESTUP = 2.7 -- bliz k sobe mazlicci nechodi
+local ROZESTUP = 3.2 -- prostor i pro kridla a ocas dospeleho mazlicka
+
+-- Kdyz se z pohledu hrace potkaji dve jmenovky, nechame tu blizsi.
+-- Poradi se meni jen pri prekryvu. Na vzdalenych ostrovech to resi MaxDistance.
+local function jmenovky(kamera: Camera, tvorove: { Model })
+	local radky: { { gui: BillboardGui, bod: Vector3 } } = {}
+	for _, tvor in tvorove do
+		local vzhled = tvor:FindFirstChild("Vzhled")
+		local hlava = vzhled and vzhled:FindFirstChild("Head")
+		if not hlava or not hlava:IsA("BasePart") then continue end
+		local gui = hlava:FindFirstChildOfClass("BillboardGui")
+		if not gui then continue end
+		local bod, videt = kamera:WorldToViewportPoint(hlava.Position + kamera.CFrame.UpVector * gui.StudsOffset.Y)
+		if videt and bod.Z > 0 then
+			table.insert(radky, { gui = gui, bod = bod })
+		else
+			gui.Enabled = true
+		end
+	end
+	table.sort(radky, function(a, b) return a.bod.Z < b.bod.Z end)
+	local ohnisko = kamera.ViewportSize.Y / (2 * math.tan(math.rad(kamera.FieldOfView) / 2))
+	for i, r in radky do
+		local videt = true
+		for j = 1, i - 1 do
+			local pred = radky[j]
+			local rozdilBodu = r.bod - pred.bod
+			local meritko = ohnisko / pred.bod.Z
+			if pred.gui.Enabled and math.abs(rozdilBodu.X) < math.min(128, 6 * meritko)
+				and math.abs(rozdilBodu.Y) < math.min(22, meritko + 4) then
+				videt = false
+				break
+			end
+		end
+		r.gui.Enabled = videt
+	end
+end
 
 local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number, ted: number, clovek: Vector3?, sousede: { Model })
 	local stav = chuze[model]
@@ -60,7 +97,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		chuze[model] = novy
 		stav = novy
 	end
-	local skok = 0
+	local predX, predZ = stav.x, stav.z
 	local cilSmer = stav.smer
 	local uHrace = false
 	if clovek then
@@ -69,6 +106,10 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		if math.abs(kde.Y) < 12 and dx * dx + dz * dz < BLIZKO * BLIZKO then
 			uHrace = true
 			stav.ceka = math.max(stav.ceka, ted + STOJI)
+			-- Otoci se celem k hraci: Pozdrav zdravi jen toho, kdo stoji pred mazlickem
+			if dx * dx + dz * dz > 1 then
+				cilSmer = math.atan2(-dx, -dz)
+			end
 		end
 	end
 	if not uHrace and ted >= stav.ceka then
@@ -84,8 +125,6 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 				local ujde = math.min(zbyva, RYCHLOST * dt)
 				stav.x += dx / zbyva * ujde
 				stav.z += dz / zbyva * ujde
-				stav.krok += dt * 9
-				skok = math.abs(math.sin(stav.krok)) * 0.28
 			end
 		end
 	end
@@ -102,26 +141,37 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 					end
 					local ustup = math.min(ROZESTUP - d, RYCHLOST * dt)
 					stav.x = math.clamp(stav.x + dx / d * ustup, -vybeh, vybeh)
-					stav.z = math.clamp(stav.z + dz / d * ustup, -vybeh, vybeh)
+					stav.z = math.clamp(stav.z + dz / d * ustup, -vybeh, vybeh - 1.8)
 					local kCili = math.sqrt((stav.cilX - jiny.x) ^ 2 + (stav.cilZ - jiny.z) ^ 2)
 					if kCili < ROZESTUP then
 						novyCil(stav, vybeh)
 					end
-					skok = math.max(skok, 0.01) -- hnul se, model je potreba posunout
 				end
 			end
 		end
 	end
-	if uHrace or (ted < stav.ceka and skok == 0 and math.abs(rozdil(stav.smer, cilSmer)) < 0.01) then
-		return -- stoji: nic se nemeni, model nechame byt
+	local draha = math.sqrt((stav.x - predX)^2 + (stav.z - predZ)^2)
+	if draha > 0 or math.abs(rozdil(stav.smer, cilSmer)) >= 0.01 then
+		stav.smer += rozdil(stav.smer, cilSmer) * math.min(1, dt * OTACENI)
+		model:PivotTo(podlaha * CFrame.new(stav.x, 0, stav.z) * CFrame.Angles(0, stav.smer, 0))
 	end
-	stav.smer += rozdil(stav.smer, cilSmer) * math.min(1, dt * OTACENI)
-	model:PivotTo(podlaha * CFrame.new(stav.x, skok, stav.z) * CFrame.Angles(0, stav.smer, 0))
+	local kamera = workspace.CurrentCamera
+	if not kamera then return end
+	local vzdalenost = (kamera.CFrame.Position - model:GetPivot().Position).Magnitude
+	if not stav.kostra and vzdalenost <= 46 then
+		stav.kostra = Pohyb.priprav(model)
+	end
+	local kostra = stav.kostra
+	if kostra then
+		stav.krok += draha / (1.85 * kostra.krok)
+		Pohyb.kresli(kostra, ted, stav.krok, draha > 0.001, vzdalenost)
+	end
 end
 
 function Prochazka.start()
 	local minule = os.clock()
 	local dalsi = 0
+	local dalsiJmena = 0
 	RunService.Heartbeat:Connect(function()
 		local ted = os.clock()
 		if ted < dalsi then
@@ -136,6 +186,8 @@ function Prochazka.start()
 			return
 		end
 		local oko = kamera.CFrame.Position
+		local zkontrolovat = ted >= dalsiJmena
+		if zkontrolovat then dalsiJmena = ted + 0.1 end
 		local postava = hrac.Character
 		local clovek: Vector3? = if postava then postava:GetPivot().Position else nil
 		-- Pri stavbe z nadhledu postava stoji bokem, mazlicci se na ni neohlizeji
@@ -166,6 +218,9 @@ function Prochazka.start()
 				end
 				for _, model in tvorove do
 					pohnout(model, podlaha, vybeh, dt, ted, clovek, tvorove)
+				end
+				if zkontrolovat and #tvorove > 1 and (podlaha.Position - oko).Magnitude < 50 then
+					jmenovky(kamera, tvorove)
 				end
 			end
 		end

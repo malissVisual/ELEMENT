@@ -1,0 +1,209 @@
+{
+  "ohnivy": {
+    "triangleCount": 4100,
+    "dimensions": [
+      3.456,
+      2.033,
+      3.075
+    ],
+    "nativeParts": 26
+  },
+  "vodni": {
+    "triangleCount": 5356,
+    "dimensions": [
+      3.31,
+      2.808,
+      2.416
+    ],
+    "nativeParts": 35
+  },
+  "zemni": {
+    "triangleCount": 4424,
+    "dimensions": [
+      2.786,
+      3.462,
+      2.835
+    ],
+    "nativeParts": 26
+  },
+  "vzdusny": {
+    "triangleCount": 4596,
+    "dimensions": [
+      3.496,
+      2.198,
+      3.131
+    ],
+    "nativeParts": 26
+  },
+  "para": {
+    "triangleCount": 5372,
+    "dimensions": [
+      3.102,
+      2.834,
+      2.924
+    ],
+    "nativeParts": 35
+  },
+  "lava": {
+    "triangleCount": 4492,
+    "dimensions": [
+      3.683,
+      2.954,
+      3.345
+    ],
+    "nativeParts": 32
+  },
+  "blesk": {
+    "triangleCount": 4364,
+    "dimensions": [
+      4.227,
+      1.953,
+      3.009
+    ],
+    "nativeParts": 30
+  },
+  "priroda": {
+    "triangleCount": 5004,
+    "dimensions": [
+      3.005,
+      3.005,
+      3.301
+    ],
+    "nativeParts": 33
+  },
+  "led": {
+    "triangleCount": 3384,
+    "dimensions": [
+      3.101,
+      3.488,
+      2.469
+    ],
+    "nativeParts": 23
+  },
+  "pisek": {
+    "triangleCount": 4944,
+    "dimensions": [
+      3.156,
+      3.082,
+      3.197
+    ],
+    "nativeParts": 30
+  },
+  "organ": {
+    "triangleCount": 9876,
+    "dimensions": [
+      12.38,
+      10.96,
+      11.204
+    ],
+    "nativeParts": 136
+  },
+  "skiff": {
+    "triangleCount": 3296,
+    "dimensions": [
+      10.494,
+      4.254,
+      9.621
+    ],
+    "nativeParts": 41
+  },
+  "hatchery": {
+    "triangleCount": 7436,
+    "dimensions": [
+      9.628,
+      9.869,
+      4.547
+    ],
+    "nativeParts": 31
+  },
+  "egg_ohnivy": {
+    "triangleCount": 2240,
+    "dimensions": [
+      3.552,
+      3.745,
+      4.909
+    ],
+    "nativeParts": 15
+  },
+  "egg_vodni": {
+    "triangleCount": 2240,
+    "dimensions": [
+      3.552,
+      3.745,
+      4.793
+    ],
+    "nativeParts": 15
+  },
+  "egg_zemni": {
+    "triangleCount": 2240,
+    "dimensions": [
+      3.552,
+      3.745,
+      4.819
+    ],
+    "nativeParts": 15
+  },
+  "egg_vzdusny": {
+    "triangleCount": 3152,
+    "dimensions": [
+      4.564,
+      3.745,
+      4.396
+    ],
+    "nativeParts": 19
+  },
+  "egg_para": {
+    "triangleCount": 2912,
+    "dimensions": [
+      3.552,
+      3.745,
+      5.147
+    ],
+    "nativeParts": 19
+  },
+  "egg_lava": {
+    "triangleCount": 2348,
+    "dimensions": [
+      3.552,
+      3.745,
+      5.054
+    ],
+    "nativeParts": 17
+  },
+  "egg_blesk": {
+    "triangleCount": 2516,
+    "dimensions": [
+      4.476,
+      3.745,
+      5.335
+    ],
+    "nativeParts": 18
+  },
+  "egg_priroda": {
+    "triangleCount": 3800,
+    "dimensions": [
+      3.552,
+      3.745,
+      4.814
+    ],
+    "nativeParts": 20
+  },
+  "egg_led": {
+    "triangleCount": 1964,
+    "dimensions": [
+      3.552,
+      3.745,
+      5.022
+    ],
+    "nativeParts": 18
+  },
+  "egg_pisek": {
+    "triangleCount": 3056,
+    "dimensions": [
+      3.552,
+      3.745,
+      4.84
+    ],
+    "nativeParts": 17
+  }
+}

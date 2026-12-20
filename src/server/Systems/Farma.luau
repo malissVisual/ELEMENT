@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
+local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
@@ -79,6 +80,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		zahon.Anchored = true
 		Studs.povrch(zahon) -- studs styl
 		zahon.Parent = model
+		Ploty.ohrada(model, misto, Stavby.ZAHON, 3, Ploty.ZAHON) -- nizka ohradka s brankou
 
 		local plodina = Plodiny.najit(pole.plodina)
 		if plodina then

@@ -1,6 +1,6 @@
 --!strict
 -- Zacatek hry (zadani autora 19. 12.): novy hrac si u brehu vybere prvni vejce zdarma,
--- postava ho nese v obou rukou a donese ho do hradu lihne, ktery stoji uprostred ostrova.
+-- postava ho nese v obou rukou a donese ho do hradu lihne, ktery stoji hned za spawnem jako brana ostrova.
 -- Kdo vejce nese, je ulozeno v profilu (data.nese), takze o nej hrac neprijde ani po odchodu.
 -- O vyberu, noseni i polozeni rozhoduje server. Stary profil zacatek preskoci.
 local Players = game:GetService("Players")
@@ -9,7 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
-local Hrad = require(ReplicatedStorage.Shared.Hrad)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Tvary = require(ReplicatedStorage.Shared.Tvary)
@@ -23,7 +23,7 @@ local NESENE = "CarriedEgg"
 local MERITKO_V_RUKOU = 0.42
 local MERITKO_NA_STOJANU = 0.6
 local DOSAH_VYBERU = 14 -- studu od stojanu; vyzva sama pusti hrace jen z 10
-local DOSAH_HRADU = Hrad.PUDORYS / 2 + 4.5 -- staci dojit k hradu z kterekoli strany (roh hradu je 5,7 od stredu)
+local DOSAH_BRANY = Config.HRAD.PUL_HLOUBKY - 1 -- vejce se odevzda az v brane, at ho hrac od stojanu par kroku nese
 
 -- Vejce druhu jako model s jednim korenem. Dily nekoliduji a nic nevazi, aby neprekazely postave.
 local function vejce(druh: Druhy.Druh, misto: CFrame, meritko: number, ukotvit: boolean): (Model, BasePart)
@@ -158,7 +158,7 @@ local function vzit(hrac: Player, ostrov: Ostrovy.Ostrov, idDruhu: string, stoja
 	Tvorove.obnovit(hrac)
 end
 
--- Dve vejce na stojanech mezi spawnem a stredem ostrova. Stoji tam, dokud si hrac nevybere.
+-- Dve vejce na stojanech mezi spawnem a branou hradu. Stoji tam, dokud si hrac nevybere.
 local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	srovnat(ostrov.vlastnik, data)
 	local nabidka = ostrov.obsah:FindFirstChild("StartEggs")
@@ -177,7 +177,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		if not druh then
 			continue
 		end
-		local misto = ostrov.povrch * CFrame.new((i - (pocet + 1) / 2) * 9, 0, -Config.OSTROV.SPAWN_OD_STREDU + 9)
+		local misto = ostrov.povrch * CFrame.new((i - (pocet + 1) / 2) * 9, 0, Stavby.STOJANY_Z)
 		local stojan = Studs.dil(slozka, "Stand_" .. idDruhu, misto * CFrame.new(0, 0.5, 0), Vector3.new(4, 1, 4), Color3.fromRGB(245, 240, 225))
 		local model = vejce(druh, misto * CFrame.new(0, 1, 0), MERITKO_NA_STOJANU, true)
 		model.Name = "Egg"
@@ -227,8 +227,8 @@ local function polozit(hrac: Player)
 	if not koren or not koren:IsA("BasePart") then
 		return
 	end
-	local rozdil = koren.Position - ostrov.povrch.Position
-	if Vector3.new(rozdil.X, 0, rozdil.Z).Magnitude > DOSAH_HRADU or math.abs(rozdil.Y) > 12 then
+	local rozdil = ostrov.povrch:PointToObjectSpace(koren.Position)
+	if math.abs(rozdil.X) > 4 or math.abs(rozdil.Z - Config.HRAD.Z) > DOSAH_BRANY or math.abs(rozdil.Y) > 10 then
 		return
 	end
 	local druh = Druhy.najit(data.nese)

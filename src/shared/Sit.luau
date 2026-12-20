@@ -12,7 +12,7 @@ local JMENA = {
 	"Postavit", -- klient -> server: ("habitat" | "zahon", zivel, ostrov, x, z)
 	"Presunout", -- klient -> server: ("habitat" | "zahon", id habitatu nebo poradi zahonu, ostrov, x, z)
 	"Odemknout", -- klient -> server: (cisloOstrova)
-	"Zona", -- klient -> server: (cisloZony) koupit zonu. Uklid jde pres ClickDetector na neporadku.
+	"Zona", -- klient -> server: (cisloZony) koupit parcelu (totez dela vyzva u cedule). Uklid jde pres vyzvu na prekazce (Systems/Uklid).
 	"Vybrat", -- klient -> server: vybrat zlato ze vsech habitatu (s id habitatu jen z jednoho)
 	"Cestovat", -- klient -> server: ("pristav" | "domov") nebo ("navsteva", userId hostitele)
 	"Pisen", -- klient -> server: ("hrat" | "pridat" | "kolo") spolecna melodie na mole

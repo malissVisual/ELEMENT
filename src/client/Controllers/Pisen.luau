@@ -6,6 +6,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Obrazky = require(script.Parent.Parent.Obrazky)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -76,6 +77,7 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 	otevrit.TextColor3 = KERAMIKA
 	otevrit.Parent = plochaHudu
 	zaoblit(otevrit, 12)
+	Obrazky.vedle(otevrit, "Plachty", 24)
 
 	local okno = Instance.new("Frame")
 	okno.Name = "Window"
@@ -259,7 +261,7 @@ function Pisen.start()
 	local panel = Instance.new("Frame")
 	panel.Name = "Song"
 	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, 10)
+	panel.Position = UDim2.new(0.5, 12, 0, 68)
 	panel.Size = UDim2.fromOffset(540, 56)
 	panel.BackgroundColor3 = MODRA
 	panel.BackgroundTransparency = 0.1
@@ -322,8 +324,8 @@ function Pisen.start()
 		if not naMole then
 			return
 		end
-		-- Mezi pocitadlem zlata vlevo a tlacitkem Home vpravo
-		panel.Size = UDim2.fromOffset(math.clamp(sirka - 470, 320, 540), 56)
+		-- Druhy radek mezi Collect a Sails, po vstupu nahrazuje tutorial.
+		panel.Size = UDim2.fromOffset(math.clamp(sirka - 400, 360, 540), 56)
 		local ja = hrac.UserId
 		local faze = pristav:GetAttribute("Faze")
 		local vedouci = pristav:GetAttribute("Vedouci")
@@ -388,6 +390,9 @@ function Pisen.start()
 		akce.Text = tlacitko or ""
 		stav.Size = UDim2.new(1, -116 - (if tlacitko then 150 else 12), 1, -8)
 	end
+	plocha:GetPropertyChangedSignal("Size"):Connect(function()
+		task.defer(prekreslit)
+	end)
 	pristav.AttributeChanged:Connect(prekreslit)
 	hrac:GetAttributeChangedSignal("VPristavu"):Connect(prekreslit)
 	hrac:GetAttributeChangedSignal("Cil"):Connect(prekreslit)
@@ -430,7 +435,7 @@ function Pisen.start()
 	local akce = Instance.new("TextButton")
 	akce.Name = "Prompt"
 	akce.AnchorPoint = Vector2.new(0.5, 1)
-	akce.Position = UDim2.new(0.5, 0, 1, -92)
+	akce.Position = UDim2.new(0.5, 0, 1, -104)
 	akce.Size = UDim2.fromOffset(330, 50)
 	akce.BackgroundColor3 = KORAL
 	akce.FontFace = FONT

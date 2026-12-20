@@ -8,25 +8,37 @@ local Texty = {
 
 	-- Menu
 	OBCHOD = "Shop",
+	ZLATO = "Gold",
+	JIDLO = "Food",
+	GEMY = "Gems",
 	STAVET = "Build",
 	ZPET = "Back",
 	VYBEH = "Home",
 	ZDE = "Place",
 	STAVBA = "Tap + to build a free pet home. Select a home to move it.",
-	STAVBA_UKLID = "This land is messy. Go Back, walk to the junk and click it to clear it.",
+	STAVBA_UKLID = "This land is messy. Go Back, walk to a rock or tree and hold E to clear it.",
 	STAVBA_KOUPIT = "Buy more land, clear the junk, then build on it.",
-	ZONA_UKLIZENA = "Zone cleared! Open Build to place pet homes.",
+	ZONA_UKLIZENA = "Plot cleared! Open Build to place pet homes.",
 	ZNACKA_UKLIDU = "🧹",
-	ZONA_NEJDRIV = "Buy the zone before this one first",
+	ZONA_NEJDRIV = "Locked",
 	koupitZonu = function(cena: number, zlato: number): string
-		return `Buy this land · {cena} gold  (You have {zlato})`
+		return if zlato >= cena then `Buy · {cena} gold` else `{cena} gold · need {cena - zlato} more`
 	end,
 	uklidZonu = function(zbyva: number): string
-		return `Messy land · clear {zbyva} more`
+		return `Clear {zbyva} more`
 	end,
 	zonaNaProdej = function(cena: number): string
-		return `Land for sale · {cena} gold\nOpen Build to buy`
+		return `Land for sale · {cena} gold\nWalk here and buy it`
 	end,
+	-- Parcely a naradi (zadani autora 20. 12.): koupe a uklid pres vyzvu u mista (klavesa E, na dotyku klepnuti)
+	KOUPIT_PARCELU = "Buy land",
+	zonaZamcena = function(cena: number): string
+		return `Locked plot · {cena} gold\nBuy the plot before it first`
+	end,
+	cenaParcely = function(cena: number): string
+		return `{cena} gold`
+	end,
+	PRACE = { krumpac = "Mine", sekera = "Chop", lopata = "Dig" },
 	pomohl = function(jmeno: string, zlato: number): string
 		return `{jmeno} helped! +{zlato} gold each`
 	end,
@@ -38,7 +50,7 @@ local Texty = {
 		return `{jmeno} egg\n{element}`
 	end,
 	RADA_VEZMI_VEJCE = "Welcome to Farmland! Walk up to an egg and take your first pet egg. It is free.",
-	RADA_NES_UKLID = "You are carrying your egg! Click the junk around you to clear your land.",
+	RADA_NES_UKLID = "You are carrying your egg! Walk to a rock or tree and hold E to clear your land.",
 	RADA_NES_LIHEN = "Land is clear! Open Build and build your Hatchery castle. It is free.",
 	RADA_NES_DONES = "Carry your egg into the Hatchery castle!",
 	RADA_NES_PLNO = "All castle nests are busy. Hatch an egg, then bring yours in.",
@@ -54,7 +66,7 @@ local Texty = {
 	RADA_LIHEN = "Now open Build and build your Hatchery. It is free!",
 	RADA_ZAHON = "Open Build and add a farm plot, then plant Berries to grow food!",
 	RADA_LIHNE_SE_ZAHON = "Your egg is hatching. Open Build and add your first farm plot meanwhile!",
-	RADA_UKLID = "Tip: walk to the junk and click it. Each piece gives gold and frees more room.",
+	RADA_UKLID = "Tip: walk to a rock or tree and hold E. Your pickaxe, axe and shovel clear it for gold.",
 	UMISTENI = "Pick a home for your pet. Tap + to build one first.",
 	PRESUN = "Pick a free spot to move here. Tap the selected home to cancel.",
 	ZAMCENO = "More room for pets. Same gold and battle stats.",
@@ -328,7 +340,7 @@ function Texty.pisenHrace(jmeno: string): string
 end
 
 function Texty.navsteva(jmeno: string): string
-	return `You are visiting {jmeno}'s island. Click junk to help clean up: you both earn gold!`
+	return `You are visiting {jmeno}'s island. Hold E at a rock or tree to help clean up: you both earn gold!`
 end
 
 function Texty.plachty(mam: number, celkem: number): string

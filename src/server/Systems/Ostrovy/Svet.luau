@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -234,6 +235,9 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 		local misto = povrch * CFrame.new(sx * vzdalenost, 0, sz * vzdalenost)
 		strom(misto, nahoda:NextNumber(7, 10), dekorace)
 	end
+
+	-- Plot kolem ostrova (zadani autora 20. 12.) s brankou u mostu (uhel 0) a u clunu (uhel 180)
+	Ploty.obvod(dekorace, povrch, 1, Ploty.OSTROVY[1], { 0, 180 })
 
 	-- Par kamenu na plazi
 	for i = 1, 4 do

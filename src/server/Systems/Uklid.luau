@@ -10,6 +10,9 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
+local Ploty = require(ReplicatedStorage.Shared.Ploty)
+local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local Prekazky = require(ReplicatedStorage.Shared.Prekazky)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
@@ -22,8 +25,56 @@ local Uklid = {}
 local MIN_MEZI_KUSY = 0.25 -- sekund mezi dvema uklizenymi kusy jednoho hrace
 local REZERVA_DOSAHU = 4 -- postava se mezi kliknutim a zpravou muze kousek pohnout
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
+local DOBA_PRACE = 2.2 -- jak dlouho hrac drzi vyzvu, nez prekazku odklidi (naradi stihne dva az tri udery)
+local DOSAH_VYZVY = 8 -- jak blizko ke stredu prekazky musi postava stat
 
 local posledni: { [Player]: number } = {}
+-- Kdo prave pracuje na ktere prekazce. Postava ma po tu dobu atributy Nastroj a PraceCil,
+-- podle nich klient (Controllers/Naradi) vytahne naradi a hraje animaci. Jen vzhled.
+local pracuje: { [Player]: ProximityPrompt } = {}
+-- Na cem a odkdy hrac naposledy zacal drzet. O dobe prace rozhoduje server. Zaznam zustava i po pusteni:
+-- HoldEnded muze prijit pred Triggered, podle nej overime, ze drzel dost dlouho.
+local zacatek: { [Player]: { vyzva: ProximityPrompt, od: number } } = {}
+
+local function skoncitPraci(kdo: Player, vyzva: ProximityPrompt?)
+	if vyzva and pracuje[kdo] ~= vyzva then
+		return
+	end
+	pracuje[kdo] = nil
+	local postava = kdo.Character
+	if postava then
+		postava:SetAttribute("Nastroj", nil)
+		postava:SetAttribute("PraceCil", nil)
+	end
+end
+
+local function zacitPraci(kdo: Player, vyzva: ProximityPrompt, nastroj: string, misto: Vector3)
+	local postava = kdo.Character
+	if postava then
+		pracuje[kdo] = vyzva
+		local zaznam = { vyzva = vyzva, od = os.clock() }
+		zacatek[kdo] = zaznam
+		-- Pojistka: kdyby pusteni vyzvy neprislo (odchod z dosahu, vypadek), naradi se samo schova
+		task.delay(DOBA_PRACE + 1.5, function()
+			if zacatek[kdo] == zaznam and pracuje[kdo] == vyzva then
+				skoncitPraci(kdo, vyzva)
+			end
+		end)
+		postava:SetAttribute("PraceCil", misto)
+		postava:SetAttribute("Nastroj", nastroj)
+	end
+end
+
+local function vyzva(rodic: Instance, akce: string, co: string, drzet: number, dosah: number): ProximityPrompt
+	local nova = Instance.new("ProximityPrompt")
+	nova.ActionText = akce
+	nova.ObjectText = co
+	nova.HoldDuration = drzet
+	nova.MaxActivationDistance = dosah
+	nova.RequiresLineOfSight = false
+	nova.Parent = rodic
+	return nova
+end
 
 local function napis(rodic: BasePart, text: string, velikost: UDim2, vyska: number, barva: Color3): BillboardGui
 	local tabule = Instance.new("BillboardGui")
@@ -93,7 +144,7 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, zona: number, kus: n
 		return
 	end
 	local misto = model:GetPivot().Position
-	if (postava:GetPivot().Position - misto).Magnitude > Config.ZONY.DOSAH + REZERVA_DOSAHU then
+	if (postava:GetPivot().Position - misto).Magnitude > DOSAH_VYZVY + REZERVA_DOSAHU then
 		return
 	end
 	local stav = data.zony[zona]
@@ -109,8 +160,8 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, zona: number, kus: n
 	if kdo ~= majitel then
 		Data.pridatZlato(majitel, odmena)
 	end
-	if novy == 0 then
-		Data.pridatGemy(majitel, Config.GEMY.ZA_ZONU) -- cela zona uklizena
+	if novy == 0 and Zony.uklizenych(data.zony) % Config.ZONY.GEM_ZA == 0 then
+		Data.pridatGemy(majitel, Config.GEMY.ZA_ZONU) -- kazda treti uklizena parcela
 	end
 	oznamit(misto, if novy == 0 then Texty.ZONA_UKLIZENA
 		elseif kdo ~= majitel then Texty.pomohl(kdo.DisplayName, odmena)
@@ -134,8 +185,22 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	for zona, stav in data.zony do
 		local jmeno = "Zone_" .. zona
 		local minula = slozka:FindFirstChild(jmeno)
+		-- Koupit jde jen dalsi parcela v poradi: ta ma u cedule vyzvu, ostatni jsou jen ohrazene
+		local kupovat = stav == -1 and Zony.lzeKoupit(data.zony, zona)
 		if minula then
-			if minula:GetAttribute("Stav") == stav then
+			local minuly = minula:GetAttribute("Stav")
+			if minuly == stav and minula:GetAttribute("Kupovat") == kupovat then
+				continue
+			end
+			if typeof(minuly) == "number" and minuly > 0 and stav > 0 and bit32.band(stav, bit32.bnot(minuly)) == 0 then
+				-- Jen ubyly kusy: zbytek parcely nechame stat, at druhemu hraci nezmizi vyzva pod rukama
+				for kus = 1, Zony.KUSU do
+					local vec = minula:FindFirstChild("Junk_" .. kus)
+					if vec and not Zony.lezi(stav, kus) then
+						vec:Destroy()
+					end
+				end
+				minula:SetAttribute("Stav", stav)
 				continue
 			end
 			minula:Destroy()
@@ -146,38 +211,94 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		local model = Instance.new("Folder")
 		model.Name = jmeno
 		model:SetAttribute("Stav", stav)
+		model:SetAttribute("Kupovat", kupovat)
+		local cisloOstrova = Zony.ostrov(zona)
 		for kus = 1, Zony.KUSU do
 			if stav == -1 or Zony.lezi(stav, kus) then
-				local vec = Krajina.neporadek(model, Zony.kus(ostrov.povrch, zona, kus), (zona + kus) % 6 + 1)
+				local druh = Prekazky.druh(zona, kus)
+				local popis = Prekazky.popis(druh)
+				local misto = Zony.kus(ostrov.povrch, zona, kus)
+				local vec = Prekazky.postavit(model, misto, druh, cisloOstrova)
 				vec.Name = "Junk_" .. kus
 				local hlavni = vec.PrimaryPart
 				if stav > 0 and hlavni then
-					-- Neviditelny kvadr kolem kusu: na tenke prkno by se mysi ani prstem neslo trefit
+					-- Neviditelny kvadr uprostred prekazky nese vyzvu: hrac k ni prijde a drzi E (na dotyku prst),
+					-- postava mezitim pracuje naradim. Uklid se zapocita az po dodrzeni.
 					local zasah = Instance.new("Part")
 					zasah.Name = "Hit"
 					zasah.Anchored = true
 					zasah.CanCollide = false
 					zasah.CanTouch = false
+					zasah.CanQuery = false
 					zasah.Transparency = 1
-					zasah.Size = Vector3.new(8, 6, 8)
-					zasah.CFrame = Zony.kus(ostrov.povrch, zona, kus) * CFrame.new(0, 3, 0)
+					zasah.Size = Vector3.new(2, 2, 2)
+					zasah.CFrame = misto * CFrame.new(0, 2.5, 0)
 					zasah.Parent = vec
-					local klik = Instance.new("ClickDetector")
-					klik.MaxActivationDistance = Config.ZONY.DOSAH
-					klik.Parent = vec
-					klik.MouseClick:Connect(function(kdo: Player)
-						uklidit(kdo, ostrov, zona, kus, vec)
+					local prace = vyzva(zasah, (Texty.PRACE :: { [string]: string })[popis.nastroj], popis.jmeno, DOBA_PRACE, DOSAH_VYZVY)
+					prace.Name = "Work"
+					prace.PromptButtonHoldBegan:Connect(function(kdo: Player)
+						zacitPraci(kdo, prace, popis.nastroj, misto.Position)
+					end)
+					prace.PromptButtonHoldEnded:Connect(function(kdo: Player)
+						skoncitPraci(kdo, prace)
+					end)
+					prace.Triggered:Connect(function(kdo: Player)
+						-- Klient hlasi dodrzeni sam, proto dobu prace overime tady
+						local drzel = zacatek[kdo]
+						zacatek[kdo] = nil
+						skoncitPraci(kdo, prace)
+						if drzel and drzel.vyzva == prace and os.clock() - drzel.od >= DOBA_PRACE - 0.35 then
+							uklidit(kdo, ostrov, zona, kus, vec)
+						end
+					end)
+					prace.Destroying:Connect(function()
+						for kdo, jeho in pracuje do
+							if jeho == prace then
+								skoncitPraci(kdo, prace)
+							end
+						end
 					end)
 					napis(hlavni, Texty.ZNACKA_UKLIDU, UDim2.fromScale(3, 3), 5, Color3.new(1, 1, 1)).MaxDistance = 80
 				end
 			end
 		end
 		if stav == -1 then
-			local kul = Krajina.cedule(model, Zony.stred(ostrov.povrch, zona))
+			-- Parcela na prodej: provaz s praporky v rozich a cedule s cenou u cesty.
+			-- Majitel k ceduli prijde a koupi ji vyzvou.
+			local kul = Krajina.cedule(model, Zony.cedule(ostrov.povrch, zona))
 			local cena = Zony.cena(zona) or 0
-			napis(kul, Texty.zonaNaProdej(cena), UDim2.fromScale(15, 3.4), 5.2, Color3.new(1, 1, 1))
+			if kupovat then
+				napis(kul, Texty.zonaNaProdej(cena), UDim2.fromScale(15, 3.4), 5.2, Color3.new(1, 1, 1))
+			else
+				-- Zamcenych parcel je vic, jejich napis je mensi a vidi se jen zblizka
+				napis(kul, Texty.zonaZamcena(cena), UDim2.fromScale(10, 2.4), 4.8, Color3.fromRGB(220, 220, 220)).MaxDistance = 55
+			end
+			if kupovat then
+				local koupe = vyzva(kul, Texty.KOUPIT_PARCELU, Texty.cenaParcely(cena), 0.6, 12)
+				koupe.Name = "Buy"
+				koupe:SetAttribute("Majitel", ostrov.vlastnik.UserId) -- klient hosta si vyzvu schova
+				koupe.Triggered:Connect(function(kdo: Player)
+					if kdo == ostrov.vlastnik then
+						koupit(kdo, zona)
+					end
+				end)
+			end
+			local _, strana, uvnitr, z0, z1 = Zony.parcela(zona)
+			Ploty.parcela(model, Pozemky.stred(ostrov.povrch, cisloOstrova), cisloOstrova, z0 + 0.75, z1 - 0.75, strana, uvnitr, Ploty.PROVAZ)
 		end
 		model.Parent = slozka
+	end
+	-- Plot kolem dalsich ostrovu hrace (domovsky ho ma od zacatku ze Svet.postavitOstrov)
+	local ostrovu = math.floor(#data.zony / Zony.NA_OSTROV)
+	for o = 2, #Config.OSTROVY do
+		local jmeno = "Fence_" .. o
+		local stary = slozka:FindFirstChild(jmeno)
+		if o <= ostrovu and not stary then
+			local mezery = if o < #Config.OSTROVY then { 0, 180 } else { 180 } -- mosty
+			Ploty.obvod(slozka, Pozemky.stred(ostrov.povrch, o), o, Ploty.OSTROVY[o] or Ploty.OSTROVY[1], mezery).Name = jmeno
+		elseif o > ostrovu and stary then
+			stary:Destroy()
+		end
 	end
 	-- Zony, ktere profil uz nema (zkusebni profil s mene ostrovy)
 	for _, prvek in slozka:GetChildren() do
@@ -195,7 +316,7 @@ function Uklid.zkusebne(kdo: Player, majitel: Player, zona: number, kus: number)
 	local slozka = ostrov and ostrov.obsah:FindFirstChild("Zones")
 	local model = slozka and slozka:FindFirstChild("Zone_" .. zona)
 	local vec = model and model:FindFirstChild("Junk_" .. kus)
-	if not RunService:IsStudio() or not ostrov or not vec or not vec:IsA("Model") or not vec:FindFirstChildOfClass("ClickDetector") then
+	if not RunService:IsStudio() or not ostrov or not vec or not vec:IsA("Model") or not vec:FindFirstChild("Hit") then
 		return false
 	end
 	local data = Data.data(majitel)
@@ -209,6 +330,8 @@ function Uklid.start()
 	Sit.zprava("Zona").OnServerEvent:Connect(koupit)
 	Players.PlayerRemoving:Connect(function(hrac: Player)
 		posledni[hrac] = nil
+		pracuje[hrac] = nil
+		zacatek[hrac] = nil
 	end)
 	-- Kdo uz ma nactena data i ostrov, dostane neporadek hned
 	for _, hrac in Players:GetPlayers() do

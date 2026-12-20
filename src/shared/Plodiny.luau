@@ -24,11 +24,12 @@ for _, plodina in Plodiny.SEZNAM do
 	podleId[plodina.id] = plodina
 end
 
--- Kde zahon lezi na ostrove (vzhledem k povrchu travy): ctyri zahony vpravo od spawnu
+-- Kde lezi zahon profilu z doby pred volnou stavbou (vzhledem k povrchu travy). Puvodni mista vpravo od spawnu
+-- zabral 20. 12. hrad, proto jsou zahony hned za nim: mimo cestu, hrad i stare pevne vybehy.
+local STARE_ZAHONY = { Vector3.new(19, 0, -22), Vector3.new(28, 0, -22), Vector3.new(10, 0, -22), Vector3.new(19, 0, -31) }
+
 function Plodiny.misto(pole: number): Vector3
-	local sloupec = (pole - 1) % 2
-	local rada = math.floor((pole - 1) / 2)
-	return Vector3.new(12 + sloupec * 9, 0, -34 + rada * 9)
+	return STARE_ZAHONY[(pole - 1) % #STARE_ZAHONY + 1]
 end
 
 function Plodiny.najit(id: string): Plodina?

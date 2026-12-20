@@ -3,17 +3,23 @@
 -- Zonu hrac nejdriv koupi, potom uklidi kus po kusu a teprve v uklizene zone stavi vybehy.
 -- Ciste vypocty bez instanci, pouziva je server i klient.
 --
--- Profil `zony` ma jedno cislo na zonu (tri zony na ostrov, v poradi pozemku):
+-- Od 20. 12. jsou zony parcely (zadani autora: maly start u hradu na kraji, zbytek ostrova ke koupi):
+-- ostrov ma ctyri rady napric a v kazde rade parcelu vpravo a vlevo od cesty. Poradi na ostrove:
+--   1 = start vpravo od hradu (zdarma, prekazky jen vedle hradu a u brehu, travnik za nim volny), 2 = vlevo od hradu, 3 a 4 = druha rada, 5 a 6 = treti, 7 a 8 = ctvrta.
+-- Liche parcely lezi vpravo (+X), sude vlevo. Stred ostrova (cesta od clunu k mostu) k zadne nepatri.
+--
+-- Profil `zony` ma jedno cislo na zonu (osm zon na ostrov, v poradi vyse):
 --   -1 = zona jeste neni koupena
 --    0 = uklizeno, da se stavet
 --   >0 = koupeno, bity rikaji, ktere kusy neporadku jeste lezi (bit k-1 = kus k)
 local Config = require(script.Parent.Config)
+local Obrys = require(script.Parent.Obrys)
 local Pozemky = require(script.Parent.Pozemky)
 
 local Zony = {}
 
 Zony.NA_OSTROV = Config.ZONY.NA_OSTROV
-Zony.MIST = Pozemky.POCET / Config.ZONY.NA_OSTROV -- pozemku v jedne zone
+Zony.STARE_NA_OSTROV = 3 -- profily pred parcelami mely tri pruhy na ostrov
 Zony.KUSU = Config.ZONY.KUSU
 Zony.PLNA = 2 ^ Config.ZONY.KUSU - 1 -- vsechny kusy na miste
 
@@ -71,11 +77,34 @@ function Zony.nove(): { number }
 	return zony
 end
 
--- Novy ostrov prinese tri koupene, ale neuklizene zony
+-- Novy ostrov prinese koupene, ale neuklizene zony
 function Zony.pridatOstrov(zony: { number })
 	for _ = 1, Zony.NA_OSTROV do
 		table.insert(zony, Zony.PLNA)
 	end
+end
+
+-- Je to pole zon z doby pred parcelami (tri pruhy na ostrov)? Delky 3, 6, 9 proti dnesnim 8, 16, 24.
+function Zony.jsouStare(ulozene: { any }): boolean
+	return #ulozene % Zony.NA_OSTROV ~= 0 and #ulozene % Zony.STARE_NA_OSTROV == 0
+end
+
+-- Kolik ostrovu ma hrac podle ulozeneho pole zon (stareho i noveho)
+function Zony.ostrovuVProfilu(ulozene: { any }): number
+	return math.floor(#ulozene / (if Zony.jsouStare(ulozene) then Zony.STARE_NA_OSTROV else Zony.NA_OSTROV))
+end
+
+-- Prevod starych pruhu na parcely. Pruh 1 lezel od spawnu po stred ostrova (dnes prvni dve rady),
+-- pruh 2 a 3 za stredem (dnes treti a ctvrta rada). Parcela zdedi stav sveho pruhu, o nic koupeneho hrac neprijde.
+function Zony.zeStarych(ulozene: { any }): { any }
+	local nove = {}
+	for o = 1, math.floor(#ulozene / Zony.STARE_NA_OSTROV) do
+		local a, b, c = ulozene[o * 3 - 2], ulozene[o * 3 - 1], ulozene[o * 3]
+		for _, stav in { a, a, a, a, b, b, c, c } do
+			table.insert(nove, stav)
+		end
+	end
+	return nove
 end
 
 -- Nacte zony z ulozeneho profilu. Profil ulozeny pred zonami (bez pole `zony`) ma vsechno uklizene,
@@ -84,13 +113,17 @@ end
 function Zony.nacist(ulozene: any, ostrovu: number, zastaveno: { [number]: boolean }): { number }
 	local zony: { number } = {}
 	local stare = typeof(ulozene) ~= "table"
+	if not stare and Zony.jsouStare(ulozene) then
+		ulozene = Zony.zeStarych(ulozene)
+	end
 	for zona = 1, ostrovu * Zony.NA_OSTROV do
 		local hodnota = if stare then 0 else ulozene[zona]
-		local stav = Zony.PLNA
+		local cena = Zony.cena(zona)
+		-- Chybejici nebo poskozena hodnota: parcela, ktera neco stoji, zustane na prodej
+		local stav = if cena and cena > 0 then -1 else Zony.PLNA
 		if typeof(hodnota) == "number" and hodnota % 1 == 0 and hodnota >= -1 and hodnota <= Zony.PLNA then
 			stav = hodnota
 		end
-		local cena = Zony.cena(zona)
 		if stav == -1 and (cena == nil or cena == 0) then
 			stav = Zony.PLNA -- zona zdarma a zony koupeneho ostrova nemohou byt zamcene
 		end
@@ -102,39 +135,214 @@ function Zony.nacist(ulozene: any, ostrovu: number, zastaveno: { [number]: boole
 	return zony
 end
 
--- Zona, do ktere patri misto na ostrove (z = mistni souradnice od stredu ostrova).
--- Zony jsou pruhy napric ostrovem: prvni od spawnu po hrad, dalsi dve za hradem.
-function Zony.zonaMista(ostrov: number, z: number): number
-	local pruh = if z < 0 then 1 elseif z < 19.5 then 2 else 3
-	return (ostrov - 1) * Zony.NA_OSTROV + pruh
+-- Rozlozeni parcel na ostrove (mistni souradnice: stred ostrova 0, -Z clun a hrad, +Z most, +X vpravo).
+local RADY = { -4, 15, 34 } -- z, kde zacina druha, treti a ctvrta rada na domovskem ostrove
+local RADY_DALSI = { -10, 9, 28 } -- dalsi ostrovy jsou mensi a kulate
+local U_CESTY = 8 -- parcela zacina takhle daleko od stredu cesty
+local U_HRADU = 16 -- prvni rada az za kridly hradu
+local OD_BREHU = 5 -- prekazky a stred parcely nesahaji az na okraj travy
+
+local function rady(ostrov: number): { number }
+	return if ostrov == 1 then RADY else RADY_DALSI
 end
 
--- Stred zony na povrchu ostrova (mezi jejimi pozemky)
+-- Rada (0 az 3) a strana (1 vpravo, -1 vlevo) parcely
+function Zony.rada(zona: number): (number, number)
+	local p = (zona - 1) % Zony.NA_OSTROV + 1
+	return math.ceil(p / 2) - 1, if p % 2 == 1 then 1 else -1
+end
+
+-- Zona, do ktere patri misto na ostrove (x, z = mistni souradnice od stredu ostrova)
+function Zony.zonaMista(ostrov: number, x: number, z: number): number
+	local r = rady(ostrov)
+	local rada = if z < r[1] then 0 elseif z < r[2] then 1 elseif z < r[3] then 2 else 3
+	return (ostrov - 1) * Zony.NA_OSTROV + rada * 2 + (if x >= 0 then 1 else 2)
+end
+
+-- Jak daleko od cesty saha trava na dane strane ostrova (okraj = o kolik bliz nez breh)
+local function sirka(ostrov: number, strana: number, z: number, okraj: number): number
+	local x = 0
+	while x < Obrys.NEJVETSI and Obrys.uvnitr(ostrov, strana * (x + 1), z, okraj) do
+		x += 1
+	end
+	return x
+end
+
+-- Obdelnik parcely: vnitrni hrana u cesty a rozsah v ose z, oriznuty tam, kde je ostrov jeste dost siroky.
+-- Vnejsi hrana sleduje breh. Zavisi jen na tvaru ostrova, proto se pocita jednou.
+type Obdelnik = { ostrov: number, strana: number, uvnitr: number, z0: number, z1: number }
+local obdelniky: { [number]: Obdelnik } = {}
+
+local function obdelnik(zona: number): Obdelnik
+	local hotovy = obdelniky[zona]
+	if hotovy then
+		return hotovy
+	end
+	local ostrov = Zony.ostrov(zona)
+	local rada, strana = Zony.rada(zona)
+	local uvnitr = if rada == 0 then U_HRADU else U_CESTY
+	local r = rady(ostrov)
+	local z0 = if rada == 0 then -Obrys.NEJVETSI else r[rada]
+	local z1 = r[rada + 1] or Obrys.NEJVETSI
+	while z0 < z1 and sirka(ostrov, strana, z0, OD_BREHU) < uvnitr + 10 do
+		z0 += 1
+	end
+	while z1 > z0 and sirka(ostrov, strana, z1, OD_BREHU) < uvnitr + 10 do
+		z1 -= 1
+	end
+	local novy: Obdelnik = { ostrov = ostrov, strana = strana, uvnitr = uvnitr, z0 = z0, z1 = z1 }
+	obdelniky[zona] = novy
+	return novy
+end
+
+-- Pro plot kolem parcely: ostrov, strana, vnitrni hrana a rozsah v ose z
+function Zony.parcela(zona: number): (number, number, number, number, number)
+	local o = obdelnik(zona)
+	return o.ostrov, o.strana, o.uvnitr, o.z0, o.z1
+end
+
+-- Stred parcely a jeji rozmery v mistnich souradnicich ostrova (pro tlacitko v rezimu stavby)
+function Zony.stredMista(zona: number): (number, number, number, number)
+	local o = obdelnik(zona)
+	local z = (o.z0 + o.z1) / 2
+	local vnejsi = sirka(o.ostrov, o.strana, z, OD_BREHU)
+	return o.strana * (o.uvnitr + vnejsi) / 2, z, vnejsi - o.uvnitr, o.z1 - o.z0
+end
+
+-- Stred zony na povrchu ostrova. domov = povrch domovskeho ostrova.
 function Zony.stred(domov: CFrame, zona: number): CFrame
-	local prvni = Pozemky.poloha(domov, (zona - 1) * Zony.MIST + 1)
-	local posledni = Pozemky.poloha(domov, zona * Zony.MIST)
-	return prvni:Lerp(posledni, 0.5)
+	local x, z = Zony.stredMista(zona)
+	return Pozemky.stred(domov, Zony.ostrov(zona)) * CFrame.new(x, 0, z)
 end
 
--- Kde lezi kus neporadku: na pozemcich a mezi nimi, stred zony (cesta k mostu) zustava volny
-local POSUNY = {
-	Vector3.new(-28, 0, 1.5),
-	Vector3.new(-19.5, 0, -2.5),
-	Vector3.new(-11, 0, 2),
-	Vector3.new(11, 0, -2),
-	Vector3.new(19.5, 0, 2.5),
-	Vector3.new(28, 0, -1.5),
+-- Kde stoji cedule parcely: u cesty a celem k ni, at k ni hrac dojde. U prvni rady az za hradem.
+function Zony.cedule(domov: CFrame, zona: number): CFrame
+	local o = obdelnik(zona)
+	local rada = Zony.rada(zona)
+	local x = o.strana * (if rada == 0 then 12 else U_CESTY - 1.2)
+	local z = if rada == 0 then rady(o.ostrov)[1] - 4 else (o.z0 + o.z1) / 2
+	return Pozemky.stred(domov, o.ostrov) * CFrame.new(x, 0, z) * CFrame.Angles(0, -o.strana * math.pi / 2, 0)
+end
+
+-- Kde v parcele lezi prekazky: podil sirky (od cesty k brehu) a hloubky parcely
+local MISTA = {
+	Vector2.new(0.12, 0.24),
+	Vector2.new(0.5, 0.18),
+	Vector2.new(0.88, 0.3),
+	Vector2.new(0.2, 0.76),
+	Vector2.new(0.58, 0.8),
+	Vector2.new(0.9, 0.7),
 }
 
-function Zony.kus(domov: CFrame, zona: number, kus: number): CFrame
-	return Zony.stred(domov, zona) * CFrame.new(POSUNY[(kus - 1) % #POSUNY + 1]) * CFrame.Angles(0, (zona * 7 + kus * 3) % 6, 0)
+local TRAVNIK_Z = 3 -- startovni parcela: prekazky nejdal takhle za stredem hradu...
+local TRAVNIK_X = 43 -- ...nebo az takhle daleko od cesty, kam habitat kvuli brehu nedosahne
+local ROZESTUP = 8 -- kusy v parcele maji byt aspon takhle daleko od sebe (kus zabira 6 studu)
+local rozmisteni: { [number]: { Vector2 } } = {}
+
+-- Mista vsech kusu parcely. Kazdy kus chce na sve misto z MISTA; kde je parcela uzka nebo melka,
+-- posune se na nejblizsi volne misto dost daleko od ostatnich. Pocita se jednou, vysledek je vzdy stejny.
+local function mistaKusu(zona: number): { Vector2 }
+	local hotova = rozmisteni[zona]
+	if hotova then
+		return hotova
+	end
+	local o = obdelnik(zona)
+	local okraj = if o.z1 - o.z0 < 16 then 2.5 else 4
+	local zOd, zDo = o.z0 + okraj, o.z1 - okraj
+	-- Startovni parcela: prekazky lezi jen vedle hradu a u brehu. Travnik za hradem je volny,
+	-- at novy hrac postavi prvni habitat a zahon hned (zadani autora 20. 12.).
+	local start = Zony.cena(zona) == 0
+	local volna: { Vector2 } = {}
+	local z = zOd
+	while z <= zDo do
+		local vnejsi = sirka(o.ostrov, o.strana, z, OD_BREHU)
+		local x = o.uvnitr + okraj
+		while x <= vnejsi - 1 do
+			if not start or z <= Config.HRAD.Z + TRAVNIK_Z or x >= TRAVNIK_X then
+				table.insert(volna, Vector2.new(x, z))
+			end
+			x += 1.5
+		end
+		z += 1.5
+	end
+	local mista: { Vector2 } = {}
+	if start then
+		-- Mista je malo a ve dvou kouscich: prvni kus hned vedle hradu, kazdy dalsi co nejdal od predchozich
+		local uHradu = Vector2.new(o.uvnitr + okraj, Config.HRAD.Z)
+		for kus = 1, Zony.KUSU do
+			local nejlepsi, nejvic = uHradu, -math.huge
+			for _, bod in volna do
+				local odstup = if kus == 1 then -(bod - uHradu).Magnitude else math.huge
+				for _, jiny in mista do
+					odstup = math.min(odstup, (bod - jiny).Magnitude)
+				end
+				if odstup > nejvic then
+					nejvic = odstup
+					nejlepsi = bod
+				end
+			end
+			mista[kus] = nejlepsi
+		end
+		rozmisteni[zona] = mista
+		return mista
+	end
+	for kus = 1, Zony.KUSU do
+		local podil = MISTA[(kus - 1) % #MISTA + 1]
+		local cz = zOd + podil.Y * math.max(0, zDo - zOd)
+		local vnejsi = sirka(o.ostrov, o.strana, cz, OD_BREHU)
+		local cil = Vector2.new(o.uvnitr + okraj + podil.X * math.max(0, vnejsi - 1 - o.uvnitr - okraj), cz)
+		local nejlepsi = cil
+		local rozestup = ROZESTUP
+		while rozestup >= 0 do
+			local nejbliz = math.huge
+			for _, bod in volna do
+				local vzdalenost = (bod - cil).Magnitude
+				if vzdalenost < nejbliz then
+					local volno = true
+					for _, jiny in mista do
+						if (bod - jiny).Magnitude < rozestup then
+							volno = false
+							break
+						end
+					end
+					if volno then
+						nejbliz = vzdalenost
+						nejlepsi = bod
+					end
+				end
+			end
+			if nejbliz < math.huge then
+				break
+			end
+			rozestup -= 1 -- parcela je mala: kusy budou bliz u sebe
+		end
+		mista[kus] = nejlepsi
+	end
+	rozmisteni[zona] = mista
+	return mista
 end
 
 -- Kus neporadku v mistnich souradnicich sveho ostrova (stejne jako mista staveb)
 function Zony.mistoKusu(zona: number, kus: number): (number, number)
-	local stredOstrova = Pozemky.stred(CFrame.identity, Zony.ostrov(zona))
-	local bod = stredOstrova:PointToObjectSpace(Zony.kus(CFrame.identity, zona, kus).Position)
-	return bod.X, bod.Z
+	local o = obdelnik(zona)
+	local misto = mistaKusu(zona)[(kus - 1) % Zony.KUSU + 1]
+	return o.strana * misto.X, misto.Y
+end
+
+function Zony.kus(domov: CFrame, zona: number, kus: number): CFrame
+	local x, z = Zony.mistoKusu(zona, kus)
+	return Pozemky.stred(domov, Zony.ostrov(zona)) * CFrame.new(x, 0, z) * CFrame.Angles(0, (zona * 7 + kus * 3) % 6, 0)
+end
+
+-- Za kolikatou uklizenou parcelu je gem: parcel je vic nez byvalo pruhu, gemu ma zustat stejne
+function Zony.uklizenych(zony: { number }): number
+	local n = 0
+	for _, stav in zony do
+		if stav == 0 then
+			n += 1
+		end
+	end
+	return n
 end
 
 return Zony

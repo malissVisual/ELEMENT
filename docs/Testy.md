@@ -104,7 +104,7 @@ Od 0.29.0. Mazlíčci bydlí v habitatech podle živlu, stavby kromě hradu stav
 1. **Nový hráč:** ostrov má nepravidelný břeh, most i člun navazují. Bez úklidu jde v Build postavit první habitat a první záhon, obojí zdarma. Bez mazlíčka jde postavit jen habitat živlu vejce, které hráč má.
 2. **Náhled:** po výběru stavby je na ostrově půdorys. Klepnutí ho přesune. Přes nepořádek, u břehu, na cestě k hradu, v nekoupené zóně a přes jinou stavbu je červený a řádek řekne důvod. **Build here** je šedé.
 3. **Líhnutí:** Castle → Hatch! ukáže **Place** jen nad habitaty správného živlu s volným místem. Bez takového habitatu nabídka zvýrazní habitat, který je potřeba postavit.
-4. **Růst:** habitat má 2 místa (12 × 12), po vylepšení 3 (16 × 16) a 4 (20 × 20). Když se větší na místo nevejde, tlačítko říká **No room to grow here** a server vylepšení odmítne. Po přesunu jde vylepšit.
+4. **Růst** · Od 0.30.0 má habitat 2 místa (18 × 18), po vylepšení 3 (22 × 22) a 4 (26 × 26). Verze 0.29.0 měla strany 12, 16 a 20. Když se větší na místo nevejde, tlačítko říká **No room to grow here** a server vylepšení odmítne. Po přesunu jde vylepšit.
 5. **Karta:** klepnutí na habitat ukáže jméno, hvězdy, počet mazlíčků, výdělek za minutu a pokladnu, která se plní. **Move** ho přesune, tlačítko se jménem mazlíčka ho nabídne do jiného habitatu stejného živlu.
 6. **Procházení:** mazlíčci chodí po habitatu, nevycházejí ven a nestojí v sobě. Když hráč přijde k plotu, zastaví se.
 7. **Mince:** nad habitatem s plnou pokladnou svítí mince. Kliknutí majitele vybere jen ten habitat. Collect vybere všechny. Host na minci kliknout může, ale nic se nestane.
@@ -112,7 +112,39 @@ Od 0.29.0. Mazlíčci bydlí v habitatech podle živlu, stavby kromě hradu stav
 9. **Starý profil:** hráč s pevnými výběhy najde na stejných místech habitaty první úrovně se svými mazlíčky a záhony na starých místech. Zlato, které čekalo, vybere tlačítkem Collect.
 10. **Dotyk:** klepnutí prstem na ostrov přesune půdorys, klepnutí na minci ji vybere.
 
+## T13 Měřítko postavy a hrad
+
+- [ ] V `StudsShowcase.rbxl` spusť Play. Z místa příchodu je vidět průjezd i koruna hradu. Obejdi čtyři výběhy, najdi všech deset druhů. Ve Fire porovnej s postavou Cindraka na úrovních 1 a 10. Při odstěhování souseda se zbylí mazlíčci nezvětší.
+- [ ] Sleduj zblízka mrkání, natočení hlavy, střídání tlapek, křídla a ocas. Přijdi zezadu, počkej po pozdravu, odejdi a vrať se. Zkontroluj návrat na podlahu, celé oči, čitelné štítky a plynulost na telefonu. Při oddálení se jemné pohyby zastaví.
+- [ ] Na čistém profilu v `LocalTest.rbxl` prohlédni nový hrad. U stojanů zůstane vejce v ruce, při příchodu k bráně se přesune do hnízda. Projdi středem k mostu. Ověř krystaly, majáky, líhnutí ze všech tří hnízd a výhled na zadní část ostrova v Build.
+- [ ] Zkus postavit u hradu a přes jeho zeď. Server musí překrytí odmítnout. Pro stavbu a obě vylepšení bez úklidu zkus střed výběhu na Farmlandu v místních souřadnicích X −20, Z −32. V testu používej dostatek zlata.
+- [ ] Přes dočasný profil zkus dva sousední původní výběhy, výběh pod boční věží a volný samostatný výběh. Ověř, že mají stejná místa, obyvatele i zlato, že zvětšení nic nepřekryje a že přesun na volné místo použije nový rozměr. Skutečné uložení a návrat ověř na oddělené testovací hře.
+
 ## T7 Před vydáním
+
+- [ ] V ukázce s mazlíčky otevři Castle podle žlutého vykřičníku. Porovnej vejce v Castle a Shop, zkus Hatch! a volbu domova. Po vylíhnutí posledního hotového vejce musí vykřičník zmizet. Stejně ověř Farm po sklizni.
+- [ ] Na PC a dotykem projdi Collection a Battle až na konec a zpět. Jména a obrázky musí patřit stejnému druhu i po krmení. Zkus klepnout přímo na obrázek v Build a obrázek plodiny ve Farm. Po změně rozměrů ověř dostupnost zavření okna, spodní lišty a měn.
 
 - [ ] Nový hráč bez nápovědy od autora postaví domov, vylíhne mazlíčka, sklidí jídlo a najde souboj. Zapiš první místo, kde zaváhal.
 - [ ] Ověř název, ikonu, náhledy, anglické texty a server pro osm hráčů. O zveřejnění rozhoduje autor.
+
+## T14 Parcely, nářadí a ploty
+
+Od 0.31.0, zadání autora z 20. 12. Hrad stojí na kraji ostrova u člunu (`Config.HRAD.Z = −34`), start je malá parcela vpravo za ním a zbytek Farmlandu se kupuje po parcelách. Překážky hráč odklízí nářadím. Ceny jsou v `Config.ZONY.CENY` (při psaní 0, 50, 100, 150, 200, 250, 350, 450). Používej čistý dočasný profil, pro kroky 9 až 11 dva klienty.
+
+1. **Příchod:** hráč se objeví u člunu, 53 studů od středu ostrova, čelem k bráně hradu. Před ním stojí dva stojany s vejci, za nimi průjezd. Vezmi vejce a projdi bránou, vejce se přesune do hnízda. Za hradem pokračuje cesta středem ostrova až k mostu.
+2. **Startovní parcela:** parcela 1 leží vpravo od hradu a za ním, patří hráči od začátku a leží na ní šest překážek: čtyři hned vedle hradu a dvě u břehu. Trávník za hradem je volný. V Build jde bez úklidu hned postavit první habitat (kolem X 13 až 31, Z −19 až −13) i záhon vedle něj. Přes překážku stavět nejde a řádek pod náhledem to řekne (`Junk is in the way…`).
+3. **Parcely na prodej:** ostatních sedm parcel ohraničuje provaz na kolících, v rozích stojí vyšší kůl s červeným praporkem. Provaz chůzi nebrání. Na překážkách v nekoupené parcele není výzva.
+4. **Cedule:** jen další parcela v pořadí má u cesty ceduli `Land for sale · <cena> gold` a výzvu **Buy land**. Ostatní mají menší nápis `Locked plot · <cena> gold`, čitelný jen zblízka, a výzvu nemají.
+5. **Koupě:** dojdi k ceduli, podrž E (na dotyku tlačítko výzvy). Zlato klesne o cenu, provaz a cedule zmizí, na překážkách se objeví výzvy a cedule s výzvou se přesune na další parcelu. Pořadí: 2 vlevo od hradu, pak 3 a 4, 5 a 6, 7 a 8, vždy nejdřív vpravo.
+6. **Málo zlata:** se zlatem pod cenou podrž E u cedule. Zlato ani parcela se nezmění. Zpráva `Zona` s číslem parcely mimo pořadí nebo cizí parcely také nic nezmění.
+7. **Úklid nářadím:** přijdi k překážce do 8 studů a drž E 2,2 s. Výzva říká **Mine** u kamenů, **Chop** u stromů, pařezů a klád, **Dig** u plevele, hlíny a bedny. Postava vytáhne krumpáč, sekeru nebo lopatu, otočí se k překážce a pracuje, při úderu odlétají kousky a ozve se zvuk. Po dodržení překážka zmizí, nad místem je `+5 gold` a zlato stoupne o 5. Po puštění nářadí zmizí a postava se zase volně otáčí.
+8. **Krátké držení a odchod:** pusť E dřív. Překážka zůstane, zlato se nezmění, nářadí zmizí. Totéž, když během držení odejdeš z dosahu nebo postavu resetuješ. Hned potom jde začít znovu.
+9. **Gem:** po odklizení posledního kusu parcely je nad místem `Plot cleared!…`. Za každou třetí zcela uklizenou parcelu přibude jeden gem (třetí, šestá…), za první a druhou ne.
+10. **Host pomáhá:** druhý hráč připluje na návštěvu a odklidí překážku na koupené parcele majitele. Oba dostanou +5 zlata, nad místem je `<jméno> helped! +5 gold each`. Když majitel a host drží každý jinou překážku ve stejné parcele, dokončení jedné druhému práci nepřeruší. Když drží stejnou, zlato dostanou jen jednou.
+11. **Host nekupuje a nestaví:** host u cedule výzvu **Buy land** nevidí. Koupit, stavět, přesouvat ani vybírat minci na cizím ostrově nemůže.
+12. **Plot kolem ostrovů:** Farmland obíhá bílý plot kousek od břehu s brankou a lucernami u člunu a u mostu. Blossom má růžový, Frost ledový, plot se objeví s koupí ostrova. Plot chůzi, kameře ani klikání na mince nebrání.
+13. **Ohrádka záhonu:** každý záhon má nízkou ohrádku s mezerou vpředu. Sázení a sklizeň fungují jako dřív, po přesunu záhonu se ohrádka přesune s ním.
+14. **Starý profil se třemi pruhy:** dočasný profil se `zony = {0, 12, −1}` se načte jako osm parcel `{0, 0, 0, 0, 12, 12, −1, −1}`. Parcely 1 až 4 jsou uklizené, 5 a 6 mají každá dvě překážky s výzvou, 7 je na prodej, 8 zamčená. Dva a tři ostrovy (délky 6 a 9) dají 16 a 24 parcel.
+15. **Stavby starého profilu:** habitaty a záhony mimo hrad stojí na stejných místech, patří jim koupená parcela a pod nimi neleží překážka. Záhony profilu z doby před volnou stavbou leží za hradem na X 19, 28, 10, 19 a Z −22, −22, −22, −31. Stavba, která by po přestěhování hradu stála v jeho rezervě (14 × 6 studů od středu hradu plus půl strany stavby), se při načtení posune na nejbližší místo, kde stát smí. Zkus dočasný profil ve tvaru verze 0.29 se záhonem na X 12, Z −34 a s habitatem na X 16, Z −34: oba stojí mimo hrad a průjezd, nepřekrývají se s jinou stavbou, záhon má dál svou plodinu a mazlíčci svůj habitat i zlato v pokladně. Druhé načtení téhož profilu dá stejná místa. Když volné místo v okolí 45 studů není, stavba zůstane a hrad jí nechá průchod pod křídlem.
+16. **Dotyk:** výzvy u cedule a u překážky jdou podržet prstem, nápisy nad cedulemi se nepřekrývají a tlačítko výzvy nezakrývá spodní nabídku.

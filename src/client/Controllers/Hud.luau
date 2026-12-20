@@ -13,6 +13,7 @@ local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Stavba = require(script.Parent.Parent.Stavba)
+local Obrazky = require(script.Parent.Parent.Obrazky)
 
 local Hud = {}
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
@@ -20,7 +21,7 @@ local Stavby = require(ReplicatedStorage.Shared.Stavby)
 type StavLihne = { druh: string, zbyva: number }
 
 type Stav = {
-	habitaty: { { id: number, element: string, uroven: number, o: number, x: number, z: number, zlato: number, prijem: number, strop: number } },
+	habitaty: { { id: number, element: string, uroven: number, puvodni: boolean?, o: number, x: number, z: number, zlato: number, prijem: number, strop: number } },
 	zahony: { { o: number, x: number, z: number } },
 	zony: {number},
 	lihenStoji: boolean?, -- false = hrac si lihen jeste nepostavil
@@ -45,9 +46,9 @@ type Stav = {
 
 local hrac = Players.LocalPlayer
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
-local TMAVA = Color3.fromRGB(30, 34, 46)
-local SEDA = Color3.fromRGB(44, 50, 66)
-local ZELENA = Color3.fromRGB(80, 190, 110)
+local TMAVA = Color3.fromRGB(21, 36, 61)
+local SEDA = Color3.fromRGB(39, 62, 92)
+local ZELENA = Color3.fromRGB(36, 173, 105)
 local VYPNUTA = Color3.fromRGB(110, 116, 130)
 
 local stav: Stav? = nil
@@ -261,97 +262,60 @@ local function plnyHabitat(s: Stav): boolean
 	return false
 end
 
-local function postavitZlato(gui: Frame)
-	local ramecek = Instance.new("Frame")
-	ramecek.Name = "Zlato"
-	ramecek.Position = UDim2.new(0, 16, 0, 16)
-	ramecek.Size = UDim2.fromOffset(200, 48)
-	ramecek.BackgroundColor3 = TMAVA
-	ramecek.BackgroundTransparency = 0.2
-	ramecek.Parent = gui
-	zaoblit(ramecek, 24)
+local function ramek(objekt: GuiObject, barva: Color3, sila: number): UIStroke
+	local okraj = Instance.new("UIStroke")
+	okraj.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	okraj.Color = barva
+	okraj.Thickness = sila
+	okraj.Parent = objekt
+	return okraj
+end
 
-	local mince = Instance.new("Frame")
-	mince.Name = "Mince"
-	mince.Position = UDim2.fromOffset(6, 6)
-	mince.Size = UDim2.fromOffset(36, 36)
-	mince.BackgroundColor3 = Color3.fromRGB(255, 200, 40)
-	mince.Parent = ramecek
-	zaoblit(mince, 18)
-	obrys(mince, 2)
-
-	local cislo = text(ramecek, 26, Enum.TextXAlignment.Left)
-	cislo.Name = "Cislo"
-	cislo.Position = UDim2.fromOffset(50, 0)
-	cislo.Size = UDim2.new(1, -62, 1, 0)
-	cislo.Text = "..."
-
+local function postavitZlato(gui: Frame, okno: Frame)
+	local function pocitadlo(jmeno: string, nazev: string, obrazek: string, x: number, sirka: number, barva: Color3)
+		local karta = Instance.new("Frame")
+		karta.Name = jmeno
+		karta.Position = UDim2.fromOffset(x, 12)
+		karta.Size = UDim2.fromOffset(sirka, 46)
+		karta.BackgroundColor3 = TMAVA
+		karta.BackgroundTransparency = 0.06
+		karta.Parent = gui
+		zaoblit(karta, 13)
+		ramek(karta, barva, 2)
+		Obrazky.ikona(karta, obrazek, UDim2.fromOffset(25, 23), 36)
+		local stitek = text(karta, 14)
+		stitek.Size = UDim2.new(1, -56, 0, 16)
+		stitek.Position = UDim2.fromOffset(46, 2)
+		stitek.Text = nazev
+		stitek.TextColor3 = barva
+		local cislo = text(karta, 22)
+		cislo.Name = "Cislo"
+		cislo.Position = UDim2.fromOffset(46, 17)
+		cislo.Size = UDim2.new(1, -56, 0, 25)
+		cislo.Text = "0"
+		Obrazky.limit(cislo, 22)
+		return cislo
+	end
+	local mince = pocitadlo("Zlato", Texty.ZLATO, "Zlato", 16, 172, Color3.fromRGB(255, 202, 67))
+	local jidlo = pocitadlo("Jidlo", Texty.JIDLO, "bobule", 198, 140, Color3.fromRGB(255, 112, 134))
+	local gemy = pocitadlo("Gemy", Texty.GEMY, "Gemy", 348, 112, BARVA_GEMU)
 	local function obnovit()
-		cislo.Text = sCarkami(zlato())
+		mince.Text = sCarkami(zlato())
+		gemy.Text = sCarkami(mamGemu())
 	end
 	hrac:GetAttributeChangedSignal("Zlato"):Connect(obnovit)
+	hrac:GetAttributeChangedSignal("Gemy"):Connect(obnovit)
 	obnovit()
-
-	-- Jidlo
-	local jidlo = Instance.new("Frame")
-	jidlo.Name = "Jidlo"
-	jidlo.Position = UDim2.new(0, 228, 0, 16)
-	jidlo.Size = UDim2.fromOffset(150, 48)
-	jidlo.BackgroundColor3 = TMAVA
-	jidlo.BackgroundTransparency = 0.2
-	jidlo.Parent = gui
-	zaoblit(jidlo, 24)
-	local ikona = Instance.new("Frame")
-	ikona.Position = UDim2.fromOffset(6, 6)
-	ikona.Size = UDim2.fromOffset(36, 36)
-	ikona.BackgroundColor3 = Color3.fromRGB(200, 60, 110)
-	ikona.Parent = jidlo
-	zaoblit(ikona, 18)
-	obrys(ikona, 2)
-	local kolik = text(jidlo, 26, Enum.TextXAlignment.Left)
-	kolik.Position = UDim2.fromOffset(50, 0)
-	kolik.Size = UDim2.new(1, -62, 1, 0)
-	kolik.Text = "0"
 	table.insert(poStavu, function()
 		local s = stav
-		if s then
-			kolik.Text = sCarkami(s.jidlo)
-		end
+		if s then jidlo.Text = sCarkami(s.jidlo) end
 	end)
 
-	-- Gemy (vzacna mena na vylepseni hradu)
-	local gemy = Instance.new("Frame")
-	gemy.Name = "Gemy"
-	gemy.Position = UDim2.new(0, 390, 0, 16)
-	gemy.Size = UDim2.fromOffset(130, 48)
-	gemy.BackgroundColor3 = TMAVA
-	gemy.BackgroundTransparency = 0.2
-	gemy.Parent = gui
-	zaoblit(gemy, 24)
-	local drahokam = Instance.new("Frame")
-	drahokam.AnchorPoint = Vector2.new(0.5, 0.5)
-	drahokam.Position = UDim2.fromOffset(24, 24)
-	drahokam.Size = UDim2.fromOffset(24, 24)
-	drahokam.Rotation = 45
-	drahokam.BackgroundColor3 = BARVA_GEMU
-	drahokam.Parent = gemy
-	zaoblit(drahokam, 5)
-	obrys(drahokam, 2)
-	local kolikGemu = text(gemy, 26, Enum.TextXAlignment.Left)
-	kolikGemu.Name = "Cislo"
-	kolikGemu.Position = UDim2.fromOffset(50, 0)
-	kolikGemu.Size = UDim2.new(1, -58, 1, 0)
-	local function obnovitGemy()
-		kolikGemu.Text = sCarkami(mamGemu())
-	end
-	hrac:GetAttributeChangedSignal("Gemy"):Connect(obnovitGemy)
-	obnovitGemy()
-
-	-- Vyber vydelku od tvoru
 	local vyber = tlacitko(gui, Texty.VYBRAT, ZELENA)
 	vyber.Name = "Vybrat"
-	vyber.Position = UDim2.new(0, 16, 0, 72)
-	vyber.Size = UDim2.fromOffset(200, 44)
+	vyber.Position = UDim2.fromOffset(16, 68)
+	vyber.Size = UDim2.fromOffset(172, 44)
+	Obrazky.limit(vyber, 21)
 	vyber.Visible = false
 	obrys(vyber, 2)
 	vyber.Activated:Connect(function()
@@ -361,13 +325,14 @@ local function postavitZlato(gui: Frame)
 	local prijem = text(gui, 18, Enum.TextXAlignment.Left)
 	prijem.Name = "Prijem"
 	prijem.Position = UDim2.new(0, 24, 0, 118)
-	prijem.Size = UDim2.fromOffset(200, 24)
+	prijem.Size = UDim2.fromOffset(166, 24)
+	Obrazky.limit(prijem, 18)
 	obrys(prijem, 2)
 
 	table.insert(obnovovace, function()
 		local s = stav
 		local ceka = if s then cekaZlata(s) else 0
-		if not s or (s.prijem <= 0 and ceka <= 0) then
+		if not s or (s.prijem <= 0 and ceka <= 0) or (okno.Visible and gui.Size.X.Offset < 1120 and gui.Size.Y.Offset < 740) then
 			vyber.Visible = false
 			prijem.Text = ""
 			return
@@ -393,21 +358,23 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 
 		local popis = text(ramecek, 22, Enum.TextXAlignment.Left)
 		popis.TextWrapped = true
-		popis.Position = UDim2.fromOffset(16, 0)
-		popis.Size = UDim2.new(1, -140, 1, 0)
+		local obrazek = Obrazky.misto(ramecek, UDim2.fromOffset(28, 28), 48)
+		popis.Position = UDim2.fromOffset(54, 4)
+		Obrazky.limit(popis, 20)
 
 		local lihnout = tlacitko(ramecek, Texty.VYLIHNOUT, ZELENA)
 		lihnout.Name = "Vylihnout"
 		lihnout.AnchorPoint = Vector2.new(1, 0.5)
 		lihnout.Position = UDim2.new(1, -8, 0.5, 0)
 		lihnout.Size = UDim2.fromOffset(110, 40)
+		lihnout.Visible = false
 		lihnout.Activated:Connect(function()
 			local s = stav
 			if s and zbyvaV(vHnizde(s, cislo)) == 0 then
 				vybratMisto(cislo)
 			end
 		end)
-		return { ramecek = ramecek, popis = popis, lihnout = lihnout }
+		return { ramecek = ramecek, popis = popis, lihnout = lihnout, obrazek = obrazek }
 	end
 	local radky = { radekLihne(1), radekLihne(2), radekLihne(3) }
 
@@ -438,16 +405,9 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 			karta.Parent = mrizka
 			zaoblit(karta, 14)
 
-			local vejce = Instance.new("Frame")
-			vejce.AnchorPoint = Vector2.new(0.5, 0)
-			vejce.Position = UDim2.new(0.5, 0, 0, 14)
-			vejce.Size = UDim2.fromOffset(64, 84)
-			vejce.BackgroundColor3 = druh.barva
-			vejce.Parent = karta
-			local ovalny = Instance.new("UICorner")
-			ovalny.CornerRadius = UDim.new(0.5, 0)
-			ovalny.Parent = vejce
-			obrys(vejce, 3)
+			local vejce = Obrazky.misto(karta, UDim2.new(0.5, 0, 0, 54), 104)
+			Obrazky.portret(vejce, druh.id, true)
+			Obrazky.ikona(karta, druh.elementy[1], UDim2.fromOffset(22, 22), 24)
 
 			local jmeno = text(karta, 22)
 			jmeno.Position = UDim2.fromOffset(0, 104)
@@ -465,6 +425,7 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 			kup.AnchorPoint = Vector2.new(0.5, 1)
 			kup.Position = UDim2.new(0.5, 0, 1, -10)
 			kup.Size = UDim2.new(1, -20, 0, 40)
+			Obrazky.vedle(kup, "Zlato", 24)
 			kup.Activated:Connect(function()
 				Sit.zprava("KoupitVejce"):FireServer(druh.id)
 			end)
@@ -481,20 +442,26 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 			radek.ramecek.Visible = cislo <= hnizd
 			radek.ramecek.Position = UDim2.new((cislo - 1) / hnizd, if cislo > 1 then 4 else 0, 0, 0)
 			radek.ramecek.Size = UDim2.new(1 / hnizd, if hnizd > 1 then -4 else 0, 0, 56)
-			radek.popis.Size = if hnizd > 2 then UDim2.new(1, -24, 1, 0) else UDim2.new(1, -140, 1, 0)
 			radek.lihnout.Size = if hnizd > 2 then UDim2.fromOffset(84, 36) else UDim2.fromOffset(110, 40)
 		end
 		for cislo, radek in radky do
 			local lihen = if s then vHnizde(s, cislo) else nil
 			local zbyva = zbyvaV(lihen)
 			local vLihni = lihen and Druhy.najit(lihen.druh)
-			radek.popis.TextSize = if dve then 16 else 22
+			local hotovo = vLihni ~= nil and zbyva == 0
+			local rezerva = if hotovo then (if hnizd > 2 then 98 else 128) else 8
+			radek.popis.Size = UDim2.new(1, -54 - rezerva, 1, -8)
+			if vLihni then
+				Obrazky.portret(radek.obrazek, vLihni.id, true)
+			else
+				Obrazky.nastav(radek.obrazek, "Hnizdo")
+			end
 			if vLihni and zbyva then
 				if zbyva > 0 then
 					radek.popis.Text = Texty.lihneSe(vLihni.jmeno, zbyva)
 					radek.lihnout.Visible = false
 				else
-					radek.popis.Text = if hnizd > 2 then "" else Texty.pripraveno(vLihni.jmeno)
+					radek.popis.Text = if dve then vLihni.jmeno else Texty.pripraveno(vLihni.jmeno)
 					radek.lihnout.Visible = true
 				end
 			else
@@ -536,6 +503,7 @@ local function postavitFarmu(rodic: Frame)
 		t.Activated:Connect(function()
 			vybrana = plodina
 		end)
+		Obrazky.vedle(t, plodina.id, 36)
 		tlacitkaPlodin[plodina.id] = t
 	end
 
@@ -559,13 +527,7 @@ local function postavitFarmu(rodic: Frame)
 		karta.Parent = mrizka
 		zaoblit(karta, 14)
 
-		local plod = Instance.new("Frame")
-		plod.AnchorPoint = Vector2.new(0.5, 0)
-		plod.Position = UDim2.new(0.5, 0, 0, 24)
-		plod.Size = UDim2.fromOffset(64, 64)
-		plod.Parent = karta
-		zaoblit(plod, 32)
-		obrys(plod, 3)
+		local plod = Obrazky.ikona(karta, "Farma", UDim2.new(0.5, 0, 0, 56), 72)
 
 		local popis = text(karta, 18)
 		popis.TextWrapped = true
@@ -602,27 +564,77 @@ local function postavitFarmu(rodic: Frame)
 			local plodina = zasazeno and Plodiny.najit(zasazeno.plodina)
 			if i > (s.zahonu or Plodiny.POCET_POLI) then
 				-- Zahon si hrac jeste nepostavil
-				prvky.plod.Visible = false
+				Obrazky.nastav(prvky.plod, "Zamek")
 				prvky.popis.Text = Texty.ZAHON_NESTOJI
 				prvky.akce.Visible = false
 			elseif zasazeno and plodina then
 				local zbyva = math.max(0, math.ceil(zasazeno.zbyva - ubehlo))
-				prvky.plod.Visible = true
-				prvky.plod.BackgroundColor3 = if zbyva > 0 then Color3.fromRGB(90, 160, 70) else plodina.barva
+				Obrazky.nastav(prvky.plod, plodina.id)
+				prvky.akce.BackgroundColor3 = ZELENA
 				prvky.popis.Text = if zbyva > 0 then Texty.roste(plodina.jmeno, zbyva) else Texty.zrale(plodina.jmeno, plodina.jidlo)
 				prvky.akce.Text = Texty.SKLIDIT
 				prvky.akce.Visible = zbyva == 0
 			else
-				prvky.plod.Visible = false
+				Obrazky.nastav(prvky.plod, "Farma")
 				local maVejceZdarma = s.startHotov == false or (s.nese ~= nil and s.nese ~= "")
 				local rezerva = #s.tvorove == 0 and vajec(s) == 0 and not maVejceZdarma and zlato() - vybrana.cena < Druhy.MIN_CENA
-				prvky.popis.Text = if rezerva then Texty.REZERVA else ""
+				prvky.popis.Text = if rezerva then Texty.REZERVA else vybrana.jmeno
 				prvky.akce.Text = Texty.ZASADIT
 				prvky.akce.Visible = true
 				prvky.akce.BackgroundColor3 = if not rezerva and zlato() >= vybrana.cena then ZELENA else VYPNUTA
 			end
 		end
 	end)
+end
+
+-- V dlouhem seznamu staci nekolik portretu. Pri posunu se pouziji znovu.
+local function portretySeznamu(rodic: Frame, seznam: ScrollingFrame, rozlozeni: UIListLayout): () -> ()
+	-- Nejvyssi seznam ma 242 px, radek 52 + 6 px. Vejde se nejvyse 6 vcetne okraju.
+	local portrety: {[number]: Frame} = {}
+	local function prekreslit()
+		if not rodic.Visible or not seznam.Visible then return end
+		local y = seznam.AbsolutePosition.Y
+		local konec = y + seznam.AbsoluteSize.Y
+		local videt: {[number]: boolean} = {}
+		for _, radek in seznam:GetChildren() do
+			if not radek:IsA("Frame") then continue end
+			local id = radek:GetAttribute("Druh")
+			if typeof(id) ~= "string" then continue end
+			local vrch = radek.AbsolutePosition.Y
+			if vrch >= konec or vrch + radek.AbsoluteSize.Y <= y then continue end
+			-- Staly slot podle poradi zabrani prekresleni vsech tvoru pri posunu o jeden radek.
+			local slot = (radek.LayoutOrder - 1) % 6 + 1
+			local f = portrety[slot]
+			if not f then
+				f = Obrazky.misto(radek, UDim2.fromOffset(27, 26), 52)
+				portrety[slot] = f
+			end
+			videt[slot] = true
+			if f.Parent ~= radek then f.Parent = radek end
+			Obrazky.portret(f, id, false)
+		end
+		for i, f in portrety do
+			if not videt[i] then f.Parent = nil end
+		end
+	end
+	-- Pockame na dokonceni vymeny radku, nez portrety vratime do seznamu.
+	local ceka = false
+	local function naplanovat()
+		if ceka then return end
+		ceka = true
+		task.defer(function()
+			ceka = false
+			prekreslit()
+		end)
+	end
+	rozlozeni:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(naplanovat)
+	seznam:GetPropertyChangedSignal("CanvasPosition"):Connect(naplanovat)
+	seznam:GetPropertyChangedSignal("AbsoluteSize"):Connect(naplanovat)
+	rodic:GetPropertyChangedSignal("Visible"):Connect(naplanovat)
+	return function()
+		for _, f in portrety do f.Parent = nil end
+		naplanovat()
+	end
 end
 
 -- Obsah okna Collection: 10 druhu (objevene barevne) a seznam mych tvoru s krmenim
@@ -640,7 +652,7 @@ local function postavitSbirku(rodic: Frame)
 	radaDruhu.Padding = UDim.new(0, 6)
 	radaDruhu.Parent = druhy
 
-	local znacky: { [string]: { kruh: Frame, jmeno: TextLabel, druh: Druhy.Druh } } = {}
+	local znacky: { [string]: { portret: Frame, jmeno: TextLabel, druh: Druhy.Druh } } = {}
 	for poradi, id in Druhy.PORADI do
 		local druh = Druhy.najit(id)
 		if druh then
@@ -649,17 +661,11 @@ local function postavitSbirku(rodic: Frame)
 			bunka.Size = UDim2.fromOffset(60, 60)
 			bunka.BackgroundTransparency = 1
 			bunka.Parent = druhy
-			local kruh = Instance.new("Frame")
-			kruh.AnchorPoint = Vector2.new(0.5, 0)
-			kruh.Position = UDim2.new(0.5, 0, 0, 2)
-			kruh.Size = UDim2.fromOffset(36, 36)
-			kruh.Parent = bunka
-			zaoblit(kruh, 18)
-			obrys(kruh, 2)
+			local portret = Obrazky.misto(bunka, UDim2.new(0.5, 0, 0, 20), 48)
 			local jmeno = text(bunka, 11)
 			jmeno.Position = UDim2.fromOffset(-4, 40)
 			jmeno.Size = UDim2.new(1, 8, 0, 18)
-			znacky[id] = { kruh = kruh, jmeno = jmeno, druh = druh }
+			znacky[id] = { portret = portret, jmeno = jmeno, druh = druh }
 		end
 	end
 
@@ -705,6 +711,7 @@ local function postavitSbirku(rodic: Frame)
 	radky.SortOrder = Enum.SortOrder.LayoutOrder
 	radky.Padding = UDim.new(0, 6)
 	radky.Parent = seznam
+	local obnovitPortrety = portretySeznamu(rodic, seznam, radky)
 
 	prekreslit = function()
 		local s = stav
@@ -713,9 +720,14 @@ local function postavitSbirku(rodic: Frame)
 		end
 		for id, znacka in znacky do
 			local mam = s.objevene[id] == true
-			znacka.kruh.BackgroundColor3 = if mam then znacka.druh.barva else Color3.fromRGB(70, 74, 86)
+			if mam then
+				Obrazky.portret(znacka.portret, id, false)
+			else
+				Obrazky.nastav(znacka.portret, "Zamek")
+			end
 			znacka.jmeno.Text = if mam then znacka.druh.jmeno else "???"
 		end
+		obnovitPortrety()
 		for _, stary in seznam:GetChildren() do
 			if stary:IsA("Frame") then
 				stary:Destroy()
@@ -730,21 +742,17 @@ local function postavitSbirku(rodic: Frame)
 				radek.BackgroundColor3 = SEDA
 				radek.Parent = seznam
 				zaoblit(radek, 12)
-				local kruh = Instance.new("Frame")
-				kruh.Position = UDim2.fromOffset(8, 8)
-				kruh.Size = UDim2.fromOffset(36, 36)
-				kruh.BackgroundColor3 = druh.barva
-				kruh.Parent = radek
-				zaoblit(kruh, 18)
-				obrys(kruh, 2)
+				radek:SetAttribute("Druh", druh.id)
 				local jmeno = text(radek, 20, Enum.TextXAlignment.Left)
 				jmeno.Position = UDim2.fromOffset(54, 0)
 				jmeno.Size = UDim2.new(0.36, -54, 1, 0)
+				Obrazky.limit(jmeno, 20)
 				jmeno.Text = Texty.level(druh.jmeno, tvor.level)
 				local info = text(radek, 16, Enum.TextXAlignment.Left)
 				info.Position = UDim2.new(0.36, 0, 0, 0)
 				info.Size = UDim2.new(0.3, 0, 1, 0)
 				info.TextColor3 = Color3.fromRGB(170, 178, 200)
+				Obrazky.limit(info, 16)
 				local naMaximu = tvor.level >= Config.TVOROVE.MAX_LEVEL
 				info.Text = if naMaximu
 					then Texty.zaMinutu(Druhy.prijem(druh, tvor.level))
@@ -756,6 +764,7 @@ local function postavitSbirku(rodic: Frame)
 					krmit.Position = UDim2.new(1, -8, 0.5, 0)
 					krmit.Size = UDim2.fromOffset(130, 38)
 					krmit.TextSize = 18
+					Obrazky.vedle(krmit, "bobule", 24)
 					krmit.Activated:Connect(function()
 						Sit.zprava("Nakrmit"):FireServer(tvor.id)
 					end)
@@ -818,8 +827,10 @@ local function postavitSouboj(rodic: Frame)
 	cil.BackgroundTransparency = 0
 	cil.BackgroundColor3 = SEDA
 	zaoblit(cil, 14)
+	Obrazky.limit(cil, 22)
+	local protivnik = Obrazky.misto(vyber, UDim2.fromOffset(32, 28), 56)
 	local odsazeni = Instance.new("UIPadding")
-	odsazeni.PaddingLeft = UDim.new(0, 16)
+	odsazeni.PaddingLeft = UDim.new(0, 66)
 	odsazeni.Parent = cil
 	local seznam = Instance.new("ScrollingFrame")
 	seznam.Position = UDim2.fromOffset(0, 66)
@@ -834,6 +845,8 @@ local function postavitSouboj(rodic: Frame)
 	radky.SortOrder = Enum.SortOrder.LayoutOrder
 	radky.Padding = UDim.new(0, 6)
 	radky.Parent = seznam
+	local obnovitPortrety = portretySeznamu(rodic, seznam, radky)
+	vyber:GetPropertyChangedSignal("Visible"):Connect(obnovitPortrety)
 
 	table.insert(poStavu, function()
 		local s = stav
@@ -843,12 +856,14 @@ local function postavitSouboj(rodic: Frame)
 		local patro = math.min(s.patro + 1, Boj.POCET_PATER)
 		local souper = Boj.souper(patro)
 		local druhSoupere = Druhy.najit(souper.druh)
+		Obrazky.portret(protivnik, souper.druh, false)
 		local nazev = if patro >= Boj.POCET_PATER then Texty.BOSS else Texty.patro(patro)
 		local elementySoupere = {}
 		for _, element in if druhSoupere then druhSoupere.elementy else {} do
 			table.insert(elementySoupere, Druhy.JMENA_ELEMENTU[element])
 		end
 		cil.Text = `{nazev}:  {Texty.level(if druhSoupere then druhSoupere.jmeno else "?", souper.level)}  ·  {table.concat(elementySoupere, " + ")}  ·  HP {souper.maxZivoty}`
+		obnovitPortrety()
 		for _, stary in seznam:GetChildren() do
 			if stary:IsA("GuiObject") then
 				stary:Destroy()
@@ -870,13 +885,7 @@ local function postavitSouboj(rodic: Frame)
 				radek.BackgroundColor3 = SEDA
 				radek.Parent = seznam
 				zaoblit(radek, 12)
-				local kruh = Instance.new("Frame")
-				kruh.Position = UDim2.fromOffset(8, 8)
-				kruh.Size = UDim2.fromOffset(36, 36)
-				kruh.BackgroundColor3 = druh.barva
-				kruh.Parent = radek
-				zaoblit(kruh, 18)
-				obrys(kruh, 2)
+				radek:SetAttribute("Druh", druh.id)
 				local jmeno = text(radek, 20, Enum.TextXAlignment.Left)
 				jmeno.Position = UDim2.fromOffset(54, 0)
 				jmeno.Size = UDim2.new(0.45, -54, 1, 0)
@@ -930,12 +939,7 @@ local function postavitSouboj(rodic: Frame)
 		ramecek.BackgroundColor3 = SEDA
 		ramecek.Parent = arena
 		zaoblit(ramecek, 14)
-		local kruh = Instance.new("Frame")
-		kruh.Position = UDim2.fromOffset(14, 14)
-		kruh.Size = UDim2.fromOffset(56, 56)
-		kruh.Parent = ramecek
-		zaoblit(kruh, 28)
-		obrys(kruh, 3)
+		local portret = Obrazky.misto(ramecek, UDim2.fromOffset(43, 42), 76)
 		local jmeno = text(ramecek, 22, Enum.TextXAlignment.Left)
 		jmeno.Position = UDim2.fromOffset(82, 14)
 		jmeno.Size = UDim2.new(1, -92, 0, 56)
@@ -955,7 +959,7 @@ local function postavitSouboj(rodic: Frame)
 		cislo.ZIndex = 2
 		return function(b: Boj.Bojovnik)
 			local druh = Druhy.najit(b.druh)
-			kruh.BackgroundColor3 = if druh then druh.barva else VYPNUTA
+			Obrazky.portret(portret, b.druh, false)
 			jmeno.Text = Texty.level(if druh then druh.jmeno else "?", b.level)
 			local pomer = math.clamp(b.zivoty / b.maxZivoty, 0, 1)
 			TweenService:Create(pruh, TweenInfo.new(0.25), { Size = UDim2.fromScale(pomer, 1) }):Play()
@@ -976,10 +980,12 @@ local function postavitSouboj(rodic: Frame)
 	zakladni.AnchorPoint = Vector2.new(0, 1)
 	zakladni.Position = UDim2.new(0, 0, 1, 0)
 	zakladni.Size = UDim2.new(0.5, -6, 0, 52)
+	Obrazky.vedle(zakladni, "Souboj", 36)
 	local element = tlacitko(arena, Texty.UTOK_ELEMENT, Color3.fromRGB(235, 100, 90))
 	element.AnchorPoint = Vector2.new(1, 1)
 	element.Position = UDim2.new(1, 0, 1, 0)
 	element.Size = UDim2.new(0.5, -6, 0, 52)
+	local zivel = Obrazky.vedle(element, "Ohen", 36)
 	local dal = tlacitko(arena, Texty.POKRACOVAT, ZELENA)
 	dal.AnchorPoint = Vector2.new(0.5, 1)
 	dal.Position = UDim2.new(0.5, 0, 1, 0)
@@ -1006,6 +1012,7 @@ local function postavitSouboj(rodic: Frame)
 		ukazMe(zprava.ja)
 		ukazSoupere(zprava.souper)
 		local mujDruh = Druhy.najit(zprava.ja.druh)
+		if mujDruh then Obrazky.nastav(zivel, mujDruh.elementy[1]) end
 		local jehoDruh = Druhy.najit(zprava.souper.druh)
 		local radkyZapisu = {}
 		if zprava.dal and mujDruh then
@@ -1053,14 +1060,15 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 		ramecek.Parent = rodic
 		zaoblit(ramecek, 14)
 		local jmeno = text(ramecek, 18, Enum.TextXAlignment.Left)
-		jmeno.Position = UDim2.fromOffset(14, 4)
+		local obrazek = Obrazky.misto(ramecek, UDim2.fromOffset(28, 29), 48)
+		jmeno.Position = UDim2.fromOffset(56, 4)
 		jmeno.Size = UDim2.new(1, -110, 0, 24)
 		jmeno.Text = Texty.hnizdoCislo(n)
 		local popis = text(ramecek, 16, Enum.TextXAlignment.Left)
-		popis.Position = UDim2.fromOffset(14, 28)
+		popis.Position = UDim2.fromOffset(56, 28)
 		popis.Size = UDim2.new(1, -110, 0, 24)
 		popis.TextColor3 = Color3.fromRGB(170, 178, 200)
-		popis.TextTruncate = Enum.TextTruncate.AtEnd
+		Obrazky.limit(popis, 16)
 		local lihnout = tlacitko(ramecek, Texty.VYLIHNOUT, ZELENA)
 		lihnout.Name = "Vylihnout"
 		lihnout.AnchorPoint = Vector2.new(1, 0.5)
@@ -1074,7 +1082,7 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 				vybratMisto(n)
 			end
 		end)
-		radky[n] = { ramecek = ramecek, popis = popis, lihnout = lihnout }
+		radky[n] = { obrazek = obrazek, ramecek = ramecek, popis = popis, lihnout = lihnout }
 	end
 	local rada = text(rodic, 15, Enum.TextXAlignment.Left)
 	rada.Position = UDim2.new(0, 4, 0, MAX_HNIZD * 66 + 2)
@@ -1094,8 +1102,9 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 		ramecek.Parent = rodic
 		zaoblit(ramecek, 14)
 		local titul = text(ramecek, 20, Enum.TextXAlignment.Left)
-		titul.Position = UDim2.fromOffset(14, 6)
-		titul.Size = UDim2.new(1, -150, 0, 26)
+		Obrazky.ikona(ramecek, if co == "hrad" then "Hnizdo" else "Cas", UDim2.fromOffset(25, 20), 24)
+		titul.Position = UDim2.fromOffset(44, 6)
+		titul.Size = UDim2.new(1, -180, 0, 26)
 		titul.Text = nadpis
 		local popis = text(ramecek, 15, Enum.TextXAlignment.Left)
 		popis.Position = UDim2.fromOffset(14, 34)
@@ -1109,6 +1118,7 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 		kup.Position = UDim2.new(1, -10, 0.5, 0)
 		kup.Size = UDim2.fromOffset(120, 56)
 		kup.TextSize = 18
+		Obrazky.vedle(kup, "Gemy", 24)
 		kup.Activated:Connect(function()
 			if kup.Active then
 				Sit.zprava("Vylepsit"):FireServer(co)
@@ -1180,9 +1190,15 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 			local druh = lihen and Druhy.najit(lihen.druh)
 			radek.ramecek.BackgroundTransparency = if n <= hnizd then 0 else 0.5
 			radek.lihnout.Visible = druh ~= nil and zbyva == 0
+			radek.popis.Size = UDim2.new(1, if radek.lihnout.Visible then -156 else -64, 0, 24)
+			if druh and n <= hnizd then
+				Obrazky.portret(radek.obrazek, druh.id, true)
+			else
+				Obrazky.nastav(radek.obrazek, if n > hnizd then "Zamek" else "Hnizdo")
+			end
 			radek.popis.Text = if n > hnizd then Texty.HNIZDO_ZAMCENE
 				elseif druh and zbyva and zbyva > 0 then Texty.lihneSe(druh.jmeno, zbyva)
-				elseif druh then Texty.pripraveno(druh.jmeno)
+				elseif druh then druh.jmeno
 				else Texty.HNIZDO_PRAZDNE
 		end
 		local koupeno = s.hrad or 0
@@ -1219,16 +1235,16 @@ local function postavitPassy(rodic: Frame)
 		karta.Parent = rodic
 		zaoblit(karta, 14)
 
-		local ikona = Instance.new("Frame")
-		ikona.AnchorPoint = Vector2.new(0.5, 0)
-		ikona.Position = UDim2.new(0.5, 0, 0, 18)
-		ikona.Size = UDim2.fromOffset(72, 72)
-		ikona.BackgroundColor3 = pass.barva
-		ikona.Parent = karta
-		zaoblit(ikona, 18)
-		obrys(ikona, 3)
-		local znak = text(ikona, 34)
-		znak.Size = UDim2.fromScale(1, 1)
+		local klic = if pass.klic == "DVOJITE_JIDLO" then "bobule" elseif pass.klic == "DRUHA_LIHEN" then "Hnizdo" else "Cas"
+		local ikona = Obrazky.ikona(karta, klic, UDim2.new(0.5, -12, 0, 54), 72)
+		local znak = text(karta, 23)
+		znak.Position = UDim2.new(0.5, 6, 0, 58)
+		znak.Size = UDim2.fromOffset(50, 32)
+		znak.BackgroundTransparency = 0
+		znak.BackgroundColor3 = pass.barva
+		znak.ZIndex = ikona.ZIndex + 1
+		zaoblit(znak, 10)
+		obrys(znak, 2)
 		znak.Text = pass.znak
 
 		local jmeno = text(karta, 22)
@@ -1286,25 +1302,35 @@ local function postavitPassy(rodic: Frame)
 	end
 end
 
-local function postavitMenu(gui: Frame)
+local function postavitMenu(gui: Frame): Frame
 	local vybratDomov: (hnizdo: number) -> ()
 	local okno = Instance.new("Frame")
 	okno.Name = "Okno"
 	okno.AnchorPoint = Vector2.new(0.5, 0.5)
-	okno.Position = UDim2.fromScale(0.5, 0.45)
-	okno.Size = UDim2.fromScale(0.6, 0.6)
+	okno.Position = UDim2.new(0.5, 0, 0.5, -16)
+	okno.Size = UDim2.fromOffset(720, 400)
 	okno.BackgroundColor3 = TMAVA
+	okno.Active = true
+	okno.ZIndex = 5
 	okno.Visible = false
 	okno.Parent = gui
 	zaoblit(okno, 20)
-	local omezeni = Instance.new("UISizeConstraint")
-	omezeni.MaxSize = Vector2.new(720, 400)
-	omezeni.MinSize = Vector2.new(720, 400)
-	omezeni.Parent = okno
+	local okraj = ramek(okno, SEDA, 4)
+	local symbol = Obrazky.misto(okno, UDim2.fromOffset(40, 34), 36)
+	local mera = Instance.new("UIScale")
+	mera.Parent = okno
+	local function meritkoOkna(): number
+		return math.clamp((gui.Size.Y.Offset - 164) / 400, 0.5, 1)
+	end
+	local animace: Tween? = nil
+	gui:GetPropertyChangedSignal("Size"):Connect(function()
+		if animace then animace:Cancel() end
+		mera.Scale = meritkoOkna()
+	end)
 
 	local nadpis = text(okno, 32, Enum.TextXAlignment.Left)
 	nadpis.Name = "Nadpis"
-	nadpis.Position = UDim2.fromOffset(24, 12)
+	nadpis.Position = UDim2.fromOffset(70, 12)
 	nadpis.Size = UDim2.new(1, -96, 0, 44)
 
 	local zavrit = tlacitko(okno, Texty.ZAVRIT, Color3.fromRGB(230, 80, 80))
@@ -1324,16 +1350,6 @@ local function postavitMenu(gui: Frame)
 		obsah.Parent = okno
 		return obsah
 	end
-	local function brzy(obsah: Frame)
-		local napis = text(obsah, 28)
-		napis.Size = UDim2.fromScale(1, 1)
-		napis.BackgroundTransparency = 0
-		napis.BackgroundColor3 = SEDA
-		napis.TextColor3 = Color3.fromRGB(170, 178, 200)
-		napis.Text = Texty.BRZY
-		zaoblit(napis, 14)
-	end
-
 	local zalozky = {
 		{ jmeno = "Obchod", text = Texty.OBCHOD, barva = ZELENA, obsah = novyObsah("Obchod") },
 		{ jmeno = "Farma", text = Texty.FARMA, barva = Color3.fromRGB(200, 150, 60), obsah = novyObsah("Farma") },
@@ -1350,6 +1366,7 @@ local function postavitMenu(gui: Frame)
 		vybratDomov(hnizdo)
 	end)
 
+	local okraje: {[string]: UIStroke} = {}
 	local otevrene: string? = nil
 	local prepnout: (jmeno: string?) -> ()
 	function vybratDomov(hnizdo: number)
@@ -1357,27 +1374,27 @@ local function postavitMenu(gui: Frame)
 		Stavba.otevrit(true, hnizdo)
 	end
 	function prepnout(jmeno: string?)
-		if jmeno == nil or jmeno == otevrene then
-			otevrene = nil
-			okno.Visible = false
-			return
-		end
+		if jmeno == otevrene then jmeno = nil end
+		local byloOtevrene = okno.Visible
 		otevrene = jmeno
 		for _, zalozka in zalozky do
-			zalozka.obsah.Visible = zalozka.jmeno == jmeno
-			if zalozka.jmeno == jmeno then
+			local aktivni = zalozka.jmeno == jmeno
+			zalozka.obsah.Visible = aktivni
+			okraje[zalozka.jmeno].Color = if aktivni then Color3.fromRGB(255, 219, 88) else TMAVA
+			if aktivni then
 				nadpis.Text = zalozka.text
+				okraj.Color = zalozka.barva
+				Obrazky.nastav(symbol, zalozka.jmeno)
 			end
 		end
-		okno.Visible = true
-		local mera = Instance.new("UIScale")
-		mera.Scale = 0.9
-		mera.Parent = okno
-		local tween = TweenService:Create(mera, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
-		tween.Completed:Connect(function()
-			mera:Destroy()
-		end)
-		tween:Play()
+		okno.Visible = jmeno ~= nil
+		if okno.Visible and not byloOtevrene then
+			if animace then animace:Cancel() end
+			local cil = meritkoOkna()
+			mera.Scale = cil * 0.94
+			animace = TweenService:Create(mera, TweenInfo.new(0.14, Enum.EasingStyle.Quad), { Scale = cil })
+			animace:Play()
+		end
 	end
 	zavrit.Activated:Connect(function()
 		prepnout(nil)
@@ -1387,8 +1404,8 @@ local function postavitMenu(gui: Frame)
 	local lista = Instance.new("Frame")
 	lista.Name = "Menu"
 	lista.AnchorPoint = Vector2.new(0.5, 1)
-	lista.Position = UDim2.new(0.5, 0, 1, -16)
-	lista.Size = UDim2.fromOffset(7 * 104 + 6 * 8, 60)
+	lista.Position = UDim2.new(0.5, 0, 1, -12)
+	lista.Size = UDim2.fromOffset(7 * 104 + 6 * 8, 72)
 	lista.BackgroundTransparency = 1
 	lista.Parent = gui
 	local rada = Instance.new("UIListLayout")
@@ -1397,32 +1414,91 @@ local function postavitMenu(gui: Frame)
 	rada.Padding = UDim.new(0, 8)
 	rada.Parent = lista
 
-	local stavet = tlacitko(lista, Texty.STAVET, Color3.fromRGB(28, 155, 159))
-	stavet.Name = "Build"
-	stavet.Size = UDim2.fromOffset(104, 60)
-	stavet.TextSize = 20
-	stavet.LayoutOrder = 0
-	obrys(stavet, 3)
+	local function dlazdice(klic: string, nazev: string, barva: Color3, poradi: number): TextButton
+		local t = tlacitko(lista, nazev, barva)
+		t.Name = klic
+		t.LayoutOrder = poradi
+		t.Size = UDim2.fromOffset(104, 72)
+		t.TextTransparency = 1
+		okraje[klic] = ramek(t, TMAVA, 3)
+		local prechod = Instance.new("UIGradient")
+		prechod.Rotation = 90
+		prechod.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.9, Color3.fromRGB(203, 212, 236)),
+			ColorSequenceKeypoint.new(0.91, Color3.fromRGB(157, 168, 197)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(157, 168, 197)),
+		})
+		prechod.Parent = t
+		-- Dva studsy po stranach znacky.
+		for _, x in { 14, 90 } do
+			local stud = Instance.new("Frame")
+			stud.Size = UDim2.fromOffset(10, 9)
+			stud.Position = UDim2.fromOffset(x - 5, 9)
+			stud.BackgroundColor3 = barva:Lerp(Color3.new(1, 1, 1), 0.35)
+			stud.Parent = t
+			zaoblit(stud, 4)
+			ramek(stud, barva:Lerp(TMAVA, 0.25), 1.5)
+		end
+		Obrazky.ikona(t, klic, UDim2.fromOffset(52, 23), 36)
+		local napis = text(t, 18)
+		napis.Position = UDim2.fromOffset(4, 42)
+		napis.Size = UDim2.fromOffset(96, 22)
+		napis.Text = nazev
+		Obrazky.limit(napis, 18)
+		obrys(napis, 2)
+		return t
+	end
+	local stavet = dlazdice("Build", Texty.STAVET, Color3.fromRGB(28, 178, 181), 0)
 	stavet.Activated:Connect(function()
 		prepnout(nil)
 		Stavba.otevrit(false)
 	end)
+	local function oznaceni(t: TextButton): TextLabel
+		local odznak = text(t, 20)
+		odznak.Name = "Ready"
+		odznak.Size = UDim2.fromOffset(26, 26)
+		odznak.Position = UDim2.new(1, -26, 0, -9)
+		odznak.Text = "!"
+		odznak.TextColor3 = TMAVA
+		odznak.BackgroundTransparency = 0
+		odznak.BackgroundColor3 = Color3.fromRGB(255, 222, 77)
+		odznak.ZIndex = 3
+		odznak.Visible = false
+		zaoblit(odznak, 13)
+		ramek(odznak, TMAVA, 2)
+		return odznak
+	end
+	local odznaky: {[string]: TextLabel} = {}
 	for poradi, zalozka in zalozky do
-		local t = tlacitko(lista, zalozka.text, zalozka.barva)
-		t.Name = zalozka.jmeno
-		t.LayoutOrder = poradi
-		t.Size = UDim2.fromOffset(104, 60)
-		t.TextSize = 19
-		obrys(t, 3)
+		local t = dlazdice(zalozka.jmeno, zalozka.text, zalozka.barva, poradi)
+		if zalozka.jmeno == "Hrad" or zalozka.jmeno == "Farma" then
+			odznaky[zalozka.jmeno] = oznaceni(t)
+		end
 		t.Activated:Connect(function()
 			prepnout(zalozka.jmeno)
 		end)
 	end
+	table.insert(obnovovace, function()
+		local s = stav
+		if not s then return end
+		local sklizen = false
+		for _, pole in s.farma do
+			if pole.plodina ~= "" and pole.zbyva <= os.clock() - stavPrijat then
+				sklizen = true
+				break
+			end
+		end
+		odznaky.Farma.Visible = sklizen
+		odznaky.Hrad.Visible = zbyvaLihnuti() == 0
+	end)
+	return okno
 end
 
 function Hud.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ResetOnSpawn = false
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 
@@ -1440,16 +1516,18 @@ function Hud.start()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit)
 	prizpusobit()
-	postavitZlato(plocha)
+	local okno = postavitMenu(plocha)
+	postavitZlato(plocha, okno)
 
 	-- Cesta na verejne molo a zpet (vpravo nahore)
 	local cesta = tlacitko(plocha, Texty.PRISTAV, Color3.fromRGB(57, 142, 137))
 	cesta.Name = "Cesta"
 	cesta.AnchorPoint = Vector2.new(1, 0)
 	cesta.Position = UDim2.new(1, -16, 0, 12)
-	cesta.Size = UDim2.fromOffset(150, 52)
+	cesta.Size = UDim2.fromOffset(150, 46)
 	cesta.TextSize = 24
-	obrys(cesta, 3)
+	local lod = Obrazky.vedle(cesta, "Pristav", 36)
+	ramek(cesta, TMAVA, 2)
 	-- Mimo vlastni souostrovi (molo, navsteva) vede tlacitko domu
 	local function jsemDoma(): boolean
 		local naOstrove = hrac:GetAttribute("NaOstrove")
@@ -1460,20 +1538,48 @@ function Hud.start()
 	end)
 	table.insert(obnovovace, function()
 		cesta.Text = if jsemDoma() then Texty.PRISTAV else Texty.DOMU
+		Obrazky.nastav(lod, if jsemDoma() then "Pristav" else "Domu")
 	end)
-	postavitMenu(plocha)
 
 	-- Tutorial: jedna rada podle toho, co hrac jeste neudelal
-	local rada = text(plocha, 19)
+	local rada = Instance.new("Frame")
 	rada.Name = "Rada"
+	rada.Parent = plocha
+	local obrazekRady = Obrazky.misto(rada, UDim2.fromOffset(28, 28), 36)
+	local pokyn = text(rada, 19)
+	pokyn.Size = UDim2.new(1, -68, 1, -6)
+	pokyn.Position = UDim2.fromOffset(52, 3)
 	rada.AnchorPoint = Vector2.new(0.5, 0)
-	rada.TextWrapped = true
-	rada.Position = UDim2.new(0.5, 90, 0, 72)
-	rada.Size = UDim2.fromOffset(500, 48)
+	pokyn.TextWrapped = true
+	rada.Position = UDim2.new(0.5, 12, 0, 68)
+	local function sirkaRady()
+		rada.Size = UDim2.fromOffset(math.clamp(plocha.Size.X.Offset - 400, 360, 540), 56)
+	end
+	plocha:GetPropertyChangedSignal("Size"):Connect(sirkaRady)
+	sirkaRady()
+	Obrazky.limit(pokyn, 19)
 	rada.BackgroundTransparency = 0.2
 	rada.BackgroundColor3 = TMAVA
 	rada.Visible = false
-	zaoblit(rada, 20)
+	zaoblit(rada, 14)
+	-- Stejna znacka v napovede i na tlacitku, ktere hrac hleda.
+	local obrazkyRad: {[string]: string} = {
+		[Texty.RADA_VEZMI_VEJCE] = "Hnizdo",
+		[Texty.RADA_NES_DONES] = "Hrad",
+		[Texty.RADA_NES_PLNO] = "Hrad",
+		[Texty.RADA_KUP_VEJCE] = "Obchod",
+		[Texty.RADA_LIHNE_SE_ZAHON] = "Build",
+		[Texty.RADA_LIHNE_SE] = "Farma",
+		[Texty.RADA_VYLIHNI] = "Hrad",
+		[Texty.RADA_BOJUJ] = "Souboj",
+		[Texty.RADA_NAKRM] = "Sbirka",
+		[Texty.RADA_SKLID] = "Farma",
+		[Texty.RADA_ROSTE] = "Zlato",
+		[Texty.RADA_ZAHON] = "Build",
+		[Texty.RADA_ZASAD] = "Farma",
+		[Texty.PLNY_HABITAT] = "Zlato",
+		[Texty.RADA_PRISTAV] = "Pristav",
+	}
 	table.insert(obnovovace, function()
 		local s = stav
 		if not s then
@@ -1528,8 +1634,11 @@ function Hud.start()
 			-- Po prvni vyhre ve vezi pozveme hrace do pristavu (jen dokud nema zadnou melodii)
 			napoveda = Texty.RADA_PRISTAV
 		end
-		rada.Visible = napoveda ~= nil and not (plocha:FindFirstChild("Okno") :: Frame).Visible
-		rada.Text = napoveda or ""
+		rada.Visible = napoveda ~= nil and hrac:GetAttribute("VPristavu") ~= true and not okno.Visible
+		if napoveda and rada.Visible then
+			pokyn.Text = napoveda
+			Obrazky.nastav(obrazekRady, if hostitel then "Domu" else obrazkyRad[napoveda] or "Build")
+		end
 	end)
 
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
