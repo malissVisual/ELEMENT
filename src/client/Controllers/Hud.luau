@@ -22,6 +22,7 @@ local Obrazky = require(script.Parent.Parent.Obrazky)
 local Vyloha = require(script.Parent.Vyloha)
 local CestaPribehu = require(script.Parent.CestaPribehu)
 local Mazlicci = require(script.Parent.Mazlicci)
+local Milnik = require(script.Parent.Milnik)
 
 local Hud = {}
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
@@ -69,6 +70,7 @@ local ZELENA = Color3.fromRGB(36, 173, 105)
 local VYPNUTA = Color3.fromRGB(110, 116, 130)
 
 local stav: Stav? = nil
+local bojuje = false -- okno Battle je pruh u dolniho okraje a kamera se diva do areny
 local stavPrijat = 0 -- os.clock(), kdy stav prisel
 local obnovovace: { () -> () } = {} -- funkce, ktere prekresli casti HUDu
 local poStavu: { () -> () } = {} -- funkce, ktere se zavolaji, kdyz prijde novy stav
@@ -526,6 +528,32 @@ local function postavitZlato(gui: Frame, okno: Frame)
 		vyber.Text = `{if zamceno then "      " else ""}{Texty.VYBRAT} +{sCarkami(ceka)}`
 		vyber.BackgroundColor3 = if zamceno then Color3.fromRGB(150, 110, 220) elseif ceka > 0 then ZELENA else VYPNUTA
 		prijem.Text = Texty.zaMinutu(math.floor(s.prijem * 60 + 0.5))
+	end)
+
+	-- Stitek s dalsim milnikem souostrovi (Controllers/Milnik): pod prijmem za minutu, nebo na miste Collect,
+	-- dokud neni co vybirat. Jen na pohled. Schova se s Collect (okno na male obrazovce), pri souboji, scene,
+	-- mimo vlastni souostrovi a pod panelem vybehu; v Build je vypnuty cely HUD.
+	local cilRam, ukazCil = Milnik.postavit(gui, { text = text, zaoblit = zaoblit })
+	table.insert(obnovovace, function()
+		local s = stav
+		if not s then
+			cilRam.Visible = false
+			return
+		end
+		local maCo = ukazCil(s :: any)
+		cilRam.Position = UDim2.fromOffset(16, if vyber.Visible then 148 else 68)
+		local naOstrove = hrac:GetAttribute("NaOstrove")
+		local doma = hrac:GetAttribute("VPristavu") ~= true and (naOstrove == nil or naOstrove == hrac:GetAttribute("Ostrov"))
+		local maleOkno = okno.Visible and gui.Size.X.Offset < 1120 and gui.Size.Y.Offset < 740
+		local hraciGui = hrac:FindFirstChildOfClass("PlayerGui")
+		local scena = hraciGui ~= nil and (hraciGui:FindFirstChild("HatchScene") ~= nil or hraciGui:FindFirstChild("IslandScene") ~= nil)
+		local panel = hrac:GetAttribute("PanelVybehu")
+		local podPanelem = false
+		if typeof(panel) == "Rect" then
+			local odkud, velikost = cilRam.AbsolutePosition, cilRam.AbsoluteSize
+			podPanelem = odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
+		end
+		cilRam.Visible = maCo and doma and not bojuje and not maleOkno and not scena and not podPanelem
 	end)
 end
 
@@ -1627,6 +1655,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 	local function doAreny(zapnout: boolean)
 		if vArene ~= zapnout then
 			vArene = zapnout
+			bojuje = zapnout
 			pruhDole(zapnout)
 			Zapas.sledovat(zapnout)
 		end
@@ -2870,6 +2899,26 @@ function Hud.start()
 	-- vejce, chovna a prvni krizeni se dvema dorostlymi, dalsi useky mostu, pristav), 3. farma.
 	-- Na cil, na ktery hrac jeste nema zlato, rada rekne setrit (Texty.radaSetri), at nemiri na neco, co nejde.
 	-- Vraci text a obrazek rady.
+	-- Cedule dalsiho useku mostu ve svete: model Bridge_<usek> stavi Uklid.postavitMosty. Atribut Kupovat
+	-- rika, jestli server usek proda (Uklid.coBraniUseku), ploska Pad lezi u cedule. Kdyz model u klienta
+	-- neni (hrac je daleko), plati jen pravidla ze stavu.
+	local function modelUseku(usek: number): Instance?
+		local cislo = hrac:GetAttribute("Ostrov")
+		local ostrovy = workspace:FindFirstChild("Ostrovy")
+		local model = if ostrovy and typeof(cislo) == "number" then ostrovy:FindFirstChild("Ostrov_" .. cislo) else nil
+		local obsah = model and model:FindFirstChild("Obsah")
+		local zonyVeSvete = obsah and obsah:FindFirstChild("Zones")
+		return if zonyVeSvete then zonyVeSvete:FindFirstChild("Bridge_" .. usek) else nil
+	end
+	local U_CEDULE = 34 -- do kolika studu od plosky u cedule hrac "stoji u rozcesti" (po koupi useku je dalsi cedule o usek dal)
+	local function stojimU(cedule: Instance): boolean
+		local ploska = cedule:FindFirstChild("Pad")
+		local postava = hrac.Character
+		if not (ploska and ploska:IsA("BasePart") and postava) then
+			return false
+		end
+		return (postava:GetPivot().Position - ploska.Position).Magnitude < U_CEDULE
+	end
 	local function radaSMazlickem(s: Stav, zbyva: number?): (string?, string?)
 		local mam = zlato()
 		local lihneSe = zbyva ~= nil and zbyva > 0
@@ -2885,6 +2934,50 @@ function Hud.start()
 				jdeKrmit = true
 			end
 		end
+		-- Most k dalsimu ostrovu vede z rozcesti na konci Farmlandu a stavi se po usecich (Shared.Mosty)
+		local dalsiOstrov = Stavby.ostrovu(s.zony) + 1
+		local ostrov = Config.OSTROVY[dalsiOstrov]
+		local mosty = s.mosty or {}
+		local usek = if ostrov then Mosty.dalsi(mosty, dalsiOstrov) else nil
+		if usek and dalsiOstrov == 2 and Mosty.poradi(usek) == 1 then
+			-- Prvni usek jde postavit az s celym koupenym Farmlandem (server: Uklid.coBraniUseku).
+			-- Do te doby rada k mostu mlci a hrace vedou parcely.
+			for zona = 1, Zony.NA_OSTROV do
+				if not Zony.koupena(s.zony, zona) then
+					usek = nil
+					break
+				end
+			end
+		end
+		-- Server chce cely Farmland u kazdeho mostu, na kterem jeste nic nestoji (stary profil muze mit
+		-- dalsi ostrov bez vsech parcel Farmlandu): ani tam rada k ceduli neposila
+		if usek and Mosty.uklizeno(mosty, dalsiOstrov) == 0 and Milnik.parcel(s.zony) < Zony.NA_OSTROV then
+			usek = nil
+		end
+		-- Cedule ve svete vi nejlip, jestli usek proda (atribut Kupovat). Kdyz odmita, rada k mostu mlci.
+		local uCedule = false
+		local cedule = if usek then modelUseku(usek) else nil
+		if cedule then
+			if cedule:GetAttribute("Kupovat") ~= true then
+				usek = nil
+			else
+				uCedule = stojimU(cedule)
+			end
+		end
+		local cenaUseku = if usek then Mosty.cena(usek) else nil
+		-- Hrac stoji u cedule se zlatem na usek: rada ho neposila jinam (ani k vejci nebo na farmu)
+		if ostrov and cenaUseku and uCedule and mam >= cenaUseku then
+			return Texty.radaMostTady(ostrov.jmeno), "Most"
+		end
+		-- Prvni usek mostu na druhy ostrov: cedule ho proda s mazlickem a celym koupenym Farmlandem,
+		-- i kdyz hrac jeste nevyhral prvni zkousku (Uklid.coBraniUseku). Do N2 cekal na prvni vyhru.
+		-- naPrvni = jeho cena, dokud je na rade.
+		local prvniUsek = if ostrov then Mosty.useky(dalsiOstrov) else nil
+		local naPrvni: number? = nil
+		if ostrov and usek and cenaUseku and dalsiOstrov == 2 and usek == prvniUsek then
+			naPrvni = cenaUseku
+		end
+		local maNaPrvni = naPrvni ~= nil and mam >= naPrvni
 		-- Hotove vejce na vezi: vylihnout, nebo mu nejdriv postavit domov
 		if zbyva == 0 then
 			for n = 1, MAX_HNIZD do
@@ -2911,25 +3004,10 @@ function Hud.start()
 		if plnyHabitat(s) then
 			return Texty.PLNY_HABITAT, "Zlato"
 		end
-		-- Most k dalsimu ostrovu vede z rozcesti na konci Farmlandu a stavi se po usecich (Shared.Mosty)
-		local dalsiOstrov = Stavby.ostrovu(s.zony) + 1
-		local ostrov = Config.OSTROVY[dalsiOstrov]
-		local mosty = s.mosty or {}
-		local usek = if ostrov then Mosty.dalsi(mosty, dalsiOstrov) else nil
-		if usek and dalsiOstrov == 2 and Mosty.poradi(usek) == 1 then
-			-- Prvni usek jde postavit az s celym koupenym Farmlandem (server: Uklid.coBraniUseku).
-			-- Do te doby rada k mostu mlci a hrace vedou parcely.
-			for zona = 1, Zony.NA_OSTROV do
-				if not Zony.koupena(s.zony, zona) then
-					usek = nil
-					break
-				end
-			end
-		end
-		local cenaUseku = if usek then Mosty.cena(usek) else nil
 		-- Arena stoji, mazlicek je junior a hrac jeste nebojoval: prvni souboj ma prednost pred sklizni a krmenim
 		-- (hrac za arenu prave zaplatil a ceka na ni). Mladsi mazlicek jde nejdriv pres farmu.
-		if s.patro == 0 and s.arena and nejvyssi >= Druhy.LEVEL_KRIZENI then
+		-- Kdyz ma hrac zlato na prvni usek mostu, prvni souboj pocka: rada ho nejdriv posle na rozcesti.
+		if s.patro == 0 and s.arena and nejvyssi >= Druhy.LEVEL_KRIZENI and not maNaPrvni then
 			return Texty.RADA_BOJUJ, "Souboj"
 		end
 		-- Farma: sklidit a nakrmit jde hned
@@ -2948,6 +3026,9 @@ function Hud.start()
 		end
 		if jdeKrmit and s.jidlo >= Config.TVOROVE.JIDLA_NA_KRMENI then
 			return if mladat > 0 then Texty.RADA_NAKRM else Texty.RADA_NAKRM_DAL, "Sbirka"
+		end
+		if ostrov and maNaPrvni then
+			return Texty.radaMostHud(ostrov.jmeno), "Most"
 		end
 		if s.patro == 0 then
 			-- Prvni souboj: bez areny se nebojuje. Arenu radime az juniorovi (nebo kdyz ji hrac ma v zasobe).
@@ -2969,15 +3050,13 @@ function Hud.start()
 					return kRuine, obrazekRuiny
 				end
 			end
-		else
-			-- Po prvni vyhre: prvni usek mostu na druhy ostrov
-			local prvniUsek = if ostrov then Mosty.useky(dalsiOstrov) else nil
-			if ostrov and usek and cenaUseku and dalsiOstrov == 2 and usek == prvniUsek then
-				if mam >= cenaUseku then
-					return Texty.radaMostHud(ostrov.jmeno), "Most"
-				end
-				return setrit(s, cenaUseku, Texty.CIL_MOST)
-			end
+		end
+		-- Na prvni usek mostu hrac jeste nema: setrit radime az po prvni vyhre nebo dorostlemu,
+		-- mlade jde nejdriv pres farmu
+		if naPrvni and (s.patro > 0 or mladat == 0) then
+			return setrit(s, naPrvni, Texty.CIL_MOST)
+		end
+		if s.patro > 0 then
 			-- Druhy mazlicek, at je s kym krizit. Novy druh vznikne jen ze dvou ruznych zivlu, proto radime
 			-- nejlevnejsi vejce jineho zivlu, nez ma prvni mazlicek. Obchod ho proda, az ma kde bydlet:
 			-- nejdriv habitat jeho zivlu, potom vejce.
@@ -3037,15 +3116,15 @@ function Hud.start()
 			-- Dokud hrac ma mlade, vede ho farma niz (vykrmit ho na juniora). Teprve potom dalsi useky mostu a pristav.
 			-- Stejne tak dokud se lihne vejce a hrac jeste nema dva dorostle: za par vterin bude mit mlade,
 			-- most ani pristav ho nemaji odvest od veze a utratit mu zlato.
-			if mladat == 0 and not (lihneSe and dorostlych < 2) then
-				-- Dalsi usek mostu, kdyz na nej hrac ma
-				if ostrov and usek and cenaUseku and mam >= cenaUseku then
-					return Texty.radaMostHud(ostrov.jmeno), "Most"
-				end
-				-- Pozvanka do pristavu (jen dokud hrac nema zadnou melodii)
-				if (hrac:GetAttribute("Melodii") or 0) == 0 then
-					return Texty.RADA_PRISTAV, "Pristav"
-				end
+		end
+		if mladat == 0 and not (lihneSe and dorostlych < 2) then
+			-- Dalsi usek mostu, kdyz na nej hrac ma (i pred prvni vyhrou)
+			if ostrov and usek and cenaUseku and mam >= cenaUseku then
+				return Texty.radaMostHud(ostrov.jmeno), "Most"
+			end
+			-- Pozvanka do pristavu po prvni vyhre (jen dokud hrac nema zadnou melodii)
+			if s.patro > 0 and (hrac:GetAttribute("Melodii") or 0) == 0 then
+				return Texty.RADA_PRISTAV, "Pristav"
 			end
 		end
 		-- Farma: jidlo na dalsi rust

@@ -115,19 +115,19 @@ local Texty = {
 	end,
 	RADA_VEZMI_VEJCE = "Welcome to Farmland! Walk up to an egg and take your first pet egg. It is free.",
 	RADA_NES_UKLID = "You are carrying your egg! Walk to a rock or tree and hold E to clear your land.",
-	RADA_NES_LIHEN = "Land is clear! Open Build and build your Hatchery castle. It is free.",
+	RADA_NES_LIHEN = "Land is clear! Open Build and build your tower. It is free.",
 	RADA_NES_DONES = "Carry your egg to the tower!",
 	RADA_NES_PLNO = "All tower nests are busy. Hatch an egg, then bring yours in.",
-	STAVENISTE_LIHNE = "Hatchery goes here\nOpen Build",
+	STAVENISTE_LIHNE = "Tower goes here\nOpen Build",
 	STAVENISTE_ZAHONU = "Farm house goes here\nOpen Build",
-	STAVET_LIHEN = "Build Hatchery\nFree",
+	STAVET_LIHEN = "Build tower\nFree",
 	BUDOVA_PO_UKLIDU = "Clear your\nfirst zone",
 	stavetZahon = function(cena: number): string
 		return if cena == 0 then "Farm house\nFree" else `Farm house\n{cena} gold`
 	end,
-	LIHEN_NESTOJI = "No Hatchery yet. Open Build and build it, it is free.",
+	LIHEN_NESTOJI = "No tower yet. Open Build and build it, it is free.",
 	ZAHON_NESTOJI = "Not built yet.\nOpen Build.",
-	RADA_LIHEN = "Now open Build and build your Hatchery. It is free!",
+	RADA_LIHEN = "Now open Build and build your tower. It is free!",
 	RADA_ZAHON = "Your baby is hungry! Open Build and add a farm house to grow food.",
 	RADA_LIHNE_SE_ZAHON = "Your egg is hatching. Open Build and add your first farm house meanwhile!",
 	RADA_UKLID = "Tip: walk to a rock or tree and hold E. Your pickaxe, axe and shovel clear it for gold.",
@@ -156,10 +156,10 @@ local Texty = {
 	KOUPIT = "Buy",
 	VYLIHNOUT = "Hatch!",
 	VYBRAT = "Collect",
-	LIHEN_PRAZDNA = "Hatchery is empty. Buy an egg!",
+	LIHEN_PRAZDNA = "The tower nests are empty. Buy an egg!",
 	LIHEN_PRAZDNA_KRATCE = "Empty",
 	LIHEN_CHCE_VYBEH = "Empty. Buy an egg!",
-	LIHEN_PLNA = "Hatchery is busy",
+	LIHEN_PLNA = "The tower nests are busy",
 	VYBEHY_PLNE = "Your island is full",
 	lihneSe = function(jmeno: string, sekund: number): string
 		return `{jmeno} egg hatches in {sekund}s`
@@ -267,7 +267,7 @@ local Texty = {
 		return `{jmeno} egg in your arms! Carry it to the tower.`
 	end,
 	vejceZdarma = function(jmeno: string): string
-		return `Free {jmeno} egg in your hatchery!`
+		return `Free {jmeno} egg in a tower nest!`
 	end,
 
 	-- Tutorial: rada nahore na obrazovce
@@ -445,8 +445,8 @@ local Texty = {
 	end,
 	KRIZENI_BEZI_POPIS = "Your pets are at the Breeding Den. Rarer eggs take longer, so the wait is a hint!",
 	KRIZENI_HOTOVO = "Your egg is ready!",
-	KRIZENI_HOTOVO_POPIS = "Collect it to send it to a free castle nest.",
-	KRIZENI_BEZ_HNIZDA = "All castle nests are busy. Hatch an egg, then collect this one.",
+	KRIZENI_HOTOVO_POPIS = "Collect it to send it to a free tower nest.",
+	KRIZENI_BEZ_HNIZDA = "All tower nests are busy. Hatch an egg, then collect this one.",
 	KRIZENI_VE_SBIRCE = "Breed two pets at your Breeding Den to get a new kind.",
 	HABITAT = "Habitat", -- dlazdice v rade staveb, ktera rozbali vyber zivlu
 	STAVBA_ZIVEL = "Pick an element for the new habitat.",
@@ -496,7 +496,7 @@ local Texty = {
 	end,
 	HABITAT_MAX = "Max level",
 	NEJDE_BREH = "Too close to the shore.",
-	NEJDE_CESTA = "Keep the path to the castle and the bridge free.",
+	NEJDE_CESTA = "Keep the path to the tower and the bridge free.",
 	NEJDE_ZONA = "This land is not yours yet. Buy it first.",
 	NEJDE_NEPORADEK = "Junk is in the way. Clear it or pick another spot.",
 	NEJDE_RUST = "No room to grow here.\nMove it first.",
@@ -524,7 +524,7 @@ local Texty = {
 
 	-- Hrad, hnizda a gemy
 	HRAD = "Nests", -- okno hnizd, dlazdice v nabidce i vyzva u veze
-	VEZ = "Hatchery", -- co vyzva u veze otevira (druhy radek vyzvy)
+	VEZ = "Tower", -- co vyzva u veze otevira (druhy radek vyzvy)
 	HNIZDO_KUP_VEJCE = "Empty nest · buy an egg in the Shop",
 	HNIZDO_HOTOVE = "Ready!",
 	HNIZDO_ODEMKNOUT = "Unlock",
@@ -573,7 +573,7 @@ local Texty = {
 	PASS_DVOJITE_JIDLO = "Double Food",
 	PASS_DVOJITE_JIDLO_POPIS = "Every harvest gives twice as much food.",
 	PASS_DRUHA_LIHEN = "Extra Nest",
-	PASS_DRUHA_LIHEN_POPIS = "One more castle nest: hatch one more egg at the same time.",
+	PASS_DRUHA_LIHEN_POPIS = "One more tower nest: hatch two eggs at once.",
 	cenaPassu = function(robux: number): string
 		return `{robux} Robux`
 	end,
@@ -703,6 +703,18 @@ function Texty.radaVyberMince(co: string): string
 end
 
 -- Okno Battle po porazeni krale (pruh pribehu je cely zlaty, kral jde vyzvat znovu)
+-- Stitek s dalsim milnikem souostrovi (Controllers/Milnik) a rada u cedule mostu
+function Texty.milnikParcely(mam: number, celkem: number): string
+	return `Farmland {mam}/{celkem} plots`
+end
+function Texty.milnikMost(ostrov: string, stoji: number, celkem: number): string
+	return `Bridge to {ostrov} {stoji}/{celkem}`
+end
+Texty.MILNIK_HOTOVO = "All islands unlocked"
+function Texty.radaMostTady(ostrov: string): string
+	return `You are at the bridge sign! Pay for the next part and the bridge to {ostrov} builds itself.`
+end
+
 Texty.PRIBEH_HOTOV = "Every guardian bows to you. Challenge the Ember King again any time!"
 
 -- Pruh do dalsi urovne: "120 / 180 XP"
