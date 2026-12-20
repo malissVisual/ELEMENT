@@ -6,6 +6,11 @@ local function clen(slovo: string): string
 	return if string.find(slovo, "^[AEIOU]") then "an" else "a"
 end
 
+-- Pocet gemu: "1 gem", ale "2 gems"
+local function gemu(pocet: number): string
+	return if pocet == 1 then "1 gem" else `{pocet} gems`
+end
+
 local Texty = {
 	VOLNY_OSTROV = "Free Island",
 	SERVER_PLNY = "There is no free island on this server. Please try joining again.",
@@ -432,14 +437,14 @@ local Texty = {
 	NEJDE_ZLATO = "Not enough gold.",
 	NEJDE_ZIVEL = "Build a habitat for your egg first.",
 	umistitDo = function(zivel: string): string
-		return `Pick a {zivel} habitat with a free spot for your pet.`
+		return `Pick {clen(zivel)} {zivel} habitat with a free spot for your pet.`
 	end,
 	chybiHabitat = function(zivel: string): string
 		return `No free {zivel} habitat. Build one or upgrade one first.`
 	end,
 	PRESADIT = "Pick another habitat for this pet.",
 	radaHabitat = function(zivel: string): string
-		return `Open Build and place a {zivel} Habitat for your pet. The first one is free!`
+		return `Open Build and place {clen(zivel)} {zivel} Habitat for your pet. The first one is free!`
 	end,
 	BEZ_DOMOVA = "A pet has no home. Open Build, tap it and pick a habitat.",
 	PLNY_HABITAT = "A habitat is full of gold! Tap the coin above it.",
@@ -476,14 +481,14 @@ local Texty = {
 		return `Eggs hatch faster.\nLevel {uroven}/{nejvic} · {procent}% of the time`
 	end,
 	cenaGemy = function(gemy: number): string
-		return `{gemy} gems`
+		return gemu(gemy)
 	end,
 	GEMY_RADA = "Gems are rare. Win new tower floors, hatch new species and clear whole zones.",
 	balicekGemu = function(gemy: number, robux: number): string
-		return `+{gemy} gems\n{robux} Robux`
+		return `+{gemu(gemy)}\n{robux} Robux`
 	end,
 	gemyZaVyhru = function(gemy: number): string
-		return `+{gemy} gems`
+		return `+{gemu(gemy)}`
 	end,
 
 	-- Game passy

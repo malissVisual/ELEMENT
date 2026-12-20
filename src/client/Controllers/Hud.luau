@@ -2901,7 +2901,11 @@ function Hud.start()
 		else
 			napoveda, obrazek = radaSMazlickem(s, zbyva)
 		end
-		rada.Visible = napoveda ~= nil and hrac:GetAttribute("VPristavu") ~= true and not okno.Visible
+		-- Behem kratke sceny (lihnuti, prulet nad novym ostrovem; vrstvy z Sceny.preskoceni) rada mizi:
+		-- na telefonu by zakryla stitek "New!" a hlavu vyskakujiciho mladete
+		local hraciGui = gui.Parent
+		local scena = hraciGui ~= nil and (hraciGui:FindFirstChild("HatchScene") ~= nil or hraciGui:FindFirstChild("IslandScene") ~= nil)
+		rada.Visible = napoveda ~= nil and hrac:GetAttribute("VPristavu") ~= true and not okno.Visible and not scena
 		if napoveda and rada.Visible then
 			pokyn.Text = napoveda
 			Obrazky.nastav(obrazekRady, if hostitel then "Domu" else obrazek or obrazkyRad[napoveda] or "Build")

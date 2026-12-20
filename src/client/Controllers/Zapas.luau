@@ -97,6 +97,32 @@ local hrac = Players.LocalPlayer
 local sleduji = false
 local pohled: Tween? = nil
 
+-- Cedule parcel a useku mostu ("Locked plot · 100 gold") stoji kolem areny a v zaberu souboje by
+-- jejich napisy svitily mezi bojovniky. Po dobu pohledu do areny je klient majitele schova,
+-- po souboji je vrati. Ostatni hraci je vidi dal.
+local schovaneCedule: { BillboardGui } = {}
+
+local function schovatCedule(arena: Instance)
+	local obsah = arena.Parent
+	local zony = obsah and obsah:FindFirstChild("Zones")
+	if not zony then
+		return
+	end
+	for _, prvek in zony:GetDescendants() do
+		if prvek:IsA("BillboardGui") and prvek.Enabled then
+			prvek.Enabled = false
+			table.insert(schovaneCedule, prvek)
+		end
+	end
+end
+
+local function vratitCedule()
+	for _, tabule in schovaneCedule do
+		tabule.Enabled = true
+	end
+	table.clear(schovaneCedule)
+end
+
 local function namirit()
 	local kamera = workspace.CurrentCamera
 	if not sleduji or not kamera then
@@ -134,6 +160,7 @@ local function namirit()
 			local odkud = misto:PointToWorldSpace(Vector3.new(0, vyska, -dal))
 			local kam = misto:PointToWorldSpace(Vector3.new(0, vyska - dal * math.tan(sklon), 0))
 			kamera.CameraType = Enum.CameraType.Scriptable
+			schovatCedule(arena)
 			if pohled then
 				pohled:Cancel()
 			end
@@ -162,6 +189,7 @@ function Zapas.sledovat(zapnout: boolean)
 		pohled:Cancel()
 		pohled = nil
 	end
+	vratitCedule()
 	local kamera = workspace.CurrentCamera
 	if kamera and kamera.CameraType == Enum.CameraType.Scriptable then
 		kamera.CameraType = Enum.CameraType.Custom
