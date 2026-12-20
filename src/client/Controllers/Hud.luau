@@ -101,12 +101,14 @@ end
 -- Pri meritku 1 (PC) pruhy vubec nevzniknou.
 local PRST = 40
 local PRES_RADEK = 3 -- o kolik px navrhu smi pruh nad a pod tlacitkem presahnout ramecek, ve kterem tlacitko lezi
-type Dotyk = { tlacitko: GuiButton, akce: () -> (), pruhy: { TextButton } }
+type Dotyk = { tlacitko: GuiButton, akce: () -> (), pruhy: { TextButton }, dole: number? }
 local dotyky: { Dotyk } = {}
 
-local function prst(t: GuiButton, akce: () -> ())
+-- nejvicDole = kolik px navrhu smi pruh pod tlacitkem nejvys mit (hned pod tlacitkem lezi jine
+-- ovladani, ktere s nim nema spolecny ramecek). Co se nevejde dolu, prida se nahoru.
+local function prst(t: GuiButton, akce: () -> (), nejvicDole: number?)
 	t.Activated:Connect(akce)
-	table.insert(dotyky, { tlacitko = t, akce = akce, pruhy = {} })
+	table.insert(dotyky, { tlacitko = t, akce = akce, pruhy = {}, dole = nejvicDole })
 end
 
 -- okno = okno se zalozkami, celek = meritko celeho HUDu, vOkne = meritko obsahu okna
@@ -162,6 +164,11 @@ local function obnovitDotyky(okno: Frame, celek: number, vOkne: number)
 			local odSpodu = rodic.AbsoluteSize.Y - odVrchu - velikost.Y
 			nahore = math.clamp(odVrchu / m + PRES_RADEK, 0, pulY)
 			dole = math.clamp(odSpodu / m + PRES_RADEK, 0, pulY)
+		end
+		local nejvicDole = d.dole
+		if nejvicDole and dole > nejvicDole then
+			nahore += dole - nejvicDole
+			dole = nejvicDole
 		end
 		-- Vypnute tlacitko nema reagovat ani okrajem (ani kliknutim ve Zvuky)
 		for _, p in pruhy do
@@ -778,7 +785,7 @@ local function postavitSbirku(rodic: Frame)
 			table.clear(rodice)
 			prekreslit()
 		end
-	end)
+	end, 4) -- seznam mazlicku zacina 8 px pod tlacitkem (nalez z dotyku 20. 12.: pruh prekryval Feed prvniho radku)
 	table.insert(obnovovace, function()
 		local s = stav
 		local misto = muzeVejce(nil)

@@ -472,3 +472,28 @@ Zadání autora přes Zed: habitaty mají být hezčí a na první pohled jiné 
 - **Nález k rozhodnutí, neopravoval jsem:** `server/Systems/Uklid.luau:155` (`koupit` ze zprávy `Zona`) a stavba zprávou `Postavit` nehlídají, kde hráč stojí. Host na cizím ostrově si tak zprávou koupil vlastní parcelu 2 (110 → 60) a postavil vlastní habitat, konfety vyletěly na jeho prázdném ostrově. Cizí majetek to nemění a pořadí i cena platí, běžná hra to přes výzvu u cedule neumí.
 - **Postřeh:** po odchodu majitele zůstane host stát na volném ostrově s `NaOstrove = 1` a nový hráč může dostat právě tenhle ostrov, na kterém host stojí.
 - **První další krok:** T14 kroky 10 a 11 a T3 „stavba jednoho nezmění pozemky druhého“ označit jako prošlé v Play se dvěma klienty na PC, pohled očima na konfety a hvězdičky u druhého hráče při příští zkoušce s člověkem.
+
+## 20. 12. 2026 · 07:35 · Pomocná relace Claude · Dotyková zkouška 0.32.0 na simulovaném iPhonu 16
+
+**Jak:** Play ve vlastním procesu Studia nad kopií sestavení `065943` (LocalTest), simulátor iPhone 16 (733 × 391), jeden klient, dočasný profil přes `ServerStorage.Test`. Dotyky jsem posílal na souřadnice z `AbsolutePosition` (x + 59). Kolikrát která zpráva přišla na server, počítal dočasný posluchač na všech RemoteEventech, stav jsem četl příkazem `stav`. Opravu jsem ověřil stejně na novém sestavení `072832`.
+
+**Prošlo (T15 krok 18, T14 krok 16):**
+- **Plochy pro prst:** dotyk na pruh vedle tlačítka spustil akci právě jednou u Collect (nad i pod, zlato 5076 → 5088 → 5104), křížku okna (vpravo i nahoře), Hatch!, Feed, Pick, Breed, Upgrade (gemy 100 → 95), Plant (dvě pole, zlato −10 za každé) a Harbor (`Cestovat("pristav")` jednou, postava v přístavu). Dotyk 2 px mimo pruh neudělal nic.
+- **Správný řádek:** v Castle se třemi hnízdy pruh druhého řádku otevřel výběr vodního habitatu a přišlo `Vylihnout(2, 2)`, pruh třetího řádku `Vylihnout(3, 3)`. V Collection pruh Feed druhého řádku nakrmil mazlíčka 2, prvního řádku mazlíčka 1, Pick označil řádky 1 a 3.
+- **Neaktivní tlačítka:** Breed bez dvou rodičů a `Max` u hnízd na pruhu nereagovaly.
+- **Výzvy v oblasti joysticku:** Chop držený 2,9 s (parcela 63 → 61, zlato 500 → 505) a Buy land 1,2 s (parcela 2 koupená, zlato 505 → 455), postava se ani jednou nepohnula. Kamera byla přiblížená na 12 studů, aby výzva do oblasti joysticku padla.
+- **Build:** karty nabídky 96 × 40 px, Island 133 × 40, Back 79 × 40, tlačítko nad habitatem 40 × 40. `Buy · 50 gold` má písmo 11 px, 79 × 26 px a text se vejde. Dotyk na trávník položil půdorys přesně pod prst (místní −18, 30).
+- **Plynulost:** 120 až 121 snímků za 2 s na Farmlandu (4 habitaty, hrad), Blossomu i Frostu, nejdelší snímek 19 ms, 6101 dílů ve světě. Měří to výkon tohoto PC, ne telefonu.
+- **Vejce na telefonu:** stojany se vznášejí o 0,50 studu a otáčejí, stojan stojí. Posledních 10 s vejce poskakuje o 0,3 studu, hotové o 0,42 a má jiskry.
+- **Konzole:** bez chyby skriptu, jen známé `rbxassetid://203785492 … Asset type does not match requested type` (5 až 6×).
+
+**Opraveno (můj soubor, `Hud.luau`):** pruh pod Breed zasahoval 5 px do prvního řádku seznamu a dotyk tam nakrmil prvního mazlíčka místo křížení. `prst()` má nový volitelný strop pro spodní pruh, zbytek se přidá nahoru. Na sestavení `072832`: pruhy Breed 108–126 a 146–148 px, Feed začíná na 149. Dotyk na 147 spustil `Krizit` jednou (zlato 5000 → 4800) a nikoho nenakrmil, dotyk na 151 nakrmil mazlíčka 1, dotyk na 112 spustil druhé křížení.
+
+**Nálezy v cizích souborech (neopravoval jsem):**
+1. **`Stavba.luau`, tlačítka a štítky v Build jsou o 59 px vlevo.** Tlačítka nad stavbami a štítky parcel se umísťují podle `WorldToViewportPoint`, ale `IslandBuilder` má `ScreenInsets = None` a začíná o 59 px vlevo od oblasti, ke které se ty souřadnice vztahují (`gui.AbsolutePosition = −59, −58`). Tlačítko vodního habitatu leží na 237–277, habitat na 315 (snímky `Dotyk-065943-build-posun.jpg`, `Dotyk-065943-parcely-posun.jpg`). Dotyk přímo na habitat nic nevybral, dotyk na posunuté tlačítko ano. Štítky pravého sloupce parcel leží na cestě, `Buy · 50 gold` na hradě. Na PC je posun 0. Posun byl nejspíš už v 054952, tehdy jsem měřil tlačítka jen mezi sebou.
+2. **`Prijezd.luau`, trám brány:** v úvodním pohledu zakrývá horní 3 px jmenovek vajec (trám končí na 96, jmenovky začínají na 93, písmo 8 px). Nápověda (45–83) jmenovky nezakrývá. Snímek `Dotyk-065943-uvod.jpg`.
+3. **Tlačítka nad záhony** mají 16 × 13 px a text `Farm Plot` se do nich nevejde.
+4. **Výzva přes spodní nabídku:** když cedule vyjde na obrazovce na dlaždice Build a Shop, dotyk dostane dlaždice (otevřel se Shop, parcela se nekoupila).
+5. **Breed svítí, i když server odmítne:** s vejcem v hnízdě, které zabírá poslední volné místo, je Breed aktivní, `Krizit` odejde a nic se nestane.
+
+**První další krok:** opravit posun v `Stavba.luau` (souřadnice vztáhnout k `gui.AbsolutePosition`) a zopakovat dotyk na habitat a na štítek parcely na telefonu.
