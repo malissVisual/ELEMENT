@@ -972,3 +972,10 @@ Zadání Zeda (vzhled a pocit). Vlastní Studio, zkušební profil, bez nákupů
 - **Neověřeno:** skutečný telefon a poslech zvuků člověkem.
 - **Soubory k commitu:** `src/client/Controllers/Lihnuti.luau`, `src/shared/Vajicko.luau`, `docs/Testy.md`, `docs/Deník.md`, `docs/T24-*.jpg` (10 snímků). Necommitováno, předáno hlavní relaci.
 - **První další krok:** po commitu uložit do cloudu jako další verzi místa a zkusit líhnutí na skutečném telefonu.
+
+### 20. 12. 2026 11:00 · Claude · commit 93e5fcf, verze 13 v cloudu
+- **Co je nové proti verzi 12:** opravená scéna líhnutí (skořápka letí do stran, mládě stojí nad okrajem hnízda, štítek New!/jméno/vzácnost je mezi nápovědou a dlaždicemi; [[Testy]] T24, záznam pomocné relace 10:40), zvuky souboje a tři opravy z kontroly serveru (commit 6b2db3c, záznam 10:45).
+- **Play snímku 104128, jeden klient, PC (přesně commit 93e5fcf, 73 skriptů), scéna zpomalená na 0,15:** Nests → Hatch! → Place kliknutím; vejce se svítivými prasklinami v záběru na hnízdo věže, mládě se štítkem `New! / Puddlefin / Common` letí do vodního výběhu; po scéně kamera Custom, cíl Humanoid, FOV 70, žádná složka `HatchScene`, 0 skrytých dílů ve výbězích; konzole bez chyb skriptů.
+- **Cloud:** export commitu 93e5fcf synchronizován přes Rojo (rozdíl: Vajicko, Budovy, Data, Tvorove, Stavba, Lihnuti), 7 kontrol zdrojů podle řetězců a shodná délka `Lihnuti` (23 951 bajtů) a `Vajicko` (7 132). Krátký Play na profilu autora: `svet` 2, zlato 23 159, jídlo 670, 3 mazlíčci, 3 habitaty, 4 farmy, aréna (−21, 0), chovna (29, 0), hnízdo prázdné (autor mezitím na verzi 12 vylíhl vejce), konzole bez chyb skriptů. Uloženo jako **verze místa 13**. Zveřejnění dělá autor.
+- **Běží u pomocných relací:** okamžik dorůstání, krmení ve světě a průlet po odemčení ostrova (T25); druhý průchod nového hráče s novými čísly; vizuální kontrola všech ostrovů.
+- **První další krok:** po jejich hlášení projít snímek v Play, commitnout a uložit verzi 14.
