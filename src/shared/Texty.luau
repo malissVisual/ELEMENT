@@ -161,7 +161,8 @@ local Texty = {
 	SKLIDIT = "Harvest",
 	MAX = "MAX LEVEL",
 	plodina = function(jmeno: string, cena: number, sekund: number, jidlo: number): string
-		return `{jmeno}\n{cena} gold · {sekund}s · +{jidlo} food`
+		-- Dva podobne dlouhe radky: jeden dlouhy radek by na telefonu zmensil cely napis
+		return `{jmeno} · {cena} gold\n{sekund}s · +{jidlo} food`
 	end,
 	roste = function(jmeno: string, sekund: number): string
 		return `{jmeno}\nready in {sekund}s`
@@ -226,6 +227,32 @@ local Texty = {
 	RADA_ROSTE = "Your crops are growing. Collect your gold meanwhile!",
 	RADA_SKLID = "Your crops are ready. Harvest them in the Farm!",
 	RADA_NAKRM = "You have food! Open Collection and feed your baby so it grows up.",
+	-- Retez rad pro hrace s mazlickem (Hud, radaSMazlickem): vzdy jedna vec, ktera jde prave ted udelat
+	RADA_NAKRM_DAL = "You have food! Open Collection and feed your pets to level them up.",
+	RADA_ZASAD_DAL = "Your pets need food to grow. Plant crops in the Farm!",
+	RADA_VYBER_ZLATO = "You are out of gold. Tap Collect (top left) to grab what your pets earned.",
+	RADA_CEKEJ = "Your pets are earning gold. Clear junk with your tools for a quick bonus!",
+	RADA_DRUHE_VEJCE = "Two pets can make a new kind. Open the Shop and buy another egg!",
+	RADA_KRIZ = "Two of your pets are grown up. Walk to your Breeding Den and breed them!",
+	RADA_VEJCE_V_CHOVNE = "Your new egg is ready! Walk to your Breeding Den and collect it.",
+	radaChovna = function(cena: number): string
+		return if cena > 0 then `Your pets are grown up. Open Build and add a Breeding Den ({cena} gold)!` else "Your pets are grown up. Open Build and place your free Breeding Den!"
+	end,
+	radaMostUklid = function(ostrov: string): string
+		return `Your bridge part is paid. Walk to the bridge to {ostrov} and clear it with your tools!`
+	end,
+	-- Cil, na ktery hrac jeste nema zlato: rada rekne, na co setrit a kde zlato vzit
+	radaSetri = function(co: string, cena: number): string
+		return `Next goal: {co} for {cena} gold. Collect your gold and clear junk to get there!`
+	end,
+	radaVyber = function(co: string): string
+		return `Your pets earned enough for {co}. Tap Collect (top left)!`
+	end,
+	CIL_ARENA = "an Arena",
+	CIL_MOST = "the first bridge part",
+	CIL_VEJCE = "a second egg",
+	CIL_CHOVNA = "a Breeding Den",
+	CIL_KRIZENI = "breeding",
 
 	-- Pristav
 	PRISTAV = "Harbor",
@@ -295,7 +322,7 @@ local Texty = {
 	VYZVA_BOJ = "Battle",
 	-- Chovna: budova na krizeni, kterou si hrac koupi a postavi. Okno Breed se otevira u ni nebo ze sbirky.
 	CHOVNA = "Breeding Den",
-	KARTA_CHOVNY = "Two pets meet here. Wait for their egg, then send it to a castle nest.",
+	KARTA_CHOVNY = "Two pets meet here and leave an egg to collect.", -- jeden radek karty i na telefonu
 	STAVBA_CHOVNA = "Move your Breeding Den, or walk to it to breed.",
 	chovnaChybi = function(cena: number): string
 		return if cena > 0 then `Build a Breeding Den · {cena} gold` else "Your Breeding Den is waiting · Free to build"

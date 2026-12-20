@@ -126,16 +126,17 @@ end
 -- vynechat = stavba, ktera se prave stehuje nebo roste a sama sobe neprekazi: typ a id habitatu nebo poradi zahonu
 -- (arena i chovna jsou jen jedna, staci typ "arena" nebo "chovna").
 -- uroven = uroven habitatu, o ktery jde (urcuje velikost; novy habitat ma 1).
+-- strana = vlastni pudorys stavby misto vychoziho (jen prepocet starych profilu: puvodni maly habitat).
 -- Vraci false a duvod: "misto" (spatne souradnice nebo ostrov), "breh", "cesta", "zona" (nekoupena),
 -- "neporadek" (v ceste lezi kus neporadku), "obsazeno".
-function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?): (boolean, string?)
+function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?, strana: number?): (boolean, string?)
 	if typeof(o) ~= "number" or typeof(x) ~= "number" or typeof(z) ~= "number" then
 		return false, "misto"
 	end
 	if o % 1 ~= 0 or x % 1 ~= 0 or z % 1 ~= 0 or o < 1 or o > Stavby.ostrovu(r.zony) then
 		return false, "misto"
 	end
-	local s = Stavby.strana(typ, uroven)
+	local s = strana or Stavby.strana(typ, uroven)
 	local pul = s / 2
 	if math.abs(x) > Obrys.NEJVETSI or math.abs(z) > Obrys.NEJVETSI then
 		return false, "breh"
@@ -266,46 +267,94 @@ end
 -- Po nacteni profilu: hrad se 20. 12. prestehoval na kraj ostrova. Stavba, ktera by ted stala v jeho pudorysu,
 -- se posune na nejblizsi misto, kde stat smi (nejdriv na volnou zem hrace, pak na jeho neuklizenou, nakonec na nekoupenou;
 -- zemi pod ni pak srovna uvolnitZony). Kdyz zadne misto neni, zustane a hrad ji necha pruchod.
-function Stavby.vyhnoutHradu(r: Rozlozeni)
-	-- Stejne rozlozeni s uklizenymi zonami: `lze` v nem hlida jen breh, cestu, hrad a ostatni stavby.
-	-- Nahradni misto (na neuklizene nebo nekoupene zemi) tak nikdy nelezi pres jinou stavbu.
-	local volne: Rozlozeni = { zony = table.create(#r.zony, 0), habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, startHotov = r.startHotov }
-	local function presunout(typ: string, o: number, x: number, z: number, vynechat: number, uroven: number?): (number, number)
-		local neuklizene: Posun? = nil -- vlastni zeme s prekazkou
-		local nekoupene: Posun? = nil
-		for _, p in posuny() do -- od nejblizsiho
-			local lze, duvod = Stavby.lze(r, typ, o, x + p.dx, z + p.dz, typ, vynechat, uroven)
-			if lze then
-				return x + p.dx, z + p.dz
-			end
-			if (duvod == "neporadek" and not neuklizene) or (duvod == "zona" and not neuklizene and not nekoupene) then
-				if Stavby.lze(volne, typ, o, x + p.dx, z + p.dz, typ, vynechat, uroven) then
-					if duvod == "neporadek" then
-						neuklizene = p
-					else
-						nekoupene = p
-					end
+-- Stejne rozlozeni s uklizenymi zonami: `lze` v nem hlida jen breh, cestu, hrad a ostatni stavby.
+-- Nahradni misto (na neuklizene nebo nekoupene zemi) tak nikdy nelezi pres jinou stavbu.
+local function bezNeporadku(r: Rozlozeni): Rozlozeni
+	return { zony = table.create(#r.zony, 0), habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, startHotov = r.startHotov }
+end
+
+-- Nejblizsi misto, kde stavba stat smi: nejdriv volna zem hrace, pak jeho neuklizena, nakonec nekoupena.
+-- Kdyz zadne neni, vraci puvodni misto. volne = bezNeporadku(r), strana = vlastni pudorys (nil = vychozi).
+local function presunout(r: Rozlozeni, volne: Rozlozeni, typ: string, o: number, x: number, z: number, vynechat: number, uroven: number?, strana: number?): (number, number)
+	local neuklizene: Posun? = nil -- vlastni zeme s prekazkou
+	local nekoupene: Posun? = nil
+	for _, p in posuny() do -- od nejblizsiho
+		local lze, duvod = Stavby.lze(r, typ, o, x + p.dx, z + p.dz, typ, vynechat, uroven, strana)
+		if lze then
+			return x + p.dx, z + p.dz
+		end
+		if (duvod == "neporadek" and not neuklizene) or (duvod == "zona" and not neuklizene and not nekoupene) then
+			if Stavby.lze(volne, typ, o, x + p.dx, z + p.dz, typ, vynechat, uroven, strana) then
+				if duvod == "neporadek" then
+					neuklizene = p
+				else
+					nekoupene = p
 				end
 			end
 		end
-		local kam = neuklizene or nekoupene
-		if kam then
-			return x + kam.dx, z + kam.dz
-		end
-		return x, z
 	end
+	local kam = neuklizene or nekoupene
+	if kam then
+		return x + kam.dx, z + kam.dz
+	end
+	return x, z
+end
+
+function Stavby.vyhnoutHradu(r: Rozlozeni)
+	local volne = bezNeporadku(r)
 	for _, h in r.habitaty do
 		local strana = Stavby.stranaHabitatu(h)
 		if Stavby.uHradu(h.o, h.x, h.z, strana) then
 			-- Puvodni maly habitat se stehuje ve sve velikosti: zkusime novou a pri neuspechu zustane
-			h.x, h.z = presunout("habitat", h.o, h.x, h.z, h.id, h.uroven)
+			h.x, h.z = presunout(r, volne, "habitat", h.o, h.x, h.z, h.id, h.uroven)
 		end
 	end
 	for i, m in r.zahony do
 		if Stavby.uHradu(m.o, m.x, m.z, Stavby.ZAHON) then
-			m.x, m.z = presunout("zahon", m.o, m.x, m.z, i, nil)
+			m.x, m.z = presunout(r, volne, "zahon", m.o, m.x, m.z, i, nil)
 		end
 	end
+end
+
+-- Svet se zvetsil (Obrys.MERITKO, 20. 12.): misto stavby ze stareho profilu se vynasobi meritkem a zaokrouhli
+-- na mrizku staveb. Stavba zustava stejne velka, kolem ni pribude misto.
+function Stavby.zvetsitMisto(m: { x: number, z: number }, meritko: number)
+	m.x = math.round(m.x * meritko)
+	m.z = math.round(m.z * meritko)
+end
+
+-- Po prepoctu mist (zvetsitMisto): stavba, ktera by ted stala pres breh, cestu, vez nebo jinou stavbu,
+-- se posune na nejblizsi misto, kde stat smi (stejne hledani jako vyhnoutHradu). Kazda stavba se zkousi
+-- ve svem skutecnem pudorysu (puvodni maly habitat v malem). Kdyz misto neni, zustane, kde je: o stavbu
+-- hrac neprijde. Zemi pod stavbami potom srovna uvolnitZony. Vraci, kolik staveb se posunulo.
+function Stavby.poZvetseni(r: Rozlozeni): number
+	local volne = bezNeporadku(r)
+	local posunuto = 0
+	local function srovnat(typ: string, m: { o: number, x: number, z: number }, vynechat: number, uroven: number?, strana: number)
+		if Stavby.lze(volne, typ, m.o, m.x, m.z, typ, vynechat, uroven, strana) then
+			return
+		end
+		local x, z = presunout(r, volne, typ, m.o, m.x, m.z, vynechat, uroven, strana)
+		if x ~= m.x or z ~= m.z then
+			m.x, m.z = x, z
+			posunuto += 1
+		end
+	end
+	for _, h in r.habitaty do
+		srovnat("habitat", h, h.id, h.uroven, Stavby.stranaHabitatu(h))
+	end
+	for i, m in r.zahony do
+		srovnat("zahon", m, i, nil, Stavby.ZAHON)
+	end
+	local arena = r.arena
+	if arena then
+		srovnat("arena", arena, 1, nil, Stavby.ARENA)
+	end
+	local chovna = r.chovna
+	if chovna then
+		srovnat("chovna", chovna, 1, nil, Stavby.CHOVNA)
+	end
+	return posunuto
 end
 
 -- Arena zdarma pro profil ulozeny pred arenou (20. 12.): nejblizsi misto od stredu jedne strany ostrova,

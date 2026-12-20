@@ -26,9 +26,11 @@ local Config = {
 
 	-- Kazdy dalsi ostrov pridava pouze dalsi pozemky.
 	OSTROVY = {
+		-- vzdalenost = stred ostrova od stredu domovskeho. Ostrovy jsou od 20. 12. 1,2x vetsi (Shared.Obrys):
+		-- vzdalenosti drzi mosty stejne dlouhe jako driv (48 a 46 studu, viz Mosty.rozmezi). Drive 144 a 280.
 		{ jmeno = "Farmland", cena = 0, vzdalenost = 0 },
-		{ jmeno = "Blossom", cena = 500, vzdalenost = 144 },
-		{ jmeno = "Frost", cena = 2000, vzdalenost = 280 },
+		{ jmeno = "Blossom", cena = 500, vzdalenost = 165 },
+		{ jmeno = "Frost", cena = 2000, vzdalenost = 321 },
 	},
 
 	-- Zony (zadani autora 19. 12.): ctyri mista vedle sebe plna neporadku.
@@ -57,7 +59,9 @@ local Config = {
 	-- Hrad lihne (zadani autora 19. 12.): stoji od zacatku a nahore ma capi hnizdo.
 	-- Dalsi hnizda a rychlejsi lihnuti se kupuji za gemy. Ceny jsou pracovni navrh.
 	HRAD = {
-		Z = -34, -- hrad stoji na kraji ostrova u clunu jako brana (mistni z domovskeho ostrova)
+		-- Hrad stoji na kraji ostrova u clunu jako brana (mistni z domovskeho ostrova). Od mista, kde se hrac
+		-- objevi (SPAWN_OD_STREDU), je 19 studu jako ve svete 1, kde byl na -34 a spawn na 53.
+		Z = -45,
 		PUL_SIRKY = 14, -- rezervovana plocha na Farmlandu, od stredu hradu
 		PUL_HLOUBKY = 6,
 		CENA_HNIZDA = { 10, 30 }, -- gemy za druhe a treti hnizdo (vic lihnuti naraz)
@@ -112,11 +116,12 @@ local Config = {
 		-- Kolik hracu se vejde na server. Stejne cislo musi byt v Game Settings > Places > Server Size.
 		-- (Players.MaxPlayers se na to pouzit neda: ve Studiu a v prvni chvili na serveru ukazuje nesmysl.)
 		MAX_HRACU = 8,
-		-- Presny tvar domovskeho ostrova je v Shared.Obrys (nepravidelny, trava 51 az 70 studu od stredu).
-		POLOMER_PLAZE = 66, -- priblizny polomer ostrova s plazi: rozestup ostrovu a clun u brehu
+		-- Presny tvar domovskeho ostrova je v Shared.Obrys (nepravidelny, trava 59 az 86 studu od stredu).
+		-- Od 20. 12. jsou ostrovy 1,2x vetsi: POLOMER_PLAZE byl 66 a SPAWN_OD_STREDU 53.
+		POLOMER_PLAZE = 77, -- priblizny polomer ostrova s plazi: rozestup ostrovu a clun u brehu
 		VYSKA_TRAVY = 2, -- povrch travy nad hladinou
 		VYSKA_PLAZE = 1, -- povrch plaze nad hladinou
-		SPAWN_OD_STREDU = 53, -- hrac se objevi na kraji ostrova u clunu, pred branou hradu
+		SPAWN_OD_STREDU = 64, -- hrac se objevi na kraji ostrova u clunu, pred branou hradu
 		VYSKA_CEDULE = 22, -- jmeno vlastnika visi nad ostrovem
 		MEZERA = 100, -- more mezi dvema sousednimi ostrovy
 		MIN_POLOMER_KRUHU = 240, -- ostrovy lezi v kruhu kolem stredu sveta

@@ -27,7 +27,8 @@ local KAPEK = 4
 local TIHA = 30 -- pro skok rybky (study za sekundu na druhou)
 local RYCHLOST_RYBY = 5 -- vodorovne, study za sekundu
 local DOBA_CAKU = 0.5 -- jak dlouho leti kapky
-local BREH_DALSICH = 59 -- polomer brehu dalsich ostrovu (Krajina.ostrov, kruh "Shore")
+local BREH_DALSICH = Obrys.DALSI + Obrys.PLAZ_DALSICH -- polomer brehu dalsich ostrovu (Krajina.ostrov, kruh "Shore")
+local OSTROV = Obrys.S_PLAZI -- nejvetsi polomer ostrova i s plazi
 local JMENO_ZIMY = Config.OSTROVY[3].jmeno
 
 local BARVY_MOTYLU = { rgb(255, 170, 60), rgb(255, 226, 110), rgb(120, 200, 255), rgb(255, 140, 190), rgb(250, 250, 250), rgb(180, 140, 255) }
@@ -141,7 +142,7 @@ local function prehled(oko: Vector3, kde: Vector3)
 	table.clear(kvety)
 	table.clear(kvetyBlizko)
 	local nej: Ostrov? = nil
-	local nejDal = 110
+	local nejDal = OSTROV + 27
 	local ostrovy = workspace:FindFirstChild("Ostrovy")
 	if ostrovy then
 		local nejdelsi = Config.OSTROVY[#Config.OSTROVY].vzdalenost
@@ -151,7 +152,7 @@ local function prehled(oko: Vector3, kde: Vector3)
 			end
 			-- Model ostrova ma pivot ve stredu na urovni travy (Svet.postavitOstrov)
 			local povrch = (model :: Model):GetPivot()
-			if (povrch.Position - oko).Magnitude > nejdelsi + 80 + DOHLED then
+			if (povrch.Position - oko).Magnitude > nejdelsi + OSTROV + DOHLED then
 				continue
 			end
 			local dalsi = model:FindFirstChild("Islands")
@@ -171,7 +172,7 @@ local function prehled(oko: Vector3, kde: Vector3)
 					nejDal = odHrace
 					nej = { stred = stred, domaci = i == 1 }
 				end
-				if (stred.Position - oko).Magnitude > 80 + DOHLED then
+				if (stred.Position - oko).Magnitude > OSTROV + DOHLED then
 					continue
 				end
 				for _, d in zdroj:GetChildren() do

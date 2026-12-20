@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
 
 local Pocasi = {}
 
@@ -54,7 +55,7 @@ local DRUHY: { [number]: Druh } = {
 	},
 }
 
-local DOSAH = 62 -- plaz dalsiho ostrova ma polomer 59
+local DOSAH = Obrys.DALSI + Obrys.PLAZ_DALSICH + 3 -- pocasi pada i kousek za plazi dalsiho ostrova
 local NAD_KAMEROU = 16
 local PRED_KAMEROU = 12
 local DESKA = Vector3.new(56, 1, 56)

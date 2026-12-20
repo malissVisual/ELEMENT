@@ -99,16 +99,19 @@ local function postavitChovnu(data: Data.DataHrace, ostrov: Ostrovy.Ostrov): boo
 	local k = data.krizeni
 	local hotove = k ~= nil and os.time() >= k.konec
 	local druhy: { string } = { "", "" }
+	local faze: { number } = { 2, 2 } -- podoba rodice podle jeho urovne (Druhy.faze); krmenim behem cekani se zmeni
 	if k and not hotove then
 		for _, tvor in data.tvorove do
 			if tvor.id == k.a then
 				druhy[1] = tvor.druh
+				faze[1] = Druhy.faze(tvor.level)
 			elseif tvor.id == k.b then
 				druhy[2] = tvor.druh
+				faze[2] = Druhy.faze(tvor.level)
 			end
 		end
 	end
-	local stav = if not k then "" elseif hotove then "vejce:" .. k.druh else `rodice:{druhy[1]}:{druhy[2]}`
+	local stav = if not k then "" elseif hotove then "vejce:" .. k.druh else `rodice:{druhy[1]}:{druhy[2]}:{faze[1]}:{faze[2]}`
 	local m = model :: Model
 	if m:GetAttribute("Stav") == stav then
 		return false
@@ -120,7 +123,7 @@ local function postavitChovnu(data: Data.DataHrace, ostrov: Ostrovy.Ostrov): boo
 	elseif hotove then
 		Chovna.obsadit(m, nil, nil, Druhy.najit(k.druh))
 	else
-		Chovna.obsadit(m, druhy[1], druhy[2], nil)
+		Chovna.obsadit(m, druhy[1], druhy[2], nil, faze[1], faze[2])
 	end
 	return true
 end

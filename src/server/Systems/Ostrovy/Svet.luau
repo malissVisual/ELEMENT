@@ -3,7 +3,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Zony = require(ReplicatedStorage.Shared.Zony)
 local Ozdoby = require(ReplicatedStorage.Shared.Ozdoby)
 local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Prijezd = require(ReplicatedStorage.Shared.Prijezd)
@@ -283,8 +285,10 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	local predHradem = Config.HRAD.Z - Config.HRAD.PUL_HLOUBKY - 1
 	local zaHradem = Config.HRAD.Z + Config.HRAD.PUL_HLOUBKY + 1
 	Ozdoby.cesta(dekorace, povrch, -(O.SPAWN_OD_STREDU + 4), predHradem, vzhled)
-	Ozdoby.cesta(dekorace, povrch, zaHradem, 50, vzhled) -- od 51 uz lezi prkna mostu
-	for i, z in { -18, 15, 34 } do -- mezi cedulemi parcel, at je nezakryvaji
+	Ozdoby.cesta(dekorace, povrch, zaHradem, Mosty.kraj(1) - 1, vzhled) -- dal uz lezi prkna mostu
+	-- Lucerny mezi cedulemi parcel, at je nezakryvaji: prvni mezi hradem a ceduli prvni rady, dalsi na hranicich rad
+	local rady = Zony.rady(1)
+	for i, z in { math.round((zaHradem - 1 + rady[1] - 4) / 2), rady[2], rady[3] } do
 		Ozdoby.lucerna(dekorace, povrch * CFrame.new(if i % 2 == 1 then -3.6 else 3.6, 0, z))
 	end
 	Ozdoby.kvetiny(dekorace, povrch, function(sx: number, sz: number): number

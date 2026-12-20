@@ -260,3 +260,21 @@ Zadání autora z 20. 12.: „budovu na breedovani postavit nějakou pěknou, kd
 9. **Starý profil:** profil uložený před chovnou se dvěma a více mazlíčky má po načtení chovnu zdarma na platném místě, které se nepřekrývá s darovanou arénou (i na ostrově plném překážek, ty pod ní zmizí). S jedním mazlíčkem nedostane nic. Když se nikam nevejde nebo uložené místo neplatí, má `chovnaZdarma = true` a postaví ji za 0.
 10. **Návrat:** uložené běžící křížení po návratu pokračuje, čas běží i bez hráče. Záznam s neznámým druhem se zahodí, konec posunutý do daleké budoucnosti se zkrátí na délku čekání.
 11. **Konzole:** po krocích 1 až 10 není v konzoli chyba skriptu.
+
+## T21 Větší ostrovy
+
+Zadání autora z 20. 12.: „o trochu větší ten Farmland a celkově islandy, ať věci nejsou scvrknuté, ale nepřeháněl bych to." Ostrovy jsou 1,2× větší (svět 2). Stavby, mazlíčci, věž, cesta a postava zůstávají stejně velké. Velikost je v `shared/Obrys.luau` (`DOMOV`, `DALSI`, `MERITKO`, `SVET`) a ve vzdálenostech `Config.OSTROVY`, parcely v `shared/Zony.luau`, konce mostů v `Mosty.kraj`. Starý profil poznáš podle chybějícího pole `svet`; ve zkušebním profilu ho nastavíš přes `svet = 0`. Snímky: [před](T21-pred-domov.jpg) a [po](T21-po-domov.jpg), [nový hráč](T21-novy-hrac.jpg), [start](T21-start.jpg), [Blossom](T21-po-blossom.jpg), [Frost](T21-po-frost.jpg), [Build se starým profilem](T21-build-stary-profil.jpg).
+
+1. **Rozměry:** tráva domovského ostrova sahá 59 až 86 studů od středu (dřív 49 až 72), Blossom a Frost mají poloměr trávy 62 (dřív 52). Středy sousedních domovských ostrovů jsou 254 studů od sebe, dva ostrovy s pláží zaberou nejvýš 196. Mosty mají délku 48 a 46 studů jako dřív (úseky 62 až 110 a 220 až 266).
+2. **Start nového hráče:** postava se objeví 64 studů od středu u mola, stojany s vejci jsou 7 studů před ní a věž 19 studů za ní (jako dřív). Vejce jde vzít, donést branou a položit do hnízda. Za věží je volný trávník asi 37 × 52 studů a první habitat tam jde postavit bez úklidu.
+3. **Parcely:** osm parcel na ostrov, každá má šest překážek. Všechny překážky leží na trávě (paprsek dolů pod každým kusem), žádná na pláži, ve vodě ani ve vzduchu. Totéž na Blossomu a Frostu.
+4. **Stavba u břehu:** habitat jde postavit až k novému okraji (například na 63, 26, kde dřív byla pláž), o pět studů dál server stavbu odmítne. Stavba ve vodě neprojde. Pod všemi rohy postavené stavby je tráva.
+5. **Okraj ostrova:** postava se u okraje trávy zastaví o plot. Uvnitř obrysu není v trávě díra a kolem celé trávy je pláž.
+6. **Mosty:** prkna dosedají na trávu obou ostrovů, postava přejde Farmland → Blossom → Frost bez schodu a bez propadnutí. Úsek jde koupit u cedule a uklidit, po třetím úseku se odemkne Blossom.
+7. **Dominanty a ozdoby:** třešeň na Blossomu a jezírko na Frostu stojí u vzdáleného břehu vedle mostu, žádný díl nevisí nad vodou. Lucerny stojí mezi cedulemi parcel a cesta končí u prken mostu.
+8. **Moře:** žádná kulisa (majáky, lodě, skály, bóje) ani přístav nezasahuje do ostrova; nejmenší odstup od břehu je asi 59 studů.
+9. **Build:** v okně Build je vidět celý ostrov nad nabídkou.
+10. **Starý profil (svět 1):** po načtení má každá stavba souřadnice × 1,2 zaokrouhlené na celé study (habitat 22, −10 → 26, −12), profil má `svet = 2` a počet habitatů, farem, mazlíčků i rostoucí plodina zůstávají. Aréna i chovna se přepočítají také. Při druhém načtení se už nic nemění.
+11. **Starý profil s kolizí:** stavba, která by po přepočtu stála ve věži, na cestě, za břehem, ve vodě nebo přes jinou stavbu, se posune na nejbližší volné místo. Po načtení platí všechny stavby podle `Stavby.lze`, žádné dvě se nepřekrývají a žádná nezmizela.
+12. **Profil ze světa 2:** souřadnice zůstávají přesně, jak byly uloženy.
+13. **Výkon a konzole:** počet dílů světa a snímky za vteřinu se proti dřívějšku zásadně nezměnily (viz deník) a v konzoli není chyba skriptu.

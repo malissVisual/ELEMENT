@@ -136,8 +136,10 @@ function Zony.nacist(ulozene: any, ostrovu: number, zastaveno: { [number]: boole
 end
 
 -- Rozlozeni parcel na ostrove (mistni souradnice: stred ostrova 0, -Z clun a hrad, +Z most, +X vpravo).
-local RADY = { -4, 15, 34 } -- z, kde zacina druha, treti a ctvrta rada na domovskem ostrove
-local RADY_DALSI = { -10, 9, 28 } -- dalsi ostrovy jsou mensi a kulate
+-- Rady jsou 1,2x dal nez ve svete 1 (tam -4, 15, 34 a -10, 9, 28), stejne jako cely ostrov (Obrys.MERITKO):
+-- prepoctena stavba stareho profilu tak zustane ve sve parcele.
+local RADY = { -5, 18, 41 } -- z, kde zacina druha, treti a ctvrta rada na domovskem ostrove
+local RADY_DALSI = { -12, 11, 34 } -- dalsi ostrovy jsou mensi a kulate
 local U_CESTY = 8 -- parcela zacina takhle daleko od stredu cesty
 local U_HRADU = 16 -- prvni rada az za kridly hradu
 local OD_BREHU = 5 -- prekazky a stred parcely nesahaji az na okraj travy
@@ -145,6 +147,7 @@ local OD_BREHU = 5 -- prekazky a stred parcely nesahaji az na okraj travy
 local function rady(ostrov: number): { number }
 	return if ostrov == 1 then RADY else RADY_DALSI
 end
+Zony.rady = rady -- pro ozdoby u cesty (lucerny stoji mezi cedulemi parcel)
 
 -- Rada (0 az 3) a strana (1 vpravo, -1 vlevo) parcely
 function Zony.rada(zona: number): (number, number)
@@ -235,7 +238,7 @@ local MISTA = {
 }
 
 local TRAVNIK_Z = 3 -- startovni parcela: prekazky nejdal takhle za stredem hradu...
-local TRAVNIK_X = 43 -- ...nebo az takhle daleko od cesty, kam habitat kvuli brehu nedosahne
+local TRAVNIK_X = 52 -- ...nebo az takhle daleko od cesty, kam habitat kvuli brehu nedosahne (svet 1: 43)
 local ROZESTUP = 8 -- kusy v parcele maji byt aspon takhle daleko od sebe (kus zabira 6 studu)
 local rozmisteni: { [number]: { Vector2 } } = {}
 

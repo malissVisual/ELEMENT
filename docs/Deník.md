@@ -723,3 +723,23 @@ Místní server se dvěma klienty (`StudioTestService:ExecuteMultiplayerTestAsyn
 - **Neověřeno:** dotyk u arény, chovny, farem a mostů (běží u pomocné relace), dva klienti u mostů, věže a arény (běží), skutečný telefon, uložení na testovacím účtu, čekání 150 a 300 s v chovně v reálném čase, průchod nového hráče celou novou hrou (běží).
 - **Rozpracováno v pracovní složce (necommitnuto):** větší ostrovy s měřítkem 1,2 (T21), řada staveb v Build pro telefon, fáze rodičů v chovně a kolébání vejce v chovně.
 - **První další krok:** po hlášení o větších ostrovech sestavit pracovní složku, projít starý profil autora a nového hráče, commitnout a uložit verzi 11.
+
+## 20. 12. 2026 · 09:00 · Claude (druhá pomocná relace) · 0.32.0 · Větší ostrovy: měřítko 1,2 a přepočet starých profilů
+
+Zadání autora: „ve finále ještě o trochu větší ten Farmland a celkově islandy, protože nechci, aby věci byly scvrknuté, ale nepřeháněl bych to." Měřítko 1,2 určil Zed.
+
+- **Co se změnilo:** `shared/Obrys.luau` má obrys domovského ostrova × 1,2 (tráva 59 až 86 studů od středu), `Obrys.DALSI = 62` pro Blossom a Frost, a nové `SVET = 2`, `MERITKO = 1.2`, `PLAZ_DALSICH`, `S_PLAZI` a `Obrys.breh`. `Config`: `POLOMER_PLAZE` 66 → 77, `SPAWN_OD_STREDU` 53 → 64, `HRAD.Z` −34 → −45 (věž zůstává 19 studů od místa příchodu), vzdálenosti ostrovů 144 → 165 a 280 → 321 (mosty mají dál 48 a 46 studů). `Zony`: řady −5, 18, 41 a −12, 11, 34, volný trávník do x 52. Konce mostů počítá `Mosty.kraj` z obrysu. Napevno psané poloměry zmizely z `Krajina.ostrov`, `Svet.postavitOstrov` (konec cesty, lucerny), `Dominanty` (posun k novému břehu), `Zivot`, `Pocasi`, `Pohyby`, `Drobnosti` a z kamery v `Stavba.luau`: příští změna velikosti se dělá jen v `Obrys` a ve vzdálenostech v `Config`.
+- **Staré profily:** profil má nové pole `svet`. Profil bez něj se při načtení jednou přepočítá: x a z každého habitatu, farmy, arény i chovny × 1,2 se zaokrouhlením (`Stavby.zvetsitMisto`), potom `Stavby.poZvetseni` posune stavbu, která by stála přes břeh, cestu, věž nebo jinou stavbu, na nejbližší volné místo (stejné hledání jako `vyhnoutHradu`). Kde místo není, stavba zůstane; o žádnou hráč nepřijde. `Stavby.lze` dostalo nepovinný poslední parametr `strana` (původní malý habitat se zkouší ve své velikosti).
+- **Play, jeden klient, PC, vlastní Studio, sestavení `builds/Element-Isles-0.32.0-20261220-085013`, zkušební profil:** [[Testy#T21 Větší ostrovy|T21]] kroky 1 až 13.
+  - Start: příchod na z −64, stojany na −57, věž na −45; vejce od stojanu přes bránu do hnízda prošlo (`startHotov = true`, `lihen` s druhem `ohnivy`). Pro první habitat je na startu 110 míst v mřížce po 2 studech.
+  - Parcely: 48 překážek na Farmlandu, 48 na Blossomu a 48 na Frostu, pod každou tráva, výškový rozdíl 0. Devět kusů na mostě leží na prknech.
+  - Stavba: habitat na (63, 26) postaven, na (67, 28) a ve vodě odmítnut; pod pěti body půdorysu tráva.
+  - Okraj: 15 342 bodů uvnitř obrysu, žádný bez trávy. Pláž je kolem celé trávy ve 180 směrech. Postava se zastavila na x 72,7 u plotu (tráva končí na 75,6).
+  - Mosty: úsek 1 koupen výzvou (5000 → 4900), tři úseky uklizeny (4915, 4930, 4945), po třetím `zony` 16 čísel a ostrov Blossom v `Islands`. Přechod postavou z Farmlandu na Blossom a z Blossomu na Frost: výška 2,98 až 3,12, bez propadnutí.
+  - Moře: z 149 dílů kulis žádný přes břeh, nejmenší odstup 59,5 studu; přístav 236 studů.
+  - Starý profil A (4 habitaty na ostrovech 1 a 3, 2 farmy, aréna, chovna na Blossomu, 3 mazlíčci, rostoucí plodina): všech 8 staveb přesně × 1,2, všechny platné, 0 posunů, 0 překryvů, mazlíčci bydlí dál ve svých habitatech, plodina zůstala.
+  - Starý profil B (záměrně ve věži, za břehem, na cestě, dvě na stejném místě, farma ve vodě, aréna přes farmu, chovna za břehem; 10 staveb): po načtení 10 staveb, všechny platné, 9 posunuto, 0 překryvů, pod každou tráva.
+  - Profil ve světě 2: souřadnice beze změny.
+  - Díly a snímky (stejný profil se třemi uklizenými ostrovy): svět 5494 → 6032 dílů (prázdný ostrov 445 → 503, je jich devět), domovský ostrov s obsahem 1531 → 1605, Blossom 176 → 186, Frost 175 → 185. 181 a 180 snímků za 3 s. Konzole: jen známá zpráva o assetu 203785492.
+- **Neměřeno:** dotyk, skutečný telefon, dva klienti, uložení na testovacím účtu, velmi starý profil s pevnými pozemky (pole `pozemky`; jde stejnou cestou přepočtu, ale zkušební příkaz ho neumí nasimulovat), analyzátor `--!strict` (ověřeno jen během hry).
+- **První další krok:** Zed sestaví pracovní složku s ostatními změnami, projde starý profil autora v cloudu (stavby se mají posunout o pětinu dál od středu a zůstat platné) a commitne.

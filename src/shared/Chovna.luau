@@ -166,13 +166,17 @@ function Chovna.postavit(rodic: Instance, misto: CFrame): Model
 	return model
 end
 
-local KROK_RODICE = 0.16 -- velikost mazlicka na kameni
+local KROK_RODICE = 0.16 -- velikost juniora na kameni
+-- Dospely rodic je na kameni vetsi nez junior (faze z Druhy.faze). Mlade se nekrizi, ale kdyby prislo,
+-- je mensi. O neco min nez ve vybehu (tam 0,12 / 0,16 / 0,2), at se dva dospeli vejdou na dvorek.
+local KROK_FAZE = { 0.125, KROK_RODICE, 0.19 }
 local MERITKO_VEJCE = 0.85
 
 -- Ukaze v chovne, co se v ni deje: rodice (id druhu) sedi na kamenech a divaji se na sebe,
 -- nad hnizdem se vznasi srdce. Kdyz je `vejce`, lezi v hnizde hotove vejce a sviti.
 -- Bez rodicu i vejce je dvorek prazdny. Stary stav se vzdy smaze; vraci model State.
-function Chovna.obsadit(model: Model, rodicA: string?, rodicB: string?, vejce: Druhy.Druh?): Model
+-- `fazeA` a `fazeB` (1 az 3, Druhy.faze) urci podobu a velikost rodice; bez nich je to junior.
+function Chovna.obsadit(model: Model, rodicA: string?, rodicB: string?, vejce: Druhy.Druh?, fazeA: number?, fazeB: number?): Model
 	local stary = model:FindFirstChild("State")
 	if stary then
 		stary:Destroy()
@@ -185,7 +189,8 @@ function Chovna.obsadit(model: Model, rodicA: string?, rodicB: string?, vejce: D
 			continue
 		end
 		local kde = misto * Chovna.RODIC[i] * CFrame.Angles(0, if i == 1 then -math.pi / 2 else math.pi / 2, 0)
-		local tvor = StudsPets.create(id, kde, KROK_RODICE)
+		local faze = if i == 1 then fazeA else fazeB
+		local tvor = StudsPets.create(id, kde, if faze then KROK_FAZE[faze] or KROK_RODICE else KROK_RODICE, faze)
 		if tvor then
 			tvor.Name = "Parent" .. i
 			tvor.Parent = stav

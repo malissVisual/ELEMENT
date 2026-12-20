@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
 
 local Pohyby = {}
 
@@ -188,7 +189,7 @@ local function prehled(kde: Vector3)
 			end
 			-- Model ostrova ma pivot ve stredu na urovni travy (Svet.postavitOstrov)
 			local povrch = (model :: Model):GetPivot()
-			if (povrch.Position - kde).Magnitude > nejdelsi + 80 + DOSAH then
+			if (povrch.Position - kde).Magnitude > nejdelsi + Obrys.S_PLAZI + DOSAH then
 				continue
 			end
 			-- Kvety a lucerny: domovsky ostrov je ma v Dekorace, dalsi ostrovy ve svem modelu
@@ -202,7 +203,7 @@ local function prehled(kde: Vector3)
 				end
 				if zdroj then
 					local stred = povrch * CFrame.new(0, 0, popis.vzdalenost)
-					if (stred.Position - kde).Magnitude <= 80 + DOSAH then
+					if (stred.Position - kde).Magnitude <= Obrys.S_PLAZI + DOSAH then
 						ozdobyOstrova(zdroj, kde)
 					end
 				end

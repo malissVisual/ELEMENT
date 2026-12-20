@@ -9,6 +9,7 @@
 --    0 = uklizeno, da se projit
 --   >0 = koupeno, bity rikaji, ktere kusy jeste lezi (bit k-1 = kus k), stejne jako u zon
 local Config = require(script.Parent.Config)
+local Obrys = require(script.Parent.Obrys)
 
 local Mosty = {}
 
@@ -117,10 +118,15 @@ function Mosty.dalsi(mosty: { number }, ostrov: number): number?
 	return nil
 end
 
+-- Jak daleko od stredu ostrova zacinaji na jeho ose prkna mostu: kousek pred okrajem travy,
+-- at most na ostrov dosedne (na domovskem 5 studu, na kulatych 7). Tam take konci dlazdena cesta.
+function Mosty.kraj(ostrov: number): number
+	return math.floor(Obrys.polomer(ostrov, 0, 1)) - (if ostrov == 1 then 5 else 7)
+end
+
 -- Kde most na dany ostrov zacina a konci: mistni z od stredu domovskeho ostrova
 function Mosty.rozmezi(ostrov: number): (number, number)
-	local zacatek = Config.OSTROVY[ostrov - 1].vzdalenost + (if ostrov == 2 then 51 else 45)
-	return zacatek, Config.OSTROVY[ostrov].vzdalenost - 45
+	return Config.OSTROVY[ostrov - 1].vzdalenost + Mosty.kraj(ostrov - 1), Config.OSTROVY[ostrov].vzdalenost - Mosty.kraj(ostrov)
 end
 
 -- Zacatek a konec useku (mistni z od stredu domovskeho ostrova). Useky deli most na stejne dily.

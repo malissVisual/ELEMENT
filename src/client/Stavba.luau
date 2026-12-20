@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Obrazky = require(script.Parent.Obrazky)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
@@ -13,6 +14,7 @@ local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
@@ -55,6 +57,7 @@ local modra = rgb(41, 106, 170)
 local cervena = rgb(214, 84, 76)
 local barvaAreny = rgb(196, 92, 74)
 local barvaChovny = rgb(214, 104, 160)
+local barvaHabitatu = rgb(74, 128, 196)
 
 local stav: Stav? = nil
 local vybrany = 1 -- ostrov, na ktery se hrac diva
@@ -80,6 +83,9 @@ local plocha: TextButton
 local karty: { TextButton } = {}
 local tlacitkaZon: { TextButton } = {}
 local tlStavet: { { t: TextButton, typ: string, element: string? } } = {}
+local tlHabitat: TextButton -- dlazdice Habitat v hlavni rade staveb: rozbali vyber zivlu
+local tlZpetZivly: TextButton -- sipka z vyberu zivlu zpet na hlavni radu
+local vyberZivlu = false -- rada staveb ukazuje ctyri zivly habitatu misto hlavni rady
 local tlVolba: { TextButton } = {} -- Presunout, Vylepsit, Hotovo
 local tlObyvatele: { TextButton } = {}
 local tlUmistit: TextButton
@@ -486,13 +492,28 @@ local function obnovit()
 		oz = nil
 	end
 	local nabidka = not zamceno and not u and not oz and not presazuji
+	-- Rada staveb ma dve podoby: hlavni (Habitat, farma, arena, chovna) a vyber zivlu habitatu.
+	-- Pri lihnuti a stehovani jde jen o habitat, proto je vyber zivlu videt rovnou a bez sipky zpet.
+	local zivly = vyberZivlu or druh ~= nil
+	tlHabitat.Visible = nabidka and not zivly
+	if tlHabitat.Visible then
+		local c = Stavby.cenaHabitatu(#s.habitaty)
+		local nektery = #s.tvorove > 0
+		for _, element in Stavby.ELEMENTY do
+			nektery = nektery or pasujeNaVejce(s, element)
+		end
+		tlHabitat.Text = Texty.cenaStavby(Texty.HABITAT, c)
+		zapnout(tlHabitat, mam >= c and uklizeno and nektery, barvaHabitatu)
+	end
+	tlZpetZivly.Visible = nabidka and zivly and druh == nil
 	for _, zaznam in tlStavet do
 		local t = zaznam.t
-		t.Visible = nabidka
-		if not nabidka then continue end
+		t.Visible = nabidka and (zaznam.element ~= nil) == zivly
+		if not t.Visible then continue end
 		local novy: Umisteni = { typ = zaznam.typ, element = zaznam.element }
 		local c = cena(s, novy)
-		local jmeno = if zaznam.element then Texty.habitatZivlu(Druhy.JMENA_ELEMENTU[zaznam.element :: Druhy.Element])
+		-- Ve vyberu zivlu staci jmeno zivlu: ze jde o habitat, rika rada nad tlacitky (kratky text je na telefonu citelny)
+		local jmeno = if zaznam.element then Druhy.JMENA_ELEMENTU[zaznam.element :: Druhy.Element]
 			elseif zaznam.typ == "arena" then Texty.ARENA elseif zaznam.typ == "chovna" then Texty.CHOVNA else Texty.ZAHON
 		t.Text = if c then Texty.cenaStavby(jmeno, c) else `{jmeno}\n{if zaznam.typ == "arena" or zaznam.typ == "chovna" then Texty.ARENA_STOJI else Texty.VYLEPSENI_MAX}`
 		local lze = c ~= nil and mam >= c and uklizeno and (zaznam.typ == "habitat" or not chybiNaVejce(s, c))
@@ -518,6 +539,10 @@ local function obnovit()
 		local vylepsit = tlVolba[2]
 		local ozFarma = if oz.typ == "zahon" then s.zahony[oz.id] else nil
 		vylepsit.Visible = ozHabitat ~= nil or ozFarma ~= nil
+		-- Farma nema vedle sebe tlacitka mazlicku, proto je Upgrade sirsi a s vetsim pismem (citelne i na telefonu)
+		vylepsit.Size = UDim2.new(0, if ozFarma then 300 else 190, 0, vylepsit.Size.Y.Offset)
+		vylepsit.Position = UDim2.fromOffset(if ozFarma then 261 else 206, 64)
+		vylepsit.TextSize = if ozFarma then 17 else 14
 		if ozFarma then
 			-- Farma: vylepseni odemkne dalsi plodinu, pudorys se nemeni. O cene rozhoduje server.
 			local uroven = Plodiny.urovenFarmy(ozFarma)
@@ -608,6 +633,7 @@ local function obnovit()
 		elseif presazuji then (if volnyCil then Texty.PRESADIT else Texty.chybiHabitat(zivel))
 		elseif lihnuti then (if volnyCil then Texty.umistitDo(zivel) else Texty.chybiHabitat(zivel))
 		elseif volba then (if oz and oz.typ == "arena" then Texty.STAVBA_ARENA elseif oz and oz.typ == "chovna" then Texty.STAVBA_CHOVNA else Texty.STAVBA_KARTA)
+		elseif nabidka and vyberZivlu then Texty.STAVBA_ZIVEL
 		elseif not uklizeno and naProdej then Texty.STAVBA_KOUPIT
 		elseif neuklizeno then Texty.STAVBA_NEPORADEK
 		else Texty.STAVBA_VYBER
@@ -620,7 +646,9 @@ local function zavrit()
 	oznacena = nil
 	presazuji = nil
 	lihnuti = false
+	vyberZivlu = false
 	gui.Enabled = false
+	GuiService.TouchControlsEnabled = true
 	-- Hlavni nabidka az za okamzik: Back lezi na stejnem miste jako Castle
 	-- a stejne klepnuti by jinak hned otevrelo okno hradu.
 	task.delay(0.15, function()
@@ -658,6 +686,7 @@ end
 local function zacitUmisteni(u: Umisteni)
 	local s = stav
 	if not s then return end
+	vyberZivlu = false -- po umisteni nebo zruseni se rada staveb vrati do hlavni podoby
 	if u.presun then
 		if u.typ == "habitat" then
 			local h = najitHabitat(s, u.presun)
@@ -706,6 +735,7 @@ function Stavba.otevrit(vejce: boolean, ktera: number?)
 	if not stred or not s then return end
 	lihnuti = vejce
 	lihen = ktera or 1
+	vyberZivlu = false
 	umisteni = nil
 	oznacena = nil
 	presazuji = nil
@@ -735,6 +765,9 @@ function Stavba.otevrit(vejce: boolean, ktera: number?)
 	end
 	hud.Enabled = false
 	gui.Enabled = true
+	-- Na telefonu lezel joystick a tlacitko skoku pres kraje nabidky (nalez z iPhonu 16, 20. 12.).
+	-- Pri stavbe se shora jen klepe, postava se nevodi, takze dotykove ovladani tu neni potreba.
+	GuiService.TouchControlsEnabled = false
 	ContextActionService:BindActionAtPriority("IslandBuild", function(_, stavVstupu, vstup)
 		if stavVstupu == Enum.UserInputState.Begin and (vstup.KeyCode == Enum.KeyCode.Q or vstup.KeyCode == Enum.KeyCode.ButtonB) then
 			zavrit()
@@ -787,8 +820,9 @@ local function kamera()
 		hrac:Move(Vector3.zero, false)
 		local stred = Pozemky.stred(zaklad, vybrany)
 		-- Ostrov je videt cely nad spodni nabidkou: kamera je vys a miri kus pred hrad
-		local vyska = math.max(158, 124 / pomer)
-		cil = (stred * CFrame.new(0, 0, -24)).Position
+		-- (Cisla jsou pro ostrov ze sveta 1, s vetsim ostrovem kamera stoupa stejnym meritkem.)
+		local vyska = math.max(158, 124 / pomer) * Obrys.MERITKO
+		cil = (stred * CFrame.new(0, 0, -24 * Obrys.MERITKO)).Position
 		odkud = cil + zaklad:VectorToWorldSpace(Vector3.new(0, vyska, -0.20 * vyska))
 	elseif hrac:GetAttribute("VPristavu") == true and hrajuPisen() then
 		-- Pri spolecne melodii kamera drzi vsechny desky i spoluhrace
@@ -1068,27 +1102,61 @@ function Stavba.start(hlavni: ScreenGui)
 	obrysZlata.Color = ink
 	obrysZlata.Thickness = 1.5
 
-	-- Radek staveb: ctyri habitaty podle zivlu, farma, arena a chovna
-	local nabidka: { { typ: string, element: string? } } = {}
-	for _, element in Stavby.ELEMENTY do
-		table.insert(nabidka, { typ = "habitat", element = element })
-	end
-	table.insert(nabidka, { typ = "zahon" })
-	table.insert(nabidka, { typ = "arena" })
-	table.insert(nabidka, { typ = "chovna" })
-	local dil = (SIRKA_MENU - 12) / #nabidka
-	for i, polozka in nabidka do
-		local jeArena = polozka.typ == "arena"
-		local jeChovna = polozka.typ == "chovna"
-		local t = vMenu("Build_" .. (polozka.element or (if jeArena then "Arena" elseif jeChovna then "Den" else "Farm")), "", list, 6 + dil * (i - 0.5), 64, dil - 8, 52)
-		Obrazky.vedle(t, polozka.element or (if jeArena then "Souboj" elseif jeChovna then "Krizeni" else "Farma"), 30)
+	-- Rada staveb. Sedm tlacitek vedle sebe melo na telefonu necitelny text (nalez z 20. 12.), proto ma
+	-- hlavni rada ctyri siroke dlazdice: Habitat (rozbali vyber zivlu), farma, arena a chovna.
+	-- Vyber zivlu je druha podoba teze rady: sipka zpet a ctyri zivly. O tom, ktera je videt, rozhoduje obnovit().
+	local function dlazdice(jmeno: string, ikona: string?, x: number, sirka: number, typ: string, element: string?): TextButton
+		local t = vMenu(jmeno, "", list, x, 64, sirka, 52)
+		t.TextSize = 17
+		if ikona then
+			Obrazky.vedle(t, ikona, 34)
+		end
 		t.Activated:Connect(function()
 			if t.Active then
 				zamknuto = false
-				zacitUmisteni({ typ = polozka.typ, element = polozka.element })
+				zacitUmisteni({ typ = typ, element = element })
 			end
 		end)
-		tlStavet[i] = { t = t, typ = polozka.typ, element = polozka.element }
+		table.insert(tlStavet, { t = t, typ = typ, element = element })
+		return t
+	end
+	-- Sirky podle delky nazvu (soucet 4 dily): Breeding Den je nejdelsi, at ma stejne velke pismo jako ostatni
+	local hlavni = {
+		{ typ = "zahon", jmeno = "Farm", ikona = "Farma", dilu = 1.0 },
+		{ typ = "arena", jmeno = "Arena", ikona = "Souboj", dilu = 0.9 },
+		{ typ = "chovna", jmeno = "Den", ikona = "Krizeni", dilu = 1.2 },
+	}
+	local dil = (SIRKA_MENU - 12) / 4
+	local DILU_HABITAT = 0.9
+	tlHabitat = vMenu("Build_Habitat", "", barvaHabitatu, 6 + dil * DILU_HABITAT / 2, 64, dil * DILU_HABITAT - 8, 52)
+	tlHabitat.TextSize = 17
+	-- Obrazek dlazdice Habitat: ctyri zivly ve ctverci 2 x 2
+	local ctverec = Obrazky.vedle(tlHabitat, "Ohen", 34)
+	ctverec:ClearAllChildren()
+	for i, element in Stavby.ELEMENTY do
+		Obrazky.ikona(ctverec, element, UDim2.fromScale(0.25 + 0.5 * ((i - 1) % 2), 0.25 + 0.5 * math.floor((i - 1) / 2)), 16)
+	end
+	tlHabitat.Activated:Connect(function()
+		if tlHabitat.Active then
+			vyberZivlu = true
+			obnovit()
+		end
+	end)
+	local zleva = 6 + dil * DILU_HABITAT
+	for _, polozka in hlavni do
+		dlazdice("Build_" .. polozka.jmeno, polozka.ikona, zleva + dil * polozka.dilu / 2, dil * polozka.dilu - 8, polozka.typ, nil)
+		zleva += dil * polozka.dilu
+	end
+	local ZPET = 72 -- sirka mista pro sipku zpet: i na telefonu ma tlacitko pres 40 px
+	tlZpetZivly = vMenu("Build_Elements_Back", Texty.ZPET_NA_STAVBY, ink, 6 + ZPET / 2, 64, ZPET - 8, 52)
+	tlZpetZivly.TextSize = 26
+	tlZpetZivly.Activated:Connect(function()
+		vyberZivlu = false
+		obnovit()
+	end)
+	local dilZivlu = (SIRKA_MENU - 12 - ZPET) / #Stavby.ELEMENTY
+	for i, element in Stavby.ELEMENTY do
+		dlazdice("Build_" .. element, element, 6 + ZPET + dilZivlu * (i - 0.5), dilZivlu - 8, "habitat", element)
 	end
 
 	-- Akce s oznacenou stavbou

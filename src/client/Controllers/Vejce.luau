@@ -4,7 +4,9 @@
 --   1. vejce v hnizde na hrade se obcas zakyva; cim bliz vylihnuti, tim casteji a vic,
 --      poslednich 10 s se kyva porad a kratce poskakuje,
 --   2. hotove vejce poskakuje a drzi se kolem nej par jisker, at je z ostrova videt, ze ma hrac jit do Castle,
---   3. vejce na stojanech u startu se pomalu vznaseji a otaceji, kazde s jinou fazi.
+--   3. vejce na stojanech u startu se pomalu vznaseji a otaceji, kazde s jinou fazi,
+--   4. hotove vejce v hnizde chovny poskakuje a trese se stejne jako hotove vejce na hrade
+--      (jiskry a zare ma od serveru, Chovna.obsadit; tady se k nemu dalsi nepridavaji).
 -- Vejce v naruci hrace (CarriedEgg) se tu nehyba.
 --
 -- Podle ceho se vejce poznava:
@@ -13,6 +15,7 @@
 --           (hnizda 2 a 3: 0 az 4), o jedna vic = vejce je hotove. Plati pro ostrovy vsech hracu.
 --   cas     jen na vlastnim ostrove: zprava Stav (lihen, lihen2, lihen3 maji zbyva v sekundach)
 --   stojan  Ostrov_<i>.Obsah.StartEggs.Stand_<druh>.Egg (vyzva je na stojanu, ten se nehyba)
+--   chovna  Ostrov_<i>.Obsah.BreedingDen.State.Egg (je tam jen hotove vejce; chovna muze stat i na dalsim ostrove hrace)
 --
 -- Rozpocet: jedno spojeni PreRender a jedno na zpravu Stav. Hybe se jen do 90 studu od postavy.
 -- Puvodni CFrame kazdeho dilu si pamatujeme a pohyb pocitame vzdy od nej, cele vejce se hybe
@@ -41,6 +44,7 @@ type Stav = { lihen: StavLihne?, lihen2: StavLihne?, lihen3: StavLihne? }
 type Zaznam = {
 	koren: Instance, -- Vejce_<n> v hrade nebo Egg na stojanu
 	stojan: boolean,
+	chovna: boolean, -- hotove vejce v hnizde chovny
 	n: number, -- cislo hnizda, u stojanu poradi
 	vlastni: boolean, -- vejce na ostrove tohoto hrace
 	sviti: number, -- atribut Sviti_<n>, -1 = neznamy
@@ -95,7 +99,7 @@ local function uklid()
 end
 
 -- Zapise vejce, nebo obnovi zaznam. Dily, ktere dorazily ze serveru pozdeji, pozna podle poctu potomku.
-local function zapsat(koren: Instance, stojan: boolean, n: number, vlastni: boolean, sviti: number)
+local function zapsat(koren: Instance, stojan: boolean, n: number, vlastni: boolean, sviti: number, chovna: boolean?)
 	local potomci = koren:GetDescendants()
 	local stary = zaznamy[koren]
 	if stary then
@@ -142,6 +146,7 @@ local function zapsat(koren: Instance, stojan: boolean, n: number, vlastni: bool
 	zaznamy[koren] = {
 		koren = koren,
 		stojan = stojan,
+		chovna = chovna == true,
 		n = n,
 		vlastni = vlastni,
 		sviti = sviti,
@@ -170,15 +175,22 @@ local function prehled(kde: Vector3)
 		if not model:IsA("Model") then
 			continue
 		end
-		-- Hrad i stojany stoji na domovskem ostrove do 60 studu od jeho stredu
-		if ((model :: Model):GetPivot().Position - kde).Magnitude > DOSAH + 80 then
-			continue
-		end
 		local obsah = model:FindFirstChild("Obsah")
 		if not obsah then
 			continue
 		end
 		local vlastni = model.Name == jmenoMeho
+		-- Chovna muze stat i na dalsim ostrove hrace, proto se meri vzdalenost primo k ni
+		local chovna = obsah:FindFirstChild("BreedingDen")
+		local stavChovny = chovna and chovna:FindFirstChild("State")
+		local vejceChovny = stavChovny and stavChovny:FindFirstChild("Egg")
+		if vejceChovny and vejceChovny:IsA("Model") and ((vejceChovny :: Model):GetPivot().Position - kde).Magnitude <= DOSAH then
+			zapsat(vejceChovny, false, HNIZD + 1, vlastni, -1, true)
+		end
+		-- Hrad i stojany stoji na domovskem ostrove do 60 studu od jeho stredu
+		if ((model :: Model):GetPivot().Position - kde).Magnitude > DOSAH + 80 then
+			continue
+		end
 		local lihen = obsah:FindFirstChild("Lihen")
 		if lihen and lihen:IsA("Model") then
 			for n = 1, HNIZD do
@@ -291,9 +303,9 @@ local function krok(dt: number)
 			otoceni = ted * 0.6 + z.faze
 		else
 			local kamenu = if z.n == 1 then 8 else 4
-			local konec = if z.vlastni then konce[z.n] else nil
+			local konec = if z.vlastni and not z.chovna then konce[z.n] else nil
 			local zbyva = if konec then konec - ted else nil
-			hotovo = z.sviti > kamenu or (zbyva ~= nil and zbyva <= 0)
+			hotovo = z.chovna or z.sviti > kamenu or (zbyva ~= nil and zbyva <= 0)
 			if hotovo then
 				-- Hotove: skok kazdych 0,9 s a drobne trepani
 				z.cyklus += dt / 0.9
@@ -319,7 +331,7 @@ local function krok(dt: number)
 			end
 		end
 
-		if hotovo then
+		if hotovo and not z.chovna then
 			rozsvitit(z)
 		else
 			zhasnout(z)

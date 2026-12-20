@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
@@ -63,6 +64,7 @@ export type DataHrace = {
 	chovna: Stavby.Misto?, -- chovna na krizeni (nil = nestoji). Bez ni se nekrizi.
 	chovnaZdarma: boolean, -- hrac ma chovnu v zasobe a postavi ji za 0 (stejne jako arenaZdarma)
 	krizeni: Krizeni?, -- co se v chovne prave krizi nebo ceka na vyzvednuti (nil = nic)
+	svet: number, -- verze sveta, ve ktere jsou ulozena mista staveb (Obrys.SVET). Profil bez ni je ze sveta 1.
 	zony: { number }, -- stav zon (viz Shared.Zony): -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
 	mosty: { number }, -- stav useku zastavenych mostu (viz Shared.Mosty), stejna cisla jako u zon
 	dalsiId: number,
@@ -153,6 +155,7 @@ local function noveData(): DataHrace
 		chovna = nil,
 		chovnaZdarma = false,
 		krizeni = nil,
+		svet = Obrys.SVET,
 		zony = Zony.nove(),
 		mosty = Mosty.nove(),
 		zlato = Config.ZLATO.NA_ZACATKU,
@@ -421,6 +424,19 @@ local function opravit(ulozene: any): DataHrace
 		for i = #data.zahony + 1, Plodiny.POCET_POLI do
 			data.farma[i] = { plodina = "", hotovo = 0 } -- na nepostavenem zahonu nic neroste
 		end
+		-- Svet 2 (20. 12.): ostrovy jsou 1,2x vetsi (Shared.Obrys). Profil ulozeny ve svete 1 (znacku `svet` nema)
+		-- ma mista staveb v puvodnim meritku: jednou se prepocitaji, stavby zustanou stejne velke a kolem nich
+		-- pribude misto. Arena a chovna se nactou niz, prepocet a kontrola kolizi (Stavby.poZvetseni) jsou az tam.
+		local starySvet = not (typeof(ulozene.svet) == "number" and ulozene.svet >= Obrys.SVET)
+		if starySvet then
+			for _, h in data.habitaty do
+				Stavby.zvetsitMisto(h, Obrys.MERITKO)
+			end
+			for _, m in data.zahony do
+				Stavby.zvetsitMisto(m, Obrys.MERITKO)
+			end
+		end
+		data.svet = Obrys.SVET
 		-- Zony: stary profil (pevne pozemky) smel stavet jen v uklizene zone, takze kde neco stoji, je uklizeno.
 		-- Od 0.29.0 se stavi i mezi neporadkem a zony se nacitaji tak, jak byly ulozeny.
 		local zastaveno: { [number]: boolean } = {}
@@ -453,6 +469,17 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(ulozenaChovna) == "table" then
 			data.chovna = nacistMisto(ulozenaChovna, ostrovu)
 			chovnaVZasobe = data.chovna == nil
+		end
+		if starySvet then
+			local arena, chovna = data.arena, data.chovna
+			if arena then
+				Stavby.zvetsitMisto(arena, Obrys.MERITKO)
+			end
+			if chovna then
+				Stavby.zvetsitMisto(chovna, Obrys.MERITKO)
+			end
+			-- Co by po prepoctu stalo pres breh, cestu, vez nebo jinou stavbu, uhne na nejblizsi volne misto
+			Stavby.poZvetseni(data :: any)
 		end
 		Stavby.vyhnoutHradu(data :: any) -- hrad se 20. 12. prestehoval: co stalo na jeho novem miste, uhne
 		Stavby.uvolnitZony(data :: any) -- parcely se 20. 12. zmenily: kde hrac stavi, tam mu zeme patri

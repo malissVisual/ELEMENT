@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
 
 local Drobnosti = {}
 
@@ -289,7 +290,7 @@ local function prehled(kde: Vector3)
 				continue
 			end
 			-- Habitaty a parcely dalsich ostrovu hrace jsou take v Obsah domovskeho ostrova
-			if ((model :: Model):GetPivot().Position - kde).Magnitude > nejdelsi + 80 + DOSAH then
+			if ((model :: Model):GetPivot().Position - kde).Magnitude > nejdelsi + Obrys.S_PLAZI + DOSAH then
 				continue
 			end
 			local dekorace = model:FindFirstChild("Dekorace")

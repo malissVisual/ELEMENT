@@ -7,6 +7,7 @@
 --
 -- Souradnice jsou mistni: stred ostrova 0, +Z od domovskeho ostrova (na Blossomu most na Frost,
 -- na Frostu konec cesty), Y nad travou. Plaz ma povrch -1.
+local Obrys = require(script.Parent.Obrys)
 local Studs = require(script.Parent.Studs)
 
 local Dominanty = {}
@@ -147,11 +148,14 @@ end
 
 -- Postavi dominantu ostrova cislo index do jeho modelu. stred = stred ostrova na povrchu travy.
 -- Domovsky ostrov (1) zadnou nema.
+-- Souradnice vyse jsou psane pro ostrov o polomeru 52 (svet 1). Dominanta stoji u vzdaleneho brehu,
+-- proto se s vetsim ostrovem jen posune po ose Z k novemu brehu; jeji velikost se nemeni.
 function Dominanty.postavit(rodic: Instance, stred: CFrame, index: number)
+	local uBrehu = stred * CFrame.new(0, 0, Obrys.DALSI - 52)
 	if index == 2 then
-		blossom(rodic, stred)
+		blossom(rodic, uBrehu)
 	elseif index == 3 then
-		frost(rodic, stred)
+		frost(rodic, uBrehu)
 	end
 end
 

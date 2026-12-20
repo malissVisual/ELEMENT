@@ -8,6 +8,7 @@ local HomeKit = require(script.Parent.HomeKit)
 local Ozdoby = require(script.Parent.Ozdoby)
 local Dominanty = require(script.Parent.Dominanty)
 local Mosty = require(script.Parent.Mosty)
+local Obrys = require(script.Parent.Obrys)
 local Stavby = require(script.Parent.Stavby)
 local Krajina = {}
 local rgb = Color3.fromRGB
@@ -61,11 +62,13 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 	local zima = index == 3
 	local breh = if zima then rgb(113, 181, 218) else rgb(242, 197, 149)
 	local zem = if zima then rgb(213, 237, 248) else rgb(159, 202, 105)
-	Studs.kruh(model, "Shore", stred, 59, -20, -1, breh)
-	Studs.kruh(model, "Ground", stred, 52, -3, 0, zem)
+	-- Velikost ostrova je v Shared.Obrys, vsechno ostatni se od ni odvozuje
+	local polomer = Obrys.DALSI
+	Studs.kruh(model, "Shore", stred, polomer + Obrys.PLAZ_DALSICH, -20, -1, breh)
+	Studs.kruh(model, "Ground", stred, polomer, -3, 0, zem)
 	for i, stupne in {27, 55, 85, 116, 154, 206, 244, 275, 305, 333} do
 		local smer = stred * CFrame.Angles(0, math.rad(stupne), 0)
-		local bod = smer * CFrame.new(0, 0, -46)
+		local bod = smer * CFrame.new(0, 0, -(polomer - 6)) -- stromy v pruhu u brehu, kde se nestavi
 		local s = 0.8 + (i % 3) * 0.18
 		dil(model, "Trunk", bod * CFrame.new(0, 3 * s, 0), Vector3.new(1.6, 6 * s, 1.6), drevo, Enum.Material.Wood)
 		for j = 0, 2 do
@@ -76,17 +79,20 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 			local hrana = math.max(2, math.round(velikost * 0.8))
 			dil(model, "Crown", kr, Vector3.new(hrana, math.round(4 * s), hrana), barva, Enum.Material.Plastic).CanCollide = false
 		end
-		local dekorace = smer * CFrame.new(4, 0.8, -43) * CFrame.Angles(0, 0, 0.32)
+		local dekorace = smer * CFrame.new(4, 0.8, -(polomer - 9)) * CFrame.Angles(0, 0, 0.32)
 		dil(model, "Accent", dekorace, if zima then Vector3.new(1.6, 5, 1.6) else Vector3.new(3, 2, 3),
 			if zima then rgb(126, 234, 255) else rgb(255, 176, 203), Enum.Material.Plastic).CanCollide = false
 	end
 	-- Cesta od mostu k mostu, dve lucerny a kvetiny u brehu (stejne jako na domovskem ostrove)
 	local vzhled = Ozdoby.OSTROVY[index] or Ozdoby.OSTROVY[1]
-	Ozdoby.cesta(model, stred, -44, 44, vzhled) -- dal uz lezi prkna mostu
-	Ozdoby.lucerna(model, stred * CFrame.new(-3.6, 0, -24))
-	Ozdoby.lucerna(model, stred * CFrame.new(3.6, 0, 24))
+	local konecCesty = Mosty.kraj(index) - 1 -- dal uz lezi prkna mostu
+	Ozdoby.cesta(model, stred, -konecCesty, konecCesty, vzhled)
+	-- Lucerny mezi cedulemi parcel (ve svete 1 staly 24 studu od stredu, parcely se zvetsily stejne)
+	local uLucerny = math.round(24 * Obrys.MERITKO)
+	Ozdoby.lucerna(model, stred * CFrame.new(-3.6, 0, -uLucerny))
+	Ozdoby.lucerna(model, stred * CFrame.new(3.6, 0, uLucerny))
 	Ozdoby.kvetiny(model, stred, function(_sx: number, _sz: number): number
-		return 52
+		return polomer
 	end, { 0, 180 }, vzhled, index)
 	Dominanty.postavit(model, stred, index) -- tresen na Blossomu, jezirko na Frostu
 	if nahled then
