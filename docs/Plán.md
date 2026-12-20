@@ -97,7 +97,7 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [ ] **Den 20:** tutoriál na prvních 30 sekund + název hry
   - Tutoriál (rady nahoře na obrazovce) je hotový. Název je zatím pracovní: „Element Isles“ (jde změnit v Experience Settings).
 - [ ] **Vzhled světa (0.32.0, 20. 12.):** světlo a obloha, cesta, lucerny, květiny, stromy a pláž, značky nářadí, konfety, habitaty podle živlu, fáze plodin, drobný život, pohyb ozdob, kulisy na moři.
-  - Ve zdroji hotové a sestavené. Play neproběhl (PC autora bylo obsazené), proto zůstává otevřené do [[Testy#T15 Vzhled světa|T15]].
+  - V Play s jedním klientem na PC prošlo 20. 12. ([[Deník]] 07:20 a 07:45), kód je v cloudové hře jako verze místa 7. Otevřené zůstává do zkoušky dotyku ([[Testy#T15 Vzhled světa|T15]] krok 18) a dvou klientů.
 - [ ] **Den 21:** ikona a thumbnaily (Higgsfield), závěrečný test
 - [ ] **Kontrola:** kamarád hru zahraje bez vysvětlování
 
