@@ -299,15 +299,16 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 		kamen(misto, nahoda:NextNumber(2, 3.5), otoceni, dekorace)
 	end
 
-	-- Plaz: dve palmy po stranach a par hvezdic a musli v pisku
-	for _, stupne in { 68, 292 } do
-		local uhel = math.rad(stupne + nahoda:NextNumber(-8, 8))
+	-- Plaz: dve palmy po stranach a par hvezdic a musli v pisku. Uhly lezi mimo kameny (45, 135, 225
+	-- a 315 +- 20), mimo clun (0) i most (180), at se nic neprekryva.
+	for _, stupne in { 105, 255 } do
+		local uhel = math.rad(stupne + nahoda:NextNumber(-5, 5))
 		local px, pz = math.sin(uhel), -math.cos(uhel)
 		local vzdalenost = Obrys.polomer(1, px, pz) + Obrys.PLAZ * 0.55
 		palma(stred * CFrame.new(px * vzdalenost, O.VYSKA_PLAZE, pz * vzdalenost) * CFrame.Angles(0, uhel + math.pi / 2, 0), dekorace)
 	end
-	for i = 1, 6 do
-		local uhel = math.rad(30 + (i - 1) * 60 + nahoda:NextNumber(-12, 12))
+	for i, stupne in { 72, 88, 162, 198, 272, 288 } do
+		local uhel = math.rad(stupne + nahoda:NextNumber(-5, 5))
 		local hx, hz = math.sin(uhel), -math.cos(uhel)
 		local vzdalenost = Obrys.polomer(1, hx, hz) + nahoda:NextNumber(2.5, Obrys.PLAZ - 2)
 		local misto = stred * CFrame.new(hx * vzdalenost, O.VYSKA_PLAZE, hz * vzdalenost) * CFrame.Angles(0, nahoda:NextNumber(0, math.pi), 0)
