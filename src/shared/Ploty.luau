@@ -65,6 +65,9 @@ local function dil(rodic: Instance, jmeno: string, cf: CFrame, velikost: Vector3
 	return p
 end
 
+-- U steny terasy konci plot kulem pul studu pred ni. Stoji-li tam jiny kul bliz nez tohle, staci on.
+local KUL_U_STENY = 1.2
+
 -- Plot podel lomene cary. body = mistni souradnice (X a Z jako Vector2) vzhledem k povrchu,
 -- v kazdem bode stoji kul. uzavrit = posledni bod se spoji s prvnim.
 -- svetla = krajni kuly dostanou lucernu (stoji u branky).
@@ -74,14 +77,17 @@ end
 function Ploty.cara(rodic: Instance, povrch: CFrame, body: { Vector2 }, vzhled: Vzhled, uzavrit: boolean?, svetla: boolean?, rohy: { [number]: boolean }?, zabrana: boolean?, vyska: ((x: number, z: number) -> number)?)
 	local kul = Vector3.new(vzhled.sirka, vzhled.vrch + vzhled.spodek, vzhled.sirka)
 	-- Prkna (a neviditelna zabrana) mezi dvema misty ve svete
-	local function prkna(a: Vector3, b: Vector3)
+	-- jenZabrana = bez viditelnych rahen (kratky kus mezi kulem a stenou terasy)
+	local function prkna(a: Vector3, b: Vector3, jenZabrana: boolean?)
 		local delka = (b - a).Magnitude
 		if delka <= 0.1 then
 			return
 		end
 		local smer = CFrame.lookAt(a:Lerp(b, 0.5), b, povrch.UpVector)
-		for _, y in vzhled.prkna do
-			dil(rodic, "Rail", smer * CFrame.new(0, y, 0), Vector3.new(vzhled.tloustka, vzhled.vyska, delka), vzhled.prkno, vzhled.hladke)
+		if not jenZabrana then
+			for _, y in vzhled.prkna do
+				dil(rodic, "Rail", smer * CFrame.new(0, y, 0), Vector3.new(vzhled.tloustka, vzhled.vyska, delka), vzhled.prkno, vzhled.hladke)
+			end
 		end
 		if zabrana then
 			local stena = Instance.new("Part")
@@ -136,6 +142,32 @@ function Ploty.cara(rodic: Instance, povrch: CFrame, body: { Vector2 }, vzhled: 
 			local od, vOd, vCil = 0, zem(0), zem(1)
 			local rovne = (cil - bod).Magnitude
 			local pokusu = 0
+			local uSteny = false -- usek zacina dole u steny terasy (plot pres hranu klesl)
+			-- Usek plotu po jedne rovine od t0 do t1. Konec u steny terasy (stenaOd, stenaDo) dostane vlastni kul
+			-- pul studu pred stenou a rahna konci u nej, ne ve skale. Je-li sousedni kul bliz nez KUL_U_STENY,
+			-- staci on a rahna se vynechaji. Neviditelna zabrana vede dal az ke stene.
+			local function usek(t0: number, t1: number, h0: number, h1: number, stenaOd: boolean, stenaDo: boolean)
+				if not stenaOd and not stenaDo then
+					prkna(svet(t0, h0).Position, svet(t1, h1).Position)
+					return
+				end
+				local a = if stenaOd then math.min(t1, t0 + 0.5 / rovne) else t0
+				local b = if stenaDo then math.max(a, t1 - 0.5 / rovne) else t1
+				if (b - a) * rovne <= KUL_U_STENY then
+					prkna(svet(t0, h0).Position, svet(t1, h1).Position, true)
+					return
+				end
+				local nadZemi = CFrame.new(0, (vzhled.vrch - vzhled.spodek) / 2, 0)
+				if stenaOd then
+					dil(rodic, "Post", svet(a, h0) * nadZemi, kul, vzhled.kul, vzhled.hladke)
+					prkna(svet(t0, h0).Position, svet(a, h0).Position, true)
+				end
+				if stenaDo then
+					dil(rodic, "Post", svet(b, h1) * nadZemi, kul, vzhled.kul, vzhled.hladke)
+					prkna(svet(b, h1).Position, svet(t1, h1).Position, true)
+				end
+				prkna(svet(a, h0).Position, svet(b, h1).Position)
+			end
 			while math.abs(vCil - vOd) > 1 and pokusu < 4 do
 				pokusu += 1
 				local pred, za = od, 1
@@ -152,15 +184,17 @@ function Ploty.cara(rodic: Instance, povrch: CFrame, body: { Vector2 }, vzhled: 
 				local nahore = if vZa > vOd then math.min(1, za + 0.5 / rovne) else math.max(od, pred - 0.5 / rovne)
 				dil(rodic, "Post", svet(nahore, math.max(vOd, vZa)) * CFrame.new(0, (vzhled.vrch - vzhled.spodek) / 2, 0), kul, vzhled.kul, vzhled.hladke)
 				if vZa > vOd then
-					prkna(svet(od, vOd).Position, svet(pred, vOd).Position)
+					usek(od, pred, vOd, vOd, uSteny, true)
 					od = nahore
+					uSteny = false
 				else
-					prkna(svet(od, vOd).Position, svet(nahore, vOd).Position)
+					usek(od, nahore, vOd, vOd, uSteny, false)
 					od = za
+					uSteny = true
 				end
 				vOd = vZa
 			end
-			prkna(svet(od, vOd).Position, svet(1, vCil).Position)
+			usek(od, 1, vOd, vCil, uSteny, false)
 		end
 	end
 end

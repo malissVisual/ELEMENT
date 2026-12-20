@@ -713,6 +713,11 @@ Zkušební profil: všech 8 parcel Farmlandu, zlato, výběh úrovně 1 na (30,3
 3. **Úroveň 3 na terasu nepatří:** půdorys 26 je větší než hloubka první terasy (23), výběh úrovně 3 jde postavit jen dole na rovině nebo na dalším ostrově. Starý profil s takovým výběhem na terase ho při načtení dostane přesunutý na nejbližší volné místo.
 4. **Růst od země terasy:** nově postavený výběh na horní terase, např. (−30,50), vyrůstá od trávy terasy (díly začínají ve výšce 8 nad trávou ostrova), základová deska stojí od začátku a prach se zvedne na terase, ne pod ní.
 5. **Dole beze změny:** stavba na rovině pod terasami roste jako dřív.
+6. **Starý profil s úrovní 3 na terase:** profil s výběhem úrovně 3 na (30,29) a na (−30,50) má po načtení oba výběhy dole na rovině zády u stěny první terasy, na (30,5) a (−30,5). Stojí vedle cesty, nepřekrývají se s arénou ani chovnou a mazlíčci v nich zůstali.
+7. **Římsy nad plotem:** výběh úrovně 2 na (30,30) a aréna na (−30,30) stojí zády u stěny druhé terasy. Žádná římsa, keřík ani šlahoun stěny neprochází plotem výběhu (všechny ozdoby přední stěny leží nejméně 2,9 studu nad zemí pod stěnou, kůl plotu má 2,8). U arény leží římsy nad její zadní zdí.
+8. **Náhled v Build u stěny:** při přesunu arény na (−30,29) a (−30,30) je náhled zelený ve všech čtyřech otočeních a štítek říká `Move here`; na (−30,31) je červený, štítek `Too close to the cliff. Build on one level.` a tlačítko potvrzení je šedé. Server totéž: žádost `Presunout` na z 29 a 30 přijme ve všech otočeních, na z 31 odmítne. Výběh úrovně 2 stejně (z 29 a 30 ano, 31 ne).
+9. **Šipka dveří u stěny:** šipka před dveřmi je bílá, když dveře míří do strany (podél stěny), a oranžová, když míří do stěny nebo přes hranu dolů. Míří-li do stěny, leží šipka nahoře na trávě vyšší terasy, ne ve skále.
+10. **Boky kopce a plot:** boční skála teras nad pláží má zarostlé římsy a šlahouny (z mola a ze sousedního ostrova není holá). Plot kolem ostrova končí u stěny terasy kůlem, mezi kůlem a stěnou netrčí ráhna a mezerou se nedá projít.
 
 ## T45 Jmenovky v záběru souboje a okna na telefonu
 
@@ -729,3 +734,22 @@ Zkušební profil: všech 8 parcel, aréna, 4 výběhy (Fire úrovně 3 se čty�
 9. **PC:** stejná okna na PC nemají text mimo rámeček (písmo v oknech je tam o 2 až 3 body větší než dřív).
 
 Známé meze: řádky nabídky Build mají na iPhonu 16 na výšku 42 px (strop `NEJVYSSI_RADEK` kvůli dvěma řádkům pod sebou) a štítky staveb při pohledu na celý ostrov 36 až 44 px, protože plocha pro prst končí v půli cesty k sousední stavbě; po přiblížení rostou.
+
+## T47 Průchod nového hráče od vejce po druhý ostrov
+
+Jeden klient, PC, nový profil (`ServerStorage.Test:Invoke("profil", false)`). Cílem je v každém kroku přečíst radu nahoře a štítek milníku pod zlatem a ověřit, že říkají pravdu a vedou k dalšímu kroku. Zlato a čekání lze zkrátit testovacím hákem, každé použití zapiš.
+
+1. **Vejce:** u člunu rada „Welcome to Farmland! Walk up to an egg…“, milník „Farmland 1/8 plots“. E u vejce, rada „Carry your egg to the tower!“, průchod branou věže vejce odevzdá.
+2. **Výběh a farma:** rada vede do Build, první výběh živlu vejce a první Farm House jsou zdarma (potom 60 a 40 zlata).
+3. **Líhnutí:** rada „Your egg is ready! Open Nests…“, Hatch!, Place na výběhu, scéna líhnutí, +1 gem.
+4. **Jídlo:** rada „Tap the seed bag above your farm and plant Berries!“, ikona nad farmou otevře výlohu, po 20 s ikona plodiny sklidí (+25 jídla), rada „You have food!…“, krmení z panelu výběhu nebo z okna Pets.
+5. **Junior:** na úrovni 4 rada „Your pet is ready to fight. Something old stands on the next plot. Buy the land (100 gold) and clear around it!“.
+6. **Aréna:** po koupi parcely rada „Clear the glowing junk on the old ruins to wake the Arena!“, po třetím svítícím kusu scéna „Arena discovered!“ a rada „Open Battle and win your first trial.“
+7. **První souboj:** okno Battle s pruhem příběhu (Farmland 1/4 · Trial 1), Fight, výhra +60 zlata a +1 gem, pruh se posune na Trial 2.
+8. **Druhý mazlíček:** rada vede k druhému výběhu jiného živlu (60 zlata), do Shopu pro vejce, k líhnutí a krmení.
+9. **Terasy a chovna:** rada „Old ruins wait further on your island. Buy the next plot…“ vede po schodech na první terasu; po koupi parcely s ruinou rada o svítících kusech a scéna „Breeding Den discovered!“; E u dveří chovny otevře Breed, po čekání rada „Your new egg is ready! Walk to your Breeding Den and collect it.“
+10. **Vrchol a most:** po osmé parcele milník „Bridge to Blossom 0/3“. Na vrcholu rada „You are at the bridge sign!…“, každý díl se po zaplacení postaví sám a další cedule stojí na konci hotového dílu (100, 150, 250 zlata).
+11. **Druhý ostrov:** po třetím dílu průlet „Blossom · New island unlocked!“, most je průchozí až na Blossom, všech 8 parcel Blossomu má hráč hned.
+12. **Texty:** rada ani štítek milníku nikde nepřetékají (okno 1494×742), konzole bez chyb hry.
+
+Známé nálezy z 20. 12. (sestavení 71d389d) jsou v [[Deník]]u, záznam 17:00, se snímky `docs/T47-01` až `T47-13`.

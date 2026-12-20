@@ -610,8 +610,14 @@ local function ukazatDucha(s: Stav, u: Umisteni)
 	nahledCil = misto
 	-- U areny a chovny sipka zoranzovi, kdyz pred dvermi neni volno (stavet se tu smi, jen se ke dverim hur chodi)
 	local volno = Stavby.volnoPredDvermi(s :: any, u.typ, vybrany, u.x, u.z, uroven, u.r)
-	for _, cast in sipkaDveri do
+	-- Miri-li dvere do steny terasy, lezela by sipka ve skale: zvedne se na zem, ktera pred dvermi opravdu je.
+	-- Dily sipky patri k nahledu a jedou s nim (PivotTo), staci je posadit vuci jeho soucasnemu mistu.
+	local xd, zd = Stavby.predDvermi(u.x, u.z, strana, u.r)
+	local vys = math.max(0, Obrys.vyska(vybrany, xd, zd) - Obrys.vyska(vybrany, u.x, u.z))
+	local pivot = nahledJe or misto
+	for i, cast in sipkaDveri do
 		cast.Color = if volno then bila else rgb(255, 150, 60)
+		cast.CFrame = pivot * CFrame.new(0, 0.3 + vys, -strana / 2 - 0.4 - i * 0.95)
 	end
 end
 
