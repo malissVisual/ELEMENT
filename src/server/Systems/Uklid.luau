@@ -361,15 +361,19 @@ end
 
 -- Cedule s cenou u parcely nebo useku mostu. kupovat = da se koupit hned: velky napis a vyzva,
 -- jinak maly napis, ktery se vidi jen zblizka. Kupuje jen majitel ostrova.
-local function cedule(rodic: Instance, misto: CFrame, ostrov: Ostrovy.Ostrov, kupovat: boolean, text: string, akce: string, cena: number, koupe: (kdo: Player) -> (), sirka: number?)
+-- most = cedule useku mostu: vyzva rika ostrov a cenu a ma vlastni dosah; uzky = cedule stoji na rozcesti
+-- vedle cedule druheho mostu a jeji napis je uzsi, at se oba pri pohledu od schodu neprekryvaji (T47).
+type CeduleMostu = { predmet: string, dosah: number, uzky: boolean }
+local function cedule(rodic: Instance, misto: CFrame, ostrov: Ostrovy.Ostrov, kupovat: boolean, text: string, akce: string, cena: number, koupe: (kdo: Player) -> (), sirka: number?, most: CeduleMostu?)
 	local kul = Krajina.cedule(rodic, misto, sirka)
 	if not kupovat then
-		-- Zamcenych mist je vic, jejich napis je mensi a vidi se jen zblizka
-		napis(kul, text, UDim2.fromScale(10, 2.4), 4.8, Color3.fromRGB(220, 220, 220)).MaxDistance = 55
+		-- Zamcenych mist je vic, jejich napis je mensi a vidi se jen zblizka (kamera stoji 30 studu za
+		-- postavou: z vetsi dalky by drobne napisy zajizdely pod pruh rady nahore, T47)
+		napis(kul, text, UDim2.fromScale(10, 2.4), 4.8, Color3.fromRGB(220, 220, 220)).MaxDistance = 44
 		return
 	end
-	napis(kul, text, UDim2.fromScale(15, 3.4), 5.2, Color3.new(1, 1, 1))
-	local nakup = vyzva(kul, akce, Texty.cenaParcely(cena), 0.6, 12)
+	napis(kul, text, if most and most.uzky then UDim2.fromScale(11, 2.5) else UDim2.fromScale(15, 3.4), 5.2, Color3.new(1, 1, 1))
+	local nakup = vyzva(kul, akce, if most then most.predmet else Texty.cenaParcely(cena), 0.6, if most then most.dosah else 12)
 	nakup.Name = "Buy"
 	nakup:SetAttribute("Majitel", ostrov.vlastnik.UserId) -- klient hosta si vyzvu schova
 	nakup:AddTag("OwnerPrompt") -- podle stitku ji Controllers/Naradi schova hned, jak hostovi dorazi
@@ -471,7 +475,11 @@ local function postavitMosty(data: Data.DataHrace, ostrov: Ostrovy.Ostrov, slozk
 			local text = brani or Texty.usekNaProdej(cena, Config.OSTROVY[cil].jmeno)
 			cedule(model, Mosty.cedule(povrch, usek), ostrov, brani == nil, text, Texty.KOUPIT_USEK, cena, function(kdo: Player)
 				koupitUsek(kdo, usek)
-			end, 4)
+			end, 4, {
+				predmet = Texty.usekVyzva(Config.OSTROVY[cil].jmeno, cena),
+				dosah = Mosty.dosah(usek),
+				uzky = Mosty.poradi(usek) == 1,
+			})
 			-- Svitici ploska jako tlacitko v tycoonu: zelena, kdyz jde usek postavit hned
 			local ploska = Instance.new("Part")
 			ploska.Name = "Pad"

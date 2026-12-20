@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Sceny = require(script.Parent.Parent.Sceny)
 
@@ -204,7 +205,39 @@ local function krok(dt: number)
 	end
 end
 
+-- Stavba vyroste na miste ruiny. Kdo pri tom stoji v jejim pudorysu (uklizel posledni kus), toho by
+-- zvedla na zed nebo zavrela dovnitr (T47). Postava se proto hned postavi na zem pred dvere (strana -Z
+-- stavby, ctverec Stavby.PRED_DVERMI). Kazdy klient hybe jen svou postavou, hostem i majitelem.
+local OKRAJ = 2 -- o kolik za pudorys se jeste uhyba: rohove sloupy a strecha presahuji
+local function uhnout(z: Zprava)
+	local postava = hrac.Character
+	local koren = postava and postava:FindFirstChild("HumanoidRootPart")
+	local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
+	if not postava or not koren or not koren:IsA("BasePart") or not clovek or clovek.Health <= 0 then
+		return
+	end
+	local strana = if z.typ == "arena" then Stavby.ARENA else Stavby.CHOVNA
+	local mistne = z.misto:PointToObjectSpace(koren.Position)
+	local pul = strana / 2 + OKRAJ
+	if math.abs(mistne.X) > pul or math.abs(mistne.Z) > pul or mistne.Y < -4 or mistne.Y > 40 then
+		return
+	end
+	local predDvermi = (z.misto * CFrame.new(0, 0, -(strana / 2 + Stavby.PRED_DVERMI / 2))).Position
+	-- Zem pred dvermi: paprsek zacina nizko nad zakladem stavby, at netrefi jeji strechu
+	local kolem = RaycastParams.new()
+	kolem.FilterType = Enum.RaycastFilterType.Exclude
+	kolem.FilterDescendantsInstances = { postava }
+	local zasah = workspace:Raycast(predDvermi + Vector3.new(0, 2.5, 0), Vector3.new(0, -12, 0), kolem)
+	local zem = if zasah then zasah.Position.Y else predDvermi.Y
+	local nadZemi = if clovek.RigType == Enum.HumanoidRigType.R6 then 3 else clovek.HipHeight + koren.Size.Y / 2
+	local kde = Vector3.new(predDvermi.X, zem + nadZemi + 0.2, predDvermi.Z)
+	local keStavbe = Vector3.new(z.misto.Position.X, kde.Y, z.misto.Position.Z)
+	koren.AssemblyLinearVelocity = Vector3.zero
+	postava:PivotTo(CFrame.lookAt(kde, keStavbe))
+end
+
 local function zacit(z: Zprava)
+	uhnout(z)
 	local kamera = workspace.CurrentCamera
 	if not kamera or (z.misto.Position - kamera.CFrame.Position).Magnitude > DOHLED then
 		return

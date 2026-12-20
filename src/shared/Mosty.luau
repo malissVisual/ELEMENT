@@ -199,13 +199,37 @@ end
 function Mosty.cedule(domov: CFrame, usek: number): CFrame
 	local z0 = Mosty.usek(usek)
 	local ven = vnejsi(Mosty.ostrov(usek))
+	if Mosty.poradi(usek) == 1 then
+		-- Na rozcesti stoji cedule vsech mostu: kazda az u vnejsiho kraje sveho usti, at jsou co nejdal
+		-- od sebe (12,4 studu misto 10,8) a jejich vyzvy se nepotkaji (Mosty.dosah)
+		return rovne(domov, Mosty.ostrov(usek), -4.4 * ven, z0 - 1.6) * CFrame.Angles(0, math.rad(-12) * ven, 0)
+	end
 	return rovne(domov, Mosty.ostrov(usek), -2.9 * ven, z0 - 1.3) * CFrame.Angles(0, math.rad(-12) * ven, 0)
+end
+
+-- Z jake dalky jde usek u cedule zaplatit. Prvni useky maji cedule vedle sebe na rozcesti: dosah je
+-- tam mensi nez pul vzdalenosti k nejblizsi sousedni ceduli, takze z jednoho mista hrac nikdy
+-- nedosahne na dve. Po zaplaceni dilu jednoho mostu mu E na miste nezaplati dil druheho (T47).
+Mosty.DOSAH = 8
+function Mosty.dosah(usek: number): number
+	if Mosty.poradi(usek) ~= 1 then
+		return Mosty.DOSAH
+	end
+	local tady = Mosty.cedule(CFrame.identity, usek).Position
+	local nejbliz = math.huge
+	for jiny = 1, Mosty.POCET do
+		if jiny ~= usek and Mosty.poradi(jiny) == 1 then
+			nejbliz = math.min(nejbliz, (Mosty.cedule(CFrame.identity, jiny).Position - tady).Magnitude)
+		end
+	end
+	return math.min(Mosty.DOSAH, nejbliz / 2 - 0.3)
 end
 
 -- Svitici ploska na zemi pred nepostavenym usekem (jako tlacitko v tycoonu, plati se u cedule vedle)
 function Mosty.ploska(domov: CFrame, usek: number): CFrame
 	local z0 = Mosty.usek(usek)
-	local x = 1.2 * vnejsi(Mosty.ostrov(usek))
+	-- U prvniho useku lezi ploska bliz k ceduli: jeji vyzva ma na rozcesti kratsi dosah (Mosty.dosah)
+	local x = (if Mosty.poradi(usek) == 1 then -1 else 1.2) * vnejsi(Mosty.ostrov(usek))
 	if z0 - 1.7 < 0 then
 		-- Prvni usek: ploska lezi na rovne plosine rozcesti
 		return rovne(domov, Mosty.ostrov(usek), x, z0 - 1.7) * CFrame.new(0, 0.08, 0)

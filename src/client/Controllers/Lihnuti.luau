@@ -52,6 +52,13 @@ local KROK_MLADETE = 0.12 -- stejny krok jako mlade na urovni 1 ve vybehu (Syste
 local VELKE = 2 -- kolikrat je mlade v hnizde vetsi, at je z dalky videt; za letu se zmensi na skutecnou velikost
 local TIHA = 58
 local NAD_HNIZDEM = 1.5 -- o kolik nad dnem hnizda mlade poskakuje: okraj misky by mu jinak zakryl nohy
+-- Kamera za letu mladete (T47): od pohledu na hnizdo by se jen otocila za mladetem a velke hnizdo na
+-- vrcholu veze by ji zakrylo vybeh. Proto se zvedne nad vez a posune pres ni smerem k vybehu.
+local NAD_VEZI = 30 -- vyska kamery nad zemi veze (dno hnizda na vrcholu lezi ve 21 studech)
+local PRED_VEZ = 9 -- nejmene o tolik od stredu veze smerem k vybehu: hnizdo i strecha zustanou za kamerou
+local ODSTUP = 38 -- k dalekemu vybehu (terasa, dalsi ostrov) leti kamera za mladetem a zastavi tak daleko pred nim
+local NAD_VYBEHEM = 20 -- a aspon tak vysoko nad nim
+local PRES_HNIZDO = 5 -- oblouk kamery nahoru cestou pres vez, at neproleti mladetem a jeho stitkem
 
 local BILA = Sceny.BILA
 local ZLATA = Sceny.ZLATA
@@ -93,6 +100,8 @@ type Scena = {
 	pohled1: CFrame,
 	pohled2: CFrame,
 	kam2: Vector3,
+	povrch: CFrame, -- zem pod vezi
+	pohled3: Vector3?, -- odkud se kamera diva na let a dopad (spocita se pri odletu)
 	gui: ScreenGui?,
 }
 
@@ -190,6 +199,18 @@ local function cil(s: Scena): Vector3?
 	local slozka = s.obsah:FindFirstChild("Habitat_" .. s.z.habitat)
 	local podlaha = slozka and slozka:GetAttribute("Podlaha")
 	return if typeof(podlaha) == "CFrame" then podlaha.Position else nil
+end
+
+-- Odkud se kamera diva na dopad do vybehu: nad vezi, kousek pred ni smerem k cili; k dalekemu vybehu
+-- leti za mladetem a zastavi ODSTUP pred nim. Je vys nez vez, stromy i terasy, takze vybeh na rovine,
+-- na terase i na dalsim ostrove nic nezakryva.
+local function nadVezi(s: Scena): Vector3
+	local vez = s.povrch.Position
+	local kam = cil(s) or (s.misto.Position + s.smer * 12)
+	local vodorovne = Vector3.new(kam.X - vez.X, 0, kam.Z - vez.Z)
+	local smer = if vodorovne.Magnitude > 1 then vodorovne.Unit else s.smer
+	local pred = math.max(PRED_VEZ, vodorovne.Magnitude - ODSTUP)
+	return vez + smer * pred + Vector3.new(0, math.max(NAD_VEZI, kam.Y - vez.Y + NAD_VYBEHEM), 0)
 end
 
 -- Jmeno, vzacnost a u noveho druhu "New!" nad mladetem
@@ -478,8 +499,14 @@ local function krok(dt: number)
 			elseif t < ODLET then
 				pohled = s.pohled1:Lerp(s.pohled2, ven((t - VYBUCH) / 0.45))
 			else
-				local u = ven((t - ODLET) / (DOPAD - ODLET))
-				pohled = CFrame.lookAt(s.pohled2.Position, s.kam2:Lerp(s.posledni, u * 0.85))
+				local u = math.clamp((t - ODLET) / (DOPAD - ODLET), 0, 1)
+				local nad = s.pohled3
+				if not nad then
+					nad = nadVezi(s)
+					s.pohled3 = nad
+				end
+				local kde = s.pohled2.Position:Lerp(nad, Sceny.hladce(u)) + Vector3.new(0, PRES_HNIZDO * 4 * u * (1 - u), 0)
+				pohled = CFrame.lookAt(kde, s.kam2:Lerp(s.posledni, ven(u)))
 			end
 			kamera.CameraType = Enum.CameraType.Scriptable
 			kamera.CFrame = pohled
@@ -625,6 +652,8 @@ local function zacit(z: Zprava)
 		pohled1 = CFrame.lookAt(stredVejce + dopredu * dal1 + Vector3.new(0, dal1 * sklon + vyska * 0.28, 0), stredVejce + Vector3.new(0, vyska * 0.28, 0)),
 		pohled2 = CFrame.lookAt(kam2 + dopredu * dal2 + Vector3.new(0, dal2 * sklon, 0), kam2),
 		kam2 = kam2,
+		povrch = povrch,
+		pohled3 = nil,
 		gui = nil,
 	}
 	scena = s

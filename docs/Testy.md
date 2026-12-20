@@ -753,3 +753,12 @@ Jeden klient, PC, nový profil (`ServerStorage.Test:Invoke("profil", false)`). C
 12. **Texty:** rada ani štítek milníku nikde nepřetékají (okno 1494×742), konzole bez chyb hry.
 
 Známé nálezy z 20. 12. (sestavení 71d389d) jsou v [[Deník]]u, záznam 17:00, se snímky `docs/T47-01` až `T47-13`.
+
+**Kroky k opravám nálezů 1, 6, 7, 9 a 10** (skript T48, [[Deník]] 17:35, snímky `docs/T47-14` až `T47-25`):
+
+13. **Cedule mostů na rozcestí:** od schodů stojí nápisy `Bridge to Frost · 300 gold` a `Bridge to Blossom · 100 gold` vedle sebe a nepřekrývají se. Uprostřed plošiny není v dosahu žádná výzva. Na zelené plošce u cedule nabídne E jen tento most a výzva říká ostrov a cenu (`Blossom · 100 gold`).
+14. **Dva mosty, jedno E:** zaplať první díl mostu na Blossom a bez pohybu podrž E znovu: zlato ani pole `mosty` se nezmění. Díl mostu na Frost jde zaplatit až z jeho plošky.
+15. **Líhnutí:** vylíhni vejce do výběhu hned za věží, do výběhu na horní terase a do výběhu na Blossomu. Kamera se za letu zvedne nad věž a letí za mládětem; při dopadu je celý výběh v záběru a nezakrývá ho střecha věže, strom ani terasa. Po scéně je kamera zpět u postavy (`Custom`, zorné pole 70). Ve Studiu scénu zpomalí `workspace:SetAttribute("HatchSceneSpeed", 0.25)`, hodnota 0 ji zastaví.
+16. **Za věží:** jdi po cestě od věže k první terase (středem i po kraji cesty): žádný díl věže nezakryje část obrazu.
+17. **Nápisy v dálce:** z cesty a ze středu Farmlandu není vidět žádný nápis hnízda na skalce; z pruhu u břehu se objeví nad skalkami naproti. Nápis zamčené parcely nebo zamčeného dílu mostu se objeví až zblízka (kamera do 44 studů), z dálky svítí jen parcela, která jde koupit.
+18. **Objev ruiny:** postav se dovnitř půdorysu ruiny a ukliď poslední svítící kus: po objevu stojíš na zemi před dveřmi arény nebo chovny, čelem ke stavbě. Kdo stojí mimo půdorys, zůstane na místě.

@@ -220,16 +220,18 @@ local function vez(model: Model, povrch: CFrame, barva: Color3, pruchod: boolean
 		{ 3.6, 16.6, -4.36, 1.6, 2.9, 0.2, BRECTAN },
 		{ 4.3, 15, -4.36, 0.8, 1.6, 0.2, MECH_SVETLY },
 		{ 4.86, 11.9, -1.5, 0.22, 3.6, 2.4, BRECTAN },
-		{ -1.5, 11.9, 4.36, 2.4, 3.2, 0.2, MECH },
+		-- Zadni stena (z = 4,36): porost jen u rohu, |x| >= 3,45. Za vezi se o tuhle stenu opira kamera
+		-- hrace na ceste (|x| <= 3) a porost uprostred ji zakryval ctvrtinu obrazu (T47).
+		{ -4.1, 11.9, 4.36, 1.3, 3.2, 0.2, MECH },
 		{ -4.86, 14.4, 1.2, 0.22, 3.1, 2, BRECTAN },
 		{ -3, 11.9, -4.7, 2.4, 0.2, 0.7, MECH_SVETLY },
 		{ 4.9, 11.9, 2, 0.7, 0.2, 3, MECH },
 		{ -5.9, 21, 3.4, 0.5, 0.2, 2, MECH },
 		{ -4.86, 16.9, -2.2, 0.22, 2.6, 1.6, MECH_SVETLY },
-		{ 1.2, 17, 4.36, 2, 2.5, 0.2, BRECTAN },
+		{ 4.1, 17, 4.36, 1.3, 2.5, 0.2, BRECTAN },
 		{ 2.4, 12.2, -4.33, 1.6, 0.8, 0.2, KAMEN_TMAVY },
 		{ -1.4, 18.2, -4.33, 1.4, 0.7, 0.2, KAMEN_SVETLY },
-		{ 1.8, 15.4, 4.33, 1.6, 0.8, 0.2, KAMEN_TMAVY },
+		{ -4, 15.6, 4.33, 1.4, 0.8, 0.2, KAMEN_TMAVY },
 	}
 	if not pruchod then
 		for _, kus in {

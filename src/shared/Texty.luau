@@ -56,6 +56,10 @@ local Texty = {
 	end,
 	-- Mosty z rozcesti (napad autora N2, 20. 12.): usek mostu se zaplati u cedule a postavi se sam
 	KOUPIT_USEK = "Build bridge part",
+	-- Vyzva u cedule mostu rika, ke kteremu ostrovu usek vede (na rozcesti stoji dve cedule vedle sebe)
+	usekVyzva = function(ostrov: string, cena: number): string
+		return `{ostrov} · {cena} gold`
+	end,
 	usekNaProdej = function(cena: number, ostrov: string): string
 		return `Bridge to {ostrov} · {cena} gold\nPay and watch it build itself`
 	end,

@@ -207,7 +207,9 @@ local function hnizdo(model: Model, m: CFrame, x: number, z: number, y: number, 
 	tabule.Name = "Label"
 	tabule.Size = UDim2.fromScale(12, 3.4)
 	tabule.StudsOffset = Vector3.new(0, 6, 0)
-	tabule.MaxDistance = 260 -- je videt z brehu obou sousednich ostrovu
+	-- Je videt z vody a z pruhu u brehu (skalky lezi 58 az 74 studu od kraje travy, kamera 27 studu
+	-- za postavou). Z cesty a ze stredu ostrova uz ne: napis tam svitil pres pocitadla v HUD (T47; do te doby 260).
+	tabule.MaxDistance = 110
 	tabule.Parent = kotva
 	local function radek(jmeno: string, odY: number, vyska: number, barva: Color3, text: string)
 		local popis = Instance.new("TextLabel")
