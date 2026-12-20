@@ -112,14 +112,14 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
 - [ ] **Kontrola:** kamarád hru zahraje bez vysvětlování
 
 - [ ] **Nápady autora z 20. 12. odpoledne** (znění a stav ve [[Nápady|frontě nápadů]]):
-  - [x] N1 · Ikony sběru nad budovami s příletem k počítadlu, Collect All jako pass (`Controllers/Sber.luau`, `Config.PASSY.SBER_VSEHO` = 0, dokud pass neexistuje; [[Testy]] T32, verze 18). Zbývá vytvořit pass na Robloxu a doplnit ID.
+  - [x] N1 · Ikony sběru nad budovami s příletem k počítadlu, Collect All jako pass (`Controllers/Sber.luau`, `Config.PASSY.SBER_VSEHO` = 0, dokud pass neexistuje; [[Testy]] T32, verze 18; pojistky sklizně T44: E u cedule nesklízí, klik přes okno nesklízí, plocha ikony do 60 studů od postavy). Zbývá vytvořit pass na Robloxu a doplnit ID.
   - [x] N4 · Pokládání staveb zblízka s ✓ ✗ ⟳ u stavby, otáčení po 90° (pole `r` v profilu, `Stavby.svet(..., r)`; [[Testy]] T30, verze 18).
   - [x] N5a · Výloha plodin u farmy, sázení kliknutím na domek, okno Farm jako skleník pro hromadné sázení (`Controllers/Vyloha.luau`; [[Testy]] T32, verze 18).
   - [x] N5b, N5d · Krmení z panelu u výběhu s jídlem házeným od hráče, okno Pets a kniha sbírky (`Controllers/VybehPanel.luau`, `Mazlicci.luau`, `Kniha.luau`; [[Testy]] T31, verze 18).
   - [x] N5c · Animace dorůstání (commit d16985f, verze 14, [[Testy]] T25).
   - [x] N2 · Rozcestí na konci Farmlandu se dvěma mosty, které se po zaplacení úseku staví samy (`shared/Mosty.luau`, `Krajina.rozcesti`, `Controllers/MostStavba.luau`, [[Testy]] T38, Play s jedním klientem 20. 12.).
   - [x] N2 · Volba pořadí: vlastnictví ostrovů jako množina, Frost jde koupit před Blossomem (`zony` vždy 24 čísel, −2 = ostrov hráč nemá, značka `ostrovy`, [[Testy]] T39). Otevřené: dva klienti (host na Frostu bez Blossomu).
-  - [x] N3 · Kopec s terasami na konci Farmlandu, rozcestí na vrcholu (`Obrys.vyska`, `shared/Terasy.luau`, [[Testy]] T36). Otevřené: skutečný telefon, host na terasách.
+  - [x] N3 · Kopec s terasami na konci Farmlandu, rozcestí na vrcholu (`Obrys.vyska`, `shared/Terasy.luau`, [[Testy]] T36). Host na terase prošel (T43), stavba se smí dotknout stěny terasy zády a roste od země terasy (T46); výběh úrovně 3 se na terasu nevejde. Otevřené: skutečný telefon.
   - [x] N6 · Po králi: odveta o pět korun s rostoucí silou a odznakem v pruhu příběhu (pole `kral`, [[Testy]] T42). Otevřené: koruny 2 až 4 hraním.
   - [x] N6 · Příběh: tři kapitoly se zkouškami a strážci, král na konci, trofeje na zdi arény (`Boj.etapa`, `server/Systems/Pribeh.luau`, [[Testy]] T35, Play s jedním klientem na PC u prvního strážce). Zbývá telefon, ostatní strážci v Play a mapa příběhu.
   - [x] N7 · Vejce z hnízd na skalkách v moři: doplavat, vzít do náruče a donést do věže (`shared/Skalky.luau`, [[Testy]] T34, Play s jedním klientem na PC). Zbývá dotyk, dva klienti a plavba člunem.
