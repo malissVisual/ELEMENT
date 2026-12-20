@@ -160,7 +160,7 @@ local RADA_OSTROVU = 124 -- stred rady s kartami ostrovu a tlacitkem Back od vrc
 local RADA_ZAMCENY = 70 -- totez u ostrova, ktery hrac nema: hned pod radou (tlacitka maji na telefonu az 56 na vysku)
 -- Plocha pro prst (nalez z iPhonu 16, 20. 12.): kdyz je nabidka zmensena (telefon), maji tlacitka
 -- na obrazovce aspon 40 px. Pri meritku 1 (PC) zustava vsechno, jak bylo.
-local PRST = 40
+local PRST = 44
 local NEJVYSSI_RADEK = 56 -- vys uz by se dva radky nabidky nevesly pod sebe
 local NEJMENSI_PISMO = 11 -- stitek parcely na telefonu
 local tlMenu: { { t: TextButton, vyska: number } } = {} -- tlacitka nabidky a jejich navrzena vyska
@@ -1470,7 +1470,7 @@ local function kamera(dt: number?)
 		local okraj = bodGui(cam, (misto * CFrame.new(pul, 0, 0)).Position)
 		local sirka = math.abs(okraj.X - bod.X) * 2
 		t.Position = UDim2.fromOffset(bod.X, bod.Y)
-		t.TextSize = math.clamp(sirka * 0.2, 9, 20)
+		t.TextSize = math.clamp(sirka * 0.2, NEJMENSI_PISMO, 20)
 		videt += 1
 		videtTl[videt] = t
 		videtX[videt], videtY[videt], videtSirka[videt] = bod.X, bod.Y, sirka

@@ -39,6 +39,19 @@ local SIRKA = 372 -- sirka panelu v bodech navrhu (meritko jako Hud: 790 x 500)
 local PRST = 44 -- nejmensi vyska tlacitka Feed a krizku ve skutecnych pixelech
 local NAHORE = 62 -- panel zacina pod horni radou pocitadel a tlacitkem Harbor (body navrhu)
 local NAHORE_VLEVO = 190 -- vlevo je pod pocitadly jeste Collect, prijem za minutu a stitek milniku; kdyz se panel vejde, zacne az pod nimi
+local DLAZDICE = 84 -- dolni pas s dlazdicemi oken (body navrhu)
+
+-- Horni okraj panelu. volno = kolik bodu zbyva pod panelem, kdyz stoji uplne nahore (po dolni okraj plochy).
+-- Vlevo (T45): kdyz by panel pod stitkem milniku prekryl dlazdice Build a Shop, ale nad dlazdice se
+-- vejde, skonci tesne nad nimi; stitek pak zakryje a Hud ho schova. Kdyz se nevejde ani tak, zacne
+-- pod pocitadly jako vpravo.
+local function horniOkraj(vpravo: boolean, volno: number): number
+	if vpravo or volno < NAHORE_VLEVO then
+		return NAHORE
+	end
+	local nadDlazdicemi = volno - DLAZDICE
+	return if nadDlazdicemi < NAHORE_VLEVO then math.max(NAHORE, nadDlazdicemi) else NAHORE_VLEVO
+end
 local PEVNA = "\u{00A0}" -- pevna mezera: napis na tlacitku se nezalomi, jen zmensi
 local PREHLED = 0.4 -- jak casto se kontroluji vybehy a zavreni (sekundy)
 local ODEJIT = 55 -- hrac dal od vybehu: panel se zavre
@@ -285,7 +298,7 @@ local function postavit(): ScreenGui
 		Stavba.otevrit(false)
 		Stavba.klikStavba("habitat", id) -- v Build rovnou oznaci tenhle vybeh a ukaze jeho kartu
 	end)
-	local maximum = napis(panel, 16, Enum.TextXAlignment.Right)
+	local maximum = napis(panel, 17, Enum.TextXAlignment.Right)
 	maximum.Name = "MaxLevel"
 	maximum.TextColor3 = ZLATA
 	maximum.Text = Texty.HABITAT_MAX
@@ -315,7 +328,7 @@ local function postavit(): ScreenGui
 		pruh.Name = "Bar"
 		pruh.AnchorPoint = Vector2.new(0, 1)
 		pruh.Position = UDim2.new(0, 62, 1, -7)
-		pruh.Size = UDim2.fromOffset(109, 18)
+		pruh.Size = UDim2.fromOffset(109, 20)
 		pruh.BackgroundColor3 = TMAVA
 		pruh.BorderSizePixel = 0
 		pruh.Parent = ram
@@ -327,7 +340,7 @@ local function postavit(): ScreenGui
 		vypln.BorderSizePixel = 0
 		vypln.Parent = pruh
 		zaoblit(vypln, 7)
-		local cisla = napis(pruh, 13)
+		local cisla = napis(pruh, 17)
 		cisla.Name = "XP"
 		cisla.Size = UDim2.fromScale(1, 1)
 		cisla.ZIndex = 2
@@ -393,8 +406,11 @@ local function postavit(): ScreenGui
 				obyvatel += 1
 			end
 		end
+		-- Paticka s tlacitkem Upgrade je na zmensenem telefonu vysoka jako plocha pro prst (T45: mela 24 px)
+		local jdeVylepsit = Stavby.cenaVylepseni(h.uroven) ~= nil
+		local patka = if jdeVylepsit and pomer < 0.999 then prst else 36
 		if obyvatel > 0 then
-			local naRadky = velikost.Y / pomer - NAHORE - 6 - hlava - 48
+			local naRadky = velikost.Y / pomer - NAHORE - 6 - hlava - patka - 12
 			vyskaRadku = math.clamp(math.floor(naRadky / obyvatel), prst + 6, vyskaRadku)
 		end
 
@@ -476,22 +492,21 @@ local function postavit(): ScreenGui
 		local kapacita = Stavby.kapacita(h.uroven)
 		local maloJidla = os.clock() < hlaska
 		mist.Position = UDim2.fromOffset(12, dole)
-		mist.Size = UDim2.new(1, -24 - 178, 0, 36)
+		mist.Size = UDim2.new(1, -24 - 178, 0, patka)
 		mist.Text = if maloJidla then Texty.PANEL_MALO_JIDLA else Texty.panelMist(#moji, kapacita)
 		mist.TextColor3 = if maloJidla then rgb(255, 150, 150) else SEDY_TEXT
-		local jdeVylepsit = Stavby.cenaVylepseni(h.uroven) ~= nil
 		vylepsit.Visible = jdeVylepsit
 		maximum.Visible = not jdeVylepsit
 		vylepsit.Position = UDim2.new(1, -178, 0, dole)
-		vylepsit.Size = UDim2.fromOffset(170, 36)
+		vylepsit.Size = UDim2.fromOffset(170, patka)
 		maximum.Position = UDim2.new(1, -178, 0, dole)
 		maximum.Size = UDim2.fromOffset(166, 36)
-		panel.Size = UDim2.fromOffset(SIRKA, dole + 44)
+		panel.Size = UDim2.fromOffset(SIRKA, dole + patka + 8)
 		panel:SetAttribute("Habitat", id)
 		panel:SetAttribute("Prst", math.floor(prst * pomer + 0.5))
 		-- Pocet radku meni vysku panelu: vyska polohy se prepocita, strana zustava (urcuje ji umistit pri otevreni)
 		local volno = plocha.Size.Y.Offset - panel.Size.Y.Offset - 6
-		local horni = if panel.AnchorPoint.X > 0.5 or volno < NAHORE_VLEVO then NAHORE else NAHORE_VLEVO
+		local horni = horniOkraj(panel.AnchorPoint.X > 0.5, volno)
 		panel.Position = UDim2.new(panel.Position.X.Scale, panel.Position.X.Offset, 0, math.max(6, math.min(horni, volno)))
 	end
 
@@ -509,7 +524,7 @@ local function postavit(): ScreenGui
 		panel.AnchorPoint = Vector2.new(if vpravo then 1 else 0, 0)
 		-- Kdyz se vysoky panel (ctyri mazlicci na telefonu) pod horni radu nevejde, posune se vys
 		local volno = plocha.Size.Y.Offset - panel.Size.Y.Offset - 6
-		local horni = if vpravo or volno < NAHORE_VLEVO then NAHORE else NAHORE_VLEVO
+		local horni = horniOkraj(vpravo, volno)
 		panel.Position = UDim2.new(if vpravo then 1 else 0, if vpravo then -14 else 14, 0, math.max(6, math.min(horni, volno)))
 		panel:SetAttribute("Vpravo", vpravo)
 	end

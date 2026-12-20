@@ -146,7 +146,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		jmeno.Size = UDim2.new(1, -132, 0, 30)
 		jmeno.TextColor3 = INKOUST
 		Obrazky.limit(jmeno, 24)
-		local vzacnost = text(ram, 15)
+		local vzacnost = text(ram, 16) -- 16 = na telefonu (okno v meritku 0,70) 11 px, T45
 		vzacnost.Name = "Rarity"
 		vzacnost.Position = UDim2.fromOffset(124, 40)
 		vzacnost.Size = UDim2.fromOffset(104, 22)
@@ -183,7 +183,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		ramecek.BackgroundColor3 = PAPIR_TMAVY
 		ramecek.Parent = ram
 		zaoblit(ramecek, 10)
-		local hlavicka = text(ramecek, 14, Enum.TextXAlignment.Left)
+		local hlavicka = text(ramecek, 16, Enum.TextXAlignment.Left)
 		hlavicka.Position = UDim2.fromOffset(10, 4)
 		hlavicka.Size = UDim2.new(1, -20, 0, 18)
 		hlavicka.TextColor3 = SEDY_INKOUST
@@ -218,7 +218,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		novy.ZIndex = 4
 		novy.Visible = false
 		zaoblit(novy, 8)
-		local cislo = text(ram, 14)
+		local cislo = text(ram, 16)
 		cislo.Name = "PageNumber"
 		cislo.AnchorPoint = Vector2.new(0.5, 1)
 		cislo.Position = UDim2.new(0.5, 0, 1, -4)

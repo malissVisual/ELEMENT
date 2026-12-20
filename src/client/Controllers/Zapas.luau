@@ -97,30 +97,62 @@ local hrac = Players.LocalPlayer
 local sleduji = false
 local pohled: Tween? = nil
 
--- Cedule parcel a useku mostu ("Locked plot · 100 gold") stoji kolem areny a v zaberu souboje by
--- jejich napisy svitily mezi bojovniky. Po dobu pohledu do areny je klient majitele schova,
--- po souboji je vrati. Ostatni hraci je vidi dal.
-local schovaneCedule: { BillboardGui } = {}
+-- Jmenovky ve svete (cedule parcel a mostu, vybehy, mazlicci, trofeje, hnizda na skalkach, mince
+-- a ikony sberu) by v zaberu souboje svitily mezi bojovniky a za zdi areny. Po dobu pohledu do areny
+-- je klient majitele schova (T45), po souboji je vrati. Ostatni hraci je vidi dal.
+-- Schovava se pres PlayerToHideFrom, ne pres Enabled: Enabled si prepinaji vlastnici jmenovek sami
+-- (Sber, Vyloha, Krmeni), takze po souboji maji presne stav, jaky by mely bez nej. Zmena je jen
+-- na tomto klientovi; kdyz hrac uprostred souboje odejde, neni co vracet.
+local NECHAT = { Health = true, Damage = true, Float = true } -- napisy souboje a letajici cisla (Efekty)
+local schovaneCedule: { [BillboardGui]: Player | false } = {} -- komu byla jmenovka schovana predtim
+local noveCedule: { RBXScriptConnection } = {}
 
-local function schovatCedule(arena: Instance)
-	local obsah = arena.Parent
-	-- "Trophies" = trofeje strazcu na zdi areny (Systems/Pribeh): jejich jmenovky by svitily vedle jmena soupere
-	for _, jmeno in { "Zones", "Trophies" } do
-		local slozka = obsah and obsah:FindFirstChild(jmeno)
-		if slozka then
-			for _, prvek in slozka:GetDescendants() do
-				if prvek:IsA("BillboardGui") and prvek.Enabled then
-					prvek.Enabled = false
-					table.insert(schovaneCedule, prvek)
-				end
-			end
+local function schovatJmenovku(prvek: Instance)
+	if prvek:IsA("BillboardGui") and not NECHAT[prvek.Name] and schovaneCedule[prvek] == nil and prvek.PlayerToHideFrom ~= hrac then
+		schovaneCedule[prvek] = prvek.PlayerToHideFrom or false
+		prvek.PlayerToHideFrom = hrac
+	end
+end
+
+local function schovatCedule()
+	local koreny: { Instance } = { workspace }
+	local playerGui = hrac:FindFirstChildOfClass("PlayerGui")
+	if playerGui then
+		table.insert(koreny, playerGui) -- ikony sberu a mince visi v PlayerGui s kotvou ve svete
+	end
+	for _, koren in koreny do
+		for _, prvek in koren:GetDescendants() do
+			schovatJmenovku(prvek)
 		end
+	end
+	if #noveCedule > 0 then
+		return
+	end
+	-- Server behem souboje stavi vybehy a mazlicky znovu (zprava Stav): nove jmenovky schovat taky
+	for _, koren in koreny do
+		table.insert(noveCedule, koren.DescendantAdded:Connect(function(prvek: Instance)
+			if prvek:IsA("BillboardGui") then
+				-- az po tvurci: jmeno a kotvu nastavuje tesne pred vlozenim nebo po nem
+				task.defer(function()
+					if sleduji then
+						schovatJmenovku(prvek)
+					end
+				end)
+			end
+		end))
 	end
 end
 
 local function vratitCedule()
-	for _, tabule in schovaneCedule do
-		tabule.Enabled = true
+	for _, spojeni in noveCedule do
+		spojeni:Disconnect()
+	end
+	table.clear(noveCedule)
+	for tabule, puvodne in schovaneCedule do
+		-- jen kdyz ji mezitim neprepsal server (jmeno majitele ostrova)
+		if tabule.PlayerToHideFrom == hrac then
+			tabule.PlayerToHideFrom = puvodne or nil
+		end
 	end
 	table.clear(schovaneCedule)
 end
@@ -166,7 +198,7 @@ local function namirit()
 			local odkud = misto:PointToWorldSpace(Vector3.new(0, vyska, -dal))
 			local kam = misto:PointToWorldSpace(Vector3.new(0, vyska - dal * math.tan(sklon), 0))
 			kamera.CameraType = Enum.CameraType.Scriptable
-			schovatCedule(arena)
+			schovatCedule()
 			if pohled then
 				pohled:Cancel()
 			end

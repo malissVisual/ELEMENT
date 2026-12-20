@@ -83,8 +83,8 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 	local napis = p.text(ram, 16, Enum.TextXAlignment.Left)
 	napis.Name = "Text"
 	napis.Position = UDim2.fromOffset(36, 3)
-	napis.Size = UDim2.new(1, -44, 0, 20)
-	Obrazky.limit(napis, 16)
+	napis.Size = UDim2.new(1, -40, 0, 20)
+	Obrazky.limit(napis, 17) -- na telefonu (meritko 0,66) 11 px
 	local pruh = Instance.new("Frame")
 	pruh.Name = "Bar"
 	pruh.Position = UDim2.fromOffset(36, 25)

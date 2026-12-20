@@ -157,9 +157,9 @@ end
 -- Plocha pro prst (nalez z iPhonu 16, 20. 12.): na telefonu je HUD zmenseny a tlacitka vychazeji
 -- mensi nez 40 px. Vzhled ani rozlozeni se nemeni. Tlacitko dostane kolem sebe pruhledne pruhy
 -- Dotyk1 az Dotyk4 (nahore, dole, vlevo, vpravo), ktere delaji totez co ono, takze plocha pro prst
--- ma aspon 40 px v obou smerech. Jeji velikost v pixelech je v atributech DotykX a DotykY.
+-- ma aspon 44 px v obou smerech (T45; do te doby 40). Jeji velikost v pixelech je v atributech DotykX a DotykY.
 -- Pri meritku 1 (PC) pruhy vubec nevzniknou.
-local PRST = 40
+local PRST = 44
 local PRES_RADEK = 3 -- o kolik px navrhu smi pruh nad a pod tlacitkem presahnout ramecek, ve kterem tlacitko lezi
 type Dotyk = { tlacitko: GuiButton, akce: () -> (), pruhy: { TextButton }, dole: number?, nejmene: number? }
 local dotyky: { Dotyk } = {}
@@ -456,9 +456,9 @@ local function postavitZlato(gui: Frame, okno: Frame)
 		zaoblit(karta, 13)
 		ramek(karta, barva, 2)
 		Obrazky.ikona(karta, obrazek, UDim2.fromOffset(25, 23), 36)
-		local stitek = text(karta, 14)
-		stitek.Size = UDim2.new(1, -56, 0, 16)
-		stitek.Position = UDim2.fromOffset(46, 2)
+		local stitek = text(karta, 17) -- na telefonu (meritko 0,66) aspon 11 px
+		stitek.Size = UDim2.new(1, -56, 0, 17)
+		stitek.Position = UDim2.fromOffset(46, 1)
 		stitek.Text = nazev
 		stitek.TextColor3 = barva
 		local cislo = text(karta, 22)
@@ -1479,10 +1479,11 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 				radek:SetAttribute("Druh", druh.id)
 				local jmeno = text(radek, 20, Enum.TextXAlignment.Left)
 				jmeno.Position = UDim2.fromOffset(54, 0)
-				jmeno.Size = UDim2.new(0.45, -54, 1, 0)
+				jmeno.Size = UDim2.new(0.38, -54, 1, 0)
 				jmeno.Text = Texty.level(druh.jmeno, tvor.level)
 				local info = text(radek, 16, Enum.TextXAlignment.Left)
-				info.Position = UDim2.new(0.45, 0, 0, 0)
+				-- Sloupec zacina driv a je sirsi: dva radky se znamkami se vejdou pismem 16 (na telefonu 11 px, T45)
+				info.Position = UDim2.new(0.38, 0, 0, 0)
 				info.Size = UDim2.new(0.3, 0, 1, 0)
 				info.TextColor3 = Color3.fromRGB(170, 178, 200)
 				-- Druhy radek: vyhoda a nevyhoda proti dnesnimu souperi (stejny vypocet jako na serveru)
@@ -1502,8 +1503,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 					end
 				end
 				info.RichText = true
-				info.TextSize = if #znamky > 0 then 14 else 16
-				info.Size = UDim2.new(0.55, -140, 1, 0)
+				info.Size = UDim2.new(0.62, -140, 1, 0)
 				info.Text = `HP {ja.maxZivoty} · ATK {ja.sila}` .. (if #znamky > 0 then "\n" .. table.concat(znamky, " · ") else "")
 				local bojovat = tlacitko(radek, Texty.BOJOVAT, Color3.fromRGB(235, 100, 90))
 				bojovat.Name = "Fight"
@@ -1551,7 +1551,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		pruh.BackgroundColor3 = ZELENA
 		pruh.Parent = pozadi
 		zaoblit(pruh, 8)
-		local cislo = text(pozadi, 13)
+		local cislo = text(pozadi, 16)
 		cislo.Size = UDim2.fromScale(1, 1)
 		cislo.ZIndex = 2
 		-- strazce = jmeno strazce z pribehu (nil = druh a level jako u mazlicka)
@@ -1885,7 +1885,7 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 		local okraj = ramek(ramecek, ZLATY_RAMECEK, 3)
 		okraj.Enabled = false
 
-		local titul = text(ramecek, if velke then 18 else 15, Enum.TextXAlignment.Left)
+		local titul = text(ramecek, if velke then 18 else 16, Enum.TextXAlignment.Left)
 		titul.Name = "Titul"
 		titul.Position = if velke then UDim2.fromOffset(12, 5) else UDim2.fromOffset(90, 6)
 		titul.Size = if velke then UDim2.fromOffset(160, 22) else UDim2.fromOffset(94, 18)
@@ -1932,7 +1932,7 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 		local pruh = Instance.new("Frame")
 		pruh.Name = "Postup"
 		pruh.Position = if velke then UDim2.fromOffset(14, 228) else UDim2.fromOffset(90, 66)
-		pruh.Size = if velke then UDim2.fromOffset(208, 18) else UDim2.fromOffset(94, 16)
+		pruh.Size = if velke then UDim2.fromOffset(208, 18) else UDim2.fromOffset(94, 18)
 		pruh.BackgroundColor3 = TMAVA
 		pruh.Visible = false
 		pruh.Parent = ramecek
@@ -1944,7 +1944,7 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 		vypln.BorderSizePixel = 0
 		vypln.Parent = pruh
 		zaoblit(vypln, 7)
-		local cas = text(pruh, if velke then 14 else 12)
+		local cas = text(pruh, 16)
 		cas.Name = "Cas"
 		cas.Size = UDim2.fromScale(1, 1)
 		cas.ZIndex = 2
@@ -2016,7 +2016,7 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 	titulRychlosti.Size = UDim2.new(1, -52, 0, 26)
 	titulRychlosti.Text = Texty.RYCHLA_HNIZDA
 	Obrazky.limit(titulRychlosti, 20)
-	local popisRychlosti = text(rychlost, 14, Enum.TextXAlignment.Left)
+	local popisRychlosti = text(rychlost, 16, Enum.TextXAlignment.Left)
 	popisRychlosti.Position = UDim2.fromOffset(12, 34)
 	popisRychlosti.Size = UDim2.new(1, -24, 0, 40)
 	popisRychlosti.TextWrapped = true
@@ -2034,10 +2034,10 @@ local function postavitHrad(rodic: Frame, vybratMisto: (hnizdo: number) -> ())
 		end
 	end)
 
-	local rada = text(rodic, 13, Enum.TextXAlignment.Left)
+	local rada = text(rodic, 16, Enum.TextXAlignment.Left)
 	rada.Name = "RadaGemy"
-	rada.Position = UDim2.fromOffset(PRAVY + 4, 138)
-	rada.Size = UDim2.new(1, -PRAVY - 8, 0, 50)
+	rada.Position = UDim2.fromOffset(PRAVY + 4, 136)
+	rada.Size = UDim2.new(1, -PRAVY - 8, 0, 56)
 	rada.TextWrapped = true
 	rada.TextYAlignment = Enum.TextYAlignment.Top
 	rada.TextColor3 = Color3.fromRGB(170, 178, 200)
@@ -2317,10 +2317,21 @@ local function postavitMenu(gui: Frame): Frame
 	local function presDlazdice(): boolean
 		return UserInputService.PreferredInput == Enum.PreferredInput.Touch and (gui.Size.Y.Offset - 164) / 400 < 0.95
 	end
+	-- Panel vybehu (Controllers/VybehPanel) hlasi svuj obdelnik. Se ctyrmi mazlicky je na telefonu vyssi
+	-- nez misto nad dlazdicemi a cast z nich by zakryl (T45): dlazdice se pak schovaji jako pod oknem
+	-- a vrati se, az hrac panel zavre.
+	local function podPanelem(): boolean
+		local panel = hrac:GetAttribute("PanelVybehu")
+		if typeof(panel) ~= "Rect" or not lista then
+			return false
+		end
+		local odkud, velikost = lista.AbsolutePosition, lista.AbsoluteSize
+		return odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
+	end
 	local function meritkoOkna(): number
 		local uzke = okno.Visible and presDlazdice()
 		if lista then -- pri stavbe HUDu jeste neexistuje
-			lista.Visible = not uzke
+			lista.Visible = not uzke and not podPanelem()
 		end
 		okno.Position = UDim2.new(0.5, 0, 0.5, if uzke then 25 else -16)
 		-- Pres dlazdice smi okno nepatrne prerust navrzenou velikost (iPhone 16: 1,045, skutecne 0,70)
@@ -2472,6 +2483,9 @@ local function postavitMenu(gui: Frame): Frame
 	lista.Size = UDim2.fromOffset(7 * 104 + 6 * 8, 72)
 	lista.BackgroundTransparency = 1
 	lista.Parent = gui
+	hrac:GetAttributeChangedSignal("PanelVybehu"):Connect(function()
+		lista.Visible = not (okno.Visible and presDlazdice()) and not podPanelem()
+	end)
 	local rada = Instance.new("UIListLayout")
 	rada.FillDirection = Enum.FillDirection.Horizontal
 	rada.SortOrder = Enum.SortOrder.LayoutOrder

@@ -713,3 +713,19 @@ Zkušební profil: všech 8 parcel Farmlandu, zlato, výběh úrovně 1 na (30,3
 3. **Úroveň 3 na terasu nepatří:** půdorys 26 je větší než hloubka první terasy (23), výběh úrovně 3 jde postavit jen dole na rovině nebo na dalším ostrově. Starý profil s takovým výběhem na terase ho při načtení dostane přesunutý na nejbližší volné místo.
 4. **Růst od země terasy:** nově postavený výběh na horní terase, např. (−30,50), vyrůstá od trávy terasy (díly začínají ve výšce 8 nad trávou ostrova), základová deska stojí od začátku a prach se zvedne na terase, ne pod ní.
 5. **Dole beze změny:** stavba na rovině pod terasami roste jako dřív.
+
+## T45 Jmenovky v záběru souboje a okna na telefonu
+
+Zkušební profil: všech 8 parcel, aréna, 4 výběhy (Fire úrovně 3 se čtyřmi mazlíčky, Earth úrovně 2 se třemi), vejce v hnízdě, `patro` 13 a `kral` 3. Simulovaný iPhone 16 (`StudioDeviceSimulatorService:SetDeviceAsync("iphone_16")` před Play), potom krátce PC.
+
+1. **Jmenovky zmizí:** v okně Battle stiskni `Fight`. Dokud kamera hledí do arény, nesvítí v záběru žádná jmenovka výběhu, mazlíčka, mince, ikony sběru, cedule parcely ani hnízda na skalce. Zůstávají jen jména a životy obou bojovníků (`Health`) a čísla zásahů.
+2. **Nová jmenovka uprostřed souboje:** jmenovka, která vznikne až během souboje (server přestaví výběh, dozraje plodina), se schová do příštího snímku.
+3. **Návrat po Continue:** po výsledku stiskni `Continue`. Všechny jmenovky jsou zpátky přesně jako před soubojem (cedule vlastního ostrova zůstává majiteli schovaná jako dřív), kamera je `Custom`, zorné pole 70.
+4. **Návrat po odchodu uprostřed:** opusť souboj křížkem v pruhu souboje. Stav jmenovek je stejný jako v kroku 3. Schování platí jen na klientu hráče (`PlayerToHideFrom`), ostatní hráči jmenovky vidí dál a po odchodu ze hry po něm nic nezůstane.
+5. **Okna na telefonu:** projdi Battle (pruh příběhu, nadpis `Crown n/5`), Pets, knihu, Nests, Shop, Passes a Farm. Žádný text nepřesahuje rámeček ani se nepřekrývá, nejmenší písmo má 11 px, každé tlačítko má plochu pro prst aspoň 44 × 44 px (křížek, `Fight`, `Collect`, `Harbor`, tlačítka v Passes a Nests).
+6. **Horní lišta:** popisky `Gold`, `Food`, `Gems` mají 11 px, štítek milníku vedle rady se rady nedotýká a jeho text má 11 px.
+7. **Panel výběhu:** klepni na výběh (první klepnutí sebere minci, pokud nad výběhem svítí). Text v pruhu XP a `Max level` mají 11 px. Panel vlevo s jedním nebo dvěma mazlíčky končí nad dlaždicemi. Panel se čtyřmi mazlíčky je vyšší než místo nad dlaždicemi: dlaždice se schovají a po zavření panelu se vrátí. U výběhu, který jde vylepšit, má tlačítko `Upgrade in Build` na výšku 44 px.
+8. **Build:** štítky staveb nad ostrovem mají písmo 11 px a text se do nich vejde. Při pokládání stojí karta `PlaceInfo` a tlačítka `Cancel`/`Rotate`/`Place` (48 px) pod půdorysem, i na horní terase; kamera v Build stoupá se zemí (výška 54 dole, 65 na vrcholu).
+9. **PC:** stejná okna na PC nemají text mimo rámeček (písmo v oknech je tam o 2 až 3 body větší než dřív).
+
+Známé meze: řádky nabídky Build mají na iPhonu 16 na výšku 42 px (strop `NEJVYSSI_RADEK` kvůli dvěma řádkům pod sebou) a štítky staveb při pohledu na celý ostrov 36 až 44 px, protože plocha pro prst končí v půli cesty k sousední stavbě; po přiblížení rostou.

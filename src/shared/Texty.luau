@@ -551,7 +551,7 @@ local Texty = {
 	cenaGemy = function(gemy: number): string
 		return gemu(gemy)
 	end,
-	GEMY_RADA = "Gems are rare. Win new trials, beat guardians, hatch new species and clear whole zones.",
+	GEMY_RADA = "Gems are rare. Win trials, beat guardians and hatch new species.",
 	balicekGemu = function(gemy: number, robux: number): string
 		return `+{gemu(gemy)}\n{robux} Robux`
 	end,

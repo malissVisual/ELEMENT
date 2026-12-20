@@ -259,7 +259,7 @@ function Mazlicci.postavit(rodic: Frame, okno: Kniha.Okno)
 	zare.Thickness = 0
 	zare.ApplyStrokeMode = Enum.ApplyStrokeMode.Border -- bez toho by se obtahl napis, ne tlacitko
 	zare.Parent = knizka
-	local novyStitek = text(knizka, 14)
+	local novyStitek = text(knizka, 16)
 	novyStitek.Name = "New"
 	novyStitek.AnchorPoint = Vector2.new(1, 0)
 	novyStitek.Position = UDim2.new(1, 8, 0, -9)
@@ -339,7 +339,7 @@ function Mazlicci.postavit(rodic: Frame, okno: Kniha.Okno)
 		vypln.BorderSizePixel = 0
 		vypln.Parent = pruh
 		zaoblit(vypln, 8)
-		local cisla = text(pruh, 14)
+		local cisla = text(pruh, 16)
 		cisla.Name = "XP"
 		cisla.Size = UDim2.fromScale(1, 1)
 		cisla.ZIndex = 2
