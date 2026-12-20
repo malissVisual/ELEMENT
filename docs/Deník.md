@@ -268,3 +268,15 @@ Tři pomocné relace dokončily průchod prvních minut, dotyk na simulovaném i
 - **Neověřeno:** dotyk a dva klienti na tomto sestavení, skutečný telefon, uložení na testovacím účtu, kontrola typů `--!strict` analyzátorem.
 - **Neopraveno z nálezů pomocníků:** plot kolem ostrova chůzi nebrání a postava jím projde do moře (zapsáno v Nápadech), kamera po návratu z Build a Castle zůstává vysoko, okno Castle se po Place znovu otevře, malé cíle pro prst, jemné pohyby mazlíčků se vypínají podle vzdálenosti kamery. Poslední čtyři jsou v souborech Codexu, předáno ve Spolupráci.
 - **První další krok:** T14 se dvěma klienty (host pomáhá, host nevidí Buy) na sestavení 054952.
+
+## 20. 12. 2026 · Claude · 0.31.0 · Plot zastaví postavu, kamera po návratu z Build
+
+Autor zadal: commitovat sám, testovat a vylepšovat. Commit `3c1c20a` obsahuje 0.31.0 i změny Codexu z 0.30.0. Potom tři vylepšení z nálezů pomocných relací.
+
+- **Plot kolem ostrova** má neviditelnou stěnu vysokou 4 study (`Ploty.cara`, parametr `zabrana`, jen u obvodu). Play: chůze proti plotu skončila 1,3 studu před ním, skok s chůzí postavu přenesl na pláž (nejvyšší bod 14,7, plot do 6).
+- **Kamera:** po zavření Build se vrátí pohled, který měl hráč předtím. Play: před Build 32,5 studu od postavy a sklon −0,34, v Build pohled shora −0,98, po Back zase 32,5 a −0,34. První pohled po startu je 32 studů od postavy místo 45.
+- **Jemné pohyby mazlíčků** se zapínají i podle vzdálenosti postavy, nejen kamery (`Prochazka.luau`). V Play neověřeno.
+- **Back v Build** zapne hlavní nabídku o 0,15 s později, aby stejné klepnutí neotevřelo Castle, které leží pod ním. Na PC po Back okno zavřené. Jestli to byla příčina nálezu na dotyku, není ověřeno, průchod Hatch! → Place → Back jsem nezkoušel.
+- **Důkaz:** Play, jeden klient, PC, [sestavení 060049](../builds/Element-Isles-0.31.0-20261220-060049/LocalTest.rbxl), konzole bez chyb herních skriptů. Dva moje dřívější pokusy o tutéž zkoušku byly neplatné: okno Studia mělo jinou šířku a kliknutí mířila vedle, poznal jsem to ze snímku.
+- **Neověřeno:** dotyk, dva klienti, skutečný telefon, uložení.
+- **První další krok:** T14 se dvěma klienty, potom malé cíle pro prst v oknech (křížek, Hatch!).

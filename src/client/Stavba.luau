@@ -84,7 +84,8 @@ local duch: Part? = nil
 
 local volnaKamera = false -- kameru prave ovlada hrac (vychozi kamera Robloxu)
 local prvniPohled = false
-local PRVNI_ODDALENI = 45
+local PRVNI_ODDALENI = 32 -- bliz nez driv: hrad je hned u clunu a na telefonu ma byt postava i napisy videt
+local smerVolne: Vector3? = nil -- kam se hrac dival, nez kameru prevzala stavba nebo melodie
 local NEJVETSI_ODDALENI = 130
 local SIRKA_MENU = 700
 
@@ -534,7 +535,13 @@ local function zavrit()
 	presazuji = nil
 	lihnuti = false
 	gui.Enabled = false
-	hud.Enabled = true
+	-- Hlavni nabidka az za okamzik: Back lezi na stejnem miste jako Castle
+	-- a stejne klepnuti by jinak hned otevrelo okno hradu.
+	task.delay(0.15, function()
+		if not gui.Enabled then
+			hud.Enabled = true
+		end
+	end)
 	ContextActionService:UnbindAction("IslandBuild")
 end
 
@@ -691,6 +698,14 @@ local function kamera()
 		if not volnaKamera then
 			volnaKamera = true
 			local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
+			-- Navrat ze stavby: kamera by jinak zustala vysoko a divala se kolmo dolu.
+			-- Vratime pohled, ktery mel hrac predtim.
+			local zpet = smerVolne
+			local telo = postava and postava:FindFirstChild("HumanoidRootPart")
+			if zpet and telo and telo:IsA("BasePart") then
+				cam.CFrame = CFrame.lookAt(telo.Position - zpet * 24, telo.Position)
+			end
+			smerVolne = nil
 			cam.CameraType = Enum.CameraType.Custom
 			cam.FieldOfView = 70
 			if clovek then
@@ -703,13 +718,16 @@ local function kamera()
 			-- Pak si smer i priblizeni urcuje hrac sam.
 			prvniPohled = true
 			local dovnitr = zaklad:VectorToWorldSpace(Vector3.new(0, 0, 1))
-			cam.CFrame = CFrame.lookAt(koren.Position - dovnitr * 43 + Vector3.new(0, 13, 0), koren.Position)
+			cam.CFrame = CFrame.lookAt(koren.Position - dovnitr * (PRVNI_ODDALENI - 2) + Vector3.new(0, 11, 0), koren.Position)
 			hrac.CameraMinZoomDistance = PRVNI_ODDALENI
 			task.delay(0.3, function()
 				hrac.CameraMinZoomDistance = 0.5
 			end)
 		end
 		return
+	end
+	if volnaKamera then
+		smerVolne = cam.CFrame.LookVector
 	end
 	volnaKamera = false
 	cam.CameraType = Enum.CameraType.Scriptable

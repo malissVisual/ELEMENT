@@ -157,7 +157,13 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	end
 	local kamera = workspace.CurrentCamera
 	if not kamera then return end
-	local vzdalenost = (kamera.CFrame.Position - model:GetPivot().Position).Magnitude
+	local kdeJe = model:GetPivot().Position
+	local vzdalenost = (kamera.CFrame.Position - kdeJe).Magnitude
+	-- Hrac s oddalenou kamerou stoji u mazlicka: jemne pohyby ma videt taky, proto se pocita i vzdalenost postavy
+	local postava = Players.LocalPlayer.Character
+	if postava then
+		vzdalenost = math.min(vzdalenost, (postava:GetPivot().Position - kdeJe).Magnitude + 12)
+	end
 	if not stav.kostra and vzdalenost <= 46 then
 		stav.kostra = Pohyb.priprav(model)
 	end

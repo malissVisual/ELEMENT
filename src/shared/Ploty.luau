@@ -69,7 +69,8 @@ end
 -- v kazdem bode stoji kul. uzavrit = posledni bod se spoji s prvnim.
 -- svetla = krajni kuly dostanou lucernu (stoji u branky).
 -- rohy = cisla bodu, kde stoji vyssi rohovy kul s praporkem.
-function Ploty.cara(rodic: Instance, povrch: CFrame, body: { Vector2 }, vzhled: Vzhled, uzavrit: boolean?, svetla: boolean?, rohy: { [number]: boolean }?)
+-- zabrana = plot zastavi chuzi (neviditelna stena do vysky 4 studu, da se preskocit).
+function Ploty.cara(rodic: Instance, povrch: CFrame, body: { Vector2 }, vzhled: Vzhled, uzavrit: boolean?, svetla: boolean?, rohy: { [number]: boolean }?, zabrana: boolean?)
 	local kul = Vector3.new(vzhled.sirka, vzhled.vrch + vzhled.spodek, vzhled.sirka)
 	for i, bod in body do
 		local misto = povrch * CFrame.new(bod.X, 0, bod.Y)
@@ -106,6 +107,18 @@ function Ploty.cara(rodic: Instance, povrch: CFrame, body: { Vector2 }, vzhled: 
 				for _, y in vzhled.prkna do
 					dil(rodic, "Rail", smer * CFrame.new(0, y, 0), Vector3.new(vzhled.tloustka, vzhled.vyska, delka), vzhled.prkno, vzhled.hladke)
 				end
+				if zabrana then
+					local stena = Instance.new("Part")
+					stena.Name = "Wall"
+					stena.Anchored = true
+					stena.Transparency = 1
+					stena.Size = Vector3.new(0.8, 4, delka + 0.8)
+					stena.CFrame = smer * CFrame.new(0, 2, 0)
+					stena.CanTouch = false
+					stena.CanQuery = false
+					stena.CastShadow = false
+					stena.Parent = rodic
+				end
 			end
 		end
 	end
@@ -137,7 +150,7 @@ function Ploty.obvod(rodic: Instance, povrch: CFrame, ostrov: number, vzhled: Vz
 		for k = 0, if uzavrit then n - 1 else n do
 			table.insert(body, bod(od + (po - od) * k / n))
 		end
-		Ploty.cara(model, povrch, body, vzhled, uzavrit, true)
+		Ploty.cara(model, povrch, body, vzhled, uzavrit, true, nil, true)
 	end
 	local uhly = table.clone(mezery)
 	table.sort(uhly)
