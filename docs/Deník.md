@@ -385,3 +385,14 @@ Zadání autora přes Zed: habitaty mají být hezčí a na první pohled jiné 
 - **Pozor na commit:** commit `9f1e3b4` jiné relace vzal i moje dva řádky ve `Svet.luau`, ale `shared/Prijezd.luau` v něm není. Dokud nebude commitnutý, verze v gitu bez něj nenaběhne.
 - **Neověřeno:** Play ani kontrola typů neproběhly (autor na PC hrál, Studio zůstalo zavřené). Jak brána vypadá v úvodním pohledu kamery za postavou, jsem neviděl; podle výpočtu míjí spodní hrana prkna postavu o 1,3 studu nad hlavou.
 - **První další krok:** v Play se objevit na ostrově, podívat se na bránu z úvodní kamery, projít po molu k loďce a zpět do hradu.
+
+## 20. 12. 2026 · 06:50 · Pomocná relace Claude · Živá vejce
+
+**Co je nové:** jeden klientský soubor `src/client/Controllers/Vejce.luau`, jiný soubor jsem neměnil.
+
+- **Co hráč uvidí:** vejce v hnízdě na hradě se občas zakývá (na začátku jednou za 5,5 s, před koncem za 1,8 s a víc). Na vlastním ostrově se posledních 10 s kývá pořád a krátce poskakuje. Hotové vejce skáče každých 0,9 s a drží se kolem něj zlaté jiskry. Vejce na stojanech u startu se vznášejí (0,05 až 0,55 studu) a otáčejí, každé s jinou fází. Vejce v náručí se nehýbe.
+- **Podle čeho vejce poznává:** `Ostrov_<i>.Obsah.Lihen.Vejce_<n>` a `Obsah.StartEggs.Stand_<druh>.Egg`. Stav líhnutí čte z atributu `Sviti_<n>` modelu `Lihen` (počet rozsvícených kamenů, o jeden víc znamená hotovo), ten platí pro ostrovy všech hráčů. Přesný čas má jen pro vlastní hnízda ze zprávy `Stav` (`lihen`, `lihen2`, `lihen3` a jejich `zbyva`).
+- **Rozpočet:** jedno spojení `PreRender` a jedno na zprávu `Stav`. Hýbe se jen do 90 studů od postavy. Vejce má 15 až 20 dílů a hýbe se celé naráz (`BulkMoveTo` od zapamatovaných CFrame), nejvýš tedy 60 dílů u tří hnízd, nebo 30 u dvou stojanů. Největší posun vršku vejce je 0,55 studu. Na hotové vejce připadá jeden neviditelný díl s jedním emitterem (Rate 5) ve `workspace.EggSparks`.
+- **Ověřeno:** čtením zdroje a sestavením `py tools/studio_test.py` (59 shodných skriptů). Analyzátor `--!strict` neběžel.
+- **Neověřeno, Play je otevřený:** jak pohyb vypadá z ostrova (hlavní hnízdo je 26 studů nad trávou), jestli jsou jiskry vidět ve dne a jestli se vejce na stojanu při vznášení neprolíná s tabulkou nad ním.
+- **První další krok:** v Play koupit vejce, dívat se od brány na hrad v posledních 10 s a po vylíhnutí, a u nového profilu se podívat na stojany.
