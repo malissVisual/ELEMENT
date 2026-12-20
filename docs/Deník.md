@@ -308,3 +308,14 @@ Upřesnění od Zed k mým záznamům z 04:00 a 06:05, sám jsem to znovu nezkou
 
 - **Kamera po Build → Back:** nález platí jen pro sestavení 054952. Návrat pohledu ve `client/Stavba.luau` (řádky 701–707) v něm ještě nebyl, četl jsem novější zdroj. Zed opravu ověřila v Play na PC na sestavení 060049 (po **Back** znovu 32,5 studu a sklon −0,34). V simulaci telefonu na 060049 to ověřené není.
 - **Okno Castle po Hatch! → Place → Back (04:00):** nebyla to chyba hry. Build se po **Place** zavře sám a moje klepnutí na místo, kde bylo **Back**, trefilo dlaždici **Castle**.
+
+## 20. 12. 2026 · 06:30 · Pomocná relace Claude · 0.32.0 · Hezčí farma: řádky, cedulka a fáze růstu
+
+- **Co:** záhon má tmavou desku se třemi světlejšími řádky hlíny a v zadním levém rohu cedulku. Tabulka cedulky má barvu plodiny, na prázdném záhonu je dřevěná. Plodiny jsou z kvádrů s výstupky a mají čtyři fáze: semínko, výhonek, rostlina s nezralým plodem, zralá. Zralé Berries jsou růžový plod na tmavém keři, Melon je velký zelený kvádr s tmavým pruhem, Pumpkin oranžový se stopkou. Na každém záhonu rostou tři rostliny, jedna na řádku.
+- **Kde:** nový `shared/Uroda.luau` (modely, fáze, řádky, cedulka), `server/Systems/Farma.luau` (stavba záhonu a výměna rostlin). Ceny, časy, zprávy `Zasadit` a `Sklidit`, deska `Zahon_i` a volání `Ploty.ohrada` zůstaly.
+- **Fáze:** podíl uplynulého času růstu pod 0,2 je semínko, pod 0,6 výhonek, pak nezralý plod, po `hotovo` zralá. Smyčka ve `Farma.start` běží dál jednou za 3 s. Při dozrání překreslí ostrov a pošle stav jako dřív, při jiné změně fáze vymění jen rostliny na tom záhonu (`Uroda_i`, atribut `Stav`).
+- **Díly na záhon:** prázdný 6 (deska, 3 řádky, sloupek a tabulka cedulky), osazený 12 ve všech fázích a u všech tří plodin. Ohrádka z `Ploty.ohrada` k tomu přidává 16 dílů jako před změnou. Řádky, cedulka i rostliny nekolidují a mají `CanTouch` i `CanQuery` vypnuté.
+- **Výpočet v Pythonu (čte čísla přímo z `Uroda.luau`):** Berries (20 s) mají výhonek od 5. s a nezralý plod od 12. s, Melon (90 s) od 19. a 54. s, Pumpkin (300 s) od 61. a 180. s. Každá fáze trvá nejméně 5 s, takže ji kontrola po 3 s nepřeskočí. Všechny díly leží uvnitř ohrádky (dosah nejvýš 3,40 studu od středu, prkna začínají na 3,575), rostliny se nepřekrývají mezi sebou ani s cedulkou. Zralé plodiny sahají 2,35 až 3,0 studu nad trávu, ohrádka 1,5.
+- **Sestavení:** `py tools/studio_test.py` prošlo, 53 skriptů, složka `builds/Element-Isles-0.32.0-20261220-062728`.
+- **Neověřeno:** Play ani kontrola typů neproběhly (autor na PC hrál, Studio zůstalo zavřené). Jak modely vypadají ve hře, jsem neviděl.
+- **První další krok:** v Play zasadit všechny tři plodiny, projít fáze a podívat se na záhon z dálky a z pohledu kamery za postavou.

@@ -8,6 +8,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Studs = require(ReplicatedStorage.Shared.Studs)
+local Uroda = require(ReplicatedStorage.Shared.Uroda)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
@@ -15,7 +16,7 @@ local Tvorove = require(script.Parent.Tvorove)
 
 local Farma = {}
 
-local HLINA = Color3.fromRGB(110, 76, 48)
+local HLINA = Color3.fromRGB(92, 62, 42) -- tmava hlina v brazdach, radky na ni jsou svetlejsi
 
 local function cisloPole(hodnota: unknown): number?
 	if typeof(hodnota) == "number" and hodnota % 1 == 0 and hodnota >= 1 and hodnota <= Plodiny.POCET_POLI then
@@ -62,10 +63,31 @@ local function sklidit(hrac: Player, pole: unknown)
 	Tvorove.obnovit(hrac)
 end
 
--- Zahony stoji tam, kam je hrac postavil. Na osazenem zahonu je plodina (zrala je vetsi).
+-- Co na zahonu prave roste a v jake fazi. Podle toho se pozna, ze je cas rostliny vymenit.
+local function stavPole(pole: Data.Pole, ted: number): (Plodiny.Plodina?, number, string)
+	local plodina = Plodiny.najit(pole.plodina)
+	if not plodina then
+		return nil, 0, ""
+	end
+	local faze = Uroda.faze(plodina.cas, pole.hotovo, ted)
+	return plodina, faze, `{plodina.id}:{faze}`
+end
+
+-- Postavi rostliny do slozky zahonu a poznaci si, v jakem stavu jsou
+local function osadit(uroda: Instance, misto: CFrame, pole: Data.Pole, ted: number)
+	local plodina, faze, stav = stavPole(pole, ted)
+	uroda:SetAttribute("Stav", stav)
+	if plodina then
+		Uroda.osadit(uroda, misto, plodina, faze)
+	end
+end
+
+-- Zahony stoji tam, kam je hrac postavil. Kazdy ma zoranou hlinu s radky, cedulku v barve
+-- plodiny a rostliny podle faze rustu (seminko, vyhonek, nezraly plod, zrala).
 local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local model = Instance.new("Model")
 	model.Name = "Farma"
+	local ted = os.time()
 	for i, pole in data.farma do
 		local kde = data.zahony[i]
 		if not kde then
@@ -74,35 +96,42 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z)
 		local zahon = Instance.new("Part")
 		zahon.Name = "Zahon_" .. i
-		zahon.Size = Vector3.new(Stavby.ZAHON, 0.4, Stavby.ZAHON)
-		zahon.CFrame = misto * CFrame.new(0, 0.2, 0)
+		zahon.Size = Vector3.new(Stavby.ZAHON, Uroda.VRCH_ZAHONU, Stavby.ZAHON)
+		zahon.CFrame = misto * CFrame.new(0, Uroda.VRCH_ZAHONU / 2, 0)
 		zahon.Color = HLINA
 		zahon.Anchored = true
 		Studs.povrch(zahon) -- studs styl
 		zahon.Parent = model
 		Ploty.ohrada(model, misto, Stavby.ZAHON, 3, Ploty.ZAHON) -- nizka ohradka s brankou
+		Uroda.radky(model, misto)
+		Uroda.cedule(model, misto, Plodiny.najit(pole.plodina))
 
-		local plodina = Plodiny.najit(pole.plodina)
-		if plodina then
-			local zrala = os.time() >= pole.hotovo
-			local velikost = if zrala then 2.2 else 0.9
-			for x = -1, 1, 2 do
-				for z = -1, 1, 2 do
-					local plod = Instance.new("Part")
-					plod.Name = "Plod"
-					plod.Shape = Enum.PartType.Ball
-					plod.Size = Vector3.one * velikost
-					plod.CFrame = misto * CFrame.new(x * 2, 0.4 + velikost / 2, z * 2)
-					plod.Color = if zrala then plodina.barva else Color3.fromRGB(90, 160, 70)
-					plod.Material = Enum.Material.SmoothPlastic
-					plod.Anchored = true
-					plod.CanCollide = false
-					plod.Parent = model
-				end
+		local uroda = Instance.new("Model")
+		uroda.Name = "Uroda_" .. i
+		osadit(uroda, misto, pole, ted)
+		uroda.Parent = model
+	end
+	model.Parent = ostrov.obsah
+end
+
+-- Vymeni rostliny jen na zahonech, kde se zmenila faze rustu. Zbytek ostrova zustava stat.
+local function prerust(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
+	local model = ostrov.obsah:FindFirstChild("Farma")
+	if not model then
+		return
+	end
+	local ted = os.time()
+	for i, pole in data.farma do
+		local kde = data.zahony[i]
+		local uroda = model:FindFirstChild("Uroda_" .. i)
+		if kde and uroda then
+			local _, _, stav = stavPole(pole, ted)
+			if uroda:GetAttribute("Stav") ~= stav then
+				uroda:ClearAllChildren()
+				osadit(uroda, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z), pole, ted)
 			end
 		end
 	end
-	model.Parent = ostrov.obsah
 end
 
 function Farma.start()
@@ -110,7 +139,8 @@ function Farma.start()
 	Sit.zprava("Zasadit").OnServerEvent:Connect(zasadit)
 	Sit.zprava("Sklidit").OnServerEvent:Connect(sklidit)
 
-	-- Jednou za par sekund prekreslit ostrovy, kde prave neco dozralo
+	-- Jednou za par sekund: kde prave neco dozralo, prekreslit ostrov a poslat stav.
+	-- Kde se jen zmenila faze rustu, vymenit rostliny na tom zahonu.
 	task.spawn(function()
 		local videnoZrale: { [Player]: number } = {}
 		while true do
@@ -127,6 +157,11 @@ function Farma.start()
 					if videnoZrale[hrac] ~= zralych then
 						videnoZrale[hrac] = zralych
 						Tvorove.obnovit(hrac)
+					else
+						local ostrov = Ostrovy.ostrovHrace(hrac)
+						if ostrov and ostrov.platny then
+							prerust(data, ostrov)
+						end
 					end
 				end
 			end
