@@ -923,7 +923,16 @@ local function obnovit()
 	local zivel = if druh then Druhy.JMENA_ELEMENTU[druh.elementy[1]] else ""
 	-- Krizenec smi do habitatu obou svych zivlu, text jmenuje oba
 	local druhyZivel = if druh and druh.elementy[2] then Druhy.JMENA_ELEMENTU[druh.elementy[2]] else nil
-	rada.Text = if zamceno then (if vybrany == pocet + 1 then Texty.radaMost(Config.OSTROVY[vybrany].jmeno) else Texty.ZAMCENO)
+	-- Prvni usek mostu jde postavit az s celym koupenym Farmlandem (server: Uklid.coBraniUseku)
+	local zbyvaParcel = 0
+	if zamceno and vybrany == pocet + 1 and Mosty.uklizeno(s.mosty or {}, vybrany) == 0 then
+		for zona = 1, Zony.NA_OSTROV do
+			if not Zony.koupena(s.zony, zona) then
+				zbyvaParcel += 1
+			end
+		end
+	end
+	rada.Text = if zamceno then (if vybrany ~= pocet + 1 then Texty.ZAMCENO elseif zbyvaParcel > 0 then Texty.radaMostFarmland(Config.OSTROVY[vybrany].jmeno, zbyvaParcel) else Texty.radaMost(Config.OSTROVY[vybrany].jmeno))
 		elseif u then (if u.x and u.z then Texty.STAVBA_MISTO else Texty.STAVBA_PLNO)
 		elseif presazuji then (if volnyCil then Texty.PRESADIT else Texty.chybiHabitat(zivel, druhyZivel))
 		elseif lihnuti then (if volnyCil then Texty.umistitDo(zivel, druhyZivel) else Texty.chybiHabitat(zivel, druhyZivel))
@@ -1246,7 +1255,8 @@ local function kamera(dt: number?)
 		local chciVysku = vyskaCelku
 		local chciCil = (stred * CFrame.new(0, 0, -24 * Obrys.MERITKO)).Position
 		-- Vybrana stavba pod kartou: kamera se posune po ostrove k ni (na obrazovce stavba vyjede nahoru)
-		chciCil += zaklad:VectorToWorldSpace(Vector3.new(0, 0, -posunKamery))
+		-- Smery se berou z vybraneho ostrova: dalsi ostrovy jsou natocene k rozcesti (Pozemky.stred)
+		chciCil += stred:VectorToWorldSpace(Vector3.new(0, 0, -posunKamery))
 		local u, s = umisteni, stav
 		if u and s and u.x and u.z then
 			-- Pokladani zblizka (napad autora N4): stavba zabira asi tretinu vysky obrazovky, kamera stoji
@@ -1287,7 +1297,7 @@ local function kamera(dt: number?)
 			kameraVyska = chciVysku
 		end
 		kameraCil = cil
-		odkud = cil + zaklad:VectorToWorldSpace(Vector3.new(0, kameraVyska, -0.20 * kameraVyska))
+		odkud = cil + stred:VectorToWorldSpace(Vector3.new(0, kameraVyska, -0.20 * kameraVyska))
 	elseif hrac:GetAttribute("VPristavu") == true and hrajuPisen() then
 		-- Pri spolecne melodii kamera drzi vsechny desky i spoluhrace
 		kameraCil = nil

@@ -4,8 +4,9 @@
 -- Pomocnik i majitel za nej dostanou zlato, takze se vyplati zvat hosty i jezdit pomahat.
 -- O cene, vzdalenosti, odmene i stavu zony rozhoduje server.
 --
--- Stejnou mechanikou se uklizi i zastavene mosty (zadani autora 20. 12., pravidla v Shared.Mosty):
--- usek mostu je jako mala parcela s cedulkou, po uklizeni posledniho useku se odemkne ostrov za mostem.
+-- Tady se take stavi mosty z rozcesti (napad autora N2, pravidla v Shared.Mosty): usek mostu hrac zaplati
+-- u cedule a ten hned stoji; po poslednim useku se odemkne ostrov za mostem.
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -182,31 +183,76 @@ local function ostrovuHrace(data: Data.DataHrace): number
 	return math.floor(#data.zony / Zony.NA_OSTROV)
 end
 
--- Koupe useku mostu (jen vyzvou u cedule). Plati, co drive hlidala koupe ostrova: hrac ma mazlicka
--- a ostrovy jdou popořadě; useky se kupuji po jednom a az po uklizeni predchoziho.
-local function koupitUsek(hrac: Player, usek: number)
-	local data = Tvorove.prijmout(hrac)
-	if not data then
-		return
+-- Proc hrac dalsi usek mostu postavit nesmi: text na ceduli. nil = smi.
+-- Most se stavi az s prvnim mazlickem a s celym koupenym Farmlandem (napad autora N2: „az odemknu cely
+-- Farmland, vyberu si, na ktery ostrov pujdu"); rozestaveny most se dostavi i bez toho.
+local function coBraniUseku(data: Data.DataHrace, usek: number): string?
+	local cena = Mosty.cena(usek) or 0
+	local cil = Mosty.ostrov(usek)
+	local popis = Config.OSTROVY[cil]
+	if #data.tvorove == 0 then
+		return Texty.usekBezTvora(cena)
 	end
+	if not Mosty.lzeKoupit(data.mosty, usek, ostrovuHrace(data)) then
+		return Texty.usekPoOstrove(popis.jmeno, Config.OSTROVY[cil - 1].jmeno)
+	end
+	if Mosty.uklizeno(data.mosty, cil) == 0 then
+		local zbyva = 0
+		for zona = 1, Zony.NA_OSTROV do
+			if not Zony.koupena(data.zony, zona) then
+				zbyva += 1
+			end
+		end
+		if zbyva > 0 then
+			return Texty.usekPoFarmlandu(popis.jmeno, zbyva)
+		end
+	end
+	return nil
+end
+
+-- Koupe useku mostu (jen vyzvou u cedule). Usek po zaplaceni hned stoji, prkna si klient jen na pohled
+-- poklada jedno po druhem (Controllers/MostStavba). Po poslednim useku je ostrov za mostem majitele.
+local function postavitUsek(hrac: Player, data: Data.DataHrace, usek: number)
 	local cena = Mosty.cena(usek)
-	if not cena or #data.tvorove == 0 or not Mosty.lzeKoupit(data.mosty, usek, ostrovuHrace(data)) or not Data.pridatZlato(hrac, -cena) then
+	if not cena or data.mosty[usek] ~= -1 or coBraniUseku(data, usek) ~= nil or not Data.pridatZlato(hrac, -cena) then
 		return
 	end
-	data.mosty[usek] = Mosty.PLNA
+	data.mosty[usek] = 0
+	local cil = Mosty.ostrov(usek)
+	local odemceno = Mosty.hotovy(data.mosty, cil) and ostrovuHrace(data) == cil - 1
+	if odemceno then
+		Zony.pridatOstrov(data.zony) -- parcely noveho ostrova jsou v cene mostu
+	end
 	Data.zmeneno(hrac)
 	Tvorove.obnovit(hrac)
 	local ostrov = Ostrovy.ostrovHrace(hrac)
-	if ostrov then
-		oslava(Mosty.stred(ostrov.povrch, usek).Position)
+	if not ostrov then
+		return
+	end
+	local misto = Mosty.stred(ostrov.povrch, usek).Position
+	oslava(misto)
+	if odemceno then
+		-- Jen na pohled: velky napis nad novym ostrovem a majiteli prulet kamery (Controllers/NovyOstrov)
+		Sit.zprava("Odemceno"):FireAllClients({
+			majitel = hrac.UserId,
+			ostrov = hrac:GetAttribute("Ostrov"),
+			cislo = cil,
+			povrch = ostrov.povrch,
+		})
+	else
+		oznamit(misto, Texty.USEK_UKLIZEN)
 	end
 end
 
--- Kde kus lezi: na parcele (pole data.zony) nebo na useku mostu (pole data.mosty).
--- Uklid, odmena i pomoc hosta jsou pro oboje stejne.
-type Kde = "zony" | "mosty"
+local function koupitUsek(hrac: Player, usek: number)
+	local data = Tvorove.prijmout(hrac) -- omezovac zprav: vyzva u cedule je zprava od hrace
+	if data then
+		postavitUsek(hrac, data, usek)
+	end
+end
 
-local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, kde: Kde, index: number, kus: number, model: Model)
+-- Uklid jednoho kusu na parcele `index`. Odmena i pomoc hosta jsou stejne. (Do N2 lezely kusy i na mostech.)
+local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, index: number, kus: number, model: Model)
 	local majitel = ostrov.vlastnik
 	local data = Data.data(majitel)
 	if not ostrov.platny or not data or not Data.data(kdo) then
@@ -226,7 +272,7 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, kde: Kde, index: num
 	if (postava:GetPivot().Position - misto).Magnitude > DOSAH_VYZVY + REZERVA_DOSAHU then
 		return
 	end
-	local pole = if kde == "mosty" then data.mosty else data.zony
+	local pole = data.zony
 	local stav = pole[index]
 	if not stav or not Zony.lezi(stav, kus) then
 		return
@@ -241,37 +287,16 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, kde: Kde, index: num
 		Data.pridatZlato(majitel, odmena)
 	end
 	local zprava: string? = if kdo ~= majitel then Texty.pomohl(kdo.DisplayName, odmena) else Texty.odmena(odmena)
-	if kde == "zony" then
-		if novy == 0 then
-			zprava = Texty.ZONA_UKLIZENA
-			if Zony.uklizenych(data.zony) % Config.ZONY.GEM_ZA == 0 then
-				Data.pridatGemy(majitel, Config.GEMY.ZA_ZONU) -- kazda treti uklizena parcela
-			end
-		end
-	elseif novy == 0 then
-		zprava = Texty.USEK_UKLIZEN
-		-- Posledni usek: ostrov za mostem je majitele, stejne jako by ho drive koupil (pribudou jeho parcely)
-		local cil = Mosty.ostrov(index)
-		if Mosty.hotovy(data.mosty, cil) and ostrovuHrace(data) == cil - 1 then
-			Zony.pridatOstrov(data.zony)
-			oslava(misto)
-			-- Jen na pohled: velky napis nad novym ostrovem a majiteli prulet kamery (Controllers/NovyOstrov).
-			-- Nahrazuje maly napis nad poslednim kusem.
-			zprava = nil
-			Sit.zprava("Odemceno"):FireAllClients({
-				majitel = majitel.UserId,
-				ostrov = majitel:GetAttribute("Ostrov"),
-				cislo = cil,
-				povrch = ostrov.povrch,
-			})
+	if novy == 0 then
+		zprava = Texty.ZONA_UKLIZENA
+		if Zony.uklizenych(data.zony) % Config.ZONY.GEM_ZA == 0 then
+			Data.pridatGemy(majitel, Config.GEMY.ZA_ZONU) -- kazda treti uklizena parcela
 		end
 	end
 	if zprava then
 		oznamit(misto, zprava)
 	end
-	if kde == "zony" then
-		Budovy.objevit(majitel) -- posledni kus na ruine nebo pred jejimi dvermi: arena nebo chovna se probudi
-	end
+	Budovy.objevit(majitel) -- posledni kus na ruine nebo pred jejimi dvermi: arena nebo chovna se probudi
 	Tvorove.obnovit(majitel)
 	if kdo ~= majitel then
 		Tvorove.obnovit(kdo) -- at pomocnik hned vidi sve zlato ve stavu
@@ -292,11 +317,11 @@ local function sousedPotoka(povrch: CFrame, zona: number, kus: number, cisloOstr
 	return nil
 end
 
--- Jedna prekazka na parcele nebo na moste. biom = ostrov, podle ktereho vypada a jmenuje se.
+-- Jedna prekazka na parcele. biom = ostrov, podle ktereho vypada a jmenuje se.
 -- aktivni = misto je koupene a kus jde odklidit: dostane vyzvu k praci.
-local function prekazka(rodic: Instance, ostrov: Ostrovy.Ostrov, kde: Kde, index: number, kus: number, misto: CFrame, druh: number, biom: number, soused: Vector3?, aktivni: boolean)
+local function prekazka(rodic: Instance, ostrov: Ostrovy.Ostrov, index: number, kus: number, misto: CFrame, druh: number, biom: number, soused: Vector3?, aktivni: boolean)
 	local popis = Prekazky.popis(druh, biom)
-	local vec = Prekazky.postavit(rodic, misto, druh, biom, soused, kde == "mosty")
+	local vec = Prekazky.postavit(rodic, misto, druh, biom, soused)
 	vec.Name = "Junk_" .. kus
 	if not aktivni or not vec.PrimaryPart then
 		return
@@ -329,7 +354,7 @@ local function prekazka(rodic: Instance, ostrov: Ostrovy.Ostrov, kde: Kde, index
 		zacatek[kdo] = nil
 		skoncitPraci(kdo, prace)
 		if drzel and drzel.vyzva == prace and os.clock() - drzel.od >= DOBA_PRACE - 0.35 then
-			uklidit(kdo, ostrov, kde, index, kus, vec)
+			uklidit(kdo, ostrov, index, kus, vec)
 		end
 	end)
 	prace.Destroying:Connect(function()
@@ -385,72 +410,88 @@ local function zustava(slozka: Instance, jmeno: string, stav: number, kupovat: b
 	return stav == 0
 end
 
--- Mosty: mostovka stoji k ostrovum, ktere hrac ma, a k prvnimu dalsimu; ten je za mostem videt jako
--- nepruchozi nahled. Useky mostu k dalsimu ostrovu jsou zavalene, dokud je hrac nekoupi a neuklidi.
+-- Mosty z rozcesti (napad autora N2): postaveny usek ma mostovku, prvni nepostaveny ceduli s cenou,
+-- svitici plosku a provaz, zbytek trasy jen kuly ve vode. Ostrov, ktery hrac jeste nema, je videt
+-- jako nepruchozi nahled. Usek se prestavi jen tehdy, kdyz se zmenil jeho podpis.
 local function postavitMosty(data: Data.DataHrace, ostrov: Ostrovy.Ostrov, slozka: Instance)
 	local ostrovu = ostrovuHrace(data)
+	local povrch = ostrov.povrch
 	for o = 2, #Config.OSTROVY do
-		local mostovka = slozka:FindFirstChild("Deck_" .. o)
-		if o <= ostrovu + 1 and not mostovka then
-			local nova = Instance.new("Model")
-			nova.Name = "Deck_" .. o
-			Krajina.most(ostrov.povrch, o, nova)
-			nova.Parent = slozka
-		elseif o > ostrovu + 1 and mostovka then
-			mostovka:Destroy()
-		end
 		local nahled = slozka:FindFirstChild("Preview_" .. o)
-		if o == ostrovu + 1 and not nahled then
-			local novy = Krajina.ostrov(ostrov.povrch, o, true)
+		if o > ostrovu and not nahled then
+			local novy = Krajina.ostrov(povrch, o, true)
 			novy.Name = "Preview_" .. o
 			novy.Parent = slozka
-		elseif o ~= ostrovu + 1 and nahled then
+		elseif o <= ostrovu and nahled then
 			nahled:Destroy()
 		end
 	end
-	local povrch = ostrov.povrch
 	for usek, ulozeny in data.mosty do
 		local cil = Mosty.ostrov(usek)
-		-- Most k ostrovu, ktery hrac ma, je cisty; most az za dalsim ostrovem jeste nestoji
-		local stav = if cil == ostrovu + 1 then ulozeny else 0
-		local kupovat = stav == -1 and #data.tvorove > 0 and Mosty.lzeKoupit(data.mosty, usek, ostrovu)
+		-- Most k ostrovu, ktery hrac ma, stoji cely
+		local stoji = cil <= ostrovu or ulozeny == 0
+		local poradi = Mosty.poradi(usek)
+		local dalsi = not stoji and (poradi == 1 or data.mosty[usek - 1] == 0)
+		local brani = if dalsi then coBraniUseku(data, usek) else nil
+		local podpis = `{stoji}|{dalsi}|{brani or ""}`
 		local jmeno = "Bridge_" .. usek
-		if zustava(slozka, jmeno, stav, kupovat, Mosty.KUSU) then
+		local minula = slozka:FindFirstChild(jmeno)
+		if minula and minula:GetAttribute("Podpis") == podpis then
 			continue
 		end
-		local model = Instance.new("Folder")
-		model.Name = jmeno
-		model:SetAttribute("Stav", stav)
-		model:SetAttribute("Kupovat", kupovat)
-		for kus = 1, Mosty.KUSU do
-			if stav == -1 or Zony.lezi(stav, kus) then
-				prekazka(model, ostrov, "mosty", usek, kus, Mosty.kus(povrch, usek, kus), Mosty.druh(usek, kus), cil, nil, stav > 0)
-			end
+		local prave = minula ~= nil and minula:GetAttribute("Stoji") == false and stoji
+		if minula then
+			minula:Destroy()
 		end
-		-- Dal se neprojde: nekoupeny usek je zavreny cely (ani z plaze a z vody se na nej neda vylezt),
-		-- koupeny ma zed az na konci
-		local zabrana = Instance.new("Part")
-		zabrana.Name = "Wall"
-		zabrana.Anchored = true
-		zabrana.Transparency = 1
-		zabrana.CanTouch = false
-		zabrana.CanQuery = false
-		zabrana.CastShadow = false
-		local stredZabrany, delka = Mosty.zabrana(povrch, usek, stav > 0)
-		zabrana.Size = Vector3.new(Mosty.SIRKA + 3, 60, delka)
-		zabrana.CFrame = stredZabrany * CFrame.new(0, 24, 0)
-		zabrana.Parent = model
-		if stav == -1 then
+		local model = Instance.new("Model")
+		model.Name = jmeno
+		model:SetAttribute("Podpis", podpis)
+		model:SetAttribute("Stoji", stoji)
+		model:SetAttribute("Kupovat", dalsi and brani == nil)
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- cely usek dorazi klientovi najednou
+		local osa = Mosty.osa(povrch, cil)
+		local z0, z1 = Mosty.usek(usek)
+		if stoji then
+			Krajina.mostUsek(osa, z0, z1, model)
+			if prave then
+				-- Klient usek po koupi poklada prkno po prknu; cas je pro ty, kterym se model nacte pozdeji
+				model:SetAttribute("Stavi", workspace:GetServerTimeNow())
+				CollectionService:AddTag(model, "BridgeBuild")
+			end
+		else
+			Krajina.mostKuly(osa, z0, z1, model)
+		end
+		if dalsi then
+			-- Dal je jen voda: hrac nema spadnout z otevreneho konce
+			local zabrana = Instance.new("Part")
+			zabrana.Name = "Wall"
+			zabrana.Anchored = true
+			zabrana.Transparency = 1
+			zabrana.CanTouch = false
+			zabrana.CanQuery = false
+			zabrana.CastShadow = false
+			zabrana.Size = Vector3.new(Mosty.SIRKA + 3, 60, 1)
+			zabrana.CFrame = Mosty.zabrana(povrch, usek) * CFrame.new(0, 24, 0)
+			zabrana.Parent = model
 			local cena = Mosty.cena(usek) or 0
-			local poradi = Mosty.poradi(usek)
-			local text = if kupovat then Texty.usekNaProdej(cena, Config.OSTROVY[cil].jmeno)
-				elseif poradi == 1 and #data.tvorove == 0 then Texty.usekBezTvora(cena)
-				else Texty.usekZamceny(cena)
-			local misto = Mosty.cedule(povrch, usek)
-			cedule(model, misto, ostrov, kupovat, text, Texty.KOUPIT_USEK, cena, function(kdo: Player)
+			local text = brani or Texty.usekNaProdej(cena, Config.OSTROVY[cil].jmeno)
+			cedule(model, Mosty.cedule(povrch, usek), ostrov, brani == nil, text, Texty.KOUPIT_USEK, cena, function(kdo: Player)
 				koupitUsek(kdo, usek)
 			end, 4)
-			-- Provaz s praporky pres most, stejny jako kolem parcely na prodej
+			-- Svitici ploska jako tlacitko v tycoonu: zelena, kdyz jde usek postavit hned
+			local ploska = Instance.new("Part")
+			ploska.Name = "Pad"
+			ploska.Anchored = true
+			ploska.CanCollide = false
+			ploska.CanTouch = false
+			ploska.CanQuery = false
+			ploska.CastShadow = false
+			ploska.Material = Enum.Material.Neon
+			ploska.Color = if brani == nil then Color3.fromRGB(96, 224, 120) else Color3.fromRGB(150, 150, 150)
+			ploska.Transparency = if brani == nil then 0.1 else 0.5
+			ploska.Size = Vector3.new(4.4, 0.16, 2.2)
+			ploska.CFrame = Mosty.ploska(povrch, usek)
+			ploska.Parent = model
 			local pres, pul = Mosty.provaz(povrch, usek)
 			Ploty.cara(model, pres, { Vector2.new(-pul, 0), Vector2.new(pul, 0) }, Ploty.PROVAZ, false, false, { true, true })
 		end
@@ -483,7 +524,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		for kus = 1, Zony.KUSU do
 			if stav == -1 or Zony.lezi(stav, kus) then
 				local soused = sousedPotoka(ostrov.povrch, zona, kus, cisloOstrova)
-				prekazka(model, ostrov, "zony", zona, kus, Zony.kus(ostrov.povrch, zona, kus), Prekazky.druh(zona, kus), cisloOstrova, soused, stav > 0)
+				prekazka(model, ostrov, zona, kus, Zony.kus(ostrov.povrch, zona, kus), Prekazky.druh(zona, kus), cisloOstrova, soused, stav > 0)
 			end
 		end
 		if stav == -1 then
@@ -511,7 +552,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		local jmeno = "Fence_" .. o
 		local stary = slozka:FindFirstChild(jmeno)
 		if o <= ostrovu and not stary then
-			local mezery = if o < #Config.OSTROVY then { 0, 180 } else { 180 } -- mosty
+			local mezery = { 180 } -- na dalsi ostrovy prichazi most z rozcesti ze strany -Z (plot Farmlandu stavi Svet)
 			Ploty.obvod(slozka, Pozemky.stred(ostrov.povrch, o), o, Ploty.OSTROVY[o] or Ploty.OSTROVY[1], mezery).Name = jmeno
 		elseif o > ostrovu and stary then
 			stary:Destroy()
@@ -528,11 +569,11 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 end
 
 -- Jen pro zkouseni ve Studiu (system Test): uklidi kus stejnou cestou jako kliknuti,
--- vcetne kontroly vzdalenosti. majitel = na cim ostrove kus lezi. naMoste = `zona` je cislo useku mostu.
-function Uklid.zkusebne(kdo: Player, majitel: Player, zona: number, kus: number, naMoste: boolean?): boolean
+-- vcetne kontroly vzdalenosti. majitel = na cim ostrove kus lezi.
+function Uklid.zkusebne(kdo: Player, majitel: Player, zona: number, kus: number): boolean
 	local ostrov = Ostrovy.ostrovHrace(majitel)
 	local slozka = ostrov and ostrov.obsah:FindFirstChild("Zones")
-	local model = slozka and slozka:FindFirstChild((if naMoste then "Bridge_" else "Zone_") .. zona)
+	local model = slozka and slozka:FindFirstChild("Zone_" .. zona)
 	local vec = model and model:FindFirstChild("Junk_" .. kus)
 	if not RunService:IsStudio() or not ostrov or not vec or not vec:IsA("Model") or not vec:FindFirstChild("Hit") then
 		return false
@@ -541,11 +582,19 @@ function Uklid.zkusebne(kdo: Player, majitel: Player, zona: number, kus: number,
 	if not data then
 		return false
 	end
-	local kde: Kde = if naMoste then "mosty" else "zony"
-	local pole = if naMoste then data.mosty else data.zony
-	local pred = pole[zona]
-	uklidit(kdo, ostrov, kde, zona, kus, vec)
-	return pole[zona] ~= pred
+	local pred = data.zony[zona]
+	uklidit(kdo, ostrov, zona, kus, vec)
+	return data.zony[zona] ~= pred
+end
+
+-- Jen pro zkouseni ve Studiu: zaplati usek mostu stejnou cestou jako vyzva u cedule
+function Uklid.zkusebneUsek(hrac: Player, usek: number): boolean
+	local data = Data.data(hrac)
+	if not RunService:IsStudio() or not data or data.mosty[usek] ~= -1 then
+		return false
+	end
+	postavitUsek(hrac, data, usek) -- bez omezovace zprav, at zkouska smi koupit vic useku za sebou
+	return data.mosty[usek] == 0
 end
 
 function Uklid.start()

@@ -117,7 +117,9 @@ Na konci každé fáze je **kontrola**: zahraješ si to a odškrtneš.
   - [x] N5a · Výloha plodin u farmy, sázení kliknutím na domek, okno Farm jako skleník pro hromadné sázení (`Controllers/Vyloha.luau`; [[Testy]] T32, verze 18).
   - [x] N5b, N5d · Krmení z panelu u výběhu s jídlem házeným od hráče, okno Pets a kniha sbírky (`Controllers/VybehPanel.luau`, `Mazlicci.luau`, `Kniha.luau`; [[Testy]] T31, verze 18).
   - [x] N5c · Animace dorůstání (commit d16985f, verze 14, [[Testy]] T25).
-  - [ ] N2, N3 · Kopec s terasami na konci Farmlandu, na vrcholu rozcestník; hráč si vybere ostrov a most se po zaplacení staví sám.
+  - [x] N2 · Rozcestí na konci Farmlandu se dvěma mosty, které se po zaplacení úseku staví samy (`shared/Mosty.luau`, `Krajina.rozcesti`, `Controllers/MostStavba.luau`, [[Testy]] T38, Play s jedním klientem 20. 12.).
+  - [ ] N2 · Volba pořadí: vlastnictví ostrovů jako množina, aby šel Frost před Blossomem.
+  - [ ] N3 · Kopec s terasami na konci Farmlandu, rozcestí na vrcholu (`Obrys.vyska`, oddělená kopie třetí relace, [[Testy]] T36).
   - [x] N6 · Příběh: tři kapitoly se zkouškami a strážci, král na konci, trofeje na zdi arény (`Boj.etapa`, `server/Systems/Pribeh.luau`, [[Testy]] T35, Play s jedním klientem na PC u prvního strážce). Zbývá telefon, ostatní strážci v Play a mapa příběhu.
   - [x] N7 · Vejce z hnízd na skalkách v moři: doplavat, vzít do náruče a donést do věže (`shared/Skalky.luau`, [[Testy]] T34, Play s jedním klientem na PC). Zbývá dotyk, dva klienti a plavba člunem.
   - [x] N8 · Aréna a chovna jako zarostlé ruiny na vlastních parcelách Farmlandu: hráč je objeví koupí a úklidem parcely, potom je smí přesunout. Hotovo ve verzi 18 (`shared/Ruiny.luau`, `Controllers/Objev.luau`, [[Testy]] T33).

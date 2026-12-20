@@ -1,7 +1,31 @@
 --!strict
 -- Jedno pole na profil. -1 = trava, 0 = volny vybeh, kladne cislo = ID mazlicka.
 local Config = require(script.Parent.Config)
+local Obrys = require(script.Parent.Obrys)
 local Pozemky = {}
+
+-- Rozcesti (napad autora N2, 20. 12.): drevena plosina na konci cesty pres Farmland. Stoji na ni
+-- rozcestnik a vychazi z ni most ke kazdemu dalsimu ostrovu (Shared.Mosty, vzhled Krajina.rozcesti).
+Pozemky.ROZCESTI = math.floor(Obrys.polomer(1, 0, 1)) + 1 -- mistni z stredu plosiny (cesta konci 7 studu pred nim)
+Pozemky.PLOSINA = 6 -- tak daleko od stredu plosiny zacinaji prkna mostu
+Pozemky.POLOMER_PLOSINY = 8.5 -- usti obou mostu lezi cela na plosine
+Pozemky.VYSKA_ROZCESTI = 0 -- o kolik stoji plosina nad travou (mosty z ni k ostrovum klesaji)
+
+-- Kterym smerem lezi ostrov od rozcesti: jednotkovy smer (x, z) v mistnich souradnicich domovskeho
+-- ostrova, uhel natoceni kolem svisle osy a vzdalenost stredu ostrova od stredu plosiny.
+function Pozemky.smer(ostrov: number): (number, number, number, number)
+	local popis = Config.OSTROVY[ostrov]
+	local dx, dz = popis.x, popis.z - Pozemky.ROZCESTI
+	local daleko = math.sqrt(dx * dx + dz * dz)
+	return dx / daleko, dz / daleko, math.atan2(dx, dz), daleko
+end
+
+-- Zadny stred ostrova neni od stredu domovskeho dal (pro hledani ostrovu v dohledu)
+local nejdal = 0
+for _, popis in Config.OSTROVY do
+	nejdal = math.max(nejdal, math.sqrt(popis.x * popis.x + popis.z * popis.z))
+end
+Pozemky.NEJDAL = nejdal
 
 -- Poradi je soucast ulozeneho profilu. Prochod mezi radami vede k mostu.
 local body = {
@@ -11,8 +35,15 @@ local body = {
 }
 Pozemky.POCET = #body
 
+-- Stred ostrova na urovni travy. Dalsi ostrovy jsou natocene k rozcesti: jejich -Z (prichod, zacatek
+-- cesty a prvni rada parcel) miri k mostu, stejne jako driv, kdyz lezely v rade za sebou.
 function Pozemky.stred(domov: CFrame, ostrov: number): CFrame
-	return domov * CFrame.new(0, 0, Config.OSTROVY[ostrov].vzdalenost)
+	if ostrov == 1 then
+		return domov
+	end
+	local popis = Config.OSTROVY[ostrov]
+	local _, _, uhel = Pozemky.smer(ostrov)
+	return domov * CFrame.new(popis.x, 0, popis.z) * CFrame.Angles(0, uhel, 0)
 end
 
 function Pozemky.ostrov(index: number): number

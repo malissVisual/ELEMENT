@@ -1,22 +1,22 @@
 --!strict
--- Zastavene mosty (zadani autora 20. 12.): most na dalsi ostrov stoji od zacatku, ale je zavaleny.
--- Je rozdeleny na useky. Usek hrac koupi u cedule, uklidi naradim kus po kusu (stejne jako parcelu,
--- viz Shared.Zony a Systems/Uklid) a po poslednim useku se ostrov za mostem odemkne.
+-- Mosty z rozcesti (napad autora N2, 20. 12. odpoledne): na konci Farmlandu stoji rozcestnik a od nej vede
+-- most ke kazdemu dalsimu ostrovu. Most na zacatku nestoji. Je rozdeleny na useky: hrac usek zaplati
+-- u cedule a prkna se pred nim sama poskladaji (jako v tycoonu). Po poslednim useku je ostrov jeho.
+-- Rano 20. 12. mosty staly zavalene a useky se po koupi uklizely naradim; profil z te doby ma kazdy
+-- koupeny usek rovnou postaveny, o nic zaplaceneho hrac neprijde.
 -- Ciste vypocty bez instanci, pouziva je server i klient.
 --
 -- Profil `mosty` ma jedno cislo na usek, useky vsech mostu jdou za sebou (most na Blossom, potom na Frost):
---   -1 = usek jeste neni koupeny
---    0 = uklizeno, da se projit
---   >0 = koupeno, bity rikaji, ktere kusy jeste lezi (bit k-1 = kus k), stejne jako u zon
+--   -1 = usek jeste nestoji
+--    0 = postaveno, da se projit
 local Config = require(script.Parent.Config)
 local Obrys = require(script.Parent.Obrys)
+local Pozemky = require(script.Parent.Pozemky)
 
 local Mosty = {}
 
-Mosty.KUSU = Config.MOSTY.KUSU
-Mosty.PLNA = 2 ^ Config.MOSTY.KUSU - 1 -- vsechny kusy na miste
 Mosty.SIRKA = 10 -- sirka mostovky (prkna presahuji o kousek)
-Mosty.VRCH = 0.13 -- vrch prken nad travou ostrova (viz Krajina.most)
+Mosty.VRCH = 0.13 -- vrch prken nad travou ostrova (viz Krajina.mostUsek)
 
 type Usek = { ostrov: number, poradi: number, cena: number }
 local CENY: { { number } } = Config.MOSTY.CENY :: any
@@ -59,30 +59,33 @@ function Mosty.cena(usek: number): number?
 	return if u then u.cena else nil
 end
 
--- Novy hrac: zadny usek neni koupeny
+-- Novy hrac: zadny usek nestoji
 function Mosty.nove(): { number }
 	return table.create(Mosty.POCET, -1)
 end
 
 -- Nacte mosty z ulozeneho profilu. ostrovu = kolik ostrovu hrac ma. Most na ostrov, ktery hrac uz ma,
--- je vzdy cely uklizeny: stary profil (bez pole `mosty`) o nic neprijde a nic neplati znovu.
+-- stoji vzdy cely: stary profil (bez pole `mosty`) o nic neprijde a nic neplati znovu. Usek koupeny
+-- v dobe zavalenych mostu (kladne cislo = lezici prekazky) je zaplaceny, proto stoji taky.
 function Mosty.nacist(ulozene: any, ostrovu: number): { number }
 	local mosty: { number } = {}
 	local seznam = if typeof(ulozene) == "table" then ulozene else {}
 	for usek, u in USEKY do
-		local stav = -1
 		local hodnota = seznam[usek]
-		if u.ostrov <= ostrovu then
-			stav = 0
-		elseif typeof(hodnota) == "number" and hodnota % 1 == 0 and hodnota >= -1 and hodnota <= Mosty.PLNA then
-			stav = hodnota
+		-- Stavet jde jen most na dalsi ostrov v poradi: usek na vzdalenejsi ostrov je poskozeny profil
+		local stoji = u.ostrov <= ostrovu or (u.ostrov == ostrovu + 1 and typeof(hodnota) == "number" and hodnota >= 0)
+		mosty[usek] = if stoji then 0 else -1
+	end
+	-- Useky se stavi popořadě: za prvni mezerou uz nic stat nemuze (poskozeny profil)
+	for usek, u in USEKY do
+		if u.poradi > 1 and mosty[usek - 1] ~= 0 then
+			mosty[usek] = -1
 		end
-		mosty[usek] = stav
 	end
 	return mosty
 end
 
--- Kolik useku mostu na dany ostrov je uklizeno a kolik jich most ma
+-- Kolik useku mostu na dany ostrov stoji a kolik jich most ma
 function Mosty.uklizeno(mosty: { number }, ostrov: number): (number, number)
 	local prvni, posledni = Mosty.useky(ostrov)
 	local n = 0
@@ -94,20 +97,20 @@ function Mosty.uklizeno(mosty: { number }, ostrov: number): (number, number)
 	return n, posledni - prvni + 1
 end
 
--- Je most na dany ostrov cely pruchozi?
+-- Je most na dany ostrov cely?
 function Mosty.hotovy(mosty: { number }, ostrov: number): boolean
 	local n, celkem = Mosty.uklizeno(mosty, ostrov)
 	return celkem > 0 and n == celkem
 end
 
--- Smi hrac usek koupit? Jen na moste k dalsimu ostrovu v poradi a az po uklizeni predchoziho useku.
+-- Smi hrac usek postavit? Jen na moste k dalsimu ostrovu v poradi a az za predchozim usekem.
 -- ostrovu = kolik ostrovu hrac ma.
 function Mosty.lzeKoupit(mosty: { number }, usek: number, ostrovu: number): boolean
 	local u = USEKY[usek]
 	return u ~= nil and mosty[usek] == -1 and u.ostrov == ostrovu + 1 and (u.poradi == 1 or mosty[usek - 1] == 0)
 end
 
--- Prvni usek, ktery na moste k danemu ostrovu jeste neni uklizeny (nil = most je pruchozi)
+-- Prvni usek, ktery na moste k danemu ostrovu jeste nestoji (nil = most je cely)
 function Mosty.dalsi(mosty: { number }, ostrov: number): number?
 	local prvni, posledni = Mosty.useky(ostrov)
 	for usek = prvni, posledni do
@@ -124,81 +127,70 @@ function Mosty.kraj(ostrov: number): number
 	return math.floor(Obrys.polomer(ostrov, 0, 1)) - (if ostrov == 1 then 5 else 7)
 end
 
--- Kde most na dany ostrov zacina a konci: mistni z od stredu domovskeho ostrova
-function Mosty.rozmezi(ostrov: number): (number, number)
-	return Config.OSTROVY[ostrov - 1].vzdalenost + Mosty.kraj(ostrov - 1), Config.OSTROVY[ostrov].vzdalenost - Mosty.kraj(ostrov)
+-- Osa mostu na dany ostrov. Pocatek lezi na plosine rozcesti (Pozemky.PLOSINA od jejiho stredu) ve vysce
+-- rozcesti, +Z miri po mostovce k ostrovu. Kdyz rozcesti stoji vys nez ostrov, osa klesa s mostem.
+-- domov = povrch domovskeho ostrova.
+function Mosty.osa(domov: CFrame, ostrov: number): CFrame
+	local dx, dz, uhel, daleko = Pozemky.smer(ostrov)
+	local vodorovne = daleko - Pozemky.PLOSINA - Mosty.kraj(ostrov)
+	local sklon = math.atan2(Pozemky.VYSKA_ROZCESTI, vodorovne)
+	return domov
+		* CFrame.new(dx * Pozemky.PLOSINA, Pozemky.VYSKA_ROZCESTI, Pozemky.ROZCESTI + dz * Pozemky.PLOSINA)
+		* CFrame.Angles(0, uhel, 0)
+		* CFrame.Angles(sklon, 0, 0)
 end
 
--- Zacatek a konec useku (mistni z od stredu domovskeho ostrova). Useky deli most na stejne dily.
+-- Delka mostovky od rozcesti po okraj ostrova (merena po mostovce)
+function Mosty.delka(ostrov: number): number
+	local _, _, _, daleko = Pozemky.smer(ostrov)
+	local vodorovne = daleko - Pozemky.PLOSINA - Mosty.kraj(ostrov)
+	return math.sqrt(vodorovne * vodorovne + Pozemky.VYSKA_ROZCESTI * Pozemky.VYSKA_ROZCESTI)
+end
+
+-- Zacatek a konec useku na ose jeho mostu (Mosty.osa). Useky deli most na stejne dily.
 function Mosty.usek(usek: number): (number, number)
 	local u = USEKY[usek]
-	local zacatek, konec = Mosty.rozmezi(u.ostrov)
-	local dil = (konec - zacatek) / #CENY[u.ostrov]
-	return zacatek + (u.poradi - 1) * dil, zacatek + u.poradi * dil
+	local dil = Mosty.delka(u.ostrov) / #CENY[u.ostrov]
+	return (u.poradi - 1) * dil, u.poradi * dil
 end
 
--- Co na useku lezi (druhy z Shared.Prekazky v biomu ostrova, ke kteremu most vede). V kazdem useku
--- jsou vsechna tri naradi. Bez potoku a vysokych stromu: na most patri kmeny, trni, balvany, kry a zaveje.
-local DRUHY: { { number } } = {
-	{ 5, 9, 1 }, -- Blossom: tresnovy kmen, sipkove trni, mechove balvany
-	{ 6, 10, 8 }, -- hromada listku, stara zed, parez
-	{ 7, 11, 9 }, -- ruzenin, pergola, trni
-	{ 10, 3, 8 }, -- Frost: ledove kry, zavej, ojinena klada
-	{ 6, 1, 11 }, -- snehove koule, ledove balvany, zmrzly ker
-	{ 8, 4, 3 }, -- klada, skala s rampouchy, zavej
-	{ 7, 2, 6 }, -- krystaly, sucha borovice, snehove koule
-}
-
-function Mosty.druh(usek: number, kus: number): number
-	local rada = DRUHY[usek]
-	local druh = rada and rada[kus]
-	-- Kdyby v Configu pribyl usek bez radku vyse: krumpac, sekera, lopata dokola
-	return druh or ((usek * 3 + kus - 1) % 12 + 1)
+-- Na ktere strane osy mostu je vnejsi zabradli (dal od druheho mostu): 1 = mistni -X, -1 = mistni +X.
+-- Cedule obou mostu tak na rozcesti stoji daleko od sebe a jejich napisy se neprekryvaji.
+local function vnejsi(ostrov: number): number
+	local dx = Pozemky.smer(ostrov)
+	return if dx > 0 then -1 else 1
 end
 
-local U_CEDULE = 3 -- prvni study useku patri ceduli a provazu, prekazky lezi az za nimi
--- Posledni kus useku lezi o tolik bliz k zacatku (prostredni o pulku, prvni zustava na miste u provazu):
--- vysoka prekazka na konci useku prochazela ceduli dalsiho useku
-local PRED_KONCEM = 1.5
-
--- Misto kusu na moste. domov = povrch domovskeho ostrova. Kusy lezi cik cak, at most opravdu zavali.
-function Mosty.kus(domov: CFrame, usek: number, kus: number): CFrame
-	local z0, z1 = Mosty.usek(usek)
-	local krok = (z1 - z0 - U_CEDULE) / Mosty.KUSU
-	local zpet = if Mosty.KUSU > 1 then (kus - 1) / (Mosty.KUSU - 1) * PRED_KONCEM else 0
-	local strana = if (usek + kus) % 2 == 0 then 1 else -1
-	return domov * CFrame.new(strana * 1.8, Mosty.VRCH, z0 + U_CEDULE + (kus - 0.5) * krok - zpet) * CFrame.Angles(0, ((usek * 3 + kus) % 4) * math.pi / 2, 0)
-end
-
--- Kde stoji cedule useku: na zacatku useku u leveho zabradli, natocena k prichazejicimu hraci.
--- Stoji stranou, at je pres provaz videt, co na moste lezi.
+-- Kde stoji cedule useku: na konci toho, co uz stoji (u prvniho useku na plosine rozcesti), u vnejsiho
+-- zabradli a natocena k prichazejicimu hraci.
 function Mosty.cedule(domov: CFrame, usek: number): CFrame
 	local z0 = Mosty.usek(usek)
-	return domov * CFrame.new(-2.9, Mosty.VRCH, z0 + 0.6) * CFrame.Angles(0, math.rad(-12), 0)
+	local ven = vnejsi(Mosty.ostrov(usek))
+	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(-2.9 * ven, Mosty.VRCH, z0 - 1.3) * CFrame.Angles(0, math.rad(-12) * ven, 0)
 end
 
--- Provaz s praporky pres most na zacatku useku: stred na mostovce a pul delky
+-- Svitici ploska na zemi pred nepostavenym usekem (jako tlacitko v tycoonu, plati se u cedule vedle)
+function Mosty.ploska(domov: CFrame, usek: number): CFrame
+	local z0 = Mosty.usek(usek)
+	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(1.2 * vnejsi(Mosty.ostrov(usek)), Mosty.VRCH + 0.08, z0 - 1.7)
+end
+
+-- Provaz s praporky pres konec toho, co uz stoji: stred na mostovce a pul delky
 function Mosty.provaz(domov: CFrame, usek: number): (CFrame, number)
 	local z0 = Mosty.usek(usek)
-	return domov * CFrame.new(0, Mosty.VRCH, z0 + 1.4), Mosty.SIRKA / 2 - 0.7
+	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(0, Mosty.VRCH, z0 - 0.3), Mosty.SIRKA / 2 - 0.7
 end
 
 -- Stred useku na mostovce (konfety, napisy)
 function Mosty.stred(domov: CFrame, usek: number): CFrame
 	local z0, z1 = Mosty.usek(usek)
-	return domov * CFrame.new(0, Mosty.VRCH, (z0 + z1) / 2)
+	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(0, Mosty.VRCH, (z0 + z1) / 2)
 end
 
--- Neviditelna zabrana useku: jeji stred na mostovce a delka podel mostu. Nekoupeny usek je zavreny
--- cely od cedule dal (na most se neda vylezt ani z plaze nebo z vody), koupeny a neuklizeny ma zed
--- jen na konci: hrac do nej vejde uklizet, ale dal neprojde.
-function Mosty.zabrana(domov: CFrame, usek: number, koupeny: boolean): (CFrame, number)
-	local z0, z1 = Mosty.usek(usek)
-	if koupeny then
-		return domov * CFrame.new(0, Mosty.VRCH, z1 - 0.5), 1
-	end
-	local od = z0 + 2
-	return domov * CFrame.new(0, Mosty.VRCH, (od + z1) / 2), z1 - od
+-- Neviditelna zabrana na konci toho, co uz stoji: dal je jen voda, hrac nema spadnout z otevreneho konce
+function Mosty.zabrana(domov: CFrame, usek: number): CFrame
+	local z0 = Mosty.usek(usek)
+	return Mosty.osa(domov, Mosty.ostrov(usek)) * CFrame.new(0, Mosty.VRCH, z0 + 0.5)
 end
 
 return Mosty

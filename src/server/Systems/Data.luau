@@ -68,7 +68,7 @@ export type DataHrace = {
 	krizeni: Krizeni?, -- co se v chovne prave krizi nebo ceka na vyzvednuti (nil = nic)
 	svet: number, -- verze sveta, ve ktere jsou ulozena mista staveb (Obrys.SVET). Profil bez ni je ze sveta 1.
 	zony: { number }, -- stav zon (viz Shared.Zony): -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
-	mosty: { number }, -- stav useku zastavenych mostu (viz Shared.Mosty), stejna cisla jako u zon
+	mosty: { number }, -- useky mostu z rozcesti (viz Shared.Mosty): -1 nestoji, 0 stoji
 	dalsiId: number,
 	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
 	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)

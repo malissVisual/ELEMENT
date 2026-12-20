@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 
@@ -212,7 +213,9 @@ local function rozsypat(ostrov: number, povrch: CFrame): { Kus }
 	if not druhy then
 		return kusy
 	end
-	local posun = Config.OSTROVY[ostrov].vzdalenost
+	-- Stred ostrova vuci domovskemu: dalsi ostrovy lezi sikmo za rozcestim a jsou k nemu natocene (Pozemky.stred)
+	local ram = Pozemky.stred(CFrame.identity, ostrov)
+	local mistni: { { x: number, z: number, pul: number } } = {}
 	local dosah = if ostrov == 1 then Obrys.NEJVETSI else Obrys.DALSI
 	local nahoda = Random.new(4000 + ostrov * 17)
 	local pokusu = 0
@@ -226,9 +229,9 @@ local function rozsypat(ostrov: number, povrch: CFrame): { Kus }
 				continue
 			end
 			local samo = true
-			for _, jiny in kusy do
+			for _, jiny in mistni do
 				local nejmene = pul + jiny.pul + MEZERA
-				if math.abs(jiny.x - x) < nejmene and math.abs(jiny.z - posun - z) < nejmene then
+				if math.abs(jiny.x - x) < nejmene and math.abs(jiny.z - z) < nejmene then
 					samo = false
 					break
 				end
@@ -236,12 +239,15 @@ local function rozsypat(ostrov: number, povrch: CFrame): { Kus }
 			if not samo then
 				continue
 			end
-			local stred = povrch * CFrame.new(x, 0, z + posun)
+			local stred = povrch * ram * CFrame.new(x, 0, z)
 			local dily: { Part } = {}
 			for _, n in navrhy do
 				table.insert(dily, novyDil(n, stred))
 			end
-			table.insert(kusy, { x = x, z = z + posun, pul = pul, dily = dily, videt = false })
+			-- V mrizi obsazenych mist (prepocitat) se pocita v souradnicich domovskeho ostrova
+			local bod = ram * Vector3.new(x, 0, z)
+			table.insert(mistni, { x = x, z = z, pul = pul })
+			table.insert(kusy, { x = bod.X, z = bod.Z, pul = pul, dily = dily, videt = false })
 			hotovo += 1
 		end
 	end
@@ -382,7 +388,7 @@ local function nejblizsi(kde: Vector3): Model?
 		if model:IsA("Model") then
 			local povrch = model:GetPivot()
 			for _, popis in Config.OSTROVY do
-				local stred = (povrch * CFrame.new(0, 0, popis.vzdalenost)).Position
+				local stred = Pozemky.stred(povrch, table.find(Config.OSTROVY, popis) or 1).Position
 				local daleko = Vector3.new(stred.X - kde.X, 0, stred.Z - kde.Z).Magnitude
 				if daleko < nejDal then
 					nejDal = daleko

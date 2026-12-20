@@ -33,12 +33,14 @@ local SKALY: { Misto } = {
 	{ mezi = 4.9, kruh = 0, od = 182 },
 	{ mezi = 6.05, kruh = 0, od = 174 },
 	{ mezi = 8, kruh = 0, od = 192 },
-	{ mezi = 2.1, kruh = 1, od = 118 },
+	-- Za kruhem lezi od N2 ostrovy sikmo od rozcesti (Config.OSTROVY x, z): skaly stoji uprostred mezery
+	-- mezi dvema hraci, aspon 25 studu od plazi (vypocet v deniku 20. 12.)
+	{ mezi = 2, kruh = 1, od = 124 },
 	{ mezi = 3, kruh = 1, od = 132 },
-	{ mezi = 3.9, kruh = 1, od = 104 },
+	{ mezi = 4, kruh = 1, od = 134 },
 	{ mezi = 6, kruh = 1, od = 126 },
 	{ mezi = 7.05, kruh = 1, od = 98 },
-	{ mezi = 7.95, kruh = 1, od = 122 },
+	{ mezi = 8, kruh = 1, od = 118 },
 	{ mezi = 9, kruh = 1, od = 110 },
 }
 -- Boje u trasy clunu z pristavu na kazdy domovsky ostrov: od = vzdalenost od stredu sveta,

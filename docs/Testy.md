@@ -537,3 +537,38 @@ Nápad autora N8. Aréna a chovna se nekupují: stojí na Farmlandu od začátku
 12. **Uložený nový profil:** profil s polem `ruiny` se načte s ruinami na uložených místech; neplatné místo se nahradí nejbližším volným.
 13. **Telefon:** na simulovaném iPhonu 16 je nápis objevení pod nápovědou, stavba pod ním a `Tap to skip` nad dlaždicemi menu.
 14. **Dva klienti:** host vidí ruinu i probuzenou stavbu, průlet kamery vidí jen majitel.
+
+## T37 Pruh příběhu v okně Battle, plochy pro prst a rady o sběru
+
+Zkušební profil vždy s `pribeh = 1` (bez značky se `patro` při načtení přepočítá jako stará věž) a s arénou. Pruh kreslí `Controllers/CestaPribehu.luau`, čísla a texty etap jsou v `shared/Boj.luau`.
+
+1. **Pruh, `patro` 0:** otevři Battle. Nad kartami bojovníků je řada 13 značek spojených čarou: 9 malých teček (zkoušky), 3 medailony strážců a větší medailon krále s korunkou. První tečka pulzuje v barvě Farmlandu, ostatní jsou šedé, strážci jsou tmavé siluety se zámkem. Pod pruhem je žlutě `Farmland 1/4 · Trial 1`, vpravo druh, úroveň, živel a HP soupeře a na druhém řádku věta `A grumpy Mossback blocks the garden path.`
+2. **`patro` 3:** tři tečky jsou zlaté s fajfkou, zlatá čára vede ke třetí, medailon Old Thornbacka je barevný, bez zámku a pulzuje. Řádek říká `Old Thornback · Guardian of Farmland` a jeho větu.
+3. **`patro` 4, 8, 12:** poražení strážci mají zlatý obrys, barevný portrét a fajfku; další etapa pulzuje. **`patro` 13:** všechno je zlaté, nepulzuje nic, řádek ukazuje krále a větu `Every guardian bows to you. Challenge the Ember King again any time!`
+4. **Efekt po výhře:** s `patro` 3 poraz Old Thornbacka a stiskni `Continue`. Po návratu na výběr medailon poskočí, rozběhne se od něj bílý prstenec a rozletí se osm zlatých jisker; pulzovat začne první tečka Blossomu. Po obyčejné zkoušce tečka jen poskočí. Při prvním otevření okna po vstupu do hry se neděje nic.
+5. **Místo:** pod řádkem etapy jsou vidět dvě celé karty bojovníků s tlačítkem `Fight` a kus třetí; pruh se neposouvá a nic nepřekrývá. Bez arény (ruina neobjevená) pruh ani řádek vidět nejsou.
+6. **Telefon:** na simulovaném iPhonu 16 (733 × 391) totéž: 13 značek se vejde do šířky okna, texty pod pruhem nejsou menší než ostatní texty okna a `Fight` má plochu pro prst aspoň 40 px.
+7. **Plochy pro prst v My Pets:** na simulovaném iPhonu 16 mají `Feed`, terčík, `Breed`, `Book`, `Back` a šipky knihy atributy `DotykX` a `DotykY` aspoň 44. Klepnutí těsně pod křížek okna okno zavře, klepnutí na horní okraj `Book` otevře knihu.
+8. **Panel výběhu na telefonu:** otevři panel výběhu se čtyřmi mazlíčky. Tlačítko `Harbor` zůstává celé vidět a jde stisknout. Rada nahoře zmizí, dokud ji panel překrývá, a po zavření panelu se vrátí. Panel na levé straně na PC začíná až pod `Collect` a příjmem za minutu.
+9. **Rady o sázení:** s mazlíčkem, prázdnou farmou a zlatem na Berries říká rada `Tap the seed bag above your farm and plant Berries!` (dřív posílala do okna Farm).
+10. **Rady o sběru bez passu Collect All** (v kopii místa nastav `Config.PASSY.SBER_VSEHO` na nenulové číslo a `passy` na false): bez zlata v peněžence a s mincí nad výběhem říká rada `Tap the coins above your habitats…`, ne `Tap Collect (top left)`. Když mince ještě nestojí, říká `Coins will pop up above their habitats soon!`. S passem nebo s `SBER_VSEHO = 0` zůstává `Tap Collect (top left)`.
+
+## T38 Rozcestí a mosty, které se staví samy
+
+Nápad autora N2: „Až odemknu celý Farmland, vyberu si, na který ostrov půjdu. Most si zaplatím jako v tycoonu a on se staví.“ Na konci cesty přes Farmland stojí dřevěná plošina s rozcestníkem (`Krajina.rozcesti`, střed `Pozemky.ROZCESTI`). Blossom a Frost leží šikmo za ní (`Config.OSTROVY[i].x, z`, rám ostrova `Pozemky.stred`) a ke každému vede vlastní most (`Mosty.osa`). Úsek mostu se platí u cedule a hned stojí: v profilu je `mosty[usek]` −1 (nestojí) nebo 0 (stojí). Prkna skládá jen klient (`Controllers/MostStavba.luau`), server o nich nerozhoduje. Zatím platí pořadí Blossom, potom Frost; volba pořadí přijde s vlastnictvím ostrovů jako množinou. Zkušební koupě bez chůze: `ServerStorage.Test:Invoke("uklid", { most = 1 })`. Zpomalení skládání jen ve Studiu: `workspace:SetAttribute("BridgeBuildSpeed", 0.12)`.
+
+1. **Nový hráč:** z konce cesty je vidět plošina s rozcestníkem (růžové rameno `Blossom`, modré `Frost`), oba ostrovy jako náhledy a mezi nimi a plošinou řady kůlů ve vodě. U ústí každého mostu stojí cedule u vnějšího zábradlí, nápisy se nepřekrývají. Bez mazlíčka říká cedule `Bridge part · 100 gold / Hatch your first pet first`.
+2. **Farmland není celý koupený:** s mazlíčkem a aspoň jednou nekoupenou parcelou říká cedule Blossomu `Bridge to Blossom / Unlock all of Farmland first · 1 plot to go` (číslo podle zbývajících parcel), výzva ke koupi chybí a ploška na zemi je šedá. Rada nahoře o mostě mlčí, okno Build u zamčeného Blossomu říká totéž co cedule. Zkušební koupě vrátí `usek mostu se nepodarilo postavit` a zlato se nezmění.
+3. **Celý Farmland koupený:** cedule říká `Bridge to Blossom · 100 gold / Pay and watch it build itself`, ploška svítí zeleně. Cedule Frostu říká `Bridge to Frost / Reach Blossom first`.
+4. **Koupě:** podrž E u cedule. Zlato klesne o cenu, nad úsekem vyletí konfety a nápis `Bridge part built!`, prkna přiletí shora jedno po druhém od plošiny k ostrovu (asi 2 s), potom vyrostou sloupky, zábradlí a světla. Po úseku se dá hned jít. Další cedule stojí na konci postaveného úseku s cenou dalšího (150, potom 250).
+5. **Zábrana:** za koncem postaveného úseku a před nepostaveným mostem hráč neprojde (neviditelná stěna), do vody nespadne.
+6. **Pořadí a opakování na serveru:** třetí úsek před druhým, úsek Frostu před Blossomem a stejný úsek podruhé se nekoupí; zlato se nezmění.
+7. **Odemčení:** po třetím úseku naskočí `Blossom · New island unlocked!` s průletem kamery po mostě na ostrov (jde přeskočit klepnutím). Profil má 16 parcel (`zony`), Blossom má plot s brankou u mostu, překážky a cedule parcel. Cedule Frostu teď nabízí první úsek za 300.
+8. **Chůze:** z plošiny po mostě až na Blossom bez skoku a bez schodu na obou koncích (výška postavy se nemění o víc než 0,3).
+9. **Stavba na Blossomu:** v Build vyber Blossom. Ostrov je vidět celý, most je dole. Náhled výběhu sleduje kurzor po mřížce ostrova a po potvrzení stojí výběh tam, kde byl náhled.
+10. **Frost:** čtyři úseky (300, 400, 550, 750), potom `Frost · New island unlocked!`, profil má 24 parcel a hráč dojde po mostě až na led.
+11. **Starý profil s Blossomem** (`zony` 16 čísel, `mosty` třeba `{0,0,0,5,-1,-1,-1}`): most na Blossom stojí celý, úsek 4 koupený ve starých zavalených mostech stojí taky, nic se neplatí znovu.
+12. **Starý profil s rozestavěným mostem** (`zony` 8, `mosty` `{0,3,-1,…}`): stojí první dva úseky, cedule nabízí třetí. Profil se všemi třemi úseky a bez ostrova dostane Blossom při načtení.
+13. **Poškozený profil** (`zony` 8, `mosty` `{-1,-1,-1,0,0,0,0}`): most na Frost nestojí, nic se neodemkne.
+14. **Host:** vidí stejné mosty a skládání prken, koupit úsek nemůže.
+15. **Telefon:** cedule a výzva jdou přečíst a stisknout prstem.

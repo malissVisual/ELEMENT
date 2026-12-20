@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 
 local Zivot = {}
 
@@ -145,7 +146,7 @@ local function prehled(oko: Vector3, kde: Vector3)
 	local nejDal = OSTROV + 27
 	local ostrovy = workspace:FindFirstChild("Ostrovy")
 	if ostrovy then
-		local nejdelsi = Config.OSTROVY[#Config.OSTROVY].vzdalenost
+		local nejdelsi = Pozemky.NEJDAL
 		for _, model in ostrovy:GetChildren() do
 			if not model:IsA("Model") then
 				continue
@@ -166,7 +167,7 @@ local function prehled(oko: Vector3, kde: Vector3)
 				if not zdroj then
 					continue
 				end
-				local stred = povrch * CFrame.new(0, 0, popis.vzdalenost)
+				local stred = Pozemky.stred(povrch, i)
 				local odHrace = Vector3.new(stred.X - kde.X, 0, stred.Z - kde.Z).Magnitude
 				if odHrace < nejDal then
 					nejDal = odHrace

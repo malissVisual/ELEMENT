@@ -30,11 +30,13 @@ local Config = {
 
 	-- Kazdy dalsi ostrov pridava pouze dalsi pozemky.
 	OSTROVY = {
-		-- vzdalenost = stred ostrova od stredu domovskeho. Ostrovy jsou od 20. 12. 1,2x vetsi (Shared.Obrys):
-		-- vzdalenosti drzi mosty stejne dlouhe jako driv (48 a 46 studu, viz Mosty.rozmezi). Drive 144 a 280.
-		{ jmeno = "Farmland", cena = 0, vzdalenost = 0 },
-		{ jmeno = "Blossom", cena = 500, vzdalenost = 165 },
-		{ jmeno = "Frost", cena = 2000, vzdalenost = 321 },
+		-- x, z = stred ostrova v mistnich souradnicich domovskeho (+Z od stredu sveta, +X vpravo od clunu).
+		-- Dalsi ostrovy lezi sikmo vlevo a vpravo za rozcestim na konci Farmlandu (napad autora N2, 20. 12.)
+		-- a jsou k nemu natocene (Pozemky.stred). Kazdy most z rozcesti meri asi 59 studu (Mosty.delka).
+		-- Do 20. 12. lezely v rade za sebou, 165 a 321 studu od domovskeho.
+		{ jmeno = "Farmland", cena = 0, x = 0, z = 0 },
+		{ jmeno = "Blossom", cena = 500, x = -85, z = 153 },
+		{ jmeno = "Frost", cena = 2000, x = 85, z = 153 },
 	},
 
 	-- Zony (zadani autora 19. 12.): ctyri mista vedle sebe plna neporadku.
@@ -49,11 +51,10 @@ local Config = {
 		DOSAH = 18, -- z jake vzdalenosti jde kus uklidit (study)
 	},
 
-	-- Zastavene mosty (zadani autora 20. 12.): most na dalsi ostrov stoji od zacatku, ale je zavaleny.
-	-- Hrac si useky kupuje popořadě a uklizi je naradim; po poslednim useku se ostrov odemkne.
+	-- Mosty z rozcesti (napad autora N2, 20. 12.): hrac si useky kupuje popořadě u cedule a kazdy se po
+	-- zaplaceni postavi sam; po poslednim useku se ostrov odemkne.
 	-- Soucet cen useku je cena ostrova (OSTROVY[i].cena). Pravidla jsou v Shared.Mosty.
 	MOSTY = {
-		KUSU = 3, -- prekazek v jednom useku
 		CENY = { {}, { 100, 150, 250 }, { 300, 400, 550, 750 } }, -- radek = ostrov, ke kteremu most vede
 	},
 

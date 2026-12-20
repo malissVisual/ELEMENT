@@ -267,7 +267,8 @@ local function zacit(z: Zprava)
 		ukoncit(stara)
 	end
 
-	local z0, z1 = Mosty.rozmezi(z.cislo)
+	local osa = Mosty.osa(povrch, z.cislo) -- most z rozcesti: +Z po mostovce k ostrovu
+	local delka = Mosty.delka(z.cislo)
 	local uBrehu = stred * CFrame.new(0, 0, Obrys.DALSI - 52)
 	local dominanta = (uBrehu * CFrame.new(DOMINANTA[z.cislo] or Vector3.new(0, 6, 48))).Position
 	local pohled = (uBrehu * CFrame.new(POHLED[z.cislo] or Vector3.new(0, 12, 32))).Position
@@ -289,14 +290,14 @@ local function zacit(z: Zprava)
 		fovOd = 70,
 		-- Nad zacatkem mostu, podel mostu, pres stred ostrova, pred dominantu
 		body = {
-			(povrch * CFrame.new(7, 15, z0 - 12)).Position,
-			(povrch * CFrame.new(-6, 17, (z0 + z1) / 2)).Position,
+			(osa * CFrame.new(7, 15, -12)).Position,
+			(osa * CFrame.new(-6, 17, delka / 2)).Position,
 			(stred * CFrame.new(-10, 19, -22)).Position,
 			(stred * CFrame.new(-4, 16, 6)).Position,
 			pohled,
 		},
 		cile = {
-			(povrch * CFrame.new(0, 2, z1)).Position,
+			(osa * CFrame.new(0, 2, delka)).Position,
 			(stred * CFrame.new(0, 3, -30)).Position,
 			stredNapisu, -- od pulky cesty uz se diva na dominantu: napis vyskoci do stredu zaberu
 			stredNapisu,
@@ -306,7 +307,7 @@ local function zacit(z: Zprava)
 		napis = nil,
 		jmeno = popis.jmeno,
 		konfety = false,
-		konecMostu = povrch * CFrame.new(0, Mosty.VRCH, z1),
+		konecMostu = osa * CFrame.new(0, Mosty.VRCH, delka),
 		gui = nil,
 		vraceno = false,
 	}

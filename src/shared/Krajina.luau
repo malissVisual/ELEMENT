@@ -33,25 +33,79 @@ local function dil(rodic: Instance, jmeno: string, cf: CFrame, velikost: Vector3
 	return p
 end
 
--- Most na ostrov `index`. Stoji uz pred koupi ostrova (zastavene mosty, Shared.Mosty), proto ho
--- nestavi Krajina.ostrov, ale Systems/Uklid spolu s useky a prekazkami.
-function Krajina.most(domov: CFrame, index: number, rodic: Instance)
-	local zacatek, konec = Mosty.rozmezi(index)
-	local delka = konec - zacatek
-	local stred = domov * CFrame.new(0, 0, (zacatek + konec) / 2)
+-- Jeden postaveny usek mostu z rozcesti (Shared.Mosty): mostovka mezi z0 a z1 na ose mostu.
+-- Prkna maji atribut I (poradi od rozcesti): podle nej je klient po koupi sklada (Controllers/MostStavba).
+function Krajina.mostUsek(osa: CFrame, z0: number, z1: number, rodic: Instance)
+	local delka = z1 - z0
+	local stred = osa * CFrame.new(0, 0, (z0 + z1) / 2)
 	dil(rodic, "Bridge", stred * CFrame.new(0, -0.55, 0), Vector3.new(10, 1, delka), drevo, Enum.Material.Wood)
 	local pocet = math.ceil(delka / 2.5)
 	for i = 1, pocet do
 		local misto = stred * CFrame.new(0, 0.02, (i - 0.5) * delka / pocet - delka / 2)
-		dil(rodic, "Board", misto, Vector3.new(10.3, 0.22, delka / pocet - 0.09), rgb(200, 145, 88), Enum.Material.Wood)
+		dil(rodic, "Board", misto, Vector3.new(10.3, 0.22, delka / pocet - 0.09), rgb(200, 145, 88), Enum.Material.Wood):SetAttribute("I", i)
 	end
-	for _, strana in {-1, 1} do
+	for _, strana in { -1, 1 } do
 		local kraj = stred * CFrame.new(4.8 * strana, 0, 0)
 		dil(rodic, "Rail", kraj * CFrame.new(0, 2, 0), Vector3.new(0.45, 0.5, delka), drevo, Enum.Material.Wood)
-		for i = 0, 4 do
-			local bod = kraj * CFrame.new(0, 0, delka * (i / 4 - 0.5))
+		-- Sloupky ve ctvrtinach useku: sousedni useky se o zadny nedeli a stoji na kulech z Krajina.mostKuly
+		for _, cast in { 0.25, 0.75 } do
+			local bod = kraj * CFrame.new(0, 0, delka * (cast - 0.5))
 			dil(rodic, "Post", bod, Vector3.new(0.85, 5, 0.85), drevo, Enum.Material.Wood)
 			dil(rodic, "Light", bod * CFrame.new(0, 2.65, 0), Vector3.one * 0.82, rgb(255, 215, 136), Enum.Material.Neon)
+		end
+	end
+end
+
+-- Usek, ktery jeste nestoji: z vody trci jen kuly, na ktere mostovka dosedne. Ukazuji, kudy most povede.
+function Krajina.mostKuly(osa: CFrame, z0: number, z1: number, rodic: Instance)
+	for _, strana in { -1, 1 } do
+		for _, cast in { 0.25, 0.75 } do
+			local bod = osa * CFrame.new(4.8 * strana, 0, z0 + (z1 - z0) * cast)
+			dil(rodic, "Pile", bod * CFrame.new(0, -1.5, 0), Vector3.new(0.85, 2, 0.85), drevo, Enum.Material.Wood)
+			dil(rodic, "PileCap", bod * CFrame.new(0, -0.4, 0), Vector3.new(1.15, 0.25, 1.15), rgb(200, 145, 88), Enum.Material.Wood)
+		end
+	end
+end
+
+-- Rozcesti na konci cesty pres Farmland (napad autora N2): kamenny zaklad, drevena plosina a rozcestnik
+-- s ramenem ke kazdemu dalsimu ostrovu. Mosty z plosiny stavi Systems/Uklid podle profilu hrace.
+function Krajina.rozcesti(domov: CFrame, rodic: Instance)
+	local stred = domov * CFrame.new(0, Pozemky.VYSKA_ROZCESTI, Pozemky.ROZCESTI)
+	local polomer = Pozemky.POLOMER_PLOSINY
+	Studs.kruh(rodic, "ForkBase", stred, polomer - 0.6, -5, -0.4, rgb(142, 142, 136))
+	-- Vrch plosiny lezi tesne pod vrchem prken mostu, at se plochy neprekryvaji ve stejne vysce
+	Studs.kruh(rodic, "ForkDeck", stred, polomer, -0.4, Mosty.VRCH - 0.03, rgb(186, 132, 80))
+	-- Rozcestnik stoji mezi ustimi mostu, cesta k obema zustava volna
+	local kul = stred * CFrame.new(0, 0, polomer - 1.6)
+	dil(rodic, "ForkPost", kul * CFrame.new(0, 3.4, 0), Vector3.new(0.9, 6.8, 0.9), drevo, Enum.Material.Wood)
+	dil(rodic, "ForkCap", kul * CFrame.new(0, 7, 0), Vector3.new(1.3, 0.5, 1.3), rgb(200, 145, 88), Enum.Material.Wood)
+	for ostrov = 2, #Config.OSTROVY do
+		local _, _, uhel = Pozemky.smer(ostrov)
+		local zima = ostrov == 3
+		local rameno = dil(
+			rodic,
+			"ForkArm",
+			kul * CFrame.new(0, 6.1 - (ostrov - 2) * 1.5, 0) * CFrame.Angles(0, uhel, 0) * CFrame.new(0, 0, 2.3),
+			Vector3.new(0.3, 1.2, 4.6),
+			if zima then rgb(126, 214, 240) else rgb(255, 176, 203),
+			Enum.Material.Plastic
+		)
+		rameno.CanCollide = false
+		for _, strana in { Enum.NormalId.Left, Enum.NormalId.Right } do
+			local plocha = Instance.new("SurfaceGui")
+			plocha.Face = strana
+			plocha.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			plocha.PixelsPerStud = 50
+			plocha.LightInfluence = 0.4
+			plocha.Parent = rameno
+			local jmeno = Instance.new("TextLabel")
+			jmeno.Size = UDim2.fromScale(1, 1)
+			jmeno.BackgroundTransparency = 1
+			jmeno.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+			jmeno.TextScaled = true
+			jmeno.TextColor3 = rgb(52, 40, 34)
+			jmeno.Text = Config.OSTROVY[ostrov].jmeno
+			jmeno.Parent = plocha
 		end
 	end
 end
@@ -91,17 +145,17 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 		dil(model, "Accent", dekorace, if zima then Vector3.new(1.4, 5, 1.4) else Vector3.new(1.4, 2.6, 1.4),
 			if zima then rgb(126, 234, 255) else rgb(255, 176, 203), Enum.Material.Plastic).CanCollide = false
 	end
-	-- Cesta od mostu k mostu, dve lucerny a kvetiny u brehu (stejne jako na domovskem ostrove)
+	-- Cesta od mostu pres stred ostrova (za nim uz zadny most nevede), dve lucerny a kvetiny u brehu
 	local vzhled = Ozdoby.OSTROVY[index] or Ozdoby.OSTROVY[1]
 	local konecCesty = Mosty.kraj(index) - 1 -- dal uz lezi prkna mostu
-	Ozdoby.cesta(model, stred, -konecCesty, konecCesty, vzhled)
+	Ozdoby.cesta(model, stred, -konecCesty, konecCesty - 14, vzhled)
 	-- Lucerny mezi cedulemi parcel (ve svete 1 staly 24 studu od stredu, parcely se zvetsily stejne)
 	local uLucerny = math.round(24 * Obrys.MERITKO)
 	Ozdoby.lucerna(model, stred * CFrame.new(-3.6, 0, -uLucerny))
 	Ozdoby.lucerna(model, stred * CFrame.new(3.6, 0, uLucerny))
 	Ozdoby.kvetiny(model, stred, function(_sx: number, _sz: number): number
 		return polomer
-	end, { 0, 180 }, vzhled, index)
+	end, { 180 }, vzhled, index)
 	Dominanty.postavit(model, stred, index) -- tresen na Blossomu, jezirko na Frostu
 	if nahled then
 		for _, p in model:GetDescendants() do

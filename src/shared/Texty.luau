@@ -52,27 +52,36 @@ local Texty = {
 	cenaParcely = function(cena: number): string
 		return `{cena} gold`
 	end,
-	-- Zastavene mosty (zadani autora 20. 12.): useky mostu se kupuji u cedule a uklizi naradim jako parcely
-	KOUPIT_USEK = "Buy bridge part",
+	-- Mosty z rozcesti (napad autora N2, 20. 12.): usek mostu se zaplati u cedule a postavi se sam
+	KOUPIT_USEK = "Build bridge part",
 	usekNaProdej = function(cena: number, ostrov: string): string
-		return `Blocked bridge · {cena} gold\nBuy it and clear the way to {ostrov}`
+		return `Bridge to {ostrov} · {cena} gold\nPay and watch it build itself`
 	end,
 	usekZamceny = function(cena: number): string
-		return `Blocked bridge · {cena} gold\nClear the part before it first`
+		return `Bridge part · {cena} gold\nBuild the part before it first`
 	end,
 	usekBezTvora = function(cena: number): string
-		return `Blocked bridge · {cena} gold\nHatch your first pet first`
+		return `Bridge part · {cena} gold\nHatch your first pet first`
 	end,
-	USEK_UKLIZEN = "Bridge part cleared!",
+	usekPoFarmlandu = function(ostrov: string, zbyva: number): string
+		return `Bridge to {ostrov}\nUnlock all of Farmland first · {zbyva} {if zbyva == 1 then "plot" else "plots"} to go`
+	end,
+	usekPoOstrove = function(ostrov: string, predchozi: string): string
+		return `Bridge to {ostrov}\nReach {predchozi} first`
+	end,
+	USEK_UKLIZEN = "Bridge part built!",
 	OSTROV_ODEMCEN = "New island unlocked!", -- pod jmenem ostrova na velkem napisu (Controllers/NovyOstrov)
 	mostStav = function(uklizeno: number, celkem: number): string
-		return `Clear the bridge: {uklizeno}/{celkem}`
+		return `Bridge parts built: {uklizeno}/{celkem}`
 	end,
 	radaMost = function(ostrov: string): string
-		return `Walk to the bridge to {ostrov}. Buy each blocked part at its sign, then clear it with your tools.`
+		return `Walk to the signpost at the far end of Farmland. Pay for each part of the bridge to {ostrov} and it builds itself.`
+	end,
+	radaMostFarmland = function(ostrov: string, zbyva: number): string
+		return `Unlock all of Farmland first ({zbyva} {if zbyva == 1 then "plot" else "plots"} to go). Then the signpost at its far end opens the bridge to {ostrov}.`
 	end,
 	radaMostHud = function(ostrov: string): string
-		return `The bridge to {ostrov} is blocked. Walk there, buy the next part at its sign and clear it!`
+		return `Walk to the signpost at the far end of Farmland and pay for the next part of the bridge to {ostrov}!`
 	end,
 	PRACE = { krumpac = "Mine", sekera = "Chop", lopata = "Dig" },
 	pomohl = function(jmeno: string, zlato: number): string
@@ -296,7 +305,7 @@ local Texty = {
 		return if cena > 0 then `Your pets are grown up. Open Build and add a Breeding Den ({cena} gold)!` else "Your pets are grown up. Open Build and place your free Breeding Den!"
 	end,
 	radaMostUklid = function(ostrov: string): string
-		return `Your bridge part is paid. Walk to the bridge to {ostrov} and clear it with your tools!`
+		return `Your bridge to {ostrov} is growing. Pay for the next part at the signpost!`
 	end,
 	-- Cil, na ktery hrac jeste nema zlato: rada rekne, na co setrit a kde zlato vzit
 	radaSetri = function(co: string, cena: number): string

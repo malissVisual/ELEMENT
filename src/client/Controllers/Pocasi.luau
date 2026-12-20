@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 
 local Pocasi = {}
 
@@ -95,7 +96,7 @@ local function ostrovPod(bod: Vector3): number
 			if not popis or not dalsi:FindFirstChild(popis.jmeno) then
 				continue
 			end
-			local stred = (povrch * CFrame.new(0, 0, popis.vzdalenost)).Position
+			local stred = Pozemky.stred(povrch, i).Position
 			local dx, dz = bod.X - stred.X, bod.Z - stred.Z
 			if dx * dx + dz * dz < DOSAH * DOSAH then
 				return i

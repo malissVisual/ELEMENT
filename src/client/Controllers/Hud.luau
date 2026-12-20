@@ -2851,15 +2851,22 @@ function Hud.start()
 		if plnyHabitat(s) then
 			return Texty.PLNY_HABITAT, "Zlato"
 		end
-		-- Zastaveny most k dalsimu ostrovu (Shared.Mosty): zaplaceny usek je potreba douklidit
+		-- Most k dalsimu ostrovu vede z rozcesti na konci Farmlandu a stavi se po usecich (Shared.Mosty)
 		local dalsiOstrov = Stavby.ostrovu(s.zony) + 1
 		local ostrov = Config.OSTROVY[dalsiOstrov]
 		local mosty = s.mosty or {}
 		local usek = if ostrov then Mosty.dalsi(mosty, dalsiOstrov) else nil
-		local cenaUseku = if usek then Mosty.cena(usek) else nil
-		if ostrov and usek and mosty[usek] > 0 then
-			return Texty.radaMostUklid(ostrov.jmeno), "Most"
+		if usek and dalsiOstrov == 2 and Mosty.poradi(usek) == 1 then
+			-- Prvni usek jde postavit az s celym koupenym Farmlandem (server: Uklid.coBraniUseku).
+			-- Do te doby rada k mostu mlci a hrace vedou parcely.
+			for zona = 1, Zony.NA_OSTROV do
+				if not Zony.koupena(s.zony, zona) then
+					usek = nil
+					break
+				end
+			end
 		end
+		local cenaUseku = if usek then Mosty.cena(usek) else nil
 		-- Arena stoji, mazlicek je junior a hrac jeste nebojoval: prvni souboj ma prednost pred sklizni a krmenim
 		-- (hrac za arenu prave zaplatil a ceka na ni). Mladsi mazlicek jde nejdriv pres farmu.
 		if s.patro == 0 and s.arena and nejvyssi >= Druhy.LEVEL_KRIZENI then

@@ -5,7 +5,7 @@
 --   game.ServerStorage.Test:Invoke("profil", false)        -> uplne novy hrac
 --   game.ServerStorage.Test:Invoke("profil", { zlato = 2500 }) -> soucasna data s prepsanymi udaji
 --   game.ServerStorage.Test:Invoke("uklid", { zona = 1, kus = 2 }) -> uklidi kus neporadku jako kliknuti
---   game.ServerStorage.Test:Invoke("uklid", { most = 1, kus = 2 }) -> totez na useku zastaveneho mostu (Shared.Mosty)
+--   game.ServerStorage.Test:Invoke("uklid", { most = 1 }) -> zaplati usek mostu z rozcesti jako vyzva u cedule (Shared.Mosty)
 --   game.ServerStorage.Test:Invoke("passy", false)         -> hrac bez passu (true = se vsemi), jen do konce navstevy
 --   game.ServerStorage.Test:Invoke("nakup", { ProductId = 111, PurchaseId = "a1", balicky = { { id = 111, gemy = 50 } } })
 --                                                          -> zpracuje vymyslenou uctenku, vraci rozhodnuti (zadny skutecny nakup)
@@ -48,11 +48,14 @@ local function prikaz(jmeno: unknown, hodnota: unknown): any
 	elseif jmeno == "uklid" then
 		-- Uklidi kus neporadku jako kliknuti (plati i kontrola vzdalenosti postavy)
 		local kde = hodnota :: any
-		local naMoste = typeof(kde) == "table" and typeof(kde.most) == "number"
-		if typeof(kde) ~= "table" or typeof(kde.kus) ~= "number" or (typeof(kde.zona) ~= "number" and not naMoste) then
-			return "uklid potrebuje { zona = cislo, kus = cislo } nebo { most = cislo useku, kus = cislo }"
-		end
-		if not Uklid.zkusebne(hrac, hrac, if naMoste then kde.most else kde.zona, kde.kus, naMoste) then
+		-- { most = cislo useku } zaplati usek mostu jako vyzva u cedule (od N2 se mosty neuklizi, stavi se samy)
+		if typeof(kde) == "table" and typeof(kde.most) == "number" then
+			if not Uklid.zkusebneUsek(hrac, kde.most) then
+				return "usek mostu se nepodarilo postavit"
+			end
+		elseif typeof(kde) ~= "table" or typeof(kde.kus) ~= "number" or typeof(kde.zona) ~= "number" then
+			return "uklid potrebuje { zona = cislo, kus = cislo } nebo { most = cislo useku }"
+		elseif not Uklid.zkusebne(hrac, hrac, kde.zona, kde.kus) then
 			return "kus se nepodarilo uklidit"
 		end
 	elseif jmeno == "passy" then

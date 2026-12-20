@@ -26,6 +26,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 
 local Drobnosti = {}
 
@@ -284,7 +285,7 @@ local function prehled(kde: Vector3)
 	end
 	local ostrovy = workspace:FindFirstChild("Ostrovy")
 	if ostrovy then
-		local nejdelsi = Config.OSTROVY[#Config.OSTROVY].vzdalenost
+		local nejdelsi = Pozemky.NEJDAL
 		for _, model in ostrovy:GetChildren() do
 			if not model:IsA("Model") then
 				continue
