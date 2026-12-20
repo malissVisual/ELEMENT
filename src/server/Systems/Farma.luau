@@ -25,45 +25,97 @@ local function cisloPole(hodnota: unknown): number?
 	return nil
 end
 
+-- Zasadi plodinu na jednu farmu. Vraci, jestli se to povedlo (stav neposila).
+local function zasit(hrac: Player, data: Data.DataHrace, index: number, plodina: Plodiny.Plodina): boolean
+	if index > #data.zahony or data.farma[index].plodina ~= "" then
+		return false -- farma jeste nestoji, nebo na ni neco roste
+	end
+	if not Plodiny.odemcena(plodina, Plodiny.urovenFarmy(data.zahony[index])) then
+		return false -- plodinu odemkne az vyssi uroven farmy
+	end
+	if #data.tvorove == 0 and Data.vajec(data) == 0 and data.startHotov and data.nese == "" and data.zlato - plodina.cena < Druhy.MIN_CENA then
+		return false
+	end
+	if not Data.pridatZlato(hrac, -plodina.cena) then
+		return false
+	end
+	data.farma[index] = { plodina = plodina.id, hotovo = os.time() + plodina.cas }
+	return true
+end
+
+-- pole = cislo farmy, nebo "vse": vsechny prazdne farmy, ktere plodinu umi a na ktere zlato staci
+-- (hromadne sazeni v okne Farm, jedna zprava misto ctyr).
 local function zasadit(hrac: Player, pole: unknown, idPlodiny: unknown)
 	local data = Tvorove.prijmout(hrac)
-	local index = cisloPole(pole)
-	if not data or not index or typeof(idPlodiny) ~= "string" then
+	if not data or typeof(idPlodiny) ~= "string" then
 		return
 	end
 	local plodina = Plodiny.najit(idPlodiny)
-	if not plodina or index > #data.zahony or data.farma[index].plodina ~= "" then
-		return -- farma jeste nestoji, nebo na ni neco roste
-	end
-	if not Plodiny.odemcena(plodina, Plodiny.urovenFarmy(data.zahony[index])) then
-		return -- plodinu odemkne az vyssi uroven farmy
-	end
-	if #data.tvorove == 0 and Data.vajec(data) == 0 and data.startHotov and data.nese == "" and data.zlato - plodina.cena < Druhy.MIN_CENA then
+	if not plodina then
 		return
 	end
-	if not Data.pridatZlato(hrac, -plodina.cena) then
-		return
+	local zasazeno = false
+	if pole == "vse" then
+		for i = 1, math.min(#data.zahony, Plodiny.POCET_POLI) do
+			zasazeno = zasit(hrac, data, i, plodina) or zasazeno
+		end
+	else
+		local index = cisloPole(pole)
+		zasazeno = index ~= nil and zasit(hrac, data, index, plodina)
 	end
-	data.farma[index] = { plodina = plodina.id, hotovo = os.time() + plodina.cas }
-	Data.zmeneno(hrac)
-	Tvorove.obnovit(hrac)
+	if zasazeno then
+		Data.zmeneno(hrac)
+		Tvorove.obnovit(hrac)
+	end
 end
 
-local function sklidit(hrac: Player, pole: unknown)
-	local data = Tvorove.prijmout(hrac)
-	local index = cisloPole(pole)
-	if not data or not index then
-		return
-	end
+-- Sklidi jednu farmu. Vraci, jestli na ni bylo co sklidit (stav neposila).
+local function sklizet(hrac: Player, data: Data.DataHrace, index: number): boolean
 	local zasazeno = data.farma[index]
 	local plodina = Plodiny.najit(zasazeno.plodina)
 	if not plodina or os.time() < zasazeno.hotovo then
-		return
+		return false
 	end
 	data.jidlo += plodina.jidlo * (if Passy.ma(hrac, "DVOJITE_JIDLO") then 2 else 1)
 	data.farma[index] = { plodina = "", hotovo = 0 }
-	Data.zmeneno(hrac)
-	Tvorove.obnovit(hrac)
+	return true
+end
+
+local function sklizetVse(hrac: Player, data: Data.DataHrace)
+	local sklizeno = false
+	for i = 1, Plodiny.POCET_POLI do
+		sklizeno = sklizet(hrac, data, i) or sklizeno
+	end
+	if sklizeno then
+		Data.zmeneno(hrac)
+		Tvorove.obnovit(hrac)
+	end
+end
+
+-- pole = cislo farmy, nebo "vse": vsechny zrale farmy (hromadna sklizen v okne Farm je zdarma)
+local function sklidit(hrac: Player, pole: unknown)
+	local data = Tvorove.prijmout(hrac)
+	if not data then
+		return
+	end
+	if pole == "vse" then
+		sklizetVse(hrac, data)
+		return
+	end
+	local index = cisloPole(pole)
+	if index and sklizet(hrac, data, index) then
+		Data.zmeneno(hrac)
+		Tvorove.obnovit(hrac)
+	end
+end
+
+-- Tlacitko Collect (zprava Vybrat bez id habitatu) s passem Collect All sebere i hotovou urodu.
+-- Zlato vybira Tvorove a tam se take pocita zasoba zprav; tady uz jen sklizen. Bez passu se nestane nic.
+local function sebratVse(hrac: Player, habitat: unknown)
+	local data = Data.data(hrac)
+	if data and habitat == nil and Passy.smi(hrac, "SBER_VSEHO") then
+		sklizetVse(hrac, data)
+	end
 end
 
 -- Co na zahonu prave roste a v jake fazi. Podle toho se pozna, ze je cas rostliny vymenit.
@@ -97,7 +149,7 @@ local function podpisFarmy(data: Data.DataHrace): string
 	for i in data.farma do
 		local kde = data.zahony[i]
 		if kde then
-			table.insert(casti, `{i}:{kde.o},{kde.x},{kde.z},{Plodiny.urovenFarmy(kde)}`)
+			table.insert(casti, `{i}:{kde.o},{kde.x},{kde.z},{Plodiny.urovenFarmy(kde)},{Stavby.otoceni(kde.r)}`)
 		end
 	end
 	return table.concat(casti, ";")
@@ -124,7 +176,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		if not kde then
 			continue -- zahon si hrac jeste nepostavil
 		end
-		local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z)
+		local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r)
 		local zahon = Instance.new("Part")
 		zahon.Name = "Zahon_" .. i
 		-- O kousek uzsi nez ohradka, at stena desky nelezi ve stejne rovine jako kuly
@@ -171,14 +223,14 @@ function prerust(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		if kde and cedule and cedule:GetAttribute("Plodina") ~= pole.plodina then
 			cedule:ClearAllChildren()
 			cedule:SetAttribute("Plodina", pole.plodina)
-			Uroda.cedule(cedule, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z), Plodiny.najit(pole.plodina))
+			Uroda.cedule(cedule, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r), Plodiny.najit(pole.plodina))
 		end
 		local uroda = model:FindFirstChild("Uroda_" .. i)
 		if kde and uroda then
 			local _, _, stav = stavPole(pole, ted)
 			if uroda:GetAttribute("Stav") ~= stav then
 				uroda:ClearAllChildren()
-				osadit(uroda, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z), pole, ted)
+				osadit(uroda, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r), pole, ted)
 			end
 		end
 	end
@@ -188,6 +240,7 @@ function Farma.start()
 	Tvorove.pridatStavitele(postavit)
 	Sit.zprava("Zasadit").OnServerEvent:Connect(zasadit)
 	Sit.zprava("Sklidit").OnServerEvent:Connect(sklidit)
+	Sit.zprava("Vybrat").OnServerEvent:Connect(sebratVse)
 
 	-- Jednou za par sekund: kde prave neco dozralo, prekreslit ostrov a poslat stav.
 	-- Kde se jen zmenila faze rustu, vymenit rostliny na tom zahonu.

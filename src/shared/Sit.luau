@@ -32,6 +32,7 @@ local JMENA = {
 	"Lihnuti", -- server -> vsichni klienti: { majitel, ostrov, hnizdo, druh, habitat, tvor, novy } z vejce se prave vylihl mazlicek (Controllers/Lihnuti)
 	"Krmeni", -- server -> vsichni klienti: { majitel, ostrov, habitat, tvor, druh, pred, level, mera } mazlicek dostal najist (Controllers/Krmeni)
 	"Odemceno", -- server -> vsichni klienti: { majitel, ostrov, cislo, povrch } most je volny a ostrov `cislo` patri majiteli (Controllers/NovyOstrov)
+	"Objeveno", -- server -> vsichni klienti: { majitel, ostrov, typ, misto } hrac odkryl ruinu a ta se probudila jako arena nebo chovna (Controllers/Objev)
 }
 
 local Sit = {}

@@ -1,9 +1,11 @@
 --!strict
 -- Krmeni, povyseni a dorustani mazlicka ve vybehu (zadani autora 20. 12.: "mazlicky musis vykrmit",
 -- mlade -> junior -> dospely). Server po kazdem nakrmeni posle vsem zpravu Krmeni a klient ji prehraje:
---   krmeni      k mazlickovi dopadne kostickova bobule, mazlicek k ni poskoci, sni ji, poskoci radosti
---               a vyleti srdicko. Dalsi krmeni behem toho se jen pricte (nejvys jedna bobule na mazlicka,
---               srdicek nejvys tri).
+--   krmeni      majitel hodi kostickovou bobuli (zadani autora 20. 12.: "abych videl, jak mu hazim jidlo,
+--               on ho jde snist"): leti obloukem od jeho ruky do vybehu, mazlicek se k ni otoci, dojde si
+--               pro ni, sni ji, poskoci radosti a vyleti srdicko. Dalsi krmeni behem toho hodi dalsi
+--               bobuli vedle (nejvys tri najednou, srdicek nejvys tri). Kdyz majitel neni videt nebo
+--               stoji daleko, bobule spadne shora jako driv. Mazlicek zustane stat tam, kde dojedl.
 --   povyseni    uvnitr faze jen par zlatych jisker a male "Lv 3"
 --   dorustani   do dalsi faze: mazlicek se rozzari, kratce se smrskne a vyskoci do nove velikosti
 --               s prstencem hvezd v barve zivlu; nad nim je 2 s stitek "Grew up!" s novou fazi a majitel
@@ -38,17 +40,23 @@ local JMENO_CASTIC = "CareEffect"
 local DOHLED = 220 -- dal od kamery se ve svete nic nehraje
 local SLYSET = 70 -- host dal od mazlicka krmeni neslysi
 
--- Krmeni: casy v sekundach od chvile, kdy bobule zacne padat
-local PAD = 0.26 -- bobule dopadne
-local SKOK = 0.36 -- mazlicek k ni poskoci
-local JI = 0.58 -- u bobule: zmensuje se a mizi
-local SNEDENO = 0.76
-local RADOST = 0.84 -- poskok radosti
+-- Krmeni: casy v sekundach
+local LET_NEJMIN = 0.38 -- jak dlouho bobule leti od hrace (roste se vzdalenosti)
+local LET_NEJVIC = 0.9
+local PAD = 0.26 -- bobule bez hazejiciho pada shora
+local ODRAZ = 0.14 -- po dopadu se splacne a odskoci
+local OTOCKA = 0.18 -- mazlicek se k bobuli otoci
+local CHUZE = 5.5 -- studu za sekundu, kdyz si pro bobuli jde
+local JI_TRVA = 0.2 -- jedna bobule: zmensuje se a mizi
+local RADOST_PO = 0.08 -- poskok radosti po poslednim soustu
 local RADOST_TRVA = 0.42
-local SRDCE = 0.92 -- vyleti prvni srdicko
 local SRDCE_TRVA = 0.95
 local SRDCE_ODSTUP = 0.14
 local NEJVIC_SRDCI = 3
+local NEJVIC_BOBULI = 3 -- vic jich najednou neleti ani nelezi; dalsi porce se jen pricte
+local HOD_NEJDAL = 120 -- hazejici dal od vybehu: bobule pada shora
+-- Jak casto ma smysl krmit drzenim tlacitka (Controllers/VybehPanel): jeden hod, dobeh a sousto
+Krmeni.RYTMUS = 0.5
 
 -- Dorustani: casy od zacatku zare
 local ZAR = 0.32 -- jak dlouho se rozsveci, nez se zacne smrskavat
@@ -72,6 +80,8 @@ local pruzne = Sceny.pruzne
 
 type Zprava = { majitel: number, ostrov: number, habitat: number, tvor: number, druh: string, pred: number, level: number, mera: number }
 type Srdce = { model: Model, od: number, strana: number }
+-- Jedna hozena bobule: od = kdy vyletela, dopad = kdy dopadne, ji = kdy se do ni mazlicek pusti
+type Bobule = { model: Model, od: number, dopad: number, odkud: Vector3?, kam: Vector3, ji: number, snedeno: number, kousnuto: boolean }
 
 type Akt = {
 	klic: string,
@@ -89,13 +99,22 @@ type Akt = {
 	konec: number,
 	pohybDo: number, -- do kdy s mazlickem hybe tento modul
 	-- krmeni
-	jidlo: number?, -- kdy bobule zacala padat
-	porci: number,
-	bobule: Model?,
-	kamBobule: Vector3,
-	kousnuto: boolean,
+	krmi: boolean, -- uz dostal aspon jednu bobuli (casy niz plati)
+	smer: CFrame?, -- kde stal, otoceny k mistu, kam bobule dopadaji
+	otocOd: number, -- kdy se k nim zacal otacet
+	cil: Vector3, -- kam bobule dopadaji
+	cesta: number, -- kolik studu k nim ujde
+	jdi: number, -- kdy vyrazi
+	dosel: number, -- kdy u nich stoji
+	bobule: { Bobule },
+	hozeno: number, -- kolik bobuli uz v tomhle krmeni letelo (dalsi dopadaji vedle)
+	snedeno: number, -- kdy doji posledni bobuli
+	radost: number, -- kdy poskoci radosti
 	srdce: { Srdce },
+	dluh: number, -- kolik srdicek jeste vyleti
 	srdciVen: number,
+	srdceDalsi: number, -- nejdriv kdy smi vyletet dalsi srdicko
+	srdcePo: number, -- pri dorustani srdicka pockaji az po vyskoku
 	-- povyseni uvnitr faze
 	povyseni: number?, -- kdy ho ukazat
 	uroven: number,
@@ -198,6 +217,47 @@ local function zvuk(a: Akt, jmeno: string)
 	if kamera and zaklad and (kamera.CFrame.Position - zaklad.Position).Magnitude <= SLYSET then
 		Zvuky.hrat(jmeno)
 	end
+end
+
+-- Odkud majitel hazi: prava ruka jeho postavy. nil = neni videt nebo stoji moc daleko.
+local function ruka(majitel: number, cil: Vector3): Vector3?
+	local kdo = Players:GetPlayerByUserId(majitel)
+	local postava = kdo and kdo.Character
+	if not postava then
+		return nil
+	end
+	local dil = postava:FindFirstChild("RightHand") or postava:FindFirstChild("Right Arm") or postava:FindFirstChild("HumanoidRootPart")
+	if not dil or not dil:IsA("BasePart") or (dil.Position - cil).Magnitude > HOD_NEJDAL then
+		return nil
+	end
+	return dil.Position
+end
+
+-- Kde mazlicek v case t stoji na zemi (bez poskoku): otoci se k bobuli a dojde si pro ni.
+local function stanoviste(a: Akt, t: number): CFrame?
+	local zaklad = a.zaklad
+	local smer = a.smer
+	if not zaklad or not a.krmi or not smer then
+		return zaklad
+	end
+	local otoceny = zaklad:Lerp(smer, hladce((t - a.otocOd) / OTOCKA))
+	local u = if a.dosel > a.jdi then (t - a.jdi) / (a.dosel - a.jdi) elseif t >= a.jdi then 1 else 0
+	return otoceny * CFrame.new(0, 0, -a.cesta * hladce(u))
+end
+
+-- Po krmeni zustane tam, kde dojedl, a odtud se zase prochazi (Controllers/Prochazka)
+local function usadit(a: Akt, model: Model)
+	local kde = stanoviste(a, math.huge)
+	if kde then
+		Prochazka.postavit(model, kde)
+	end
+end
+
+local function zahoditBobule(a: Akt)
+	for _, b in a.bobule do
+		b.model:Destroy()
+	end
+	table.clear(a.bobule)
 end
 
 local function najitModel(a: Akt): Model?
@@ -387,10 +447,9 @@ local function ukoncit(a: Akt)
 	end
 	akty[a.klic] = nil
 	local model = a.model
-	local zaklad = a.zaklad
 	if model and model.Parent then
-		if zaklad and model:GetAttribute("Rezie") ~= nil then
-			model:PivotTo(zaklad)
+		if model:GetAttribute("Rezie") ~= nil then
+			usadit(a, model)
 		end
 		model:SetAttribute("Rezie", nil)
 	end
@@ -471,79 +530,79 @@ local function kresli(a: Akt, t: number, rychlost: number)
 		return -- vybeh jeste neni videt (nebo je moc daleko a nenacetl se)
 	end
 
-	local vpred, nahoru, sklon, kyv = 0, 0, 0, 0
+	local nahoru, sklon, kyv = 0, 0, 0
 	local dorusta = a.rust ~= nil
+	-- Kde prave stoji na zemi (otoceny k bobuli, na ceste k ni nebo u ni)
+	local stoji: CFrame = stanoviste(a, t) or zaklad
 
 	-- Krmeni
-	local jidlo = a.jidlo
-	if jidlo then
-		local dt = t - jidlo
-		local dosah = 0.7 * a.k
-		if not a.bobule and not a.kousnuto and dt < JI then
-			a.kamBobule = (zaklad * CFrame.new(0, 0, -(a.polomer + 0.75 * a.k))).Position
-			a.bobule = postavitBobuli(a.slozka)
-		end
-		local bobule = a.bobule
-		if bobule then
-			if dt < PAD then
-				local u = dt / PAD
+	if a.krmi then
+		for i = #a.bobule, 1, -1 do
+			local b = a.bobule[i]
+			local bobule = b.model
+			if t < b.dopad then
+				local u = math.clamp((t - b.od) / (b.dopad - b.od), 0, 1)
+				local odkud = b.odkud
 				bobule:ScaleTo(a.k)
-				bobule:PivotTo(CFrame.new(a.kamBobule + Vector3.new(0, 5.5 * (1 - u * u), 0)) * CFrame.Angles(0, u * 5, 0))
-			elseif dt < JI then
-				-- Dopad: kratce se splacne a odskoci
-				local u = math.clamp((dt - PAD) / 0.14, 0, 1)
+				if odkud then
+					-- Hod: oblouk od ruky, tim vyssi, cim dal hrac stoji
+					local dalka = (b.kam - odkud).Magnitude
+					local vyska = math.clamp(dalka * 0.22, 1.8, 9)
+					local kde = odkud:Lerp(b.kam, u) + Vector3.new(0, 4 * u * (1 - u) * vyska, 0)
+					bobule:PivotTo(CFrame.new(kde) * CFrame.Angles(u * 7, u * 5, 0))
+				else
+					bobule:PivotTo(CFrame.new(b.kam + Vector3.new(0, 5.5 * (1 - u * u), 0)) * CFrame.Angles(0, u * 5, 0))
+				end
+			elseif t < b.ji then
+				-- Dopad: kratce se splacne a odskoci, pak lezi a ceka
+				local u = math.clamp((t - b.dopad) / ODRAZ, 0, 1)
 				bobule:ScaleTo(a.k)
-				bobule:PivotTo(CFrame.new(a.kamBobule + Vector3.new(0, math.sin(u * math.pi) * 0.22 * a.k, 0)))
-			elseif dt < SNEDENO then
-				local u = (dt - JI) / (SNEDENO - JI)
+				bobule:PivotTo(CFrame.new(b.kam + Vector3.new(0, math.sin(u * math.pi) * 0.22 * a.k, 0)))
+			elseif t < b.snedeno then
+				local u = (t - b.ji) / (b.snedeno - b.ji)
 				bobule:ScaleTo(math.max(a.k * (1 - u), 0.02))
-				bobule:PivotTo(CFrame.new(a.kamBobule + Vector3.new(0, 0.25 * a.k * u, 0)))
+				bobule:PivotTo(CFrame.new(b.kam + Vector3.new(0, 0.25 * a.k * u, 0)))
+				sklon = -0.24 * math.sin(u * math.pi)
 			else
-				a.bobule = nil
 				bobule:Destroy()
+				table.remove(a.bobule, i)
+			end
+			if t >= b.ji and not b.kousnuto then
+				b.kousnuto = true
+				a.dluh = math.min(a.dluh + 1, NEJVIC_SRDCI)
+				a.srdceDalsi = math.max(a.srdceDalsi, b.snedeno + 0.1)
+				zvuk(a, "krmeni")
+				Sceny.castice(JMENO_CASTIC, b.kam + Vector3.new(0, 0.4 * a.k, 0), {
+					barva = Color3.fromRGB(226, 64, 118),
+					barva2 = Color3.fromRGB(255, 190, 210),
+					pocet = 7,
+					velikost = 0.45 * a.k,
+					rychlost = NumberRange.new(4, 8),
+					zivot = NumberRange.new(0.3, 0.5),
+					rozptyl = 70,
+					tiha = 26,
+				})
 			end
 		end
-		if dt >= JI and not a.kousnuto then
-			a.kousnuto = true
-			zvuk(a, "krmeni")
-			Sceny.castice(JMENO_CASTIC, a.kamBobule + Vector3.new(0, 0.4 * a.k, 0), {
-				barva = Color3.fromRGB(226, 64, 118),
-				barva2 = Color3.fromRGB(255, 190, 210),
-				pocet = 7,
-				velikost = 0.45 * a.k,
-				rychlost = NumberRange.new(4, 8),
-				zivot = NumberRange.new(0.3, 0.5),
-				rozptyl = 70,
-				tiha = 26,
-			})
-		end
-		if dt >= SKOK and dt < JI then
-			local u = (dt - SKOK) / (JI - SKOK)
-			vpred = dosah * ven(u)
-			nahoru = math.sin(u * math.pi) * 0.5 * a.k
-		elseif dt >= JI and dt < SNEDENO then
-			local u = (dt - JI) / (SNEDENO - JI)
-			vpred = dosah
-			sklon = -0.24 * math.sin(u * math.pi)
-		elseif dt >= SNEDENO and dt < RADOST + RADOST_TRVA then
-			vpred = dosah * (1 - hladce((dt - SNEDENO) / 0.2))
+		if t >= a.jdi and t < a.dosel then
+			-- Jde si pro ni drobnymi poskoky
+			local u = (t - a.jdi) / (a.dosel - a.jdi)
+			local kroku = math.max(1, math.floor(a.cesta / (1.3 * a.k) + 0.5))
+			nahoru = math.abs(math.sin(u * math.pi * kroku)) * 0.32 * a.k
+		elseif not dorusta and t >= a.radost and t < a.radost + RADOST_TRVA then
 			-- Radost: jen kdyz hned potom nedorusta (to ma vlastni vyskok)
-			if not dorusta and dt >= RADOST then
-				local u = (dt - RADOST) / RADOST_TRVA
-				nahoru = math.sin(u * math.pi) * 1.05 * a.k
-				kyv = math.sin(u * math.pi * 2) * 0.14
-			end
+			local u = (t - a.radost) / RADOST_TRVA
+			nahoru = math.sin(u * math.pi) * 1.05 * a.k
+			kyv = math.sin(u * math.pi * 2) * 0.14
 		end
-		-- Srdicka: za kazde krmeni jedno, nejvys tri
-		local kdySrdce = if dorusta then math.huge else jidlo + SRDCE
-		if a.rust and a.vyskocil then
-			kdySrdce = (a.rust :: number) + VYSKOK + 0.12
-		end
-		local chci = math.min(a.porci, NEJVIC_SRDCI)
-		while a.srdciVen < chci and t >= kdySrdce + a.srdciVen * SRDCE_ODSTUP do
+		-- Srdicka: za kazde sousto jedno, nejvys tri najednou. Pri dorustani az po vyskoku.
+		local smi = t >= a.srdceDalsi and t >= a.srdcePo and not (a.rust ~= nil and not a.vyskocil)
+		if smi and a.dluh > 0 and #a.srdce < NEJVIC_SRDCI then
+			a.dluh -= 1
 			a.srdciVen += 1
-			local strana = if a.srdciVen == 1 then 0 elseif a.srdciVen == 2 then -1 else 1
-			table.insert(a.srdce, { model = postavitSrdce(a.slozka), od = t, strana = strana })
+			a.srdceDalsi = t + SRDCE_ODSTUP
+			local strana = (a.srdciVen - 1) % 3
+			table.insert(a.srdce, { model = postavitSrdce(a.slozka), od = t, strana = if strana == 0 then 0 elseif strana == 1 then -1 else 1 })
 		end
 	end
 
@@ -591,7 +650,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 					zare.Adornee = a.model
 				end
 			end
-			local nad = zaklad.Position + Vector3.new(0, a.vyska * 0.5, 0)
+			local nad = stoji.Position + Vector3.new(0, a.vyska * 0.5, 0)
 			hvezdy(a, nad)
 			zvuk(a, "rust")
 			local stary = a.stitek
@@ -629,7 +688,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 	local povyseni = a.povyseni
 	if povyseni and t >= povyseni then
 		a.povyseni = nil
-		local nad = zaklad.Position + Vector3.new(0, a.vyska + 0.4, 0)
+		local nad = stoji.Position + Vector3.new(0, a.vyska + 0.4, 0)
 		Sceny.castice(JMENO_CASTIC, nad, {
 			barva = ZLATA,
 			barva2 = BILA,
@@ -653,7 +712,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 	local tvor = a.model
 	if tvor then
 		if t < a.pohybDo then
-			local postoj = zaklad * CFrame.new(0, nahoru, -vpred) * CFrame.Angles(sklon, 0, kyv)
+			local postoj = stoji * CFrame.new(0, nahoru, 0) * CFrame.Angles(sklon, 0, kyv)
 			local kopie = a.stary
 			tvor:SetAttribute("Rezie", os.clock() + 0.3)
 			if kopie then
@@ -668,7 +727,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 			end
 		elseif tvor:GetAttribute("Rezie") ~= nil then
 			tvor:SetAttribute("Rezie", nil)
-			tvor:PivotTo(zaklad)
+			usadit(a, tvor)
 		end
 		if rychlost ~= 1 and rust and not a.vyskocil and tvor:GetAttribute("Roste") ~= nil then
 			-- Zpomalena scena ve Studiu: rust se ridi skutecnym casem, proto ho drzime podle casu sceny
@@ -677,8 +736,8 @@ local function kresli(a: Akt, t: number, rychlost: number)
 	end
 
 	-- Napisy a srdicka jdou s mazlickem
-	local stoji = a.stary or tvor
-	local hlava = (if stoji then stoji:GetPivot().Position else zaklad.Position) + Vector3.new(0, a.vyska, 0)
+	local videt = a.stary or tvor
+	local hlava = (if videt then videt:GetPivot().Position else stoji.Position) + Vector3.new(0, a.vyska, 0)
 	local stitek = a.stitek
 	if stitek then
 		local dt = t - a.stitekOd
@@ -809,13 +868,22 @@ local function prijmout(z: Zprava)
 			barvy = barvy,
 			konec = t,
 			pohybDo = t,
-			jidlo = nil,
-			porci = 0,
-			bobule = nil,
-			kamBobule = Vector3.zero,
-			kousnuto = false,
+			krmi = false,
+			smer = nil,
+			otocOd = t,
+			cil = Vector3.zero,
+			cesta = 0,
+			jdi = t,
+			dosel = t,
+			bobule = {},
+			hozeno = 0,
+			snedeno = t,
+			radost = t,
 			srdce = {},
+			dluh = 0,
 			srdciVen = 0,
+			srdceDalsi = t,
+			srdcePo = t,
 			povyseni = nil,
 			uroven = z.pred,
 			cislo = nil,
@@ -839,11 +907,23 @@ local function prijmout(z: Zprava)
 	akt.z = z
 	local rychlost = Sceny.rychlost("PetCareSpeed")
 
-	-- Krmeni: bobule pada jen jedna. Dokud se mazlicek hybe (ji, raduje se, dorusta), dalsi porce
-	-- se jen prictou k rozehrane a pridaji srdicko.
-	local jidlo = akt.jidlo
-	if jidlo and t < akt.pohybDo then
-		akt.porci += 1
+	-- Krmeni: kazda porce je jedna hozena bobule. Dokud se mazlicek hybe (jde, ji, raduje se, dorusta),
+	-- dalsi bobule dopadaji vedle prvni a sni je po rade; nad NEJVIC_BOBULI se porce jen pricte.
+	if akt.krmi and t < akt.pohybDo and akt.zaklad then
+		if #akt.bobule < NEJVIC_BOBULI then
+			akt.hozeno += 1
+			-- Vedle prvni: stridave vlevo a vpravo od smeru, kterym mazlicek prisel
+			local smer = akt.smer or (akt.zaklad :: CFrame)
+			local strana = if akt.hozeno % 2 == 0 then 1 else -1
+			local kam = akt.cil + smer.RightVector * (strana * 0.55 * akt.k * math.ceil((akt.hozeno - 1) / 2))
+			local odkud = ruka(z.majitel, kam)
+			local let = if odkud then math.clamp(0.3 + (kam - odkud).Magnitude / 60, LET_NEJMIN, LET_NEJVIC) else PAD
+			local ji = math.max(t + let, akt.snedeno, akt.dosel) + 0.04
+			table.insert(akt.bobule, { model = postavitBobuli(akt.slozka), od = t, dopad = t + let, odkud = odkud, kam = kam, ji = ji, snedeno = ji + JI_TRVA, kousnuto = false })
+			akt.snedeno = ji + JI_TRVA
+		else
+			akt.dluh = math.min(akt.dluh + 1, NEJVIC_SRDCI)
+		end
 	else
 		-- Novy zacatek: mazlicek mezitim mohl poodejit, proto se bere misto, kde stoji ted
 		local model = najitModel(akt)
@@ -854,22 +934,60 @@ local function prijmout(z: Zprava)
 			akt.zaklad = model:GetPivot()
 			akt.k = math.clamp(akt.vyska / 2.2, 0.6, 1.5)
 		end
-		local stara = akt.bobule
-		if stara then
-			akt.bobule = nil
-			stara:Destroy()
+		zahoditBobule(akt)
+		akt.krmi = true
+		akt.smer = nil
+		akt.cesta = 0
+		akt.hozeno = 1
+		akt.dluh = 0
+		akt.otocOd = t
+		akt.jdi = t
+		akt.dosel = t
+		akt.snedeno = t + 0.3
+		local zaklad = akt.zaklad
+		if zaklad then
+			local stoji = zaklad.Position
+			-- Kam dopadne: kus pred mazlickem smerem k hazejicimu, uvnitr plochy, po ktere smi chodit
+			local kam = (zaklad * CFrame.new(0, 0, -(akt.polomer + 0.75 * akt.k))).Position
+			local odkud = ruka(z.majitel, stoji)
+			local mez = slozkaHabitatu and slozkaHabitatu:GetAttribute("Vybeh")
+			if odkud then
+				local ja = podlaha:PointToObjectSpace(stoji)
+				local on = podlaha:PointToObjectSpace(odkud)
+				local dx, dz = on.X - ja.X, on.Z - ja.Z
+				local d = math.sqrt(dx * dx + dz * dz)
+				if d > 0.5 then
+					local krok = math.min(d - 1.5, akt.polomer + 2.6 * akt.k)
+					local x, zz = ja.X + dx / d * krok, ja.Z + dz / d * krok
+					if typeof(mez) == "number" then
+						x = math.clamp(x, -mez, mez)
+						zz = math.clamp(zz, -mez, mez - 1.8)
+					end
+					kam = podlaha:PointToWorldSpace(Vector3.new(x, ja.Y, zz))
+				end
+			end
+			local vodorovne = Vector3.new(kam.X - stoji.X, 0, kam.Z - stoji.Z)
+			if vodorovne.Magnitude > 0.05 then
+				akt.smer = CFrame.lookAt(stoji, stoji + vodorovne)
+			end
+			-- Zastavi tak, aby mel bobuli u tlamy
+			akt.cesta = math.max(0, vodorovne.Magnitude - (akt.polomer + 0.35 * akt.k))
+			akt.cil = kam
+			local let = if odkud then math.clamp(0.3 + (kam - odkud).Magnitude / 60, LET_NEJMIN, LET_NEJVIC) else PAD
+			akt.jdi = t + math.max(OTOCKA, let - 0.12)
+			akt.dosel = akt.jdi + (if akt.cesta > 0 then math.clamp(akt.cesta / CHUZE, 0.16, 0.7) else 0)
+			local ji = math.max(t + let + ODRAZ * 0.5, akt.dosel) + 0.04
+			table.insert(akt.bobule, { model = postavitBobuli(akt.slozka), od = t, dopad = t + let, odkud = odkud, kam = kam, ji = ji, snedeno = ji + JI_TRVA, kousnuto = false })
+			akt.snedeno = ji + JI_TRVA
 		end
-		akt.jidlo = t
-		akt.porci = 1
-		akt.srdciVen = 0
-		akt.kousnuto = false
-		jidlo = t
 	end
-	local poJidle = (jidlo :: number) + SNEDENO + 0.04
+	akt.radost = akt.snedeno + RADOST_PO
+	local poJidle = akt.snedeno + 0.04
 
 	if faze > fazePred then
 		-- Dorustani zacne, az bobuli sni. Kdyz uz dorusta, zacne znovu od zare.
 		akt.rust = math.max(t, poJidle)
+		akt.srdcePo = (akt.rust :: number) + VYSKOK + 0.12
 		akt.rustFaze = faze
 		akt.rustPred = fazePred
 		akt.rustOd = if typeof(z.mera) == "number" then math.clamp(z.mera, 0.4, 1) else 0.78
@@ -898,8 +1016,8 @@ local function prijmout(z: Zprava)
 	end
 
 	local rust = akt.rust
-	local pohyb = (jidlo :: number) + RADOST + RADOST_TRVA
-	local konec = (jidlo :: number) + SRDCE + NEJVIC_SRDCI * SRDCE_ODSTUP + SRDCE_TRVA
+	local pohyb = akt.radost + RADOST_TRVA
+	local konec = akt.radost + 0.1 + NEJVIC_SRDCI * SRDCE_ODSTUP + SRDCE_TRVA
 	if rust then
 		pohyb = math.max(pohyb, rust + VYSKOK + VYSKOK_TRVA)
 		konec = math.max(konec, rust + VYSKOK + STITEK_TRVA + 0.3, rust + VYSKOK + 0.3 + NEJVIC_SRDCI * SRDCE_ODSTUP + SRDCE_TRVA)

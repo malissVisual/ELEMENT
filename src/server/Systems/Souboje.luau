@@ -35,10 +35,12 @@ local nahoda = Random.new()
 type Podoby = { model: Model?, souboj: Souboj, konec: string }
 local podoby: { [Player]: Podoby } = {}
 -- Souper je o neco vetsi nez stejne stary mazlicek hrace a s kazdym patrem roste, boss je obr
-local SOUPER_ZA_PATRO = 0.025
-local MERITKO_STRAZCE = 1.2
+-- Souper zkousky roste s etapou nejvys na 1,165 (etapa 11): strazce a kral musi byt vzdy vetsi nez zkouska pred nimi
+local SOUPER_ZA_PATRO = 0.015
+local MERITKO_STRAZCE = 1.22
 local MERITKO_KRALE = 1.3
 local GEMY_ZA_STRAZCE = 3
+local GEMY_MISTO_VEJCE = 5 -- kdyz vejce strazce neni kam dat (plna hnizda i naruc)
 
 local function uklidit(hrac: Player)
 	local zaznam = podoby[hrac]
@@ -202,11 +204,19 @@ local function utok(hrac: Player, typ: unknown)
 			Data.pridatGemy(hrac, gemy)
 			zprava.gemy = gemy
 			zprava.titul = etapa.porazen
-			-- Porazeny strazce da vejce sveho druhu (kdyz je v hnizdech misto)
+			-- Porazeny strazce da vejce sveho druhu. Odmena nesmi propadnout: s plnymi hnizdy ho hrac dostane
+			-- do naruce (data.nese, do veze ho polozi Systems/Start, az bude misto) a s plnou naruci gemy navic.
 			if etapa.strazce then
 				local druh = Druhy.najit(etapa.druh)
 				if druh and Tvorove.datVejce(hrac, data, druh, true) then
 					zprava.vejce = druh.jmeno
+				elseif druh and data.startHotov and data.nese == "" then
+					data.nese = druh.id
+					zprava.vejce = druh.jmeno
+					zprava.vRuce = true
+				else
+					Data.pridatGemy(hrac, GEMY_MISTO_VEJCE)
+					zprava.gemy = gemy + GEMY_MISTO_VEJCE
 				end
 			end
 		end

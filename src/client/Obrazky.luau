@@ -41,6 +41,9 @@ local vzory: {[string]: string} = {
 	Ohen = ".....##/.....#r#/....#rr#/.#..#rrr#/.#r#rryr#./.#rrryyr#r#/#rrryywrrr#/#rryywwyrr#/#pryywwyrp#/.#pyyyyrp#/..#pooop#/...#####",
 	Voda = ".....##/....#cc#/....#cc#/...#cccb#/..#cwwcbb#/..#cwccbb#/.#bwcccbbk#/.#bcccbbbk#/.#bbbbbbkk#/..#bbbbkk#/...#kkk#/....###",
 	Zeme = "........###/.....###ll#/...##llllg#/..#lllllgg#/.#lllldggg#/.#llldgggg#/.#lldgggg#/..#dgggg#/.#d####/.#d#/..#",
+	-- Okno My Pets (20. 12.): otevrena kniha sbirky a zamerovac "najdi mazlicka"
+	Kniha = "/.####.####/#wwww#wwww#/#wssw#wkkw#/#wwww#wwww#/#wssw#wssw#/#wwww#wwww#/#wssw#wssw#/#wwww#wwww#/#bbbb#bbbb#/.####r####/.....#r#/......#",
+	Najit = ".....##/.....##/...######/..#wwwwww#/..#w####w#/###w#rr#w###/###w#rr#w###/..#w####w#/..#wwwwww#/...######/.....##/.....##",
 	Vzduch = "//....####/...#wwww#/..#wwwwww##/.#wwwwwwwww#/#wwwwwwwwww#/#wccccccccc#/.#ssssssss#/..########",
 }
 

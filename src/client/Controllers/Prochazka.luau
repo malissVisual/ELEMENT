@@ -269,6 +269,25 @@ function Prochazka.hned(model: Model)
 	end
 end
 
+-- Mazlicek od ted stoji na miste `kde` (ve svete) a odtud se zase prochazi. Vola Controllers/Krmeni,
+-- kdyz si mazlicek dosel pro hozenou bobuli: bez toho by po skonceni Rezie skocil zpatky.
+function Prochazka.postavit(model: Model, kde: CFrame)
+	local stav = chuze[model]
+	if not stav then
+		model:PivotTo(kde)
+		return
+	end
+	local slozka = model.Parent
+	local vybeh = slozka and slozka:GetAttribute("Vybeh")
+	local mez = if typeof(vybeh) == "number" then vybeh else math.huge
+	local mistne = stav.podlaha:ToObjectSpace(kde)
+	local _, otoceni = mistne:ToOrientation()
+	stav.x = math.clamp(mistne.X, -mez, mez)
+	stav.z = math.clamp(mistne.Z, -mez, mez)
+	stav.smer = otoceni
+	model:PivotTo(stav.podlaha * CFrame.new(stav.x, 0, stav.z) * CFrame.Angles(0, stav.smer, 0))
+end
+
 function Prochazka.start()
 	-- Novy model mazlicka (vymena po krmeni): usadit hned, ne az pri dalsim kroku prochazky
 	task.spawn(function()

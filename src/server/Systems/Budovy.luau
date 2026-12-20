@@ -1,14 +1,19 @@
 --!strict
 -- Budovy (zadani autora 19. 12.): hrad lihne stoji od zacatku, habitaty a zahony farmy stavi hrac
 -- volne na ostrove v rezimu Build. O miste, cene a vlastnictvi rozhoduje server podle Shared.Stavby.
---   Postavit("habitat", zivel, ostrov, x, z)   Postavit("zahon", nil, ostrov, x, z)
---   Presunout("habitat", id, ostrov, x, z)     Presunout("zahon", poradi, ostrov, x, z)
+--   Postavit("habitat", zivel, ostrov, x, z, r)   Postavit("zahon", nil, ostrov, x, z, r)
+--   Presunout("habitat", id, ostrov, x, z, r)     Presunout("zahon", poradi, ostrov, x, z, r)
 --   Habitat(id) vylepsi habitat o uroven
 --   Farma(poradi) vylepsi farmu o uroven a tim odemkne dalsi plodinu
---   Postavit("arena", nil, ostrov, x, z)       Presunout("arena", 1, ostrov, x, z)
---   Postavit("chovna", nil, ostrov, x, z)      Presunout("chovna", 1, ostrov, x, z)
+--   Postavit("arena", nil, ostrov, x, z, r)       Presunout("arena", 1, ostrov, x, z, r)
+--   Postavit("chovna", nil, ostrov, x, z, r)      Presunout("chovna", 1, ostrov, x, z, r)
+-- r = otoceni stavby, cele cislo 0 az 3 (Stavby.svet). Bez nej se stavi neotocena a pri presunu
+-- zustava otoceni, jake stavba mela. Jina hodnota zpravu zahodi.
 -- Arena (zadani autora 20. 12.) je jedna na hrace a bez ni se ve vezi nebojuje (Systems/Souboje).
 -- Chovna (tehoz dne) je jedna na hrace a bez ni se nekrizi (krizeni samo ridi Systems/Tvorove).
+-- Obe se od napadu N8 (20. 12.) nekupuji: stoji na ostrove jako zarostle ruiny (`data.ruiny`, vzhled
+-- Shared.Ruiny) a hrac je objevi, kdyz koupi jejich parcelu a odklidi, co na nich lezi (Budovy.objevit,
+-- pravidla Shared.Stavby). Postavit("arena" | "chovna") plati uz jen pro stavbu v zasobe stareho profilu.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Players = game:GetService("Players")
@@ -18,8 +23,10 @@ local Chovna = require(ReplicatedStorage.Shared.Chovna)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
+local Ruiny = require(ReplicatedStorage.Shared.Ruiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Texty = require(ReplicatedStorage.Shared.Texty)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
@@ -38,7 +45,7 @@ end
 local function postavitArenu(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local stara = ostrov.obsah:FindFirstChild("Arena")
 	local kde = data.arena
-	local klic = if kde then `{kde.o}:{kde.x}:{kde.z}` else ""
+	local klic = if kde then `{kde.o}:{kde.x}:{kde.z}:{Stavby.otoceni(kde.r)}` else ""
 	if stara and stara:GetAttribute("Misto") == klic then
 		return
 	end
@@ -48,7 +55,7 @@ local function postavitArenu(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	if not kde then
 		return
 	end
-	local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z)
+	local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r)
 	local model = Arena.postavit(ostrov.obsah, misto)
 	model:SetAttribute("Misto", klic)
 	local dvere = Instance.new("Part")
@@ -71,7 +78,7 @@ end
 local function postavitChovnu(data: Data.DataHrace, ostrov: Ostrovy.Ostrov): boolean
 	local stara = ostrov.obsah:FindFirstChild("BreedingDen")
 	local kde = data.chovna
-	local klic = if kde then `{kde.o}:{kde.x}:{kde.z}` else ""
+	local klic = if kde then `{kde.o}:{kde.x}:{kde.z}:{Stavby.otoceni(kde.r)}` else ""
 	local model: Model? = if stara and stara:IsA("Model") and stara:GetAttribute("Misto") == klic then stara else nil
 	if stara and not model then
 		stara:Destroy()
@@ -80,7 +87,7 @@ local function postavitChovnu(data: Data.DataHrace, ostrov: Ostrovy.Ostrov): boo
 		return false
 	end
 	if not model then
-		local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z)
+		local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r)
 		local nova = Chovna.postavit(ostrov.obsah, misto)
 		nova:SetAttribute("Misto", klic)
 		local dvere = Instance.new("Part")
@@ -128,6 +135,84 @@ local function postavitChovnu(data: Data.DataHrace, ostrov: Ostrovy.Ostrov): boo
 	return true
 end
 
+-- Ruiny na ostrove: modely ArenaRuin a DenRuin v obsahu ostrova, dokud hrac stavbu neobjevil.
+-- Stavi se znovu jen pri zmene mista (atribut Misto). Nad ruinou je maly napis, at si ji hrac vsimne.
+local function postavitRuiny(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
+	for _, typ in Stavby.TYPY_RUIN do
+		local jmeno = Ruiny.JMENA[typ]
+		local stara = ostrov.obsah:FindFirstChild(jmeno)
+		local kde = data.ruiny[typ]
+		local klic = if kde then `{kde.o}:{kde.x}:{kde.z}:{Stavby.otoceni(kde.r)}` else ""
+		if stara and stara:GetAttribute("Misto") == klic then
+			continue
+		end
+		if stara then
+			stara:Destroy()
+		end
+		if not kde then
+			continue
+		end
+		local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r)
+		local model = Ruiny.postavit(ostrov.obsah, misto, typ)
+		model:SetAttribute("Misto", klic)
+		local kotva = Instance.new("Part")
+		kotva.Name = "RuinSign"
+		kotva.Size = Vector3.one
+		kotva.CFrame = misto * CFrame.new(0, 7.5, 0)
+		kotva.Transparency = 1
+		kotva.Anchored = true
+		kotva.CanCollide = false
+		kotva.CanTouch = false
+		kotva.CanQuery = false
+		kotva.Parent = model
+		local tabule = Instance.new("BillboardGui")
+		tabule.Name = "Label"
+		tabule.Size = UDim2.fromScale(9, 1.8)
+		tabule.MaxDistance = 120
+		tabule.Parent = kotva
+		local popis = Instance.new("TextLabel")
+		popis.Size = UDim2.fromScale(1, 1)
+		popis.BackgroundTransparency = 1
+		popis.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+		popis.TextScaled = true
+		popis.TextColor3 = Color3.fromRGB(226, 232, 214)
+		popis.Text = Texty.RUINA
+		popis.Parent = tabule
+		local obrys = Instance.new("UIStroke")
+		obrys.Thickness = 2
+		obrys.Color = Color3.fromRGB(30, 30, 30)
+		obrys.Parent = popis
+	end
+end
+
+-- Objeveni (N8): kdyz ma majitel parcelu ruiny a nic uz na ni ani pred jejimi dvermi nelezi, ruina se
+-- probudi jako jeho arena nebo chovna na stejnem miste. Zlato se neplati. Vola Systems/Uklid po koupi
+-- parcely a po kazdem uklizenem kusu (uklidit muze i host). Volajici potom ostrov obnovi (Tvorove.obnovit).
+-- Vsem klientum jde zprava Objeveno: napis nad stavbou a majiteli prulet kamery (Controllers/Objev).
+function Budovy.objevit(majitel: Player): boolean
+	local data = Data.data(majitel)
+	local ostrov = Ostrovy.ostrovHrace(majitel)
+	if not data then
+		return false
+	end
+	local nove = Stavby.objevit(data :: any)
+	for _, typ in nove do
+		local kde = if typ == "arena" then data.arena else data.chovna
+		if kde and ostrov then
+			Sit.zprava("Objeveno"):FireAllClients({
+				majitel = majitel.UserId,
+				ostrov = majitel:GetAttribute("Ostrov"),
+				typ = typ,
+				misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r),
+			})
+		end
+	end
+	if #nove > 0 then
+		Data.zmeneno(majitel)
+	end
+	return #nove > 0
+end
+
 -- Hrac bez mazlicka stavi habitat jen pro vejce, ktere ma (v hnizde nebo v naruci).
 -- Jinak by si prvni habitat zdarma postavil pro jiny zivel a vejce by nemel kam vylihnout.
 local function pasujeNaVejce(data: Data.DataHrace, element: string): boolean
@@ -155,11 +240,12 @@ local function pasujeNaVejce(data: Data.DataHrace, element: string): boolean
 	return false
 end
 
-local function postavit(hrac: Player, typ: unknown, zivel: unknown, o: unknown, x: unknown, z: unknown)
+local function postavit(hrac: Player, typ: unknown, zivel: unknown, o: unknown, x: unknown, z: unknown, r: unknown)
 	local data = Tvorove.prijmout(hrac)
-	if not data then
+	if not data or (r ~= nil and not Stavby.jeOtoceni(r)) then
 		return
 	end
+	local otoceni = Stavby.otoceni(r)
 	if typ == "habitat" then
 		if not Stavby.jeElement(zivel) or not Stavby.lze(data :: any, "habitat", o, x, z) then
 			return
@@ -171,7 +257,7 @@ local function postavit(hrac: Player, typ: unknown, zivel: unknown, o: unknown, 
 		if not Data.pridatZlato(hrac, -Stavby.cenaHabitatu(#data.habitaty)) then
 			return
 		end
-		table.insert(data.habitaty, { id = data.dalsiHabitat, element = element, uroven = 1, o = o :: number, x = x :: number, z = z :: number, zlato = 0 })
+		table.insert(data.habitaty, { id = data.dalsiHabitat, element = element, uroven = 1, o = o :: number, x = x :: number, z = z :: number, r = otoceni, zlato = 0 })
 		data.dalsiHabitat += 1
 	elseif typ == "zahon" then
 		local cena = Config.BUDOVY.ZAHONY[#data.zahony + 1]
@@ -184,34 +270,21 @@ local function postavit(hrac: Player, typ: unknown, zivel: unknown, o: unknown, 
 		if not Data.pridatZlato(hrac, -cena) then
 			return
 		end
-		table.insert(data.zahony, { o = o :: number, x = x :: number, z = z :: number, uroven = 1 })
+		table.insert(data.zahony, { o = o :: number, x = x :: number, z = z :: number, r = otoceni, uroven = 1 })
 	elseif typ == "arena" then
-		-- Jedna na hrace. Stary profil ji muze mit v zasobe (arenaZdarma), pak je za 0.
-		if data.arena or not Stavby.lze(data :: any, "arena", o, x, z) then
+		-- Jedna na hrace a nekupuje se (objevi se jako ruina). Postavit ji smi jen stary profil,
+		-- ktery ji ma v zasobe (arenaZdarma); cena Config.BUDOVY.ARENA se uz nepouziva.
+		if data.arena or not data.arenaZdarma or not Stavby.lze(data :: any, "arena", o, x, z) then
 			return
 		end
-		local cena = if data.arenaZdarma then 0 else Config.BUDOVY.ARENA
-		if cena > 0 and chybiNaVejce(data, cena) then
-			return
-		end
-		if not Data.pridatZlato(hrac, -cena) then
-			return
-		end
-		data.arena = { o = o :: number, x = x :: number, z = z :: number }
+		data.arena = { o = o :: number, x = x :: number, z = z :: number, r = otoceni }
 		data.arenaZdarma = false
 	elseif typ == "chovna" then
-		-- Jedna na hrace. Stary profil ji muze mit v zasobe (chovnaZdarma), pak je za 0.
-		if data.chovna or not Stavby.lze(data :: any, "chovna", o, x, z) then
+		-- Stejne jako arena: jen ze zasoby stareho profilu (chovnaZdarma)
+		if data.chovna or not data.chovnaZdarma or not Stavby.lze(data :: any, "chovna", o, x, z) then
 			return
 		end
-		local cena = if data.chovnaZdarma then 0 else Config.BUDOVY.CHOVNA
-		if cena > 0 and chybiNaVejce(data, cena) then
-			return
-		end
-		if not Data.pridatZlato(hrac, -cena) then
-			return
-		end
-		data.chovna = { o = o :: number, x = x :: number, z = z :: number }
+		data.chovna = { o = o :: number, x = x :: number, z = z :: number, r = otoceni }
 		data.chovnaZdarma = false
 	else
 		return
@@ -220,17 +293,19 @@ local function postavit(hrac: Player, typ: unknown, zivel: unknown, o: unknown, 
 	Tvorove.obnovit(hrac)
 end
 
-local function presunout(hrac: Player, typ: unknown, ktery: unknown, o: unknown, x: unknown, z: unknown)
+local function presunout(hrac: Player, typ: unknown, ktery: unknown, o: unknown, x: unknown, z: unknown, r: unknown)
 	local data = Tvorove.prijmout(hrac)
-	if not data or typeof(ktery) ~= "number" then
+	if not data or typeof(ktery) ~= "number" or (r ~= nil and not Stavby.jeOtoceni(r)) then
 		return
 	end
+	local otoceni: number? = if r == nil then nil else Stavby.otoceni(r) -- nil = otoceni zustava
 	if typ == "habitat" then
 		local h = Tvorove.najitHabitat(data, ktery)
 		if not h or not Stavby.lze(data :: any, "habitat", o, x, z, "habitat", h.id, h.uroven) then
 			return
 		end
 		h.o, h.x, h.z = o :: number, x :: number, z :: number
+		h.r = otoceni or h.r
 		h.puvodni = nil
 	elseif typ == "zahon" then
 		local misto = data.zahony[ktery]
@@ -238,18 +313,21 @@ local function presunout(hrac: Player, typ: unknown, ktery: unknown, o: unknown,
 			return
 		end
 		misto.o, misto.x, misto.z = o :: number, x :: number, z :: number
+		misto.r = otoceni or misto.r
 	elseif typ == "arena" then
 		local arena = data.arena
 		if not arena or not Stavby.lze(data :: any, "arena", o, x, z, "arena") then
 			return
 		end
 		arena.o, arena.x, arena.z = o :: number, x :: number, z :: number
+		arena.r = otoceni or arena.r
 	elseif typ == "chovna" then
 		local chovna = data.chovna
 		if not chovna or not Stavby.lze(data :: any, "chovna", o, x, z, "chovna") then
 			return
 		end
 		chovna.o, chovna.x, chovna.z = o :: number, x :: number, z :: number
+		chovna.r = otoceni or chovna.r
 	else
 		return
 	end
@@ -315,6 +393,7 @@ function Budovy.start()
 	end
 	assert(Stavby.ARENA == Arena.STRANA, "Stavby.ARENA musi byt stejna jako Arena.STRANA")
 	assert(Stavby.CHOVNA == Chovna.STRANA, "Stavby.CHOVNA musi byt stejna jako Chovna.STRANA")
+	Tvorove.pridatStavitele(postavitRuiny)
 	Tvorove.pridatStavitele(postavitArenu)
 	Tvorove.pridatStavitele(function(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		postavitChovnu(data, ostrov)

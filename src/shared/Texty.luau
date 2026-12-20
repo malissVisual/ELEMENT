@@ -40,6 +40,10 @@ local Texty = {
 	zonaNaProdej = function(cena: number): string
 		return `Land for sale · {cena} gold\nWalk here and buy it`
 	end,
+	-- Parcela, na ktere stoji neobjevena ruina areny nebo chovny (N8): cedule na ni upozorni
+	zonaSRuinou = function(cena: number, naProdej: boolean): string
+		return if naProdej then `Land with old ruins · {cena} gold\nWalk here and buy it` else `Plot with old ruins · {cena} gold\nBuy the plot before it first`
+	end,
 	-- Parcely a naradi (zadani autora 20. 12.): koupe a uklid pres vyzvu u mista (klavesa E, na dotyku klepnuti)
 	KOUPIT_PARCELU = "Buy land",
 	zonaZamcena = function(cena: number): string
@@ -101,8 +105,8 @@ local Texty = {
 	RADA_VEZMI_VEJCE = "Welcome to Farmland! Walk up to an egg and take your first pet egg. It is free.",
 	RADA_NES_UKLID = "You are carrying your egg! Walk to a rock or tree and hold E to clear your land.",
 	RADA_NES_LIHEN = "Land is clear! Open Build and build your Hatchery castle. It is free.",
-	RADA_NES_DONES = "Carry your egg into the Hatchery castle!",
-	RADA_NES_PLNO = "All castle nests are busy. Hatch an egg, then bring yours in.",
+	RADA_NES_DONES = "Carry your egg to the tower!",
+	RADA_NES_PLNO = "All tower nests are busy. Hatch an egg, then bring yours in.",
 	STAVENISTE_LIHNE = "Hatchery goes here\nOpen Build",
 	STAVENISTE_ZAHONU = "Farm house goes here\nOpen Build",
 	STAVET_LIHEN = "Build Hatchery\nFree",
@@ -132,7 +136,7 @@ local Texty = {
 	pozice = function(pocet: number, max: number): string
 		return `{pocet}/{max} homes`
 	end,
-	SBIRKA = "Collection",
+	SBIRKA = "Pets", -- dlazdice; okno se jmenuje MOJI_MAZLICCI (do 20. 12. Collection)
 	SOUBOJ = "Battle",
 	BRZY = "Coming soon!",
 	ZAVRIT = "X",
@@ -218,7 +222,7 @@ local Texty = {
 	UTOK_ELEMENT = "Element Blast",
 	VYHRA = "Victory!",
 	PROHRA = "Defeated...",
-	RADA_PO_PROHRE_ROST = "Tip: feed your pet in Collection to make it stronger.",
+	RADA_PO_PROHRE_ROST = "Tip: feed your pet to make it stronger. Tap its habitat or open Pets.",
 	radaOdolny = function(souper: string): string
 		return `Tip: {souper} resists Element Blast. Use Strike instead.`
 	end,
@@ -248,6 +252,9 @@ local Texty = {
 	odmena = function(zlato: number): string
 		return `+{zlato} gold`
 	end,
+	vejceDoRuky = function(jmeno: string): string
+		return `{jmeno} egg in your arms! Carry it to the tower.`
+	end,
 	vejceZdarma = function(jmeno: string): string
 		return `Free {jmeno} egg in your hatchery!`
 	end,
@@ -259,10 +266,10 @@ local Texty = {
 	RADA_BOJUJ = "Your pet is ready to fight! Open Battle and win your first trial.",
 	RADA_ZASAD = "Feed your baby with food from the farm. Plant Berries in the Farm!",
 	RADA_ROSTE = "Your crops are growing. Collect your gold meanwhile!",
-	RADA_SKLID = "Your crops are ready. Harvest them in the Farm!",
-	RADA_NAKRM = "You have food! Open Collection and feed your baby so it grows up.",
+	RADA_SKLID = "Your crops are ready. Tap the crop above your farm to harvest!",
+	RADA_NAKRM = "You have food! Tap a habitat or open Pets and feed your baby so it grows up.",
 	-- Retez rad pro hrace s mazlickem (Hud, radaSMazlickem): vzdy jedna vec, ktera jde prave ted udelat
-	RADA_NAKRM_DAL = "You have food! Open Collection and feed your pets to level them up.",
+	RADA_NAKRM_DAL = "You have food! Tap a habitat or open Pets and feed your pets to level them up.",
 	RADA_ZASAD_DAL = "Your pets need food to grow. Plant crops in the Farm!",
 	RADA_VYBER_ZLATO = "You are out of gold. Tap Collect (top left) to grab what your pets earned.",
 	RADA_CEKEJ = "Your pets are earning gold. Clear junk with your tools for a quick bonus!",
@@ -368,7 +375,28 @@ local Texty = {
 	plodinaZamcena = function(jmeno: string, uroven: number): string
 		return `{jmeno}\nNeeds Farm Lv {uroven}`
 	end,
-	-- Arena: budova, kterou si hrac koupi a postavi, aby mohl bojovat ve vezi
+	-- Ruiny (N8): arena a chovna stoji na ostrove jako zarostle ruiny a hrac je objevi (koupi parcelu a odklidi je)
+	RUINA = "Old ruins", -- napis nad ruinou
+	NEOBJEVENO = "Not found yet", -- dlazdice v Build, dokud hrac stavbu neobjevil
+	objeveno = function(arena: boolean): string -- velky napis nad probuzenou stavbou (Controllers/Objev)
+		return if arena then "Arena discovered!" else "Breeding Den discovered!"
+	end,
+	OBJEVENO_POPIS = "It is yours now. Move it in Build whenever you like.",
+	ARENA_RUINA = "The Arena is still hidden",
+	ARENA_RUINA_POPIS = "Old ruins stand on your island. Buy their plot and clear what lies on them to wake the Arena.",
+	CHOVNA_RUINA = "The Breeding Den is still hidden",
+	CHOVNA_RUINA_POPIS = "Old ruins stand further on your island. Buy their plot and clear what lies on them to wake the den.",
+	-- Rada k ruine. hned = ruina stoji uz na parcele, ktera je prave na prodeji.
+	radaRuinaParcela = function(arena: boolean, cena: number, hned: boolean): string
+		local proc = if arena then "Your pet is ready to fight." else "Your pets are grown up."
+		return if hned
+			then `{proc} Something old stands on the next plot. Buy the land ({cena} gold) and clear around it!`
+			else `{proc} Old ruins wait further on your island. Buy the next plot ({cena} gold) to get closer!`
+	end,
+	radaRuinaUklid = function(arena: boolean): string
+		return if arena then "Clear the glowing junk on the old ruins to wake the Arena!" else "Clear the glowing junk on the old ruins to wake the Breeding Den!"
+	end,
+	-- Arena: hrac ji objevi jako ruinu (driv si ji kupoval), bez ni se ve vezi nebojuje
 	ARENA = "Arena",
 	ARENA_STOJI = "Built",
 	KARTA_ARENY = "Pick a pet at the gate and take on the next trial.",
@@ -442,7 +470,12 @@ local Texty = {
 		return if zlato >= strop and strop > 0 then `Full! {zlato} / {strop} gold` else `{zlato} / {strop} gold`
 	end,
 	STAVBA_VYBER = "Pick what to build, or tap a building to move or upgrade it.",
-	STAVBA_MISTO = "Tap the island to choose a spot. Green fits, red does not.",
+	STAVBA_MISTO = "Drag it where you want it. Green fits, red does not.",
+	-- Stitek u tlacitek pri pokladani (Stavba.luau): co se stavi a za kolik, jinak duvod, proc to tu nejde
+	stavbaZa = function(jmeno: string, cena: number): string
+		return if cena > 0 then `{jmeno} · {cena} gold` else `{jmeno} · Free`
+	end,
+	NEJDE_NIKDE = "No free spot here.",
 	STAVBA_ZDE = "Build here",
 	PRESUNOUT_SEM = "Move here",
 	ZRUSIT = "Cancel",
@@ -457,6 +490,7 @@ local Texty = {
 	NEJDE_NEPORADEK = "Junk is in the way. Clear it or pick another spot.",
 	NEJDE_RUST = "No room to grow here.\nMove it first.",
 	NEJDE_OBSAZENO = "Something already stands here.",
+	NEJDE_RUINA = "Old ruins stand here. Clear around them first.",
 	NEJDE_ZLATO = "Not enough gold.",
 	NEJDE_ZIVEL = "Build a habitat for your egg first.",
 	-- druhy = druhy zivel krizence: ten muze bydlet v habitatu kterehokoli ze svych dvou zivlu
@@ -573,6 +607,122 @@ end
 
 function Texty.pisenHraje(jmeno: string): string
 	return jmeno .. " is playing..."
+end
+
+-- Sber z budov, vyloha farmy a pass Collect All (zadani autora 20. 12.; Controllers/Sber,
+-- Controllers/Vyloha, okno Farm a tlacitko Collect v Hud)
+Texty.PASS_SBER_VSEHO = "Collect All"
+Texty.PASS_SBER_VSEHO_POPIS = "One tap collects all gold and every ripe crop."
+Texty.SBER_VEJCE = "Egg ready"
+Texty.VYLOHA_CEKA = "Growing..."
+Texty.VYLOHA_ZAMCENO = "Locked"
+Texty.VYLOHA_MALO = "Need gold"
+Texty.FARMA_ZASADIT_VSE = "Plant all"
+Texty.FARMA_SKLIDIT_VSE = "Harvest all"
+
+local function minuty(sekund: number): string
+	if sekund < 60 then
+		return `{sekund}s`
+	end
+	local zbytek = sekund % 60
+	return if zbytek > 0 then `{sekund // 60}m {zbytek}s` else `{sekund // 60}m`
+end
+
+function Texty.vylohaNadpis(cislo: number, uroven: number): string
+	return `Farm {cislo}  ·  Level {uroven}`
+end
+
+function Texty.vylohaCena(cena: number, sekund: number): string
+	return `{cena}  ·  {minuty(sekund)}`
+end
+
+function Texty.vylohaJidlo(jidlo: number): string
+	return `+{jidlo} food`
+end
+
+function Texty.vylohaZamek(uroven: number): string
+	return `Farm Lv {uroven}`
+end
+
+function Texty.vylohaRoste(jmeno: string, cas: string): string
+	return `{jmeno}  ·  ready in {cas}`
+end
+
+function Texty.vylohaZrala(jmeno: string): string
+	return `{jmeno} is ready!`
+end
+
+function Texty.vylohaSklidit(jidlo: number): string
+	return `Harvest +{jidlo} food`
+end
+
+-- Hromadne sazeni v okne Farm: kolik farem se osazi a za kolik zlata
+function Texty.farmaZasaditVse(jmeno: string, farem: number, cena: number): string
+	return if farem > 0 then `Plant {jmeno} x{farem}  ·  {cena} gold` else "Plant all"
+end
+
+function Texty.farmaSkliditVse(farem: number): string
+	return if farem > 0 then `Harvest all ({farem})` else "Harvest all"
+end
+
+-- Panel vybehu, okno My Pets a Collection Book (napady autora N5b a N5d, 20. 12.)
+Texty.MOJI_MAZLICCI = "My Pets"
+Texty.VYZVA_VYBEH = "Pets" -- vyzva na E u branky vybehu
+Texty.PANEL_VYLEPSIT = "Upgrade in Build"
+Texty.PANEL_MALO_JIDLA = "No food left. Harvest your farms!"
+Texty.PANEL_PRAZDNY = "No pets live here yet. Hatch an egg at the tower!"
+Texty.MAZLICCI_ZADNI = "No pets yet. Take your first egg to the tower and hatch it!"
+Texty.MAZLICCI_BEZ_DOMOVA = "No home"
+Texty.KNIHA = "Collection Book"
+Texty.KNIHA_ZPET = "< My Pets"
+Texty.KNIHA_NEZNAMY = "???"
+Texty.KNIHA_NEOBJEVEN = "Not discovered yet"
+Texty.KNIHA_JAK = "How to get"
+Texty.KNIHA_OBCHOD = "Shop or the sea nests"
+Texty.KNIHA_NOVY = "NEW!"
+Texty.KNIHA_CISLA_NEZNAMA = "Power ?  ·  HP ?"
+-- Rada, kdyz hrac nema co delat a na skalkach v mori ceka vejce (Systems/Skalky)
+Texty.RADA_SKALKY = "Egg nests wait on the rocks in the sea. Swim out and bring an egg home!"
+
+-- Pruh do dalsi urovne: "120 / 180 XP"
+function Texty.xp(mam: number, treba: number): string
+	return `{mam} / {treba} XP`
+end
+
+-- Radek pod jmenem v panelu vybehu: "Lv 6 · 1 level to Adult"
+function Texty.panelUroven(cislo: number): string
+	return `Lv {cislo}`
+end
+
+function Texty.panelMist(obyvatel: number, kapacita: number): string
+	return `Pets {obyvatel}/{kapacita}`
+end
+
+-- Hlavicka okna My Pets: "24 pets · 2000 food"
+function Texty.mazlickuCelkem(pocet: number, jidlo: number): string
+	return `{pocet} {if pocet == 1 then "pet" else "pets"} · {jidlo} food`
+end
+
+-- Tlacitko knihy v rohu okna My Pets
+function Texty.knihaTlacitko(objeveno: number, celkem: number): string
+	return `Book {objeveno}/{celkem}`
+end
+
+function Texty.knihaObjeveno(objeveno: number, celkem: number): string
+	return `{objeveno} / {celkem} discovered`
+end
+
+function Texty.knihaMam(pocet: number): string
+	return if pocet == 0 then "You have none right now" else `You have {pocet}`
+end
+
+function Texty.knihaKrizit(zivelA: string, zivelB: string): string
+	return `Breed {clen(zivelA)} {zivelA} pet with {clen(zivelB)} {zivelB} pet at the Breeding Den`
+end
+
+-- Zakladni cisla druhu na urovni 1
+function Texty.knihaCisla(sila: number, zivoty: number, prijem: number): string
+	return `Power {sila}  ·  HP {zivoty}  ·  +{prijem} gold/min`
 end
 
 return Texty

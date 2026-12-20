@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Hud = require(script.Parent.Hud)
+local Sber = require(script.Parent.Sber)
 
 local ArenaVyzva = {}
 
@@ -37,7 +38,16 @@ end
 
 local function obnovit()
 	local dil = dvere()
-	if not dil or dil:FindFirstChild(JMENO_VYZVY) then
+	if not dil then
+		return
+	end
+	local stara = dil:FindFirstChild(JMENO_VYZVY)
+	if stara then
+		-- Bliz vyhrava: kdo stoji dal nez 6 studu ode dveri a bliz farme nebo brance vybehu, tomu E patri jim
+		local smi = Sber.dvereSmi(dil)
+		if stara:IsA("ProximityPrompt") and stara.Enabled ~= smi then
+			stara.Enabled = smi
+		end
 		return
 	end
 	local nova = Instance.new("ProximityPrompt")
@@ -56,7 +66,7 @@ end
 function ArenaVyzva.start()
 	while true do
 		obnovit()
-		task.wait(0.5)
+		task.wait(0.25)
 	end
 end
 

@@ -207,7 +207,7 @@ local function poslatStav(hrac: Player)
 	for i, h in data.habitaty do
 		local prijem = podle[h.id] or 0
 		celkem += prijem
-		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, puvodni = h.puvodni, o = h.o, x = h.x, z = h.z, zlato = h.zlato, prijem = prijem, strop = strop(prijem, h.uroven) }
+		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, puvodni = h.puvodni, o = h.o, x = h.x, z = h.z, r = h.r, zlato = h.zlato, prijem = prijem, strop = strop(prijem, h.uroven) }
 	end
 	local farma = {}
 	for i, pole in data.farma do
@@ -221,6 +221,7 @@ local function poslatStav(hrac: Player)
 		arenaZdarma = data.arenaZdarma,
 		chovna = data.chovna,
 		chovnaZdarma = data.chovnaZdarma,
+		ruiny = data.ruiny,
 		krizeni = stavKrizeni(data),
 		zony = data.zony,
 		mosty = data.mosty,
@@ -403,7 +404,26 @@ end
 
 local vybrat: (hrac: Player, habitat: unknown) -> ()
 
--- Mince nad habitatem, ktery ma plnou pokladnu (zadani autora). Kliknuti na ni zlato vybere.
+-- Kolik minci ukazat nad habitatem (0 = zadnou). Mince se objevi, jakmile se vyplati vybrat: po dvou
+-- minutach vydelku (nejmene 10 zlata). Dve mince znamenaji 40 % pokladny, tri plnou pokladnu.
+-- Zlato, ktere zbylo po odstehovanych mazlicich, ma minci vzdy, at se k nemu hrac dostane i bez Collect.
+local MINUT_NA_MINCI = 2
+local MIN_ZLATA_NA_MINCI = 10
+local function hromadka(zlato: number, prijem: number, uroven: number): number
+	if prijem <= 0 then
+		return if zlato >= 1 then 1 else 0
+	end
+	local plno = strop(prijem, uroven)
+	if zlato >= plno - 0.5 then
+		return 3
+	elseif zlato < math.max(MIN_ZLATA_NA_MINCI, prijem * 60 * MINUT_NA_MINCI) then
+		return 0
+	end
+	return if zlato >= plno * 0.4 then 2 else 1
+end
+
+-- Mince nad habitatem (zadani autora 19. a 20. 12.). Kliknuti na ni zlato vybere. Atribut Hromadka rika,
+-- kolik minci model ma; klient podle nej ukaze prilet minci k pocitadlu (Controllers/Sber).
 local function obnovitMince(hrac: Player, data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local podle = prijmy(data)
 	for _, h in data.habitaty do
@@ -412,11 +432,16 @@ local function obnovitMince(hrac: Player, data: Data.DataHrace, ostrov: Ostrovy.
 			continue
 		end
 		local prijem = podle[h.id] or 0
-		local plno = prijem > 0 and h.zlato >= strop(prijem, h.uroven) - 0.5
+		local minci = hromadka(h.zlato, prijem, h.uroven)
 		local mince = slozka:FindFirstChild("Coin")
-		if plno and not mince then
-			local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z)
-			local nova = Krajina.mince(slozka, misto * CFrame.new(0, 6, 0))
+		if mince and mince:GetAttribute("Hromadka") ~= minci then
+			mince:Destroy()
+			mince = nil
+		end
+		if minci > 0 and not mince then
+			local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z, h.r)
+			local nova = Krajina.mince(slozka, misto * CFrame.new(0, 6, 0), minci)
+			nova:SetAttribute("Hromadka", minci)
 			local id = h.id
 			local klik = Instance.new("ClickDetector")
 			klik.MaxActivationDistance = 80
@@ -426,8 +451,6 @@ local function obnovitMince(hrac: Player, data: Data.DataHrace, ostrov: Ostrovy.
 					vybrat(hrac, id)
 				end
 			end)
-		elseif mince and not plno then
-			mince:Destroy()
 		end
 	end
 end
@@ -463,7 +486,8 @@ local function obnovitOstrov(hrac: Player)
 		stoji[jmeno] = true
 		-- Podpis stavby: co a kde stoji a kdo v ni bydli. Uroven mazlicka v nem neni: po krmeni se
 		-- vymeni jen jeho model (atribut Level), vybeh ani sousede se nestavi znovu a neprobliknou.
-		local podpis = `{h.element},{h.uroven},{h.o},{h.x},{h.z},{Stavby.stranaHabitatu(h)}`
+		-- Sedmy udaj je otoceni stavby (Stavby.svet); podle nej Controllers/Vystavba pozna i otoceni na miste.
+		local podpis = `{h.element},{h.uroven},{h.o},{h.x},{h.z},{Stavby.stranaHabitatu(h)},{Stavby.otoceni(h.r)}`
 		for _, tvor in doma do
 			podpis ..= `;{tvor.id}:{tvor.druh}`
 		end
@@ -493,7 +517,7 @@ local function obnovitOstrov(hrac: Player)
 		slozka.Name = jmeno
 		slozka:SetAttribute("Podpis", podpis)
 		slozka:SetAttribute("Id", h.id)
-		local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z)
+		local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z, h.r)
 		local podlaha = Krajina.habitat(slozka, misto, h, Texty.habitat(Druhy.JMENA_ELEMENTU[h.element :: Druhy.Element], #doma, Stavby.kapacita(h.uroven)))
 		local mista = Stavby.mistaTvoru(#doma, h)
 		-- Podle techto udaju klient mazlicky vodi po vybehu (Controllers/Prochazka)
@@ -612,21 +636,26 @@ function vybrat(hrac: Player, habitat: unknown)
 	if not data then
 		return
 	end
-	usadit(data)
 	local jen = if typeof(habitat) == "number" then habitat else nil
+	if not jen and not Passy.smi(hrac, "SBER_VSEHO") then
+		return -- vsechno naraz sbira jen pass Collect All; bez nej se klika na mince nad vybehy
+	end
+	usadit(data)
+	-- Jeden vybeh jde vybrat jen tehdy, kdyz nad nim stoji mince (stejny prah jako v obnovitMince).
+	-- Jinak by klient bez passu smyckou Vybrat(1..N) vybiral vsechno kdykoli a pass by nemel smysl.
+	local podle = if jen then prijmy(data) else nil
 	local celkem = 0
 	for _, h in data.habitaty do
-		if not jen or h.id == jen then
+		if not jen or (h.id == jen and podle and hromadka(h.zlato, podle[h.id] or 0, h.uroven) > 0) then
 			local zlato = math.floor(h.zlato)
 			h.zlato -= zlato
 			celkem += zlato
 		end
 	end
-	if not jen then
-		local zbytek = math.floor(data.nasbirano)
-		data.nasbirano -= zbytek
-		celkem += zbytek
-	end
+	-- Zbytek ze starsich verzi se pricte k jakemukoli vyberu (bez passu by se k nemu hrac nedostal)
+	local zbytek = math.floor(data.nasbirano)
+	data.nasbirano -= zbytek
+	celkem += zbytek
 	if celkem > 0 then
 		Data.pridatZlato(hrac, celkem)
 	end

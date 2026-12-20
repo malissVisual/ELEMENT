@@ -13,6 +13,10 @@ local Config = {
 		RYCHLE_LIHNUTI = 2128689668, -- "Fast Hatching": vejce se lihnou 2x rychleji
 		DVOJITE_JIDLO = 2129611633, -- "Double Food": sklizen da 2x vic jidla
 		DRUHA_LIHEN = 2128233885, -- "Second Hatchery": dve vejce najednou
+		-- "Collect All" (zadani autora 20. 12.): tlacitko Collect sebere zlato ze vsech vybehu a hotovou urodu
+		-- naraz. Bez passu hrac sbira kliknutim na ikony nad budovami. Dokud je ID 0 (pass jeste neni zalozeny),
+		-- funguje tlacitko vsem jako driv (Passy.smi).
+		SBER_VSEHO = 0,
 	},
 
 	TVOROVE = {

@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Hud = require(script.Parent.Hud)
+local Sber = require(script.Parent.Sber)
 
 local ChovnaVyzva = {}
 
@@ -58,12 +59,17 @@ local function obnovit()
 	if (vyzva :: ProximityPrompt).ActionText ~= text then
 		(vyzva :: ProximityPrompt).ActionText = text
 	end
+	-- Bliz vyhrava: kdo stoji dal nez 6 studu ode dveri a bliz farme nebo brance vybehu, tomu E patri jim
+	local smi = Sber.dvereSmi(dil)
+	if (vyzva :: ProximityPrompt).Enabled ~= smi then
+		(vyzva :: ProximityPrompt).Enabled = smi
+	end
 end
 
 function ChovnaVyzva.start()
 	while true do
 		obnovit()
-		task.wait(0.5)
+		task.wait(0.25)
 	end
 end
 

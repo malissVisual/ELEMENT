@@ -6,7 +6,7 @@
 -- Jen na klientovi a jen na pohled. Server posila hotovy model a nic noveho po siti nechodi:
 -- zmenu pozname podle toho, co se objevilo ve slozce Obsah ostrova, a porovname to s tim, co tam bylo.
 --   Arena, BreedingDen   atribut Misto (Systems/Budovy)
---   Habitat_<id>         atribut Podpis "zivel,uroven,ostrov,x,z,strana;..." (Systems/Tvorove), hybe se model Home
+--   Habitat_<id>         atribut Podpis "zivel,uroven,ostrov,x,z,strana,otoceni;..." (Systems/Tvorove), hybe se model Home
 --   Farma                stavi se znovu pri kazde obnove ostrova; farmy v ni pozname podle Dum_<i>
 --                        (atribut Uroven) a mista desky Zahon_<i> (Systems/Farma)
 --
@@ -426,7 +426,7 @@ local function habitat(o: Ostrov, slozka: Instance, ticho: boolean): boolean
 	-- "zivel,uroven,ostrov,x,z,strana;mazlicci"
 	local stavba = string.split(string.split(podpis, ";")[1], ",")
 	local uroven = tonumber(stavba[2]) or 1
-	local misto = `{stavba[3]}:{stavba[4]}:{stavba[5]}`
+	local misto = `{stavba[3]}:{stavba[4]}:{stavba[5]}:{stavba[7] or "0"}` -- ostrov, x, z a otoceni
 	local domov = slozka:FindFirstChild("Home")
 	if not domov then
 		return false
@@ -454,7 +454,9 @@ local function farma(o: Ostrov, model: Instance, ticho: boolean): boolean
 		end
 		local stred = deska.CFrame
 		local pul = deska.Size.X / 2 + 0.6
-		local misto = `{math.round(stred.Position.X * 10)}:{math.round(stred.Position.Z * 10)}`
+		-- Misto i otoceni: farma otocena na miste si take "dosedne"
+		local _, uhel = stred:ToOrientation()
+		local misto = `{math.round(stred.Position.X * 10)}:{math.round(stred.Position.Z * 10)}:{math.round(math.deg(uhel) / 90) % 4}`
 		-- Cela farma: domek a k nemu plot, radky a cedule nad jeho deskou (bez rostlin a cizich domku)
 		local function patri(dil: BasePart): boolean
 			if dil:IsDescendantOf(dum) then

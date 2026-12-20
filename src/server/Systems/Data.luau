@@ -64,6 +64,7 @@ export type DataHrace = {
 	arenaZdarma: boolean, -- hrac ma arenu v zasobe a postavi ji za 0 (stary profil, pro ktery se pri nacteni nenaslo misto)
 	chovna: Stavby.Misto?, -- chovna na krizeni (nil = nestoji). Bez ni se nekrizi.
 	chovnaZdarma: boolean, -- hrac ma chovnu v zasobe a postavi ji za 0 (stejne jako arenaZdarma)
+	ruiny: { [string]: Stavby.Misto }, -- neobjevene ruiny areny a chovny ("arena", "chovna"; viz Stavby.RUINY). Objevena stavba je v `arena` / `chovna`.
 	krizeni: Krizeni?, -- co se v chovne prave krizi nebo ceka na vyzvednuti (nil = nic)
 	svet: number, -- verze sveta, ve ktere jsou ulozena mista staveb (Obrys.SVET). Profil bez ni je ze sveta 1.
 	zony: { number }, -- stav zon (viz Shared.Zony): -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
@@ -157,6 +158,7 @@ local function noveData(): DataHrace
 		arenaZdarma = false,
 		chovna = nil,
 		chovnaZdarma = false,
+		ruiny = { arena = table.clone(Stavby.RUINY.arena), chovna = table.clone(Stavby.RUINY.chovna) },
 		krizeni = nil,
 		svet = Obrys.SVET,
 		zony = Zony.nove(),
@@ -215,7 +217,8 @@ local function nacistMisto(m: any, ostrovu: number): Stavby.Misto?
 	if o % 1 ~= 0 or o < 1 or o > ostrovu then
 		return nil
 	end
-	return { o = o, x = math.clamp(math.round(x), -90, 90), z = math.clamp(math.round(z), -90, 90) }
+	-- r = otoceni stavby (20. 12.): profil ulozeny pred otacenim pole nema a stavba stoji jako driv (0)
+	return { o = o, x = math.clamp(math.round(x), -90, 90), z = math.clamp(math.round(z), -90, 90), r = Stavby.otoceni(m.r) }
 end
 
 local function obyvatel(data: DataHrace, habitat: number): number
@@ -261,6 +264,7 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 				o = misto.o,
 				x = misto.x,
 				z = misto.z,
+				r = misto.r,
 				zlato = if typeof(h.zlato) == "number" and h.zlato == h.zlato then math.max(0, h.zlato) else 0,
 			})
 		end
@@ -334,6 +338,8 @@ end
 local function opravit(ulozene: any): DataHrace
 	local data = noveData()
 	if typeof(ulozene) == "table" then
+		-- Ruiny se urci az podle nactenych staveb (niz): do te doby zadne nestoji, at stavbam ze stareho profilu neprekazi
+		data.ruiny = {}
 		if typeof(ulozene.zlato) == "number" then
 			data.zlato = math.max(0, math.floor(ulozene.zlato))
 		end
@@ -528,6 +534,60 @@ local function opravit(ulozene: any): DataHrace
 			end
 		end
 		data.chovnaZdarma = data.chovna == nil and chovnaVZasobe
+		-- Ruiny (N8, 20. 12.): arena a chovna se uz nekupuji, hrac je objevi jako zarostle ruiny na Farmlandu.
+		--   stavbu ma                      -> zustava, kde je, ruina nestoji
+		--   ma ji v zasobe, profil pred ruinami -> dostane ji na pevnem miste, kdyz je to jeho zeme a nic tam nestoji;
+		--                                     jinak mu zustane v zasobe a postavi si ji v Build za 0 jako driv
+		--   nema ji                        -> ruina na ulozenem miste; profil pred ruinami ji ma na pevnem miste,
+		--                                     a kdyz tam stoji jeho stavba, na nejblizsim volnem (nic se mu nezbori)
+		local ulozeneRuiny = ulozene.ruiny
+		local predRuinami = typeof(ulozeneRuiny) ~= "table"
+		for _, typ in Stavby.TYPY_RUIN do
+			local jeArena = typ == "arena"
+			if (if jeArena then data.arena else data.chovna) then
+				continue
+			end
+			if if jeArena then data.arenaZdarma else data.chovnaZdarma then
+				local pevne = Stavby.RUINY[typ]
+				local vlastni = table.clone(data.zony)
+				for i, stav in vlastni do
+					if stav > 0 then
+						vlastni[i] = 0 -- vlastni zeme bez prekazek, nekoupena zustava nekoupena
+					end
+				end
+				local volne: Stavby.Rozlozeni = { zony = vlastni, habitaty = data.habitaty, zahony = data.zahony, arena = data.arena, chovna = data.chovna, ruiny = data.ruiny }
+				if predRuinami and pevne.o <= ostrovu and Stavby.lze(volne, typ, pevne.o, pevne.x, pevne.z) then
+					local misto: Stavby.Misto = { o = pevne.o, x = pevne.x, z = pevne.z, r = pevne.r }
+					if jeArena then
+						data.arena = misto
+						data.arenaZdarma = false
+					else
+						data.chovna = misto
+						data.chovnaZdarma = false
+					end
+					Stavby.uvolnitZony(data :: any) -- pod darovanou stavbou nic nelezi
+				end
+				continue
+			end
+			local misto: Stavby.Misto? = nil
+			local ulozena = if predRuinami then nil else ulozeneRuiny[typ]
+			if typeof(ulozena) == "table" then
+				misto = nacistMisto(ulozena, ostrovu)
+				if misto and not Stavby.ruinaPlati(data :: any, typ, misto) then
+					misto = nil
+				end
+			end
+			misto = misto or Stavby.mistoRuiny(data :: any, typ)
+			if misto then
+				data.ruiny[typ] = misto
+			elseif jeArena then
+				data.arenaZdarma = true -- na ostrove neni kam: hrac o stavbu neprijde, postavi si ji sam
+			else
+				data.chovnaZdarma = true
+			end
+		end
+		-- Ruina, kterou uz ma hrac odkrytou (stary profil s uklizenou parcelou), se probudi hned a potichu
+		Stavby.objevit(data :: any)
 		-- Krizeni, ktere bezelo pri odchodu: cas bezi dal i bez hrace. Neplatny zaznam se zahodi.
 		local k = ulozene.krizeni
 		if typeof(k) == "table" and typeof(k.a) == "number" and typeof(k.b) == "number" and typeof(k.druh) == "string"

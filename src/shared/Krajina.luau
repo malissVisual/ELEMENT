@@ -10,6 +10,7 @@ local Dominanty = require(script.Parent.Dominanty)
 local Mosty = require(script.Parent.Mosty)
 local Obrys = require(script.Parent.Obrys)
 local Stavby = require(script.Parent.Stavby)
+local Vybehy = require(script.Parent.Vybehy)
 local Krajina = {}
 local rgb = Color3.fromRGB
 local drevo = rgb(130, 77, 52)
@@ -145,11 +146,13 @@ local PODLAHY: { [string]: { Color3 } } = {
 -- Vsechno lezi za hranici, kam mazlicci dojdou (Controllers/Prochazka konci 1,8 studu pred zadnim okrajem
 -- vybehu), na kulech plotu nebo nad plotem. Pudorys habitatu se nemeni. Dily jsou jen na pohled:
 -- nekoliduji a nezachyti dotyk ani klik (mince a tlacitka zustavaji na dosah).
-local function ozdobyHabitatu(model: Model, misto: CFrame, element: string, uroven: number, s: number)
+-- Na urovni 3 se kulisa posune doleva a vedle ni postavi Vybehy dominantu (Vybehy.rozvrh). Vraci meritko kulisy.
+local function ozdobyHabitatu(model: Model, misto: CFrame, element: string, uroven: number, s: number): number
 	local roh = s / 2 - 0.5
 	-- Volny stred zadniho pruhu je mezi kulisami HomeKitu siroky s - 10. Podle nej a urovne ma kulisa meritko.
 	local k = math.clamp((s - 10) / 8, 0.45, 1) * (1 + 0.15 * (uroven - 1))
-	local zad = misto * CFrame.new(0, 0.46, roh - 1.4) -- podlaha uprostred zadniho pruhu
+	local posun = Vybehy.rozvrh(s, k, uroven)
+	local zad = misto * CFrame.new(posun, 0.46, roh - 1.4) -- podlaha uprostred zadniho pruhu
 	local function ozdoba(jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3, neon: boolean?)
 		local p = dil(model, jmeno, cf, velikost, barva, if neon then Enum.Material.Neon else Enum.Material.Plastic)
 		p.CanCollide = false
@@ -255,6 +258,7 @@ local function ozdobyHabitatu(model: Model, misto: CFrame, element: string, urov
 			kus("Breeze", -2.6, 2.7, 0.2, 1.8, 0.14, 0.14, vanek, true) -- mimo kruh, ktery opisuji lopatky vetrniku
 		end
 	end
+	return k
 end
 
 -- Habitat (zadani autora 19. 12.): ohrada pro vic mazlicku jednoho zivlu. misto = stred na povrchu travy.
@@ -313,9 +317,12 @@ function Krajina.habitat(rodic: Instance, misto: CFrame, h: Stavby.Habitat, napi
 				end
 			end
 		end
+		Vybehy.kruh(kulisy, element)
 		kulisy.Parent = model
 	end
-	ozdobyHabitatu(model, misto, element, uroven, s)
+	local k = ozdobyHabitatu(model, misto, element, uroven, s)
+	-- Vzor na podlaze, drobnosti u bocnich plotu a na urovni 3 dominanta (shared/Vybehy)
+	Vybehy.postavit(model, misto, element, uroven, s, meritko, k, h.id)
 	-- Cedulka se zivlem a obsazenosti
 	local kul = dil(model, "Sign", misto * CFrame.new(-roh, 2.8, -roh), Vector3.new(0.36, 0.8, 0.36), drevo, Enum.Material.Plastic)
 	kul.CanCollide = false
@@ -344,14 +351,21 @@ function Krajina.habitat(rodic: Instance, misto: CFrame, h: Stavby.Habitat, napi
 	return misto * CFrame.new(0, 0.49, 0)
 end
 
--- Mince nad habitatem s plnou pokladnou. Vraci model, na ktery server povesi kliknuti.
-function Krajina.mince(rodic: Instance, misto: CFrame): Model
+-- Mince nad habitatem, ze ktereho se vyplati vybrat. pocet = 1 az 3 mince podle toho, kolik zlata ceka
+-- (vic minci = vetsi hromadka). Vraci model, na ktery server povesi kliknuti.
+function Krajina.mince(rodic: Instance, misto: CFrame, pocet: number?): Model
 	local model = Instance.new("Model")
 	model.Name = "Coin"
 	local zlata = rgb(255, 200, 40)
 	local kotouc = dil(model, "Hlavni", misto * CFrame.Angles(0, math.rad(90), 0), Vector3.new(0.4, 2.3, 2.3), zlata, Enum.Material.Metal, Enum.PartType.Cylinder)
 	kotouc.CanCollide = false
 	dil(model, "Mark", misto, Vector3.new(0.44, 1.2, 0.54), rgb(255, 240, 170), Enum.Material.Neon).CanCollide = false
+	-- Dalsi mince hromadky: mensi, niz a kousek za prvni, at se plochy neprekryvaji
+	local dalsi = { CFrame.new(-1.25, -0.7, 0.5), CFrame.new(1.25, -0.8, -0.5) }
+	for i = 2, math.clamp(pocet or 1, 1, 3) do
+		local cf = misto * dalsi[i - 1] * CFrame.Angles(0, math.rad(90), 0)
+		dil(model, "Extra", cf, Vector3.new(0.34, 1.7, 1.7), zlata, Enum.Material.Metal, Enum.PartType.Cylinder).CanCollide = false
+	end
 	-- Neviditelny kvadr kolem mince: at se da trefit mysi i prstem
 	local zasah = Instance.new("Part")
 	zasah.Name = "Hit"

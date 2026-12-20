@@ -39,6 +39,13 @@ function Passy.ma(hrac: Player, jmeno: string): boolean
 	return seznam ~= nil and seznam[jmeno] == true
 end
 
+-- Smi hrac vyhodu passu pouzit? Pass, ktery jeste neni zalozeny (ID 0), nikoho neomezuje:
+-- vyhoda plati vsem, dokud se ID nedoplni. Klient se ridi stejnym pravidlem (Config a atribut Pass_<jmeno>).
+function Passy.smi(hrac: Player, jmeno: string): boolean
+	local id = (Config.PASSY :: { [string]: number })[jmeno]
+	return id == 0 or Passy.ma(hrac, jmeno)
+end
+
 -- Jen pro zkouseni ve Studiu (system Test): hrac ma do konce navstevy vsechny passy, nebo zadny.
 -- Skutecne vlastnictvi u Robloxu se nemeni a pozdejsi odpoved Robloxu uz nic neprepise.
 function Passy.zkusebne(hrac: Player, ma: boolean)

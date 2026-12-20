@@ -41,7 +41,7 @@ local function dil(model: Model, jmeno: string, misto: CFrame, y0: number, y1: n
 	return p
 end
 
-local function trofej(model: Model, misto: CFrame, etapa: Boj.Etapa, ziskana: boolean)
+local function trofej(model: Model, misto: CFrame, etapa: Boj.Etapa, ziskana: boolean, poradi: number)
 	dil(model, "Base", misto, 0, 0.4, 1.8, KAMEN)
 	if not ziskana then
 		return -- prazdny podstavec ceka na dalsiho strazce
@@ -64,8 +64,9 @@ local function trofej(model: Model, misto: CFrame, etapa: Boj.Etapa, ziskana: bo
 	end
 	local tabule = Instance.new("BillboardGui")
 	tabule.Name = "Label"
-	tabule.Size = UDim2.fromScale(5.5, 1)
-	tabule.StudsOffset = Vector3.new(0, 1.6 * m, 0)
+	-- Pohary stoji 3 study od sebe: jmena jsou uzsi a kazde druhe vys, at se neprekryvaji
+	tabule.Size = UDim2.fromScale(4.4, 0.85)
+	tabule.StudsOffset = Vector3.new(0, 1.3 * m + (if poradi % 2 == 0 then 1 else 0), 0)
 	tabule.MaxDistance = 45
 	tabule.Parent = kamen
 	local popis = Instance.new("TextLabel")
@@ -109,7 +110,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	for i, s in strazci do
 		local x = MISTA_X[i]
 		if x then
-			trofej(model, misto * CFrame.new(x, VRCH_ZDI, z), s.etapa, data.patro >= s.patro)
+			trofej(model, misto * CFrame.new(x, VRCH_ZDI, z), s.etapa, data.patro >= s.patro, i)
 		end
 	end
 	model.WorldPivot = misto

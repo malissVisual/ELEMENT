@@ -18,8 +18,10 @@ local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Prekazky = require(ReplicatedStorage.Shared.Prekazky)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
+local Budovy = require(script.Parent.Budovy)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
@@ -167,6 +169,7 @@ local function koupit(hrac: Player, zona: unknown)
 	end
 	data.zony[zona] = Zony.PLNA
 	Data.zmeneno(hrac)
+	Budovy.objevit(hrac) -- ruina, na ktere nic nelezi, se probudi uz koupi parcely
 	Tvorove.obnovit(hrac)
 	local ostrov = Ostrovy.ostrovHrace(hrac)
 	if ostrov then
@@ -265,6 +268,9 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, kde: Kde, index: num
 	end
 	if zprava then
 		oznamit(misto, zprava)
+	end
+	if kde == "zony" then
+		Budovy.objevit(majitel) -- posledni kus na ruine nebo pred jejimi dvermi: arena nebo chovna se probudi
 	end
 	Tvorove.obnovit(majitel)
 	if kdo ~= majitel then
@@ -485,6 +491,12 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 			-- Majitel k ceduli prijde a koupi ji vyzvou.
 			local cena = Zony.cena(zona) or 0
 			local text = if kupovat then Texty.zonaNaProdej(cena) else Texty.zonaZamcena(cena)
+			-- Parcela s neobjevenou ruinou to ma na ceduli: hrac vi, proc si ji koupit (N8)
+			for _, typ in Stavby.TYPY_RUIN do
+				if Stavby.zonaRuiny(data :: any, typ) == zona then
+					text = Texty.zonaSRuinou(cena, kupovat)
+				end
+			end
 			cedule(model, Zony.cedule(ostrov.povrch, zona), ostrov, kupovat, text, Texty.KOUPIT_PARCELU, cena, function(kdo: Player)
 				koupit(kdo, zona)
 			end)
