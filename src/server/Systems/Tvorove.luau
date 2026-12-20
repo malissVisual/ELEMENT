@@ -626,11 +626,19 @@ local function krizit(hrac: Player, idA: unknown, idB: unknown)
 	if not druhA or not druhB then
 		return
 	end
-	local vysledek = Druhy.najit(Boj.krizenec(druhA, druhB, nahodaKrizeni))
-	if not vysledek or not Tvorove.muzeVejce(hrac, data, vysledek) or not Data.pridatZlato(hrac, -Boj.CENA_KRIZENI) then
+	-- Losuje se jen z krizencu, kteri maji kde bydlet. Driv se losovalo ze vsech a kdyz vysel druh bez
+	-- mista, zadost tise propadla, prestoze jiny vysledek teze dvojice by se vesel (nalez z dotyku 20. 12.).
+	local vejdouSe: { Druhy.Druh } = {}
+	for _, id in Boj.moznosti(druhA, druhB) do
+		local d = Druhy.najit(id)
+		if d and Tvorove.muzeVejce(hrac, data, d) then
+			table.insert(vejdouSe, d)
+		end
+	end
+	if #vejdouSe == 0 or not Data.pridatZlato(hrac, -Boj.CENA_KRIZENI) then
 		return
 	end
-	Tvorove.datVejce(hrac, data, vysledek)
+	Tvorove.datVejce(hrac, data, vejdouSe[nahodaKrizeni:NextInteger(1, #vejdouSe)])
 	Data.zmeneno(hrac)
 	obnovit(hrac)
 end

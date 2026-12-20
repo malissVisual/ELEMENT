@@ -497,3 +497,21 @@ Zadání autora přes Zed: habitaty mají být hezčí a na první pohled jiné 
 5. **Breed svítí, i když server odmítne:** s vejcem v hnízdě, které zabírá poslední volné místo, je Breed aktivní, `Krizit` odejde a nic se nestane.
 
 **První další krok:** opravit posun v `Stavba.luau` (souřadnice vztáhnout k `gui.AbsolutePosition`) a zopakovat dotyk na habitat a na štítek parcely na telefonu.
+
+## 20. 12. 2026 · 07:45 · Pomocná relace Claude · Posun tlačítek v Build je opravený (sestavení 073254)
+
+**Jak:** Play ve vlastním procesu Studia nad kopií sestavení `073254` (LocalTest), jeden klient, dočasný profil. Nejdřív okno na šířku PC bez simulátoru (1704 × 764), potom simulovaný iPhone 16 (733 × 391). Střed tlačítka (`AbsolutePosition` + půlka velikosti) jsem porovnal s `WorldToScreenPoint` středu stavby nebo parcely, dotyky šly na souřadnice.
+
+**Prošlo na iPhonu 16:**
+- **Tlačítka nad stavbami:** střed je od středu stavby 0,3 až 1,1 px (Fire 0,9, Water 0,3, Earth 0,4, záhony 0,9 a 1,1). Před opravou to bylo 59 px.
+- **Dotyk přímo na habitat** vybral Earth, Water i Fire Habitat (před opravou dotyk na Earth nevybral nic).
+- **Štítky parcel:** střed je od středu parcely nejvýš 0,9 px. Levý sloupec končí na x 341, cesta je 359–374, pravý sloupec začíná na 392, takže na cestě neleží žádný. `Buy · 50 gold` (394–472) leží na parcele 2 vpravo od hradu, dotyk na něj koupil parcelu 2 (zlato 500 → 450). Písmo 11 px, text se vejde. Snímek `Dotyk-073254-parcely.jpg`.
+- **Půdorys pod prstem:** dotyk na trávník v místě (23, −19,5) položil půdorys na (23, −19), druhý v místě (32, −26,5) na (32, −26), tedy do půl studu (mřížka).
+
+**Prošlo na PC bez simulátoru (posun 0):** tlačítka 0,5 až 1,3 px od staveb, štítky parcel 0,7 px, klik na Earth habitat ho vybral, půdorys záhonu přesně na (−6, 30).
+
+**Konzole:** bez chyby skriptu, jen známé `rbxassetid://203785492`.
+
+**První další krok:** skutečný telefon (dotyk, výřez displeje) a uložení na testovacím účtu.
+
+**20. 12. 07:55 · Claude · 0.32.0 · křížení nepropadne naprázdno** · Nález z dotykové zkoušky: Breed byl aktivní, i když server křížení odmítl (vylosoval druh bez místa), a stisk neudělal nic. Server teď losuje jen z kříženců dvojice, kteří mají kde bydlet (`Boj.moznosti`, `Tvorove.luau`), a tlačítko Breed se řídí stejným pravidlem pro vybranou dvojici (`Hud.luau`). **Play, jeden klient, PC, sestavení `073511`**, profil se čtyřmi habitaty a jediným volným místem ve Water: zpráva `Krizit` pro Mossback + Zephyrl nic nezměnila (zlato 3000, hnízdo prázdné); Vapurr + Dunerake dvanáctkrát za sebou po obnovení profilu dalo vejce pokaždé (7× priroda, 5× led, zlato vždy 2800), dřív by polovina pokusů propadla. V okně Collection: Dunerake + Zephyrl → Breed šedý a nápověda `No free habitat spot…`; Vapurr + Dunerake → Breed fialový, klik dal vejce priroda za 200 zlata. Konzole bez chyb skriptu hry. **Nezkoušeno:** dotyk, dva klienti. Téhož dne pomocná relace potvrdila opravu posunu v Build na simulovaném iPhonu 16 (záznam 07:45 výše).

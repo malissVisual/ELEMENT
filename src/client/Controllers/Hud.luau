@@ -789,6 +789,27 @@ local function postavitSbirku(rodic: Frame)
 	table.insert(obnovovace, function()
 		local s = stav
 		local misto = muzeVejce(nil)
+		-- Vybrana dvojice: aspon jeden z jejich moznych krizencu musi mit kde bydlet (stejne rozhoduje server)
+		if misto and s and #rodice == 2 then
+			local druhA: Druhy.Druh?, druhB: Druhy.Druh? = nil, nil
+			for _, t in s.tvorove do
+				if t.id == rodice[1] then
+					druhA = Druhy.najit(t.druh)
+				elseif t.id == rodice[2] then
+					druhB = Druhy.najit(t.druh)
+				end
+			end
+			misto = false
+			if druhA and druhB then
+				for _, id in Boj.moznosti(druhA, druhB) do
+					local d = Druhy.najit(id)
+					if d and muzeVejce(d) then
+						misto = true
+						break
+					end
+				end
+			end
+		end
 		napoveda.Text = if s ~= nil and volneHnizdo() and not misto then Texty.PLNO else Texty.KRIZENI_NAPOVEDA
 		local jde = #rodice == 2 and misto and zlato() >= Boj.CENA_KRIZENI
 		krizit.Active = jde

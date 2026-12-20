@@ -107,4 +107,17 @@ function Boj.krizenec(rodicA: Druhy.Druh, rodicB: Druhy.Druh, nahoda: Random): s
 	return KRIZENCI[a .. b]
 end
 
+-- Vsechny vysledky, ktere z dvojice mohou vzniknout: kazda kombinace elementu jednou, tedy se stejnou
+-- vahou, s jakou je losuje Boj.krizenec. Server z nich vybira jen ty, pro ktere ma hrac misto,
+-- a okno Breed podle nich pozna, jestli ma tlacitko smysl.
+function Boj.moznosti(rodicA: Druhy.Druh, rodicB: Druhy.Druh): { string }
+	local vysledky: { string } = {}
+	for _, a in rodicA.elementy do
+		for _, b in rodicB.elementy do
+			table.insert(vysledky, KRIZENCI[a .. b])
+		end
+	end
+	return vysledky
+end
+
 return Boj
