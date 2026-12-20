@@ -236,21 +236,22 @@ function Mazlicci.postavit(rodic: Frame, okno: Kniha.Okno)
 	local pocet = text(seznamStrana, 21, Enum.TextXAlignment.Left)
 	pocet.Name = "Count"
 	pocet.Position = UDim2.fromOffset(6, 0)
-	pocet.Size = UDim2.new(1, -360, 0, 44)
+	pocet.Size = UDim2.new(1, -360, 0, 48)
 	Obrazky.limit(pocet, 21)
 	local krizit = tlacitko(seznamStrana, Texty.OKNO_KRIZENI, rgb(200, 90, 200))
 	krizit.Name = "Breed"
 	krizit.AnchorPoint = Vector2.new(1, 0)
 	krizit.Position = UDim2.new(1, -182, 0, 0)
-	krizit.Size = UDim2.fromOffset(150, 44)
+	krizit.Size = UDim2.fromOffset(150, 48)
 	krizit.TextSize = 18
 	Obrazky.vedle(krizit, "Krizeni", 24)
-	prst(krizit, okno.otevritKrizeni, 4)
+	-- Plocha pro prst 44 px: nad tlacitkem lezi krizek okna, proto se pridava hlavne dolu (seznam zacina o 12 niz)
+	prst(krizit, okno.otevritKrizeni, 13)
 	local knizka = tlacitko(seznamStrana, "", rgb(176, 122, 70))
 	knizka.Name = "BookButton"
 	knizka.AnchorPoint = Vector2.new(1, 0)
 	knizka.Position = UDim2.new(1, 0, 0, 0)
-	knizka.Size = UDim2.fromOffset(174, 44)
+	knizka.Size = UDim2.fromOffset(174, 48)
 	knizka.TextSize = 18
 	Obrazky.vedle(knizka, "Kniha", 28)
 	local zare = Instance.new("UIStroke")
@@ -274,7 +275,7 @@ function Mazlicci.postavit(rodic: Frame, okno: Kniha.Okno)
 		seznamStrana.Visible = false
 		knihaStrana.Visible = true
 		kniha.otevrit(nil)
-	end, 4)
+	end, 13)
 	okno.obnovovat(function()
 		krizit.Text = if okno.vejceVChovne() then Texty.VYZVEDNOUT else Texty.OKNO_KRIZENI
 		local sviti = next(nove) ~= nil
@@ -294,8 +295,8 @@ function Mazlicci.postavit(rodic: Frame, okno: Kniha.Okno)
 
 	local seznam = Instance.new("ScrollingFrame")
 	seznam.Name = "Pets"
-	seznam.Position = UDim2.fromOffset(0, 52)
-	seznam.Size = UDim2.new(1, 0, 1, -52)
+	seznam.Position = UDim2.fromOffset(0, 60)
+	seznam.Size = UDim2.new(1, 0, 1, -60)
 	seznam.BackgroundTransparency = 1
 	seznam.BorderSizePixel = 0
 	seznam.ScrollBarThickness = 6

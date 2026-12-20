@@ -87,9 +87,10 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 
 	local zpatky = tlacitko(rodic, Texty.KNIHA_ZPET, rgb(80, 150, 235))
 	zpatky.Name = "Back"
-	zpatky.Size = UDim2.fromOffset(130, 40)
+	zpatky.Size = UDim2.fromOffset(130, 44)
 	zpatky.TextSize = 19
-	prst(zpatky, zpet, 4)
+	-- Pod tlacitkem je jen papir knihy bez ovladani: plocha pro prst smi presahnout dolu
+	prst(zpatky, zpet, 18)
 	local nadpis = text(rodic, 24)
 	nadpis.Name = "Title"
 	nadpis.Position = UDim2.fromOffset(140, 0)

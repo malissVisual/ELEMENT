@@ -43,6 +43,9 @@ local vzory: {[string]: string} = {
 	Zeme = "........###/.....###ll#/...##llllg#/..#lllllgg#/.#lllldggg#/.#llldgggg#/.#lldgggg#/..#dgggg#/.#d####/.#d#/..#",
 	-- Okno My Pets (20. 12.): otevrena kniha sbirky a zamerovac "najdi mazlicka"
 	Kniha = "/.####.####/#wwww#wwww#/#wssw#wkkw#/#wwww#wwww#/#wssw#wssw#/#wwww#wwww#/#wssw#wssw#/#wwww#wwww#/#bbbb#bbbb#/.####r####/.....#r#/......#",
+	-- Pruh pribehu v okne Battle: fajfka vyhrane etapy a koruna krale
+	Fajfka = "/..........##/.........#w#/........#ww#/.......#ww#/.##...#ww#/#w#..#ww#/#ww##ww#/.#wwww#/..#ww#/...##",
+	Koruna = "//.#...##...#/#y#.#yy#.#y#/#yy##yy##yy#/#yyyyyyyyyy#/#yyoyrryoyy#/#yyyyyyyyyy#/#oooooooooo#/.##########",
 	Najit = ".....##/.....##/...######/..#wwwwww#/..#w####w#/###w#rr#w###/###w#rr#w###/..#w####w#/..#wwwwww#/...######/.....##/.....##",
 	Vzduch = "//....####/...#wwww#/..#wwwwww##/.#wwwwwwwww#/#wwwwwwwwww#/#wccccccccc#/.#ssssssss#/..########",
 }

@@ -20,6 +20,7 @@ local Stavba = require(script.Parent.Parent.Stavba)
 local Zapas = require(script.Parent.Zapas)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Vyloha = require(script.Parent.Vyloha)
+local CestaPribehu = require(script.Parent.CestaPribehu)
 local Mazlicci = require(script.Parent.Mazlicci)
 
 local Hud = {}
@@ -157,14 +158,15 @@ end
 -- Pri meritku 1 (PC) pruhy vubec nevzniknou.
 local PRST = 40
 local PRES_RADEK = 3 -- o kolik px navrhu smi pruh nad a pod tlacitkem presahnout ramecek, ve kterem tlacitko lezi
-type Dotyk = { tlacitko: GuiButton, akce: () -> (), pruhy: { TextButton }, dole: number? }
+type Dotyk = { tlacitko: GuiButton, akce: () -> (), pruhy: { TextButton }, dole: number?, nejmene: number? }
 local dotyky: { Dotyk } = {}
 
 -- nejvicDole = kolik px navrhu smi pruh pod tlacitkem nejvys mit (hned pod tlacitkem lezi jine
 -- ovladani, ktere s nim nema spolecny ramecek). Co se nevejde dolu, prida se nahoru.
-local function prst(t: GuiButton, akce: () -> (), nejvicDole: number?)
+-- nejmene = nejmensi plocha v pixelech, kdyz ma byt vetsi nez PRST (okno My Pets a kniha maji 44).
+local function prst(t: GuiButton, akce: () -> (), nejvicDole: number?, nejmene: number?)
 	t.Activated:Connect(akce)
-	table.insert(dotyky, { tlacitko = t, akce = akce, pruhy = {}, dole = nejvicDole })
+	table.insert(dotyky, { tlacitko = t, akce = akce, pruhy = {}, dole = nejvicDole, nejmene = nejmene })
 end
 
 -- okno = okno se zalozkami, celek = meritko celeho HUDu, vOkne = meritko obsahu okna
@@ -180,8 +182,9 @@ local function obnovitDotyky(okno: Frame, celek: number, vOkne: number)
 		local velikost = t.AbsoluteSize
 		local navicX, navicY = 0, 0
 		if m < 0.999 and t.Visible and velikost.X >= 1 and velikost.Y >= 1 then
-			navicX = math.max(0, PRST - velikost.X) / m
-			navicY = math.max(0, PRST - velikost.Y) / m
+			local plocha = d.nejmene or PRST
+			navicX = math.max(0, plocha - velikost.X) / m
+			navicY = math.max(0, plocha - velikost.Y) / m
 		end
 		local pruhy = d.pruhy
 		if navicX <= 0 and navicY <= 0 then
@@ -226,6 +229,9 @@ local function obnovitDotyky(okno: Frame, celek: number, vOkne: number)
 		if nejvicDole and dole > nejvicDole then
 			nahore += dole - nejvicDole
 			dole = nejvicDole
+		elseif nejvicDole and nahore < pulY then
+			-- Nahore neni misto (tlacitko lezi u horniho okraje rodice): co chybi, prida se dolu az po povolenou mez
+			dole = math.min(nejvicDole, dole + (pulY - nahore))
 		end
 		-- Vypnute tlacitko nema reagovat ani okrajem (ani kliknutim ve Zvuky)
 		for _, p in pruhy do
@@ -1304,19 +1310,39 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 	vyber.Size = UDim2.fromScale(1, 1)
 	vyber.BackgroundTransparency = 1
 	vyber.Parent = rodic
-	local cil = text(vyber, 22, Enum.TextXAlignment.Left)
-	cil.Size = UDim2.new(1, 0, 0, 56)
-	cil.BackgroundTransparency = 0
+	-- Pruh cesty pribehem (Controllers/CestaPribehu): 13 znacek, vyhrane zlate, dalsi pulzuje
+	local pruhCesty, ukazCestu = CestaPribehu.postavit(vyber, 672)
+	-- Pod pruhem dalsi etapa: nazev a souper na jednom radku, veta pribehu na druhem
+	local podPruhem = CestaPribehu.VYSKA + 4
+	local cil = Instance.new("Frame")
+	cil.Name = "Next"
+	cil.Position = UDim2.fromOffset(0, podPruhem)
+	cil.Size = UDim2.new(1, 0, 0, 50)
 	cil.BackgroundColor3 = SEDA
+	cil.Parent = vyber
 	zaoblit(cil, 14)
-	Obrazky.limit(cil, 22)
-	local protivnik = Obrazky.misto(vyber, UDim2.fromOffset(32, 28), 56)
-	local odsazeni = Instance.new("UIPadding")
-	odsazeni.PaddingLeft = UDim.new(0, 66)
-	odsazeni.Parent = cil
+	local protivnik = Obrazky.misto(cil, UDim2.fromOffset(30, 25), 46)
+	local nazevEtapy = text(cil, 20, Enum.TextXAlignment.Left)
+	nazevEtapy.Name = "Stage"
+	nazevEtapy.Position = UDim2.fromOffset(60, 3)
+	nazevEtapy.Size = UDim2.new(0.56, -60, 0, 24)
+	nazevEtapy.TextColor3 = Color3.fromRGB(255, 210, 74)
+	Obrazky.limit(nazevEtapy, 20)
+	local silaSoupere = text(cil, 16, Enum.TextXAlignment.Right)
+	silaSoupere.Name = "Rival"
+	silaSoupere.AnchorPoint = Vector2.new(1, 0)
+	silaSoupere.Position = UDim2.new(1, -12, 0, 4)
+	silaSoupere.Size = UDim2.new(0.44, -16, 0, 22)
+	Obrazky.limit(silaSoupere, 16)
+	local vetaEtapy = text(cil, 16, Enum.TextXAlignment.Left)
+	vetaEtapy.Name = "Story"
+	vetaEtapy.Position = UDim2.fromOffset(60, 26)
+	vetaEtapy.Size = UDim2.new(1, -72, 0, 20)
+	vetaEtapy.TextColor3 = Color3.fromRGB(196, 204, 226)
+	Obrazky.limit(vetaEtapy, 16)
 	local seznam = Instance.new("ScrollingFrame")
-	seznam.Position = UDim2.fromOffset(0, 66)
-	seznam.Size = UDim2.new(1, 0, 1, -66)
+	seznam.Position = UDim2.fromOffset(0, podPruhem + 56)
+	seznam.Size = UDim2.new(1, 0, 1, -(podPruhem + 56))
 	seznam.BackgroundTransparency = 1
 	seznam.BorderSizePixel = 0
 	seznam.ScrollBarThickness = 6
@@ -1367,7 +1393,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		local maArenu = s.arena ~= nil
 		bezAreny.Visible = not maArenu
 		cil.Visible = maArenu
-		protivnik.Visible = maArenu
+		pruhCesty.Visible = maArenu
 		seznam.Visible = maArenu
 		-- Arena se nekupuje: hrac ji objevi jako ruinu (N8). Tlacitko do Build ma jen stary profil se stavbou v zasobe.
 		nadpisAreny.Text = if s.arenaZdarma then Texty.arenaChybi(0) else Texty.ARENA_RUINA
@@ -1382,7 +1408,13 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		for _, element in if druhSoupere then druhSoupere.elementy else {} do
 			table.insert(elementySoupere, Druhy.JMENA_ELEMENTU[element])
 		end
-		cil.Text = `{nazev}:  {Texty.level(if druhSoupere then druhSoupere.jmeno else "?", souper.level)}  ·  {table.concat(elementySoupere, " + ")}  ·  HP {souper.maxZivoty}`
+		-- Strazce ma jmeno v nazvu etapy, u zkousky rekne druh radek se silou
+		local etapa = Boj.etapa(patro)
+		local kdo = if etapa.jmeno then Texty.panelUroven(souper.level) else Texty.level(if druhSoupere then druhSoupere.jmeno else "?", souper.level)
+		nazevEtapy.Text = nazev
+		silaSoupere.Text = `{kdo}  ·  {table.concat(elementySoupere, " + ")}  ·  HP {souper.maxZivoty}`
+		vetaEtapy.Text = if s.patro >= Boj.POCET_PATER then Texty.PRIBEH_HOTOV else etapa.uvod
+		ukazCestu(s.patro)
 		obnovitPortrety()
 		for _, stary in seznam:GetChildren() do
 			if stary:IsA("GuiObject") then
@@ -2299,7 +2331,10 @@ local function postavitMenu(gui: Frame): Frame
 		end,
 		text = text,
 		tlacitko = tlacitko,
-		prst = prst,
+		-- Okno My Pets a kniha maji na telefonu plochy pro prst 44 px (ostatni okna PRST)
+		prst = function(t: GuiButton, akce: () -> (), nejvicDole: number?)
+			prst(t, akce, nejvicDole, 44)
+		end,
 		zaoblit = zaoblit,
 		otevritKrizeni = function()
 			otevritKrizeni()
@@ -2609,11 +2644,36 @@ function Hud.start()
 		end
 		return false
 	end
+	-- Jak jde zlato z pokladen vybrat: "vse" tlacitkem Collect (pass Collect All, nebo dokud pass neexistuje),
+	-- "mince" kliknutim na minci nad vybehem, "" kdyz bez passu zadna mince jeste nestoji (server ji postavi
+	-- az od prahu, Tvorove.hromadka). Rada pak neposila na zamcene tlacitko.
+	local function zpusobSberu(): string
+		if (Config.PASSY :: { [string]: number }).SBER_VSEHO == 0 or mamPass("SBER_VSEHO") then
+			return "vse"
+		end
+		local ostrovy = workspace:FindFirstChild("Ostrovy")
+		local ostrov = ostrovy and ostrovy:FindFirstChild("Ostrov_" .. tostring(hrac:GetAttribute("Ostrov")))
+		if ostrov then
+			for _, slozka in ostrov:GetDescendants() do
+				if slozka.Name == "Coin" and slozka.Parent and string.sub(slozka.Parent.Name, 1, 8) == "Habitat_" then
+					return "mince"
+				end
+			end
+		end
+		return ""
+	end
 	-- Cil, na ktery hrac nema dost zlata v penezence: kdyz uz ho ma v pokladnach, staci vybrat, jinak setrit
 	local setriSe = false -- posledni rada jen rika "setri na ...": hrac ceka na zlato a nema co delat
 	local function setrit(s: Stav, cena: number, co: string): (string?, string?)
 		if zlato() + cekaZlata(s) >= cena then
-			return Texty.radaVyber(co), "Zlato"
+			local jak = zpusobSberu()
+			if jak == "vse" then
+				return Texty.radaVyber(co), "Zlato"
+			elseif jak == "mince" then
+				return Texty.radaVyberMince(co), "Zlato"
+			end
+			setriSe = true
+			return Texty.RADA_MINCE_BRZY, "Zlato"
 		end
 		setriSe = true
 		return Texty.radaSetri(co, cena), "Zlato"
@@ -3005,7 +3065,10 @@ function Hud.start()
 			return if mladat > 0 then Texty.RADA_ZASAD else Texty.RADA_ZASAD_DAL, "Farma"
 		end
 		if cekaZlata(s) >= Plodiny.SEZNAM[1].cena then
-			return Texty.RADA_VYBER_ZLATO, "Zlato"
+			local jak = zpusobSberu()
+			if jak ~= "" then
+				return if jak == "vse" then Texty.RADA_VYBER_ZLATO else Texty.RADA_VYBER_MINCE, "Zlato"
+			end
 		end
 		return Texty.RADA_CEKEJ, "Zlato"
 	end
@@ -3070,7 +3133,14 @@ function Hud.start()
 		-- na telefonu by zakryla stitek "New!" a hlavu vyskakujiciho mladete
 		local hraciGui = gui.Parent
 		local scena = hraciGui ~= nil and (hraciGui:FindFirstChild("HatchScene") ~= nil or hraciGui:FindFirstChild("IslandScene") ~= nil)
-		rada.Visible = napoveda ~= nil and hrac:GetAttribute("VPristavu") ~= true and not okno.Visible and not scena
+		-- Panel vybehu (Controllers/VybehPanel) hlasi svuj obdelnik na obrazovce: radu, kterou by prekryl, schova
+		local panel = hrac:GetAttribute("PanelVybehu")
+		local podPanelem = false
+		if typeof(panel) == "Rect" then
+			local odkud, velikost = rada.AbsolutePosition, rada.AbsoluteSize
+			podPanelem = odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
+		end
+		rada.Visible = napoveda ~= nil and hrac:GetAttribute("VPristavu") ~= true and not okno.Visible and not scena and not podPanelem
 		if napoveda and rada.Visible then
 			pokyn.Text = napoveda
 			Obrazky.nastav(obrazekRady, if hostitel then "Domu" else obrazek or obrazkyRad[napoveda] or "Build")

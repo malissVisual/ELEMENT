@@ -270,16 +270,16 @@ local Texty = {
 
 	-- Tutorial: rada nahore na obrazovce
 	RADA_KUP_VEJCE = "Open the Shop and buy your first egg!",
-	RADA_LIHNE_SE = "Your egg is hatching. Plant some Berries in the Farm meanwhile!",
+	RADA_LIHNE_SE = "Your egg is hatching. Tap the seed bag above your farm and plant Berries meanwhile!",
 	RADA_VYLIHNI = "Your egg is ready! Open Nests, press Hatch! and pick a habitat.",
 	RADA_BOJUJ = "Your pet is ready to fight! Open Battle and win your first trial.",
-	RADA_ZASAD = "Feed your baby with food from the farm. Plant Berries in the Farm!",
+	RADA_ZASAD = "Your baby needs food. Tap the seed bag above your farm and plant Berries!",
 	RADA_ROSTE = "Your crops are growing. Collect your gold meanwhile!",
 	RADA_SKLID = "Your crops are ready. Tap the crop above your farm to harvest!",
 	RADA_NAKRM = "You have food! Tap a habitat or open Pets and feed your baby so it grows up.",
 	-- Retez rad pro hrace s mazlickem (Hud, radaSMazlickem): vzdy jedna vec, ktera jde prave ted udelat
 	RADA_NAKRM_DAL = "You have food! Tap a habitat or open Pets and feed your pets to level them up.",
-	RADA_ZASAD_DAL = "Your pets need food to grow. Plant crops in the Farm!",
+	RADA_ZASAD_DAL = "Your pets need food to grow. Tap the seed bag above a farm and plant crops!",
 	RADA_VYBER_ZLATO = "You are out of gold. Tap Collect (top left) to grab what your pets earned.",
 	RADA_CEKEJ = "Your pets are earning gold. Clear junk with your tools for a quick bonus!",
 	-- Druhy mazlicek ma byt jineho zivlu (jen tak z krizeni vznikne novy druh): nejdriv habitat, pak vejce
@@ -692,6 +692,16 @@ Texty.KNIHA_NOVY = "NEW!"
 Texty.KNIHA_CISLA_NEZNAMA = "Power ?  ·  HP ?"
 -- Rada, kdyz hrac nema co delat a na skalkach v mori ceka vejce (Systems/Skalky)
 Texty.RADA_SKALKY = "Egg nests wait on the rocks in the sea. Swim out and bring an egg home!"
+
+-- Sber zlata bez passu Collect All: tlacitko Collect je zamcene, sbira se kliknutim na mince nad vybehy
+Texty.RADA_VYBER_MINCE = "You are out of gold. Tap the coins above your habitats to grab what your pets earned."
+Texty.RADA_MINCE_BRZY = "Your pets are earning gold. Coins will pop up above their habitats soon!"
+function Texty.radaVyberMince(co: string): string
+	return `Your pets earned enough for {co}. Tap the coins above their habitats!`
+end
+
+-- Okno Battle po porazeni krale (pruh pribehu je cely zlaty, kral jde vyzvat znovu)
+Texty.PRIBEH_HOTOV = "Every guardian bows to you. Challenge the Ember King again any time!"
 
 -- Pruh do dalsi urovne: "120 / 180 XP"
 function Texty.xp(mam: number, treba: number): string

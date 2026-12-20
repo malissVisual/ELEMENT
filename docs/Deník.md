@@ -1404,3 +1404,30 @@ Snímky: [panel a hod na PC](T31-1-panel-vybehu-pc.jpg) · [My Pets](T31-2-my-pe
 - **Nezávislá kontrola zdroje (pomocný agent, jen čtení):** žádný vážný nález. Zapracováno: cedule obou mostů u vnějšího zábradlí (nápisy se na rozcestí překrývaly), úsek mostu jako `Atomic` a krátké opakování na klientovi, `Mosty.nacist` nenechá stát most na ostrov o dva dál, zkušební koupě mimo omezovač zpráv, rada v Build podle parcel, komentáře. Bez nálezu: koupě dvakrát, zadarmo, mimo pořadí nebo hostem.
 - **Neověřeno:** dva klienti (host u skládání prken), telefon skutečný ani simulovaný, analyzátor `--!strict`, pracovní složka dohromady s rozdělanými změnami relace Hud (záplaty na ni sedly, sestavení a Play proběhly jen na oddělené kopii).
 - **První další krok:** třetí relace přehraje terasy N3 na tento commit a zvedne rozcestí na vrchol (`Pozemky.VYSKA_ROZCESTI`); relace N4/N8 udělá vlastnictví ostrovů jako množinu, aby šel Frost před Blossomem.
+
+### 20. 12. 2026 15:05 · Claude (pomocná relace „druhá“) · pruh příběhu v okně Battle, plochy pro prst 44 px v My Pets, panel výběhu pod Harborem a rady o sběru a sázení (T37), necommitováno
+
+**Co hráč uvidí** · V okně Battle je nad kartami bojovníků cesta příběhem: 13 značek spojených čarou, zkoušky jako tečky, tři strážci a král jako medailony s portrétem (král s korunkou). Vyhrané etapy jsou zlaté s fajfkou, další etapa pulzuje v barvě svého ostrova, zbytek je šedý s nádechem barvy kapitoly a strážci jsou tmavé siluety se zámkem. Pod pruhem je žlutě název další etapy, vpravo síla soupeře a na druhém řádku věta příběhu. Po výhře značka při návratu na výběr poskočí; u strážce se rozběhne prstenec a rozletí osm jisker. **Volba hráče:** vidí, kolik zkoušek zbývá ke strážci a koho si na něj vychovat, dřív než začne bojovat.
+
+**Soubory** · nový `Controllers/CestaPribehu.luau` (pruh, mimo Hud); v `Hud.luau` řádek etapy v `postavitSouboj` (rámeček `Next` se `Stage`, `Rival`, `Story`), `prst(..., nejmene)` a doplnění plochy dolů, když nahoře není místo, `zpusobSberu()` pro rady a schování rady pod panelem (atribut hráče `PanelVybehu` typu Rect); `Mazlicci.luau` a `Kniha.luau` (hlavička 48, seznam od 60, `Back` 44); `VybehPanel.luau` (hlášení obdélníku, stažení řádků, vlevo začátek pod Collect); `Obrazky.luau` (ikony `Fajfka`, `Koruna`); `Texty.luau` (tři rady o sázení, `RADA_VYBER_MINCE`, `RADA_MINCE_BRZY`, `radaVyberMince`, `PRIBEH_HOTOV`). Server ani čísla se neměnily.
+
+**Ověření · Play v jednom vlastním Studiu, zkušební profil s `pribeh = 1`, sestavení 144133, 144654 a 145323 (poslední už s commitem N2 6f1b22c, 92 skriptů, 0 chyb syntaxe)**
+
+| Co | PC 1894 × 742 | simulovaný iPhone 16 (733 × 391) |
+|---|---|---|
+| Pruh s `patro` 0, 3, 4, 8, 12, 13 | stavy značek, zlatá čára (0, 94, 151, 359, 567, 636 bodů) a texty etapy sedí u všech šesti (145323) | totéž u všech šesti (144654), `patro` 8 a 9 znovu na 145323 |
+| Šířka | pruh 672 bodů, tečky 16, medailony 36, král 40 | pruh x 132..600 v okně 115..616, tečka 11,5 px, medailon 25 px, bez posouvání |
+| Texty pod pruhem | na jednom řádku | výška řádku 16, 14 a 13 px (jména na kartách 13 px), všechny se vešly (`TextFits`) |
+| Karty a `Fight` | dvě celé karty a většina třetí | dvě celé a většina třetí, `Fight` 86 × 40 px |
+| Efekt po výhře | skutečný souboj s Old Thornbackem (144133): po `Continue` medailon poskočil z 0,6; prstenec a 8 jisker u všech čtyř medailonů při změně profilu (145323), po 1,2 s nic nezůstalo | skutečný souboj Frost 1/4 (145323): tečka poskočila bez prstence, po prohře další etapy se pruh nezměnil |
+| Plochy pro prst My Pets a kniha | na PC se nepřidávají | `Breed` 104 × 45, `Book` 121 × 45, terčík 44 × 45, `Feed` 95 × 45, `Back` 90 × 45, šipky 44 × 45; křížek okna 40 × 40 končí na y 87, hlavička začíná na 89, první karta na 134 (144654) |
+| Klepnutí na okraj | | horní okraj `Book` (y 90) otevřel knihu, spodní okraj plochy křížku (y 86) okno zavřel |
+| Panel výběhu, 4 mazlíčci | vlevo začíná na y 148 pod `Collect` (do 112) a příjmem (do 142) | y 41..324, `Harbor` y 7..38 zůstal celý; rada zmizela, po zavření panelu se vrátila; `Feed` 86 × 44 |
+
+Rady (iPhone, čtené z HUDu, 144654): `Your baby needs food. Tap the seed bag above your farm and plant Berries!` s prázdnou farmou a 30 zlata (pytlík nad farmou ve světě stál). Bez passu Collect All (v kopii místa `SBER_VSEHO = 1`, `passy` false, `Collect` se zámkem): s mincí `You are out of gold. Tap the coins above your habitats…` a `Your pets earned enough for the first bridge part. Tap the coins above their habitats!`; bez mince `Coins will pop up above their habitats soon!` a u farmy čekací rada. S passem zůstalo `Tap Collect (top left)!`. Všechny se vešly do rámečku rady na telefonu. Střídání rady o skalkách s čekací radou z T31 je teď změřené: 14 až 15 s ze 45 s. Klient i server 0 chyb skriptů ve všech bězích.
+
+**Neověřeno** · skutečný telefon; na posledním sestavení 145323 jsem na telefonu znovu neprocházel My Pets, panel a rady (od 144654 se v mých souborech změnily jen dvě barvy pruhu, přibyl ale commit N2 se změnou jednoho bloku rad v `Hud.luau`); souboj s králem a efekt u něj jen změnou profilu; kontrola typů jen jako `loadstring` a běh. Texty `castle nest` v okně Breed a u passu zůstaly (věž se jinde jmenuje tower), nechávám na rozhodnutí vedoucí relace.
+
+Snímky: [začátek příběhu](T37-1-pruh-zacatek-pc.jpg) · [před králem](T37-2-pruh-pred-kralem-pc.jpg) · [hotovo s prstencem](T37-3-pruh-hotovo-efekt-pc.jpg) · [iPhone 16](T37-4-pruh-iphone16.jpg) · [panel pod Harborem](T37-5-panel-a-harbor-iphone16.jpg). Scénář [[Testy#T37 Pruh příběhu v okně Battle, plochy pro prst a rady o sběru|T37]].
+
+**První další krok** · T37 kroky 6 až 8 na skutečném telefonu; po vložení řádků o cílovém ostrově rad od relace „Předání práce“ znovu sestavit a přečíst radu k mostu.

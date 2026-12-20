@@ -37,7 +37,8 @@ local SEDY_TEXT = rgb(170, 178, 200)
 
 local SIRKA = 372 -- sirka panelu v bodech navrhu (meritko jako Hud: 790 x 500)
 local PRST = 44 -- nejmensi vyska tlacitka Feed a krizku ve skutecnych pixelech
-local NAHORE = 62 -- panel zacina pod horni radou pocitadel (body navrhu)
+local NAHORE = 62 -- panel zacina pod horni radou pocitadel a tlacitkem Harbor (body navrhu)
+local NAHORE_VLEVO = 148 -- vlevo je pod pocitadly jeste Collect a prijem za minutu; kdyz se panel vejde, zacne az pod nimi
 local PEVNA = "\u{00A0}" -- pevna mezera: napis na tlacitku se nezalomi, jen zmensi
 local PREHLED = 0.4 -- jak casto se kontroluji vybehy a zavreni (sekundy)
 local ODEJIT = 55 -- hrac dal od vybehu: panel se zavre
@@ -385,6 +386,17 @@ local function postavit(): ScreenGui
 		-- Na nizke obrazovce (telefon nalezato ma 500 bodu navrhu na vysku) jsou radky tesneji, at se vejdou ctyri
 		local vyskaRadku = prst + (if velikost.Y / pomer < 560 then 8 else 12)
 		local hlava = prst + 10
+		-- Kdyz by se panel pod horni radu (pocitadla, Harbor) nevesel, radky se nejdriv stahnou k sobe
+		local obyvatel = 0
+		for _, tvor in s.tvorove do
+			if tvor.domov == id then
+				obyvatel += 1
+			end
+		end
+		if obyvatel > 0 then
+			local naRadky = velikost.Y / pomer - NAHORE - 6 - hlava - 48
+			vyskaRadku = math.clamp(math.floor(naRadky / obyvatel), prst + 6, vyskaRadku)
+		end
 
 		local zivel = Druhy.JMENA_ELEMENTU[h.element :: Druhy.Element] or h.element
 		Obrazky.nastav(znak, h.element)
@@ -479,7 +491,8 @@ local function postavit(): ScreenGui
 		panel:SetAttribute("Prst", math.floor(prst * pomer + 0.5))
 		-- Pocet radku meni vysku panelu: vyska polohy se prepocita, strana zustava (urcuje ji umistit pri otevreni)
 		local volno = plocha.Size.Y.Offset - panel.Size.Y.Offset - 6
-		panel.Position = UDim2.new(panel.Position.X.Scale, panel.Position.X.Offset, 0, math.max(6, math.min(NAHORE, volno)))
+		local horni = if panel.AnchorPoint.X > 0.5 or volno < NAHORE_VLEVO then NAHORE else NAHORE_VLEVO
+		panel.Position = UDim2.new(panel.Position.X.Scale, panel.Position.X.Offset, 0, math.max(6, math.min(horni, volno)))
 	end
 
 	-- Panel stoji u kraje obrazovky na opacne strane, nez je vybeh, at je na mazlicky videt
@@ -496,9 +509,18 @@ local function postavit(): ScreenGui
 		panel.AnchorPoint = Vector2.new(if vpravo then 1 else 0, 0)
 		-- Kdyz se vysoky panel (ctyri mazlicci na telefonu) pod horni radu nevejde, posune se vys
 		local volno = plocha.Size.Y.Offset - panel.Size.Y.Offset - 6
-		panel.Position = UDim2.new(if vpravo then 1 else 0, if vpravo then -14 else 14, 0, math.max(6, math.min(NAHORE, volno)))
+		local horni = if vpravo or volno < NAHORE_VLEVO then NAHORE else NAHORE_VLEVO
+		panel.Position = UDim2.new(if vpravo then 1 else 0, if vpravo then -14 else 14, 0, math.max(6, math.min(horni, volno)))
 		panel:SetAttribute("Vpravo", vpravo)
 	end
+	-- Hud podle obdelniku panelu schova radu, kterou by panel prekryl (na telefonu konec jejiho radku)
+	local function hlasit()
+		local odkud = panel.AbsolutePosition
+		hrac:SetAttribute("PanelVybehu", if g.Enabled then Rect.new(odkud, odkud + panel.AbsoluteSize) else nil)
+	end
+	panel:GetPropertyChangedSignal("AbsolutePosition"):Connect(hlasit)
+	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(hlasit)
+	g:GetPropertyChangedSignal("Enabled"):Connect(hlasit)
 	g:SetAttribute("Umistit", 0)
 	g:GetAttributeChangedSignal("Umistit"):Connect(umistit)
 	g:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
