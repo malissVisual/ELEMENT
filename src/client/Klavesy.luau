@@ -9,7 +9,7 @@ local Styl = require(script.Parent.Styl)
 local Klavesy = {}
 
 local VYSKA = 22
-local stitky: { [Frame]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local stitky: { [Frame]: boolean } = {}
 local vstupy: InputContext? = nil
 
 local function naKlavesnici(): boolean
@@ -29,6 +29,9 @@ function Klavesy.stitek(rodic: GuiObject, napis: string, kde: UDim2): Frame
 	t.ZIndex = 8
 	f.Visible = naKlavesnici()
 	stitky[f] = true
+	f.Destroying:Connect(function()
+		stitky[f] = nil
+	end)
 	return f
 end
 

@@ -533,6 +533,13 @@ local function lzeZde(s: Stav, u: Umisteni): (boolean, string?)
 	if not u.x or not u.z then return false, nil end
 	local c, zaGemy = cena(s, u)
 	if not c then return false, nil end
+	if u.presun and u.typ == "habitat" then
+		for _, h in s.habitaty do
+			if h.id == u.presun and h.puvodni and h.o == vybrany and h.x == u.x and h.z == u.z then
+				return true, nil -- stary tesny vybeh se jen otaci na svem miste (server: Budovy.presunout)
+			end
+		end
+	end
 	local ok, duvod = Stavby.lzePolozit(Staveniste.rozlozeni(s :: any), u.typ, vybrany, u.x, u.z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u), nil, Stavby.otoceni(u.r))
 	if not ok then
 		return false, textDuvodu(duvod)
@@ -1477,22 +1484,6 @@ local function nastehovat(id: number)
 	end)
 end
 
--- O krok zpet: z vyberu domova, z mapy, jinak konec Build (tlacitko Back, Q a B)
-local function zpet()
-	if VyberDomova.doseda() then
-		return
-	elseif presazuji then
-		presazuji = nil
-		obnovit()
-	elseif lista.mapa and not umisteni then
-		lista.mapa = false
-		oznacena = nil
-		obnovit()
-	else
-		zavrit()
-	end
-end
-
 -- Zacne umistovat: nahled se objevi na prvnim volnem miste (nebo tam, kde stavba stoji)
 local function zacitUmisteni(u: Umisteni)
 	local s = stav
@@ -1545,6 +1536,24 @@ local function zrusitUmisteni()
 		zavrit()
 	else
 		obnovit()
+	end
+end
+
+-- O krok zpet: z vyberu domova, z mapy, jinak konec Build (tlacitko Back, Q a B)
+local function zpet()
+	if VyberDomova.doseda() then
+		return
+	elseif presazuji then
+		presazuji = nil
+		obnovit()
+	elseif lista.mapa and not umisteni then
+		lista.mapa = false
+		oznacena = nil
+		obnovit()
+	elseif umisteni then
+		zrusitUmisteni() -- stejne jako kostka Cancel, nabidka zustane
+	else
+		zavrit()
 	end
 end
 

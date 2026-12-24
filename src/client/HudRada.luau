@@ -271,6 +271,9 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 	local function oslavit(u: Ukol)
 		slaviDo = os.clock() + OSLAVA
 		hotovy = u
+		if (rozdelit(u.text)) == sledovany then
+			sledovany = nil -- splneny ukol uz nikam nevede, ani kdyby prisel znovu
+		end
 		videne[(rozdelit(u.text))] = nil -- az prijde priste, zase se predstavi
 		kreslit()
 		zablesknout(Styl.ZELENA)

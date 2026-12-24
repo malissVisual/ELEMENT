@@ -23,6 +23,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Davky = require(script.Parent.Parent.Davky)
+local Odemceni = require(script.Parent.Parent.Odemceni)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Smerovka = require(script.Parent.Parent.Smerovka)
 local Styl = require(script.Parent.Parent.Styl)
@@ -308,7 +309,8 @@ end
 local function hlidatCil()
 	local postava = hrac.Character
 	local s = stav
-	local chci = s ~= nil and postava ~= nil and postava:FindFirstChild("CarriedEgg") ~= nil and Sceny.jsemDoma() and volneHnizdo(s)
+	-- Jen u prvniho vejce a prvnich kroku: dal uz hrac cestu k vezi zna (autor 24. 12.)
+	local chci = s ~= nil and (s.startHotov == false or Odemceni.prvniKroky()) and postava ~= nil and postava:FindFirstChild("CarriedEgg") ~= nil and Sceny.jsemDoma() and volneHnizdo(s)
 	if not chci then
 		schovatCil()
 	elseif not cil then

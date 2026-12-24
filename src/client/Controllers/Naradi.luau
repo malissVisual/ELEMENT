@@ -491,7 +491,8 @@ local function prednostBudov()
 	local prvni: ProximityPrompt? = rozdelana
 	if prvni then
 		local dil = prvni.Parent
-		if not kde or not dil or not dil:IsA("BasePart") or not dil:IsDescendantOf(workspace) or (dil.Position - kde).Magnitude > prvni.MaxActivationDistance then
+		if not kde or not dil or not dil:IsA("BasePart") or not dil:IsDescendantOf(workspace) or (dil.Position - kde).Magnitude > prvni.MaxActivationDistance + Prekazky.KROK_STRANOU + 1 then
+			-- Rezerva: kdo kopl z okraje dosahu, ten po uderu ustoupi kousek za nej
 			rozdelana, prvni = nil, nil
 		end
 	end

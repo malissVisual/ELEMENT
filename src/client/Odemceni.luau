@@ -95,7 +95,7 @@ local VRSTVY: { [string]: string } = {
 local stav: Stav? = nil
 local ma: { [string]: boolean } = {}
 local posluchaci: { (jmeno: string, slavit: boolean) -> () } = {}
-local novacek = false -- hrac v teto navsteve zacal bez mazlicka
+local novacek = false -- hrac jeste nezvedl zadnemu mazlickovi uroven
 local dalsi = 0 -- kdy smi prijit dalsi novinka
 
 local function vrstva(gui: Instance)
@@ -142,7 +142,7 @@ function Odemceni.potrebuje(jmeno: string)
 	end
 end
 
--- Prvni kroky: hrac zacal v teto navsteve a jeste si neprosel cele kolecko vejce, vybeh, farma, krmeni. Konci
+-- Prvni kroky: hrac si jeste neprosel cele kolecko vejce, vybeh, farma, krmeni. Konci
 -- prvnim povysenim mazlicka (autor 24. 12.: ukazat zacatek a pak nechat hrace volne hrat). Potom sipky vedou
 -- jen k ukolu, ktery si hrac sam vybere v seznamu (client/HudRada).
 function Odemceni.prvniKroky(): boolean
@@ -163,10 +163,10 @@ Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		novacek = true
 	end
 	if hraje then
-		novacek = false
 		vsechno()
-	elseif nejvyssi(novy) >= 2 then
-		novacek = false -- tlacitka se dal objevuji po jednom
+	end
+	if novy.patro > 0 or nejvyssi(novy) >= 2 then
+		novacek = false -- tlacitka se novemu hraci dal objevuji po jednom
 	end
 end)
 

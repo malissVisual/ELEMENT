@@ -471,7 +471,16 @@ local function presunout(hrac: Player, typ: unknown, ktery: unknown, o: unknown,
 	local otoceni: number? = if r == nil then nil else Stavby.otoceni(r) -- nil = otoceni zustava
 	if typ == "habitat" then
 		local h = Tvorove.najitHabitat(data, ktery)
-		if not h or Stavenist.bezi(h) or not lze(data, "habitat", o, x, z, "habitat", h.id, h.uroven) then
+		if not h or Stavenist.bezi(h) then
+			return
+		end
+		if h.puvodni and h.o == o and h.x == x and h.z == z then
+			h.r = otoceni or h.r -- stary tesny vybeh se jen otaci, puvodni rozmer mu zustane
+			Data.zmeneno(hrac)
+			Tvorove.obnovit(hrac)
+			return
+		end
+		if not lze(data, "habitat", o, x, z, "habitat", h.id, h.uroven) then
 			return
 		end
 		h.o, h.x, h.z = o :: number, x :: number, z :: number

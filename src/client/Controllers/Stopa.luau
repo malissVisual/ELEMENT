@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
+local Skalky = require(ReplicatedStorage.Shared.Skalky)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Okna = require(script.Parent.Parent.Okna)
@@ -80,6 +81,22 @@ local function najitCil(rada: Hud.RadaTed, ja: Vector3): Cil?
 	local citac = rada.citac
 	if citac == "nese" and s.startHotov == false then
 		zkusit("vejce", (povrch * CFrame.new(Stavby.DVOREK.x, 0, Stavby.DVOREK.z)).Position, 4, 11)
+	elseif citac == "nese" then
+		-- Nejblizsi hnizdo v mori, ze ktereho jde prave ted vejce vzit (vyzvu zapina Controllers/Skalky)
+		local skalky = workspace:FindFirstChild(Skalky.SLOZKA)
+		for _, skala in if skalky then skalky:GetChildren() else {} do
+			local hnizdo = skala:FindFirstChild("Nest")
+			local vyzva = hnizdo and hnizdo:FindFirstChildWhichIsA("ProximityPrompt", true)
+			if hnizdo and hnizdo:IsA("BasePart") and vyzva and vyzva.Enabled then
+				zkusit(skala.Name, hnizdo.Position, 4, 9)
+			end
+		end
+	elseif citac == "budov" and rada.obrazek == "Krumpac" then
+		for typ, m in s.ruiny or {} do
+			if (m :: any).stavba then
+				zkusit("ruina" .. typ, Stavby.svet(povrch, m.o, m.x, m.z).Position, Stavby.strana(typ) / 2, 12)
+			end
+		end
 	elseif citac == "osazeno" or (citac == "jidlo" and rada.obrazek == "Farma") then
 		for i, farma in s.zahony do
 			local pole = s.farma[i]

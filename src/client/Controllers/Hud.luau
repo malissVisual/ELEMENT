@@ -1325,7 +1325,7 @@ function Hud.start()
 	local function radaSMazlickem(s: Stav, zbyva: number?): (string?, string?)
 		local mam = zlato()
 		local lihneSe = zbyva ~= nil and zbyva > 0
-		local nejvyssi, dorostlych, mladat, naHod = 1, 0, 0, false -- naHod = jidlo staci aspon na jeden hod
+		local nejvyssi, dorostlych, mladat, naHod = 1, 0, 0, false -- naHod = jidlo staci aspon na jeden hod mladeti
 		for _, tvor in s.tvorove do
 			nejvyssi = math.max(nejvyssi, tvor.level)
 			if tvor.level >= Druhy.LEVEL_KRIZENI then
@@ -1333,7 +1333,7 @@ function Hud.start()
 			else
 				mladat += 1
 			end
-			if tvor.level < Config.TVOROVE.MAX_LEVEL then
+			if tvor.level < Druhy.LEVEL_KRIZENI then
 				naHod = naHod or s.jidlo >= Druhy.davka(tvor.level, tvor.xp)
 			end
 		end
@@ -1584,6 +1584,8 @@ function Hud.start()
 		end
 		return Rady.CEKEJ, "Krumpac"
 	end
+	local nenasel = 0 -- od kdy vybrany ukol v seznamu chybi (0 = nechybi)
+	local kyvPristavu = 0
 	table.insert(obnovovace, function()
 		local s = stav
 		if not s then
@@ -1679,9 +1681,16 @@ function Hud.start()
 						break
 					end
 				end
-				if not nasel then
+				if nasel then
+					nenasel = 0
+				elseif nenasel == 0 then
+					nenasel = os.clock() -- neco nalehavejsiho ho na chvili vystridalo (zrala uroda, plny vybeh)
+				elseif os.clock() - nenasel > 90 then
+					nenasel = 0
 					karta.pustit()
 				end
+			else
+				nenasel = 0
 			end
 		end
 		-- Behem kratke sceny (lihnuti, prulet nad novym ostrovem; vrstvy z Sceny.preskoceni) rada mizi:
@@ -1722,6 +1731,12 @@ function Hud.start()
 			else nil
 		if naOcich == Rady.PRISTAV then
 			pozvankaVidet += ubehlo
+			-- Pristav nema dlazdici dole: k vybranemu ukolu poskakuje tlacitko Harbor
+			local harbor = plocha:FindFirstChild("Cesta")
+			if vede and harbor and harbor:IsA("GuiObject") and ted - kyvPristavu > 1.6 then
+				kyvPristavu = ted
+				Styl.poskocit(harbor, 1.18)
+			end
 		end
 		local oKterem = ostrovRady
 		if oKterem and naOcich == Rady.novyOstrov(oKterem, Config.OSTROVY[oKterem].jmeno) then
