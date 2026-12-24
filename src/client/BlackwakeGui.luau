@@ -120,6 +120,7 @@ function Gui.new(parent: Instance)
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Visible = false
 	local rim = outline(panel, gold, 2)
+	Styl.plastika(panel, 56, 4)
 	local scale = Instance.new("UIScale")
 	scale.Parent = panel
 	local function resize()

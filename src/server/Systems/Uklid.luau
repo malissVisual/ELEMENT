@@ -137,7 +137,7 @@ local function koupit(hrac: Player, zona: unknown)
 	end
 	data.zony[zona] = Zony.PLNA
 	Data.zmeneno(hrac)
-	Budovy.objevit(hrac) -- ruina, na ktere nic nelezi, se probudi uz koupi parcely
+	Budovy.objevit(hrac) -- ruinu, na ktere nic nelezi, jde dostavet hned po koupi parcely
 	Tvorove.obnovit(hrac)
 	local ostrov = Ostrovy.ostrovHrace(hrac)
 	if ostrov then
@@ -271,7 +271,7 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, index: number, kus: 
 	if zprava then
 		oznamit(misto, zprava)
 	end
-	Budovy.objevit(majitel) -- posledni kus na ruine nebo pred jejimi dvermi: arena nebo chovna se probudi
+	Budovy.objevit(majitel) -- posledni kus na ruine nebo pred jejimi dvermi: hrac ji muze zacit dostavovat
 	Tvorove.obnovit(majitel)
 	if kdo ~= majitel then
 		Tvorove.obnovit(kdo) -- at pomocnik hned vidi sve zlato ve stavu

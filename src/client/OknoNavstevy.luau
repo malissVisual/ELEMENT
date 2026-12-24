@@ -44,10 +44,21 @@ local RUZOVA = hex("A34D68")
 local W, H, MEZERA = 236, 160, 9
 -- Prahy ramu cedulky u srdicka, stejne jako RAMY v shared/Navstevy
 local STRIBRNY, ZLATY = 10, 50
+local BILA = Color3.new(1, 1, 1)
 local OBLOHY = { hex("8FD3FF"), hex("FFC7A8"), hex("C5B4FF"), hex("A5EBC4") }
 
 -- Zkusebni nabidka: karty s vymyslenymi hraci, dokud se okno nezavre
 local ukazka: { Hostitel }? = nil
+
+-- Stitek s cislem a tmavym obrysem, at vystoupi z barevne karty
+local function cip(rodic: Instance, jmeno: string, x: number, y: number, w: number, h: number, barva: Color3, klic: string, velikost: number): TextLabel
+	local t = Styl.cip(rodic, jmeno, x, y, w, h, barva, klic, velikost)
+	local ram = t.Parent
+	if ram and ram:IsA("GuiObject") then
+		Styl.obtah(ram, Styl.INK, 2)
+	end
+	return t
+end
 
 local function cislo(p: Player, atribut: string): number
 	local v = p:GetAttribute(atribut)
@@ -93,9 +104,12 @@ function OknoNavstevy.postavit()
 
 	-- Muj ostrov: srdce a druhy, at je s cim se porovnat
 	local muj = Styl.ram(panel, "Mine", 206, 12, 484, 36, Styl.VNITREK, 11)
-	Styl.text(muj, "Name", 12, 4, 200, 28, 17, Styl.TLUMENA, Enum.TextXAlignment.Left).Text = T.muj
-	local mojeSrdce = Styl.cip(muj, "Hearts", 226, 4, 120, 28, RUZOVA, "Krizeni", 17)
-	local mojeDruhy = Styl.cip(muj, "Species", 354, 4, 120, 28, Styl.KARTA, "Kniha", 17)
+	Styl.obtah(muj, Styl.INK, 2)
+	local mujNadpis = Styl.text(muj, "Name", 12, 4, 200, 28, 19, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obrys(mujNadpis, 2)
+	mujNadpis.Text = T.muj
+	local mojeSrdce = cip(muj, "Hearts", 226, 4, 120, 28, RUZOVA, "Krizeni", 18)
+	local mojeDruhy = cip(muj, "Species", 354, 4, 120, 28, Styl.KARTA, "Kniha", 18)
 
 	------------------------------------------------------------------------
 	-- Karty
@@ -114,8 +128,7 @@ function OknoNavstevy.postavit()
 	local karty: { Karta } = {}
 	local function novaKarta(i: number): Karta
 		local ram = Styl.ram(posuv, "Island" .. i, 4 + (i - 1) % 3 * (W + MEZERA), 4 + (i - 1) // 3 * (H + 8), W, H, Styl.KARTA, 13)
-		Styl.okraj(ram, H, 4)
-		Styl.obtah(ram, Styl.INK, 2.5)
+		Styl.obtah(ram, Styl.INK, 2)
 		local scena = Styl.ram(ram, "Stage", 8, 8, 96, 100, Color3.new(1, 1, 1), 11)
 		scena.ClipsDescendants = true
 		Styl.obtah(scena, Styl.INK, 2.5)
@@ -139,13 +152,15 @@ function OknoNavstevy.postavit()
 		navstivit.napis.Text = T.navstivit
 		local k: Karta = {
 			ram = ram, scena = scena, pohled = pohled, tvar = tvar,
-			jmeno = Styl.text(ram, "Name", 112, 6, 118, 26, 19, Styl.KREM, Enum.TextXAlignment.Left),
-			srdci = Styl.cip(ram, "Hearts", 112, 35, 56, 26, RUZOVA, "Krizeni", 15),
-			druhu = Styl.cip(ram, "Species", 172, 35, 58, 26, Styl.VNITREK, "Kniha", 15),
-			nej = Styl.text(ram, "Best", 112, 66, 118, 40, 17, Styl.ZLATA, Enum.TextXAlignment.Left),
+			jmeno = Styl.text(ram, "Name", 112, 5, 118, 27, 20, Styl.KREM, Enum.TextXAlignment.Left),
+			srdci = cip(ram, "Hearts", 112, 35, 56, 26, RUZOVA, "Krizeni", 15),
+			druhu = cip(ram, "Species", 172, 35, 58, 26, Styl.VNITREK, "Kniha", 15),
+			nej = Styl.text(ram, "Best", 112, 66, 118, 40, 18, Styl.ZLATA, Enum.TextXAlignment.Left),
 			navstivit = navstivit, id = math.huge, klic = "", herec = nil,
 		}
 		k.nej.TextWrapped = true
+		Styl.obrys(k.jmeno, 2)
+		Styl.obrys(k.nej, 1.8)
 		okno.prst(navstivit.t, function()
 			local id = k.id
 			okno.zavrit()
@@ -172,6 +187,10 @@ function OknoNavstevy.postavit()
 		local klic = if druh then `{druh.id}_{faze}` else "-"
 		if klic ~= k.klic then
 			k.klic = klic
+			-- Karta ma barvu nejlepsiho mazlicka toho ostrova
+			local prvni = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[1]] else Styl.MODRA
+			local druha = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]] else Styl.MODRA
+			Scenka.prechod(k.ram, Styl.KARTA:Lerp(prvni, 0.7), Styl.VNITREK:Lerp(druha, 0.25))
 			local stary = k.herec
 			if stary then
 				stary.model:Destroy()
@@ -184,8 +203,8 @@ function OknoNavstevy.postavit()
 	-- Vlastni ostrov pod jednou radou karet. Pri vic nez trech hracich patri cele okno jim.
 	------------------------------------------------------------------------
 	local doma = Styl.ram(panel, "MyIsland", 16, 234, 728, 156, Styl.KARTA, 13)
-	Styl.okraj(doma, 156, 4)
-	Styl.obtah(doma, Styl.INK, 2.5)
+	Scenka.prechod(doma, Styl.KARTA:Lerp(Styl.AKCENT.Pristav, 0.6), Styl.VNITREK:Lerp(Styl.AKCENT.Pristav, 0.15))
+	Styl.obtah(doma, Styl.INK, 2)
 	doma.Visible = false
 	local domaScena = Styl.ram(doma, "Stage", 8, 8, 316, 136, Color3.new(1, 1, 1), 11)
 	domaScena.ClipsDescendants = true
@@ -196,13 +215,15 @@ function OknoNavstevy.postavit()
 		local stred = Vector3.new(0, 3.3, 0)
 		domaKamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 3.4, -20.5), stred)
 	end
-	Styl.cip(doma, "HeartIcon", 338, 12, 44, 40, RUZOVA, "Krizeni", 26).Visible = false
+	cip(doma, "HeartIcon", 338, 12, 44, 40, RUZOVA, "Krizeni", 26).Visible = false
 	local domaPocet = Styl.text(doma, "Count", 392, 10, 324, 44, 32, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obrys(domaPocet, 2.5)
 	local domaKolik = Styl.text(doma, "Next", 338, 58, 378, 28, 20, Styl.ZLATA, Enum.TextXAlignment.Left)
+	Styl.obrys(domaKolik, 2)
 	local pruh = Styl.ram(doma, "Bar", 338, 90, 374, 22, Styl.VNITREK, 11)
 	Styl.obtah(pruh, Styl.INK, 2.5)
 	local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 22, RUZOVA, 11)
-	Styl.text(doma, "Tip", 338, 118, 378, 24, 17, Styl.TLUMENA, Enum.TextXAlignment.Left).Text = T.ramRada
+	Styl.text(doma, "Tip", 338, 118, 378, 24, 17, Styl.KREM, Enum.TextXAlignment.Left).Text = T.ramRada
 
 	local cedule: Model? = nil
 	local srdicko: Model? = nil
@@ -248,7 +269,7 @@ function OknoNavstevy.postavit()
 			local podil = if dalsi then (ja.srdci - od) / (dalsi - od) else 1
 			vypln.Visible = podil > 0
 			vypln.Size = UDim2.new(math.max(podil, 0.06), 0, 1, 0)
-			vypln.BackgroundColor3 = if dalsi then RUZOVA else Styl.ZLATA
+			vypln.BackgroundColor3 = if dalsi then RUZOVA:Lerp(BILA, 0.2) else Styl.ZLATA
 			if cedule then
 				Navstevy.napsatSrdce(cedule, ja.srdci)
 			end
@@ -301,6 +322,7 @@ function OknoNavstevy.postavit()
 	local morePohled, moreKamera = Scenka.pohled(more, 24)
 	local lod: Lodka.Lodka? = nil
 	local nadpis = Styl.text(sam, "Title", 364, 74, 380, 40, 26, Styl.ZLATA)
+	Styl.obrys(nadpis, 2.5)
 	nadpis.Text = T.sam
 	local popis = Styl.text(sam, "Text", 372, 120, 364, 84, 20, Styl.KREM)
 	popis.TextWrapped = true

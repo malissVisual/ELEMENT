@@ -17,10 +17,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local PraniMazlicka = require(script.Parent.Parent.PraniMazlicka)
+local Scenka = require(script.Parent.Parent.Scenka)
 local Styl = require(script.Parent.Parent.Styl)
 local Kniha = require(script.Parent.Kniha)
 local Partak = require(script.Parent.Partak)
@@ -243,6 +245,12 @@ local RAZENI: { (Tvor) -> number } = {
 	end,
 }
 
+-- Karta a jeviste v barve zivlu. Krizenec prechazi z prvniho do druheho.
+local function barvyDruhu(druh: Druhy.Druh): (Color3, Color3)
+	local prvni = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
+	return prvni, Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]]
+end
+
 -- Cely rust mazlicka od vylihnuti po dospelost, 0 az 1 (tri zastavky: Baby 0, Junior 0.5, Adult 1)
 local function rust(tvor: Tvor): number
 	return math.clamp((Druhy.faze(tvor.level) - 1 + (if Druhy.dalsiFaze(tvor.level) then Druhy.postupFaze(tvor.level, tvor.xp) else 0)) / 2, 0, 1)
@@ -312,6 +320,7 @@ local function postavit()
 
 	-- Jeviste: pozadi v barve zivlu, pomalu se tocici paprsky a mazlicek na podstavci
 	local jeviste = Styl.ram(hlavni, "Stage", 14, 44, 264, 342, Styl.VNITREK, 16)
+	local ramJeviste = Styl.obtah(jeviste, Styl.KARTA, 3)
 	local pozadi = Instance.new("CanvasGroup") -- na rozdil od ClipsDescendants orizne i otocene paprsky
 	pozadi.Name = "Backdrop"
 	pozadi.Size = UDim2.fromOffset(264, 192)
@@ -339,6 +348,7 @@ local function postavit()
 	local jmenovka = Styl.ram(detail, "NameRow", 14, 6, 190, 28)
 	Styl.rada(jmenovka, 8, Enum.HorizontalAlignment.Left)
 	local jmeno = Styl.volnyText(jmenovka, "Name", 28, 22, nil, 1)
+	Styl.obrys(jmeno, 2.2)
 	local vzacnost = Styl.ram(jmenovka, "Rarity", 0, 0, 0, 22, Styl.TLUMENA, 8)
 	vzacnost.AutomaticSize = Enum.AutomaticSize.X
 	vzacnost.LayoutOrder = 2
@@ -349,11 +359,11 @@ local function postavit()
 	local vzacnostText = Styl.volnyText(vzacnost, "Text", 22, 15, Styl.INK)
 	local zivlyDetail = { Obrazky.misto(detail, UDim2.fromOffset(240, 20), 24), Obrazky.misto(detail, UDim2.fromOffset(214, 20), 24) }
 
-	local draha = Styl.ram(detail, "Growth", 26, 46, 212, 8, Styl.INK, 4)
-	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 8, Styl.TYRKYS, 4)
+	local draha = Styl.ram(detail, "Growth", 26, 44, 212, 12, Styl.INK, 6)
+	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 12, Styl.TYRKYS, 6)
 	local zastavky: { Frame } = {}
 	for i = 1, 3 do
-		local z = Styl.ram(draha, "Stop" .. i, (i - 1) * 106, 4, 20, 20, Styl.KARTA, 10)
+		local z = Styl.ram(draha, "Stop" .. i, (i - 1) * 106, 6, 22, 22, Styl.KARTA, 6)
 		z.AnchorPoint = Vector2.new(0.5, 0.5)
 		z.ZIndex = 2
 		Styl.obtah(z, Styl.INK, 2.5)
@@ -430,12 +440,15 @@ local function postavit()
 		prosi = prani
 		local druh = if tvor then Druhy.najit(tvor.druh) else nil
 		if not s or not tvor or not druh then
-			pozadi.BackgroundColor3 = Styl.KARTA
+			Scenka.prechod(pozadi, Styl.KARTA, Styl.VNITREK)
+			ramJeviste.Color = Styl.KARTA
 			minule = nil
 			return
 		end
 		local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-		pozadi.BackgroundColor3 = barva:Lerp(Styl.INK, 0.4)
+		local _, druha = barvyDruhu(druh)
+		Scenka.prechod(pozadi, barva:Lerp(Color3.new(1, 1, 1), 0.18), druha:Lerp(Styl.INK, 0.45))
+		ramJeviste.Color = barva:Lerp(Styl.PANEL, 0.25)
 		local faze = Druhy.faze(tvor.level)
 		scena.ukaz(druh.id, faze, barva)
 		jmeno.Text = druh.jmeno
@@ -457,7 +470,7 @@ local function postavit()
 		for i, z in zastavky do
 			z.BackgroundColor3 = if faze >= i then Styl.ZLATA else Styl.KARTA
 		end
-		local cil = UDim2.fromOffset(212 * rust(tvor), 8)
+		local cil = UDim2.fromOffset(212 * rust(tvor), 12)
 		local m = minule
 		local zisk = if m and m.id == tvor.id then ziskXp(m.level, m.xp, tvor) else 0
 		if zisk > 0 then
@@ -480,7 +493,7 @@ local function postavit()
 		if sPartakem then
 			local jde = Partak.zvoleny() == tvor.id
 			vzit.napis.Text = if jde then Texty.PETS_DOMU else Texty.PETS_VZIT
-			vzit.t.BackgroundColor3 = if jde then Styl.KARTA else Styl.MODRA
+			vzit.t.BackgroundColor3 = if jde then Styl.ZALOZKA else Styl.VYLEPSENI
 			vyhoda.Text = Partak.vyhoda(tvor.druh)
 		end
 	end
@@ -553,7 +566,6 @@ local function postavit()
 		b.AutoButtonColor = false
 		b.Parent = seznam
 		Styl.zaoblit(b, 14)
-		Styl.okraj(b, KARTA_H, 5)
 		local obtah = Styl.obtah(b, Styl.TLUMENA, 3)
 		local podklad = Styl.ram(b, "Plate", 5, 5, 96, 78, Styl.INK, 10)
 		local portret = Obrazky.misto(podklad, UDim2.fromScale(0.5, 0.5), 78)
@@ -566,9 +578,10 @@ local function postavit()
 		local stitek = Styl.ram(b, "Level", -4, -4, 32, 26, Styl.INK, 9)
 		stitek.ZIndex = 5
 		local uroven = Styl.text(stitek, "Text", 2, 0, 28, 26, 17)
-		local nazev = Styl.text(b, "Name", 4, 86, 98, 19, 15)
-		local pruh = Styl.ram(b, "Bar", 10, 110, 86, 8, Styl.INK, 4)
-		local plno = Styl.ram(pruh, "Fill", 0, 0, 0, 8, Styl.TYRKYS, 4)
+		local nazev = Styl.text(b, "Name", 4, 85, 98, 21, 17)
+		Styl.obrys(nazev, 2)
+		local pruh = Styl.ram(b, "Bar", 10, 109, 86, 11, Styl.INK, 5)
+		local plno = Styl.ram(pruh, "Fill", 0, 0, 0, 11, Styl.TYRKYS, 5)
 		local prani = Styl.ram(b, "Wish", 72, 54, 30, 30, Styl.KREM, 15)
 		prani.ZIndex = 5
 		prani.Visible = false
@@ -618,10 +631,11 @@ local function postavit()
 		if not druh then
 			return
 		end
-		k.b.BackgroundColor3 = if vybrana then Styl.VYBRANA else Styl.KARTA
+		local prvni, druha = barvyDruhu(druh)
+		Scenka.prechod(k.b, Styl.KARTA:Lerp(prvni, if vybrana then 0.95 else 0.7), Styl.VNITREK:Lerp(druha, if vybrana then 0.5 else 0.28))
 		k.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
 		k.obtah.Thickness = if vybrana then 3 else 2
-		k.podklad.BackgroundColor3 = Druhy.BARVY_ELEMENTU[druh.elementy[1]]:Lerp(Styl.INK, 0.72)
+		Scenka.prechod(k.podklad, prvni:Lerp(Color3.new(1, 1, 1), 0.3), druha:Lerp(Styl.INK, 0.5))
 		Obrazky.portret(k.portret, druh.id, false, Druhy.faze(tvor.level))
 		k.uroven.Text = tostring(tvor.level)
 		k.jmeno.Text = druh.jmeno
@@ -638,7 +652,7 @@ local function postavit()
 		end
 		local naMaximu = tvor.level >= Config.TVOROVE.MAX_LEVEL
 		k.vypln.BackgroundColor3 = if naMaximu then Styl.ZLATA else Styl.TYRKYS
-		k.vypln.Size = UDim2.fromOffset(86 * (if naMaximu then 1 else math.clamp(tvor.xp / Druhy.xpNaDalsi(tvor.level), 0, 1)), 8)
+		k.vypln.Size = UDim2.fromOffset(86 * (if naMaximu then 1 else math.clamp(tvor.xp / Druhy.xpNaDalsi(tvor.level), 0, 1)), 11)
 	end
 
 	local function kreslitMrizku()
@@ -713,7 +727,9 @@ local function postavit()
 		sbirka.napis.Text = Texty.petsSbirka(mam, celkem)
 		razeniB.napis.Text = Texty.PETS_RAZENI[razeni]
 		for _, f in tlacitkaFiltru do
-			f.b.t.BackgroundColor3 = if f.zivel == filtr then Styl.VYBRANA else Styl.KARTA
+			local barva = if f.zivel then Druhy.BARVY_ELEMENTU[f.zivel :: Druhy.Element] else Styl.ZALOZKA
+			f.b.t.BackgroundColor3 = if f.zivel == filtr then barva else Styl.KARTA:Lerp(barva, 0.22)
+			f.b.obtah.Color = if f.zivel == filtr then Styl.ZLATA else Styl.INK
 			f.b.napis.TextColor3 = if f.zivel == filtr then Styl.KREM else Styl.TLUMENA
 		end
 		kreslitDetail()
@@ -736,13 +752,23 @@ local function postavit()
 		prekreslit()
 		predvest()
 	end
-	local filtry: { string? } = { nil, "Ohen", "Voda", "Zeme", "Vzduch" }
-	for i = 1, 5 do
-		local zivel = filtry[i]
-		local b = Styl.tlacitko(hlavni, zivel or "All", if i == 1 then 292 else 292 + (i - 1) * 62, 57, if i == 1 then 54 else 50, 44, Styl.KARTA, 17, zivel, 28)
+	-- Filtr zivlu: rada se posouva do strany, kdyz se vsechny zivly nevejdou
+	local filtry = Instance.new("ScrollingFrame")
+	filtry.Name = "Filters"
+	filtry.Position = UDim2.fromOffset(286, 51)
+	filtry.Size = UDim2.fromOffset(320, 54)
+	filtry.BackgroundTransparency = 1
+	filtry.BorderSizePixel = 0
+	filtry.ScrollBarThickness = 0
+	filtry.ScrollingDirection = Enum.ScrollingDirection.X
+	filtry.CanvasSize = UDim2.fromOffset(12 + #Stavby.ELEMENTY * 62 + 54, 0)
+	filtry.Parent = hlavni
+	for i = 0, #Stavby.ELEMENTY do
+		local zivel: string? = if i > 0 then Stavby.ELEMENTY[i] else nil
+		local b = Styl.tlacitko(filtry, zivel or "All", 6 + i * 62, 5, if i == 0 then 54 else 50, 44, Styl.KARTA, 17, zivel, 28)
 		b.napis.Text = if zivel then "" else Texty.PETS_VSE
 		b.napis.Visible = zivel == nil
-		tlacitkaFiltru[i] = { b = b, zivel = zivel }
+		table.insert(tlacitkaFiltru, { b = b, zivel = zivel })
 		prst(b.t, function()
 			filtr = zivel
 			zmenitVyber()

@@ -18,6 +18,7 @@ local Okna = require(script.Parent.Parent.Okna)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
+local Efekty = require(script.Parent.Efekty)
 local Naradi = require(script.Parent.Naradi)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -122,6 +123,7 @@ local function kopka(polomer: number): Model
 	return m
 end
 
+-- Cislo zasahu: jen obkreslene cislice, chodi rychle za sebou. Zpravy a odmeny jsou kostky (Efekty.cislo).
 local function napsat(misto: Vector3, text: string, barva: Color3, velikost: number, doba: number)
 	local kotva = Sceny.kotva(workspace, "MonsterText", misto, doba)
 	local tabule = Instance.new("BillboardGui")
@@ -134,8 +136,7 @@ local function napsat(misto: Vector3, text: string, barva: Color3, velikost: num
 	napis.FontFace = Sceny.FONT
 	napis.TextSize = velikost
 	napis.TextColor3 = barva
-	napis.TextStrokeColor3 = Sceny.TMAVA
-	napis.TextStrokeTransparency = 0
+	Styl.obrys(napis, 2.5)
 	napis.Text = text
 	napis.Parent = tabule
 	tabule.Parent = kotva
@@ -171,7 +172,7 @@ local function pridat(kotva: Instance)
 	end
 	local hlina = kopka(druh.polomer)
 	local tabule = Instance.new("BillboardGui")
-	tabule.Size = UDim2.fromOffset(72, 10)
+	tabule.Size = UDim2.fromOffset(80, 16)
 	tabule.StudsOffsetWorldSpace = Vector3.new(0, druh.vyska + 1.1, 0)
 	tabule.AlwaysOnTop = true
 	tabule.LightInfluence = 0
@@ -183,14 +184,15 @@ local function pridat(kotva: Instance)
 	ram.BackgroundColor3 = Styl.INK
 	ram.BorderSizePixel = 0
 	ram.Parent = tabule
-	Styl.zaoblit(ram, 5)
+	Styl.zaoblit(ram, 6)
 	local zivot = Instance.new("Frame")
 	zivot.Position = UDim2.fromOffset(2, 2)
 	zivot.Size = UDim2.new(1, -4, 1, -4)
 	zivot.BackgroundColor3 = Styl.CERVENA
 	zivot.BorderSizePixel = 0
 	zivot.Parent = ram
-	Styl.zaoblit(zivot, 3)
+	Styl.zaoblit(zivot, 4)
+	Styl.okraj(zivot, 12, 4)
 	tabule.Parent = model
 	hlina:PivotTo(kotva.CFrame)
 	model:PivotTo(kotva.CFrame * CFrame.new(0, -druh.vyska - 2, 0))
@@ -316,6 +318,7 @@ local function postavitPanel(): Panel
 	gui.Name = "MonsterFight"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 6
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
 	local rana = Instance.new("Frame")
 	rana.Size = UDim2.fromScale(1, 1)
@@ -330,32 +333,39 @@ local function postavitPanel(): Panel
 	t.AnchorPoint = Vector2.new(1, 1)
 	t.Position = UDim2.new(1, -28, 1, -130)
 	t.Size = UDim2.fromOffset(84, 84)
-	t.BackgroundColor3 = Styl.PANEL
+	t.BackgroundColor3 = Styl.AKCENT.Souboj
+	t.BorderSizePixel = 0
 	t.Text = ""
 	t.AutoButtonColor = true
 	t.Parent = gui
-	Styl.zaoblit(t, 42)
-	Styl.obtah(t, Styl.ZLATA, 3)
-	Obrazky.ikona(t, "Souboj", UDim2.new(0.5, -22, 0.5, -28), 44)
+	Styl.zaoblit(t, 16)
+	Styl.plastika(t, 84, 7)
+	Styl.obtah(t, Styl.INK, 2.5)
+	Obrazky.ikona(t, "Souboj", UDim2.fromOffset(42, 32), 46)
 	local popis = Instance.new("TextLabel")
 	popis.BackgroundTransparency = 1
-	popis.Position = UDim2.new(0, 0, 1, -28)
-	popis.Size = UDim2.new(1, 0, 0, 18)
+	popis.Position = UDim2.fromOffset(0, 55)
+	popis.Size = UDim2.new(1, 0, 0, 20)
 	popis.FontFace = Styl.PISMO
-	popis.TextSize = 15
+	popis.TextSize = 17
 	popis.TextColor3 = Styl.KREM
 	popis.Text = T.utok
+	popis.ZIndex = 3
+	Styl.obrys(popis, 2)
 	popis.Parent = t
-	local rada = Instance.new("Frame")
-	rada.Name = "Hearts"
-	rada.AnchorPoint = Vector2.new(1, 1)
-	rada.Position = UDim2.new(1, -20, 1, -222)
-	rada.Size = UDim2.fromOffset(100, 32)
-	rada.BackgroundTransparency = 1
-	rada.Parent = gui
+	-- Srdce lezi v kostce nad tlacitkem, za ztracenym zustane tmavy dulek
+	local sirka = Pravidla.RAN * 34 + 10
+	local rada = Styl.ram(gui, "Hearts", 0, 0, sirka, 42, Styl.PANEL, 12)
+	rada.AnchorPoint = Vector2.new(0.5, 1)
+	rada.Position = UDim2.new(1, -70, 1, -224) -- stred nad stredem tlacitka
+	Styl.vystupky(rada, Styl.AKCENT.Souboj, sirka, 3)
+	Styl.plastika(rada, 42, 5)
+	Styl.obtah(rada, Styl.INK, 2)
 	local seznam = {}
 	for i = 1, Pravidla.RAN do
-		table.insert(seznam, Obrazky.ikona(rada, "Krizeni", UDim2.fromOffset((i - 1) * 33, 1), 30))
+		local x = 5 + (i - 1) * 34
+		Styl.ram(rada, "Slot", x + 3, 5, 28, 28, Styl.INK, 8)
+		table.insert(seznam, Obrazky.ikona(rada, "Krizeni", UDim2.fromOffset(x + 17, 19), 28))
 	end
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 	return { gui = gui, tlacitko = t, srdce = seznam, rana = rana }
@@ -404,10 +414,10 @@ function Prisery.start()
 		if z.akce == "vlna" then
 			Zvuky.hrat("boss", 1.3)
 			if ja then
-				napsat(ja + Vector3.new(0, 5, 0), T.vlna(z.pocet), rgb(255, 150, 90), 26, 2.4)
+				Efekty.cislo(ja + Vector3.new(0, 5, 0), T.vlna(z.pocet), Styl.CERVENA, nil, 2.4)
 				if z.prvni then
 					task.delay(2.2, function()
-						napsat((mojeMisto() or ja) + Vector3.new(0, 5, 0), T.rada, Sceny.ZLATA, 22, 3.4)
+						Efekty.cislo((mojeMisto() or ja) + Vector3.new(0, 5, 0), T.rada, Styl.MODRA, nil, 3.4)
 					end)
 				end
 			end
@@ -416,7 +426,7 @@ function Prisery.start()
 				if p.kotva:GetAttribute("Id") == z.id then
 					p.zasahOd = os.clock()
 					local nad = p.kotva.Position + Vector3.new(nahoda:NextNumber(-1, 1), p.druh.vyska + 1, 0)
-					napsat(nad, if z.krit then `{z.kolik}!` else tostring(z.kolik), if z.krit then rgb(255, 170, 60) elseif z.partak then Styl.TYRKYS else Sceny.BILA, if z.krit then 34 else 24, 0.7)
+					napsat(nad, if z.krit then `{z.kolik}!` else tostring(z.kolik), if z.krit then Styl.AKCENT.Build elseif z.partak then Styl.TYRKYS else Styl.KREM, if z.krit then 34 else 24, 0.7)
 				end
 			end
 			Zvuky.hrat(if z.krit then "uderSilny" else "uder", if z.partak then 1.9 else 1.3)
@@ -430,7 +440,7 @@ function Prisery.start()
 			end
 			Zvuky.hrat("sklizen", 0.8)
 			if z.zlato > 0 then
-				napsat(z.kde + Vector3.new(0, 4, 0), T.odmena(z.zlato, z.jidlo), Sceny.ZLATA, 26, 1.6)
+				Efekty.cislo(z.kde + Vector3.new(0, 4, 0), T.odmena(z.zlato, z.jidlo), Styl.ZLATA, nil, 1.8, "Zlato")
 				Zvuky.hrat("zlato")
 			end
 		elseif z.akce == "rana" then
@@ -449,7 +459,7 @@ function Prisery.start()
 			task.delay(1, function()
 				local kde = mojeMisto()
 				if kde then
-					napsat(kde + Vector3.new(0, 5, 0), T.omdlel, Sceny.BILA, 24, 2.6)
+					Efekty.cislo(kde + Vector3.new(0, 5, 0), T.omdlel, Styl.ZELENA, nil, 2.6)
 				end
 			end)
 		end

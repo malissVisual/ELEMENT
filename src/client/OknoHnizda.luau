@@ -32,13 +32,17 @@ export type Sluzby = {
 
 local HNIZD = 3
 local W, H = 732, 246 -- jeviste
-local KROK = 9 -- vzdalenost hnizd ve scene
-local VEJCE = 1.35 -- kolikrat je vejce v okne vetsi nez ve hnizde na vezi (autor 24. 12.: vetsi vejce)
+local KROK = 11 -- vzdalenost hnizd ve scene
+local VEJCE = 1.2 -- kolikrat je vejce v okne vetsi nez ve hnizde na vezi (autor 24. 12.: vetsi vejce)
 local DILY_HNIZDA: { [string]: boolean } = { NestBase = true, Hnizdo = true, Rim = true, Twig = true }
 local hex = Color3.fromHex
+local BARVA = Styl.AKCENT.Hrad
+local BARVA_GEMU = hex("2E9CC8")
 
 type Karta = {
 	ram: Frame,
+	obtah: UIStroke,
+	podklad: string, -- cim je karta prave obarvena
 	jmeno: TextLabel,
 	pruh: Frame,
 	vypln: Frame,
@@ -64,7 +68,8 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	local obloha = Styl.ram(panel, "TowerTop", 14, 56, W, H, nil, 16)
 	obloha.BackgroundTransparency = 0
 	obloha.ClipsDescendants = true
-	Scenka.prechod(obloha, hex("6FC3F7"), hex("DDF3FF"))
+	Styl.obtah(obloha, BARVA:Lerp(Styl.PANEL, 0.25), 3)
+	Scenka.prechod(obloha, hex("4A94D0"), hex("A9D3E8"))
 	local mraky: { { f: Frame, rychlost: number, od: number, y: number } } = {}
 	for i, m in { { 90, 26, 34 }, { 130, 9, 66 }, { 70, 18, 96 }, { 110, 13, 18 } } do
 		local f = Styl.ram(obloha, "Cloud", 0, m[3], m[1], 20, Color3.new(1, 1, 1), 10)
@@ -85,26 +90,27 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	local karty: { Karta } = {}
 	local X = { 34, 268, 502 }
 	for n = 1, HNIZD do
-		local zare = Styl.ram(obloha, "Glow", X[n] + 98, 88, 150, 150, Styl.ZLATA, 75)
+		local zare = Styl.ram(obloha, "Glow", X[n] + 98, 78, 150, 150, Styl.ZLATA, 75)
 		zare.AnchorPoint = Vector2.new(0.5, 0.5)
 		zare.BackgroundTransparency = 1
-		local ram = Styl.ram(obloha, "Nest" .. n, X[n], 166, 196, 78, nil, 13) -- bez podkladu: jen jmeno a tlacitko
+		local ram = Styl.ram(obloha, "Nest" .. n, X[n], 166, 196, 76, nil, 13) -- kostka pod hnizdem v barve vejce
+		ram.BackgroundTransparency = 0
 		ram.ZIndex = 3
-		local jmeno = Styl.text(ram, "Name", 8, 0, 180, 26, 20)
-		jmeno.TextStrokeColor3 = Styl.INK
-		jmeno.TextStrokeTransparency = 0
-		local pruh = Styl.ram(ram, "Progress", 12, 36, 172, 30, Styl.INK, 10)
+		local obtah = Styl.obtah(ram, Styl.INK, 2)
+		local jmeno = Styl.text(ram, "Name", 8, 2, 180, 27, 21)
+		Styl.obrys(jmeno, 2.2)
+		local pruh = Styl.ram(ram, "Progress", 12, 35, 172, 32, Styl.INK, 10)
 		Styl.obtah(pruh, Styl.INK, 2)
-		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 30, Styl.MODRA, 10)
-		local cas = Styl.text(pruh, "Time", 0, 2, 172, 26, 18)
+		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 32, Styl.MODRA, 10)
+		Styl.okraj(vypln, 32, 6)
+		local cas = Styl.text(pruh, "Time", 0, 2, 172, 28, 20)
 		cas.ZIndex = 2
-		cas.TextStrokeColor3 = Styl.INK
-		cas.TextStrokeTransparency = 0.3
-		local akce = Styl.tlacitko(ram, "Action", 12, 30, 172, 42, Styl.ZELENA, 18, "Gemy", 22)
-		local zamek = Obrazky.ikona(obloha, "Zamek", UDim2.fromOffset(X[n] + 98, 92), 46)
+		Styl.obrys(cas, 2)
+		local akce = Styl.tlacitko(ram, "Action", 12, 29, 172, 42, Styl.ZELENA, 19, "Gemy", 22)
+		local zamek = Obrazky.ikona(obloha, "Zamek", UDim2.fromOffset(X[n] + 98, 100), 50)
 		zamek.ZIndex = 4
 		local k: Karta = {
-			ram = ram, jmeno = jmeno, pruh = pruh, vypln = vypln, cas = cas, akce = akce, zamek = zamek, zare = zare,
+			ram = ram, obtah = obtah, podklad = "", jmeno = jmeno, pruh = pruh, vypln = vypln, cas = cas, akce = akce, zamek = zamek, zare = zare,
 			model = nil, klic = "", vejce = nil, vychozi = CFrame.identity, rezim = "", druh = "", nejvic = 0, zmena = 0,
 		}
 		karty[n] = k
@@ -119,7 +125,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 			elseif k.rezim == "odemknout" then
 				Sit.zprava("Vylepsit"):FireServer("hrad")
 			end
-		end, 1)
+		end, -1) -- nahoru: dole by plochu pro prst orizla obloha
 	end
 
 	-- co = "Z" zamcene (hola rimsa), "P" prazdne hnizdo, jinak id druhu
@@ -153,34 +159,47 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		model.Parent = pohled
 		k.model = model
 		if not kameraHotova then
-			-- Tri hnizda vedle sebe pres sirku tri karet (234 bodu na jedno)
+			-- Tri hnizda vedle sebe pres sirku tri karet (234 bodu na jedno). Miska konci tesne nad kartou.
 			kameraHotova = true
 			local vyskaZaberu = KROK * H / 234
 			local dalka = vyskaZaberu / 2 / math.tan(math.rad(kamera.FieldOfView / 2))
-			local cil = Vector3.new(0, 1.9, 0)
+			local cil = Vector3.new(0, 1.8, 0)
 			kamera.CFrame = CFrame.lookAt(cil + Vector3.new(0, 0.42, -1).Unit * dalka, cil)
 		end
 	end
 
 	-- Rychlost hnizd
-	local rychlost = Styl.ram(panel, "Speed", 14, 312, 420, 76, nil, 14)
-	local presypatko = Obrazky.ikona(rychlost, "Cas", UDim2.fromOffset(32, 38), 40)
-	local titul = Styl.text(rychlost, "Title", 62, 8, 170, 26, 19, nil, Enum.TextXAlignment.Left)
+	-- Spodni karta s dlazdici obrazku vlevo
+	local function spodni(jmeno: string, x: number, sirka: number, barva: Color3): (Frame, Frame)
+		local f = Styl.ram(panel, jmeno, x, 312, sirka, 76, nil, 14)
+		f.BackgroundTransparency = 0
+		Scenka.prechod(f, Styl.KARTA:Lerp(barva, 0.55), Styl.VNITREK:Lerp(barva, 0.18))
+		Styl.obtah(f, Styl.INK, 2)
+		local dlazdice = Styl.ram(f, "Tile", 10, 11, 52, 54, barva, 12)
+		Styl.plastika(dlazdice, 54, 5)
+		Styl.obtah(dlazdice, Styl.INK, 2)
+		return f, dlazdice
+	end
+	local rychlost, dlazdiceCasu = spodni("Speed", 14, 420, BARVA)
+	local presypatko = Obrazky.ikona(dlazdiceCasu, "Cas", UDim2.fromOffset(26, 25), 38)
+	local titul = Styl.text(rychlost, "Title", 74, 9, 186, 28, 21, nil, Enum.TextXAlignment.Left)
+	Styl.obrys(titul, 2.2)
 	titul.Text = Texty.RYCHLA_HNIZDA
 	local dilky: { Frame } = {}
 	for i = 1, #Config.HRAD.RYCHLOST do
-		dilky[i] = Styl.ram(rychlost, "Level" .. i, 62 + (i - 1) * 40, 44, 34, 14, Styl.KARTA, 6)
+		dilky[i] = Styl.ram(rychlost, "Level" .. i, 75 + (i - 1) * 35, 45, 29, 15, Styl.INK, 5)
 		Styl.obtah(dilky[i], Styl.INK, 2)
 	end
-	local procenta = Styl.text(rychlost, "Percent", 186, 36, 76, 28, 17, Styl.TYRKYS, Enum.TextXAlignment.Left)
-	local zrychlit = Styl.tlacitko(rychlost, "Upgrade", 268, 14, 140, 48, Styl.ZELENA, 17, "Gemy", 24)
+	local procenta = Styl.text(rychlost, "Percent", 181, 39, 84, 27, 18, nil, Enum.TextXAlignment.Left)
+	Styl.obrys(procenta, 1.8)
+	local zrychlit = Styl.tlacitko(rychlost, "Upgrade", 270, 13, 140, 50, Styl.ZELENA, 18, "Gemy", 24)
 	local videnaRychlost: number? = nil
 	prst(zrychlit.t, function()
 		Sit.zprava("Vylepsit"):FireServer("hnizdo")
 	end, 1)
 
 	-- Gemy: balicky za Robuxy, nebo rada kde je vzit
-	local vpravo = Styl.ram(panel, "GemPacks", 444, 312, 302, 76, nil, 14)
+	local vpravo, dlazdiceGemu = spodni("GemPacks", 444, 302, BARVA_GEMU)
 	local balicku = 0
 	for _, balicek in Config.GEMY.BALICKY do
 		if balicek.id ~= 0 then
@@ -188,28 +207,29 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		end
 	end
 	if balicku == 0 then
-		Obrazky.ikona(vpravo, "Gemy", UDim2.fromOffset(32, 38), 40)
-		local rada = Styl.text(vpravo, "Tip", 60, 8, 232, 60, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
+		Obrazky.ikona(dlazdiceGemu, "Gemy", UDim2.fromOffset(26, 25), 40)
+		local rada = Styl.text(vpravo, "Tip", 74, 8, 220, 60, 16, nil, Enum.TextXAlignment.Left)
 		rada.TextWrapped = true
 		rada.Text = Texty.GEMY_RADA
 	else
+		dlazdiceGemu.Visible = false
 		local sirka = (302 - 16 - (balicku - 1) * 6) / balicku
 		local poradi = 0
 		for _, balicek in Config.GEMY.BALICKY do
 			if balicek.id == 0 then
 				continue
 			end
-			local b = Styl.tlacitko(vpravo, "Pack" .. balicek.gemy, 8 + poradi * (sirka + 6), 10, sirka, 56, Styl.MODRA, 15)
+			local b = Styl.tlacitko(vpravo, "Pack" .. balicek.gemy, 8 + poradi * (sirka + 6), 10, sirka, 56, Styl.VYLEPSENI, 16)
 			poradi += 1
 			b.napis.Text = "..."
-			Styl.zapnout(b, false, Styl.MODRA)
+			Styl.zapnout(b, false, Styl.VYLEPSENI)
 			task.spawn(function()
 				local ok, info = pcall(function()
 					return MarketplaceService:GetProductInfoAsync(balicek.id, Enum.InfoType.Product)
 				end)
 				local jde = ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number"
 				b.napis.Text = if jde then Texty.balicekGemu(balicek.gemy, (info :: any).PriceInRobux) else Texty.PASS_NEDOSTUPNY
-				Styl.zapnout(b, jde, Styl.MODRA)
+				Styl.zapnout(b, jde, Styl.VYLEPSENI)
 			end)
 			prst(b.t, function()
 				MarketplaceService:PromptProductPurchase(Players.LocalPlayer, balicek.id)
@@ -231,6 +251,15 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 			local hotove = druh ~= nil and v ~= nil and v.zbyva <= 0
 			scena(n, k, if zamceno then "Z" elseif druh then druh.id else "P")
 			k.zamek.Visible = zamceno
+			local podklad = if zamceno then "zamek" elseif druh then druh.id else "prazdne"
+			if podklad ~= k.podklad then
+				k.podklad = podklad
+				local barva = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[1]] else BARVA
+				local sila = if druh then 1 elseif zamceno then 0 else 0.7
+				Scenka.prechod(k.ram, Styl.KARTA:Lerp(barva, 0.8 * sila), Styl.VNITREK:Lerp(barva, 0.3 * sila))
+			end
+			k.obtah.Color = if hotove then Styl.ZLATA else Styl.INK
+			k.obtah.Thickness = if hotove then 3 else 2
 			local ceka = druh ~= nil and not hotove
 			k.pruh.Visible = ceka
 			k.akce.t.Visible = not ceka
@@ -243,7 +272,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 				end
 				k.nejvic = math.max(k.nejvic, v.zbyva)
 				local podil = math.clamp(1 - v.zbyva / math.max(1, v.cas or k.nejvic), 0, 1)
-				k.vypln.Size = UDim2.fromOffset(172 * podil, 30)
+				k.vypln.Size = UDim2.fromOffset(172 * podil, 32)
 				k.vypln.Visible = podil > 0.06
 				k.vypln.BackgroundColor3 = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
 				k.cas.Text = Texty.casLihnuti(math.ceil(v.zbyva))
@@ -264,12 +293,12 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 				k.rezim = "obchod"
 				k.jmeno.Text = Texty.HNIZDO_PRAZDNE
 				k.akce.napis.Text = Texty.HNIZDO_DO_OBCHODU
-				Styl.zapnout(k.akce, true, Styl.MODRA)
+				Styl.zapnout(k.akce, true, Styl.VYLEPSENI)
 			end
 		end
 		local uroven = sluzby.rychlost()
 		for i, d in dilky do
-			d.BackgroundColor3 = if i <= uroven then Styl.ZLATA else Styl.KARTA
+			d.BackgroundColor3 = if i <= uroven then Styl.ZLATA else Styl.INK
 		end
 		if videnaRychlost and uroven > videnaRychlost and dilky[uroven] then
 			Styl.poskocit(dilky[uroven], 2)
@@ -313,7 +342,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 			local kyv, skok = 0, 0
 			if hotove then
 				local faze = (t * 1.1 + n * 0.3) % 1
-				skok = if faze < 0.4 then math.sin(faze / 0.4 * math.pi) * 0.9 else 0
+				skok = if faze < 0.4 then math.sin(faze / 0.4 * math.pi) * 0.6 else 0
 				kyv = math.sin(t * 9) * 0.09
 			elseif v.zbyva <= 10 then
 				kyv = math.sin(t * 13) * 0.14

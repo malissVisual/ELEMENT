@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.42.0",
+	VERZE = "0.43.0",
 
 	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
 	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
@@ -18,6 +18,7 @@ local Config = {
 		OZDOBY = true, -- ozdoby ostrova v Build (Shared.Dekorace, Systems/Dekorace)
 		POZDRAVY = true, -- kolo pozdravu a placnuti dvou hracu (Systems/Pozdravy)
 		PRISERY = true, -- prisery na Farmlandu, v dvore u veze je bezpecno (Shared.Dvur, Systems/Prisery)
+		POROST = true, -- trava, kere a parezy na parcelach Farmlandu, sekaji se srpem (Shared.Porost, Systems/Porost)
 		SKALKY = false, -- vejce na skalkach v mori: autor 24. 12. je chce az s vodnim svetem (docs/Vodni svet)
 		RYBARENI = true, -- rybareni v pristavu a na mole u clunu doma (Shared.Ryby, Systems/Rybareni)
 	},

@@ -217,6 +217,7 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 	Styl.obtah(panel, Styl.INK, 4)
 	local mera = Instance.new("UIScale")
 	mera.Parent = panel
+	Styl.lem(panel, 20)(Styl.AKCENT[klic] or Styl.MODRA)
 	Styl.titul(panel, klic, popis, sirkaTitulu)
 	local z: Zaznam = { gui = gui, panel = panel, mera = mera, dotyky = {}, posluchaci = {} }
 
@@ -266,9 +267,11 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 		t.Activated:Connect(klik) -- ovladac vybira samotne tlacitko, mys a prst jeho plochu
 	end
 
-	local krizek = Styl.tlacitko(panel, "Close", 704, 10, 40, 40, Styl.KARTA, 20)
+	local krizek = Styl.tlacitko(panel, "Close", 714, -13, 46, 46, Styl.KRIZEK, 23)
 	krizek.napis.Text = "X"
-	krizek.t.ZIndex = 4
+	krizek.t.ZIndex = 6
+	krizek.t.Rotation = 4
+	Styl.vystupky(krizek.t, Styl.KRIZEK, 46, 2)
 	prst(krizek.t, Okna.zavrit, -1)
 
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()

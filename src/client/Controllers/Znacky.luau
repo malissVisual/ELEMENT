@@ -15,6 +15,7 @@ local Prekazky = require(ReplicatedStorage.Shared.Prekazky)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
+local Styl = require(script.Parent.Parent.Styl)
 
 local Znacky = {}
 
@@ -25,7 +26,6 @@ local PREHLED = 0.15 -- jak casto se prepocitaji prekazky v dohledu
 local CELY_PREHLED = 1 -- vsechny prekazky na serveru (az 1152) staci projit jednou za sekundu
 local SKOK = 25 -- po presunu o tolik studu se cely seznam projde hned
 local LESK = 36 -- na tuhle dalku se leskne prekazka s gemem
-local ZLATA = Color3.fromRGB(255, 222, 77)
 
 type Znacka = {
 	model: Model?, -- naradi; je jen u nejblizsi prekazky
@@ -294,8 +294,9 @@ local function srovnatLesk(dil: BasePart, z: Znacka, videt: boolean)
 	z.lesk = kotva
 end
 
--- Zbyvajici udery nejblizsi prekazky (zluta = jeste, tmava = hotovo) a po uderu napis "Step, then hit!"
-local ukazatel: { gui: BillboardGui, napis: TextLabel, rada: Frame, body: { Frame }, klic: string }? = nil
+-- Kostka se zbyvajicimi udery nejblizsi prekazky (zluta = jeste, tmava = hotovo), po uderu nad ni "Step, then hit!"
+local ukazatel: { gui: BillboardGui, napis: TextLabel, rada: Frame, klic: string, dil: BasePart? }? = nil
+local UKAZATEL_W = 220
 
 local function ukazatUdery(dil: BasePart?, z: Znacka?)
 	local prekazka = dil and dil.Parent
@@ -310,58 +311,42 @@ local function ukazatUdery(dil: BasePart?, z: Znacka?)
 	if not u then
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "HitsLeft"
-		gui.Size = UDim2.fromOffset(190, 46)
+		gui.Size = UDim2.fromOffset(UKAZATEL_W, 72)
+		gui.SizeOffset = Vector2.new(0, 0.5) -- hrot miri na naradi, at je kamera jakkoli daleko
 		gui.AlwaysOnTop = true
 		gui.LightInfluence = 0
 		gui.ResetOnSpawn = false
-		local napis = Instance.new("TextLabel")
-		napis.BackgroundTransparency = 1
-		napis.Size = UDim2.new(1, 0, 0, 24)
-		napis.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-		napis.TextSize = 20
-		napis.TextColor3 = ZLATA
-		napis.TextStrokeColor3 = Color3.fromRGB(20, 32, 57)
-		napis.TextStrokeTransparency = 0
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		local napis = Styl.text(gui, "Hint", 0, 0, UKAZATEL_W, 26, 20, Styl.ZLATA)
+		Styl.obrys(napis, 2.5)
 		napis.Text = Texty.KROK_STRANOU
-		napis.Parent = gui
-		local rada = Instance.new("Frame")
-		rada.BackgroundTransparency = 1
-		rada.Position = UDim2.fromOffset(0, 28)
-		rada.Size = UDim2.new(1, 0, 0, 14)
-		rada.Parent = gui
-		local usporadani = Instance.new("UIListLayout")
-		usporadani.FillDirection = Enum.FillDirection.Horizontal
-		usporadani.HorizontalAlignment = Enum.HorizontalAlignment.Center
-		usporadani.Padding = UDim.new(0, 4)
-		usporadani.Parent = rada
+		local rada = Styl.ram(gui, "Hits", 0, 0, UKAZATEL_W, 72)
 		gui.Parent = hrac:WaitForChild("PlayerGui")
-		u = { gui = gui, napis = napis, rada = rada, body = {}, klic = "" }
+		u = { gui = gui, napis = napis, rada = rada, klic = "", dil = nil }
 		ukazatel = u
 	end
 	assert(u)
 	u.gui.Enabled = true
 	u.gui.Adornee = dil
-	u.gui.StudsOffsetWorldSpace = Vector3.new(0, z.misto.Y - dil.Position.Y + 1.4, 0)
+	u.gui.StudsOffsetWorldSpace = Vector3.new(0, z.misto.Y - dil.Position.Y + 0.9, 0)
 	u.napis.Visible = dil:GetAttribute("Cekej") == true
 	local klic = `{kroku}|{z.krok}`
-	if klic ~= u.klic then
-		u.klic = klic
-		for i = 1, math.max(kroku, #u.body) do
-			local bod = u.body[i]
-			if not bod then
-				bod = Instance.new("Frame")
-				bod.Size = UDim2.fromOffset(18, 12)
-				bod.LayoutOrder = i
-				bod.BorderSizePixel = 0
-				local obrys = Instance.new("UIStroke")
-				obrys.Color = Color3.fromRGB(19, 26, 38)
-				obrys.Thickness = 2
-				obrys.Parent = bod
-				bod.Parent = u.rada
-				u.body[i] = bod
-			end
-			bod.Visible = i <= kroku
-			bod.BackgroundColor3 = if i <= kroku - z.krok then ZLATA else Color3.fromRGB(58, 69, 88)
+	if klic ~= u.klic or u.dil ~= dil then
+		local uder = u.dil == dil -- po uderu kostka poskoci, u nove prekazky se jen ukaze
+		u.klic, u.dil = klic, dil
+		u.rada:ClearAllChildren()
+		local dilek = math.min(20, math.floor((UKAZATEL_W - 24) / math.max(1, kroku)))
+		local w = math.max(48, kroku * dilek + 12)
+		local f = Styl.bublina(u.rada, (UKAZATEL_W - w) / 2, 36, w, 26, Styl.MODRA)
+		local kraj = (w - kroku * dilek) / 2
+		for i = 1, kroku do
+			local bod = Styl.ram(f, "Hit", kraj + (i - 1) * dilek + 2, 6, dilek - 4, 11, if i <= kroku - z.krok then Styl.ZLATA else Styl.INK, 3)
+			bod.ZIndex = 2
+			Styl.obtah(bod, Styl.INK, 1.5)
+		end
+		if uder then
+			Styl.nastred(f)
+			Styl.poskocit(f, 1.25)
 		end
 	end
 end
@@ -438,7 +423,7 @@ local function kreslit(dt: number)
 		local cil = if dil == nejblizsi and dil:GetAttribute("Cekej") ~= true then 1 else 0
 		if cil == 1 and not z.model then
 			local nastroj = dil:GetAttribute("Nastroj")
-			if nastroj == "krumpac" or nastroj == "sekera" or nastroj == "lopata" then
+			if nastroj == "krumpac" or nastroj == "sekera" or nastroj == "lopata" or nastroj == "kladivo" then
 				local model = Prekazky.naradi(nastroj)
 				model.Name = "ToolMarker"
 				model:ScaleTo(0.05)

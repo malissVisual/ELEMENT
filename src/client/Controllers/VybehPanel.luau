@@ -231,19 +231,20 @@ local function postavit(): ScreenGui
 	panel.Active = true -- klepnuti na panel nema projit do sveta
 	Styl.okraj(panel, 200, 4)
 	Styl.obtah(panel, Styl.INK, 4)
+	local obarvitLem = Styl.lem(panel, 18)
 
 	local titul = Styl.ram(panel, "TitleTile", 8, 7, 200, 44, Styl.KARTA, 12)
-	Styl.okraj(titul, 44, 4)
+	Styl.plastika(titul, 44, 6)
 	Styl.obtah(titul, Styl.INK, 2.5)
+	titul.Rotation = -1
 	local znak = Obrazky.misto(titul, UDim2.new(0, 24, 0.5, -2), 32)
 	znak.Name = "Element"
 	local nadpis = Styl.text(titul, "Title", 46, 0, 150, 40, 21, nil, Enum.TextXAlignment.Left)
-	nadpis.TextStrokeColor3 = Styl.INK
-	nadpis.TextStrokeTransparency = 0.35
+	Styl.obrys(nadpis, 2.2)
 	local jidloCip = Styl.ram(panel, "FoodChip", 0, 7, 86, 44, Styl.VNITREK, 12)
 	Obrazky.ikona(jidloCip, "bobule", UDim2.new(0, 18, 0.5, 0), 24).Name = "FoodIcon"
 	local jidlo = Styl.text(jidloCip, "Food", 33, 0, 48, 40, 18, nil, Enum.TextXAlignment.Left)
-	local zavrit = Styl.tlacitko(panel, "Close", 0, 7, 48, 48, Styl.KARTA, 20)
+	local zavrit = Styl.tlacitko(panel, "Close", 0, 7, 48, 48, Styl.KRIZEK, 22)
 	zavrit.napis.Text = Texty.ZAVRIT
 	zavrit.t.Activated:Connect(VybehPanel.zavrit)
 
@@ -253,7 +254,7 @@ local function postavit(): ScreenGui
 	prazdno.Text = Texty.PANEL_PRAZDNY
 
 	local mist = Styl.text(panel, "Spots", 0, 0, 100, 36, 16, SEDY_TEXT, Enum.TextXAlignment.Left)
-	local vylepsit = Styl.tlacitko(panel, "Upgrade", 0, 0, 178, 44, Color3.fromRGB(28, 160, 170), 15, "Build", 24)
+	local vylepsit = Styl.tlacitko(panel, "Upgrade", 0, 0, 178, 44, Styl.VYLEPSENI, 18, "Build", 24)
 	vylepsit.napis.Text = Texty.PANEL_VYLEPSIT
 	vylepsit.t.Activated:Connect(function()
 		local id = otevreny
@@ -276,7 +277,6 @@ local function postavit(): ScreenGui
 
 	local function novyRadek(poradi: number): Radek
 		local ram = Styl.ram(seznam, "Pet" .. poradi, 0, 0, 100, 60, Styl.KARTA, 13)
-		Styl.okraj(ram, 60, 4)
 		local obtah = Styl.obtah(ram, Styl.INK, 2.5)
 		-- Zivy mazlicek pred pozadim sveho zivlu, pres dolni roh ma stitek s urovni
 		local portret = Styl.ram(ram, "Portrait", 5, 4, 50, 50, nil, 10)
@@ -290,11 +290,12 @@ local function postavit(): ScreenGui
 		popis.ZIndex = 3
 		Styl.zaoblit(popis, 6)
 		local jmeno = Styl.text(ram, "Name", 0, 4, 100, 22, 18, nil, Enum.TextXAlignment.Left)
+		Styl.obrys(jmeno, 2)
 		-- Vydelek se vejde jen do vyssiho radku (PC)
 		local prijem = Styl.ram(ram, "Income", 0, 27, 120, 18)
 		Styl.rada(prijem, 4, Enum.HorizontalAlignment.Left)
 		Styl.znak(prijem, "Zlato", 17, 1)
-		local prijemText = Styl.volnyText(prijem, "Value", 18, 15, SEDY_TEXT, 2)
+		local prijemText = Styl.volnyText(prijem, "Value", 18, 15, Styl.KREM, 2)
 		local bublina = Styl.ram(portret, "Wish", 0, 0, 26, 26, Styl.KREM, 13)
 		bublina.AnchorPoint = Vector2.new(0.5, 0.5)
 		bublina.Position = UDim2.new(1, -8, 0, 8)
@@ -309,8 +310,8 @@ local function postavit(): ScreenGui
 		local cisla = Styl.text(pruh, "XP", 0, 0, 100, 20, 15)
 		cisla.Size = UDim2.fromScale(1, 1)
 		cisla.ZIndex = 2
-		cisla.TextStrokeTransparency = 0.4
-		cisla.TextStrokeColor3 = Styl.INK
+		Styl.obrys(cisla, 1.5)
+		Styl.obtah(pruh, Styl.INK, 2)
 		local krmit = Styl.tlacitko(ram, "Feed", 0, 0, KRMIT_SIRKA, 48, ZELENA, 18, "bobule", 24)
 		krmit.t.AnchorPoint = Vector2.new(1, 0.5)
 		krmit.t.Position = UDim2.new(1, -7, 0.5, -2)
@@ -362,6 +363,7 @@ local function postavit(): ScreenGui
 		end
 		local d = Druhy.najit(druh)
 		local barva = if d then Druhy.BARVY_ELEMENTU[d.elementy[1]] else Styl.MODRA
+		Scenka.prechod(r.ram, Styl.KARTA:Lerp(barva, 0.5), Styl.VNITREK:Lerp(barva, 0.18)) -- radek v barve zivlu
 		Scenka.prechod(r.portret, barva:Lerp(Color3.new(1, 1, 1), 0.3), barva:Lerp(Styl.INK, 0.4))
 	end
 
@@ -435,7 +437,8 @@ local function postavit(): ScreenGui
 		local sirkaTitulu = SIRKA - prst - 86 - 32
 		titul.Size = UDim2.fromOffset(sirkaTitulu, prst)
 		titul.BackgroundColor3 = (Druhy.BARVY_ELEMENTU[h.element :: Druhy.Element] or Styl.MODRA):Lerp(Styl.INK, 0.12)
-		nadpis.Size = UDim2.fromOffset(sirkaTitulu - 54, prst - 4)
+		nadpis.Size = UDim2.fromOffset(sirkaTitulu - 54, prst - 6)
+		obarvitLem(Druhy.BARVY_ELEMENTU[h.element :: Druhy.Element] or Styl.MODRA)
 		jidloCip.Position = UDim2.fromOffset(sirkaTitulu + 16, 7)
 		jidloCip.Size = UDim2.fromOffset(86, prst)
 		jidlo.Size = UDim2.fromOffset(48, prst)
@@ -488,7 +491,7 @@ local function postavit(): ScreenGui
 			-- Prani ma ve vyssim radku prednost pred vydelkem, v nizkem zbyde bublina u portretu
 			local prani = PraniMazlicka.ceho(tvor.id)
 			r.prijemText.Text = if prani then Texty.PRANI[prani] elseif druh then Texty.petsZaMinutu(tostring(Druhy.prijem(druh, tvor.level))) else ""
-			r.prijemText.TextColor3 = if prani then PraniMazlicka.RUZOVA else SEDY_TEXT
+			r.prijemText.TextColor3 = if prani then PraniMazlicka.RUZOVA else Styl.KREM
 			local minceZnak = r.prijem:FindFirstChildOfClass("Frame")
 			if minceZnak then
 				minceZnak.Visible = prani == nil
@@ -642,7 +645,12 @@ function VybehPanel.otevrit(id: number)
 		z.FillTransparency = 1
 		z.OutlineTransparency = 0.15
 		z.DepthMode = Enum.HighlightDepthMode.Occluded
-		z.Parent = workspace -- obrys se kresli jen ze sveta, ne z PlayerGui
+		-- Obrys se kresli jen ze sveta, ne z PlayerGui. Bez cile (Adornee = nil) obtahne sveho rodice, proto ma
+		-- vlastni prazdnou slozku: primo ve workspace by po zavreni panelu obtahl cely ostrov.
+		local slozka = Instance.new("Folder")
+		slozka.Name = "HabitatOutline"
+		slozka.Parent = workspace
+		z.Parent = slozka
 		zvyrazneni = z
 	end
 	local h = najitHabitat(s, id)

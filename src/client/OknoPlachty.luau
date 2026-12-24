@@ -21,7 +21,9 @@ local OknoPlachty = {}
 
 local hrac = Players.LocalPlayer
 local hex = Color3.fromHex
-local BARVA = Styl.VYBRANA
+local BILA = Color3.new(1, 1, 1)
+-- Kazda stranka vzoru ma svou barvu (slunce, vlna, musle, hvezda)
+local BARVY = { slunce = hex("E39A2D"), vlna = hex("3E95DC"), musle = hex("DE7396"), hvezda = hex("8E63D0") } :: { [string]: Color3 }
 local BUNKA_W, BUNKA_H = 124, 60
 
 -- Vyhrane vzory hrace
@@ -40,9 +42,11 @@ function OknoPlachty.postavit()
 
 	-- Postup sbirky
 	local postup = Styl.ram(panel, "Progress", 196, 12, 494, 36, Styl.VNITREK, 11)
-	local pocet = Styl.text(postup, "Count", 12, 4, 110, 28, 17, Styl.KREM, Enum.TextXAlignment.Left)
-	local zlab = Styl.ram(postup, "Track", 128, 13, 350, 10, Styl.INK, 5)
-	local vypln = Styl.ram(zlab, "Fill", 0, 0, 0, 10, Styl.ZLATA, 5)
+	Styl.obtah(postup, Styl.INK, 2)
+	local pocet = Styl.text(postup, "Count", 12, 4, 116, 28, 19, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obrys(pocet, 2)
+	local zlab = Styl.ram(postup, "Track", 136, 11, 346, 14, Styl.INK, 7)
+	local vypln = Styl.ram(zlab, "Fill", 0, 0, 0, 14, Styl.ZLATA, 7)
 
 	-- Lod
 	local scena = Styl.ram(panel, "Ship", 16, 60, 330, 326, Color3.new(1, 1, 1), 12)
@@ -54,7 +58,7 @@ function OknoPlachty.postavit()
 	local stav = Styl.ram(scena, "Status", 10, 286, 310, 32, Styl.INK, 10)
 	stav.BackgroundTransparency = 0.2
 	stav.ZIndex = 4
-	local stavText = Styl.text(stav, "Text", 8, 3, 294, 26, 16)
+	local stavText = Styl.text(stav, "Text", 8, 3, 294, 26, 17)
 
 	type Bunka = { t: TextButton, pohled: ViewportFrame, okraj: UIStroke, znacka: Frame, znak: Frame, klic: string }
 	local bunky: { Bunka } = {}
@@ -62,7 +66,7 @@ function OknoPlachty.postavit()
 	local prekreslit: () -> ()
 
 	for i, deska in Molo.DESKY do
-		local z = Styl.tlacitko(panel, "Tab_" .. deska.id, 358 + (i - 1) * 97, 60, 92, 42, Styl.KARTA, 17)
+		local z = Styl.tlacitko(panel, "Tab_" .. deska.id, 358 + (i - 1) * 98, 58, 92, 44, Styl.KARTA, 18)
 		zalozky[deska.id] = z
 		okno.prst(z.t, function()
 			stranka = deska.id
@@ -79,12 +83,13 @@ function OknoPlachty.postavit()
 		t.Size = UDim2.fromOffset(BUNKA_W, BUNKA_H)
 		t.Parent = panel
 		Styl.zaoblit(t, 11)
-		local okraj = Styl.obtah(t, Styl.INK, 3)
+		local okraj = Styl.obtah(t, Styl.INK, 2)
 		local mala, kameraMala = Scenka.pohled(t, 20)
 		-- Jen latka vlajky, bez stozaru
 		kameraMala.CFrame = CFrame.lookAt(Vector3.new(-2.8, 5.39, -9.4), Vector3.new(-2.8, 5.39, 0))
 		local znacka = Styl.ram(t, "Mark", BUNKA_W - 30, -6, 34, 34, Styl.INK, 17)
 		znacka.ZIndex = 4
+		Styl.obtah(znacka, Styl.INK, 2)
 		local b: Bunka = { t = t, pohled = mala, okraj = okraj, znacka = znacka, znak = Obrazky.misto(znacka, UDim2.fromOffset(17, 17), 24), klic = "" }
 		bunky[i] = b
 		okno.prst(t, function()
@@ -131,7 +136,8 @@ function OknoPlachty.postavit()
 			end
 			local z = zalozky[deska.id]
 			z.napis.Text = `{deska.znak} {n}/9`
-			z.t.BackgroundColor3 = if deska.id == stranka then BARVA else Styl.KARTA
+			local barva = BARVY[deska.id] or Styl.ZALOZKA
+			z.t.BackgroundColor3 = if deska.id == stranka then barva else Styl.KARTA:Lerp(barva, 0.25)
 			z.obtah.Color = if deska.id == stranka then Styl.ZLATA else Styl.INK
 		end
 		local i = 0
@@ -143,9 +149,16 @@ function OknoPlachty.postavit()
 			i += 1
 			local moje = table.find(mam, klic) ~= nil
 			vlajkaDoBunky(b, klic)
-			b.t.BackgroundColor3 = if moje then hex("A8DDF2") else Styl.VNITREK
+			-- Vyhrany vzor sviti v barve stranky, chybejici je jen tmavy obrys
+			local barva = BARVY[stranka] or Styl.ZALOZKA
+			if moje then
+				Scenka.prechod(b.t, barva:Lerp(BILA, 0.62), barva:Lerp(BILA, 0.12))
+			else
+				Scenka.prechod(b.t, Styl.KARTA:Lerp(barva, 0.22), Styl.VNITREK:Lerp(barva, 0.08))
+			end
 			b.pohled.ImageColor3 = if moje then Color3.new(1, 1, 1) else hex("4A5A78")
 			b.okraj.Color = if klic == vybrany then Styl.ZLATA else Styl.INK
+			b.okraj.Thickness = if klic == vybrany then 3 else 2
 			b.znacka.Visible = not moje or klic == vzor
 			b.znacka.BackgroundColor3 = if klic == vzor then Styl.ZELENA elseif klic == cil then Styl.CERVENA else Styl.INK
 			Obrazky.nastav(b.znak, if klic == vzor then "Fajfka" elseif klic == cil then "Najit" else "Zamek")
@@ -159,6 +172,7 @@ function OknoPlachty.postavit()
 			elseif moje then Texty.PLACHTY_MAM
 			elseif vybrany == cil then Texty.PLACHTY_NAPOVEDA
 			else Texty.PLACHTY_CHYBI
+		stavText.TextColor3 = if moje then Styl.ZLATA else Styl.KREM
 		akce.napis.Text = if vybrany == vzor then Texty.PLACHTY_VLAJE
 			elseif moje then Texty.PLACHTY_VYBER
 			elseif vybrany == cil then Texty.PLACHTY_CIL_ZRUSIT

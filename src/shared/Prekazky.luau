@@ -10,7 +10,7 @@ local Studs = require(script.Parent.Studs)
 local Prekazky = {}
 local rgb = Color3.fromRGB
 
-export type Nastroj = "krumpac" | "sekera" | "lopata" | "mec"
+export type Nastroj = "krumpac" | "sekera" | "lopata" | "mec" | "kladivo" | "srp"
 
 export type Druh = {
 	nastroj: Nastroj,
@@ -890,7 +890,15 @@ function Prekazky.naradi(nastroj: Nastroj): Model
 		model.WorldPivot = CFrame.identity
 		return model
 	end
-	local nasada = if nastroj == "lopata" then 4.6 else 4
+	if nastroj == "srp" then -- na porost (Shared.Porost): kratka rukojet a zahnuta cepel
+		kus("Handle", CFrame.new(0, 0, -0.2), Vector3.new(0.36, 0.36, 1.6), DREVO)
+		kus("Blade", CFrame.new(0, -0.3, -1.4) * CFrame.Angles(0.5, 0, 0), Vector3.new(0.2, 0.5, 1.3), KOV)
+		kus("Blade", CFrame.new(0, -1.1, -2.1) * CFrame.Angles(1.2, 0, 0), Vector3.new(0.2, 0.5, 1.3), KOV)
+		kus("Tip", CFrame.new(0, -1.95, -2.1) * CFrame.Angles(2, 0, 0), Vector3.new(0.16, 0.34, 0.9), rgb(214, 220, 230))
+		model.WorldPivot = CFrame.identity
+		return model
+	end
+	local nasada = if nastroj == "lopata" then 4.6 elseif nastroj == "kladivo" then 2.8 else 4
 	kus("Handle", CFrame.new(0, 0, -nasada / 2 + 0.7), Vector3.new(0.34, 0.34, nasada), DREVO)
 	local konec = -nasada + 0.7
 	if nastroj == "krumpac" then
@@ -903,6 +911,10 @@ function Prekazky.naradi(nastroj: Nastroj): Model
 		kus("Head", CFrame.new(0, 0, konec), Vector3.new(0.5, 0.6, 0.7), KOV_TMAVY)
 		kus("Blade", CFrame.new(0, -0.8, konec), Vector3.new(0.3, 1.1, 1), KOV)
 		kus("Edge", CFrame.new(0, -1.45, konec), Vector3.new(0.14, 0.3, 1.3), rgb(214, 220, 230))
+	elseif nastroj == "kladivo" then -- na dostavbu ruin (Systems/Budovy)
+		kus("Head", CFrame.new(0, 0, konec), Vector3.new(0.7, 1.7, 0.8), KOV_TMAVY)
+		kus("Face", CFrame.new(0, -0.95, konec), Vector3.new(0.85, 0.3, 0.95), KOV)
+		kus("Face", CFrame.new(0, 0.95, konec), Vector3.new(0.85, 0.3, 0.95), KOV)
 	else
 		kus("Neck", CFrame.new(0, 0, konec - 0.2), Vector3.new(0.46, 0.46, 0.6), KOV_TMAVY)
 		kus("Blade", CFrame.new(0, -0.1, konec - 1.2), Vector3.new(1.4, 0.2, 1.7), KOV)

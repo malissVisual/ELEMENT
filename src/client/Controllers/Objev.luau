@@ -1,7 +1,7 @@
 --!strict
--- Objeveni areny nebo chovny (napad autora N8, 20. 12.). Kdyz majitel (nebo host) odklidi posledni kus,
--- ktery lezel na ruine, server ruinu promeni ve stavbu a posle vsem zpravu Objeveno. Klient ji prehraje:
---   vsichni okolo  nad stavbou vyskoci velky napis "Arena discovered!" / "Breeding Den discovered!" a hvezdy
+-- Arena nebo chovna je hotova (napad autora N8, od 24. 12. po dostavbe). Kdyz majitel poslednim uderem kladiva
+-- dostavi odkrytou ruinu, server z ni udela budovu a posle vsem zpravu Objeveno. Klient ji prehraje:
+--   vsichni okolo  nad stavbou vyskoci velky napis "LEVEL UP!", jmeno budovy a hvezdy
 --   majitel        kratky prulet kamery kolem stavby, ktera prave roste (rust dela Controllers/Vystavba),
 --                  asi 3,5 s, klepnutim se preskoci. HUD, napis dole a navrat resi Sceny.film.
 -- Host kameru nedostava. Majitel ji nedostane take tehdy, kdyz neni doma, stavi z nadhledu, nebo mu kameru
@@ -48,7 +48,6 @@ type Scena = {
 	napisKde: Vector3,
 	napis: boolean,
 	text: string,
-	majitel: boolean,
 }
 
 local scena: Scena? = nil
@@ -83,10 +82,8 @@ local function postavitNapis(s: Scena)
 		napis.TextStrokeTransparency = 0
 		napis.Parent = obsah
 	end
-	radek("Found", s.text, Sceny.ZLATA, 0, if s.majitel then 0.62 else 1)
-	if s.majitel then
-		radek("Yours", Texty.OBJEVENO_POPIS, Sceny.BILA, 0.62, 0.3)
-	end
+	radek("LevelUp", Texty.BUDOVA_LEVEL, Sceny.ZLATA, 0, 0.62)
+	radek("Building", s.text, Sceny.BILA, 0.62, 0.3)
 	tabule.Parent = dil
 	TweenService:Create(mera, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
@@ -154,7 +151,7 @@ local function krok(dt: number)
 		oslavit(s)
 		if s.film then
 			Sceny.otrast(s.film, 0.2)
-			Sceny.napsat(s.film, { velky = s.text, pod = Texty.OBJEVENO_POPIS, barva = Sceny.ZLATA })
+			Sceny.napsat(s.film, { maly = s.text, velky = Texty.BUDOVA_LEVEL, pod = Texty.OBJEVENO_POPIS, barva = Sceny.ZLATA })
 		else
 			postavitNapis(s)
 		end
@@ -164,7 +161,7 @@ local function krok(dt: number)
 	end
 end
 
--- Stavba vyroste na miste ruiny. Kdo pri tom stoji v jejim pudorysu (uklizel posledni kus), toho by
+-- Stavba vyroste na miste ruiny. Kdo pri tom stoji v jejim pudorysu (dostavel posledni cast), toho by
 -- zvedla na zed nebo zavrela dovnitr (T47). Postava se proto hned postavi na zem pred dvere (strana -Z
 -- stavby, ctverec Stavby.PRED_DVERMI). Kazdy klient hybe jen svou postavou, hostem i majitelem.
 local OKRAJ = 2 -- o kolik za pudorys se jeste uhyba: rohove sloupy a strecha presahuji
@@ -221,7 +218,6 @@ local function zacit(z: Zprava)
 		napisKde = napisKde,
 		napis = false,
 		text = Texty.objeveno(z.typ == "arena"),
-		majitel = majitel,
 	}
 	scena = s
 	RunService:BindToRenderStep(JMENO_KROKU, Enum.RenderPriority.Camera.Value - 1, krok)

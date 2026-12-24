@@ -7,16 +7,22 @@
 --   barvy jdou do sedozelene, drevo ztmavlo, okna jsou tmava
 --   kolem lezi sut, na zdech mech a brectan, mezi kameny roste trava
 -- Vzhled je pokazde stejny (pevne semeno), at ruinu vidi majitel i host stejne.
+--
+-- Odkryta ruina se dostavuje (zadani autora 24. 12., pravidla Stavby.DOSTAVBA): Ruiny.rozestavet ji rozdeli na
+-- ctyri ctvrtiny. Kazda stoji bud jako stara (model Old_<i>), nebo uz jako nova (Built_<i>, dily z hotove stavby).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Chovna = require(ReplicatedStorage.Shared.Chovna)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 
 local Ruiny = {}
 
 -- Jmeno modelu ruiny v obsahu ostrova podle typu stavby
 Ruiny.JMENA = { arena = "ArenaRuin", chovna = "DenRuin" } :: { [string]: string }
+Ruiny.STITEK_CASTI = "RebuiltPart" -- prave dostavena ctvrtina (atribut Stavi = cas), klient ji sklada (Controllers/Dostavba)
+Ruiny.STITEK_ODKRYTI = "ClearedRuin" -- ruina, ze ktere prave zmizel porost (atribut Odkryto = cas)
 
 local STARY_KAMEN = Color3.fromRGB(104, 112, 104)
 local STARE_DREVO = Color3.fromRGB(72, 62, 54)
@@ -91,8 +97,8 @@ local function rozbit(model: Model, dil: BasePart, nahoda: Random, sKorunou: boo
 	dil:Destroy()
 end
 
--- Sut, trava a brectan kolem cele ruiny. pul = polovina pudorysu.
-local function zarust(model: Model, misto: CFrame, pul: number, nahoda: Random, volno: (x: number, z: number) -> boolean)
+-- Sut, trava a brectan kolem cele ruiny. pul = polovina pudorysu. zarostla = i se vsim, co na ni vyrostlo.
+local function zarust(model: Model, misto: CFrame, pul: number, nahoda: Random, zarostla: boolean, volno: (x: number, z: number) -> boolean)
 	local function kde(okraj: number): (number, number)
 		for _ = 1, 12 do
 			local x, z = nahoda:NextNumber(-pul + okraj, pul - okraj), nahoda:NextNumber(-pul + okraj, pul - okraj)
@@ -108,19 +114,29 @@ local function zarust(model: Model, misto: CFrame, pul: number, nahoda: Random, 
 		local kamen = Studs.dil(model, "Rubble", misto * CFrame.new(x, s * 0.35, z) * CFrame.Angles(0, nahoda:NextNumber(0, math.pi), 0), Vector3.new(s, s * 0.7, s * nahoda:NextNumber(0.7, 1.2)), if i % 3 == 0 then SUT_SVETLA else SUT)
 		jenNaPohled(kamen)
 	end
-	for i = 1, 18 do
+	if not zarostla then
+		return
+	end
+	for i = 1, 26 do
 		local x, z = kde(0.5)
 		local v = nahoda:NextNumber(0.7, 1.9)
 		jenNaPohled(Studs.dil(model, "Weed", misto * CFrame.new(x, v / 2, z), Vector3.new(0.5, v, 0.5), if i % 2 == 0 then MECH else MECH_SVETLY))
 	end
-	for i = 1, 7 do
+	for i = 1, 11 do
 		local x, z = kde(1.2)
 		local s = nahoda:NextNumber(1.6, 2.8)
 		jenNaPohled(Studs.dil(model, "Thicket", misto * CFrame.new(x, s * 0.3, z), Vector3.new(s, s * 0.6, s * 0.9), if i % 2 == 0 then BRECTAN else MECH))
 	end
+	-- Liany se plazi pres zdi a po zemi
+	for i = 1, 7 do
+		local x, z = kde(2)
+		local delka = nahoda:NextNumber(4, 6.5)
+		local liana = misto * CFrame.new(x, 0.25, z) * CFrame.Angles(0, nahoda:NextNumber(0, math.pi), 0)
+		jenNaPohled(Studs.dil(model, "Vine", liana, Vector3.new(0.5, 0.4, delka), if i % 2 == 0 then BRECTAN else MECH))
+	end
 end
 
-local function arena(model: Model, misto: CFrame, nahoda: Random)
+local function arena(model: Model, misto: CFrame, nahoda: Random, zarostla: boolean)
 	local pul = Arena.STRANA / 2
 	local stred = pul - 0.8
 	local pilir, sloup = 0, 0
@@ -158,13 +174,13 @@ local function arena(model: Model, misto: CFrame, nahoda: Random)
 	jenNaPohled(Studs.dil(model, "FallenLintel", misto * CFrame.new(-2.6, 0.5, -stred - 1.9) * CFrame.Angles(0, math.rad(-34), math.rad(-8)), Vector3.new(3, 1.3, 1.8), STARY_KAMEN:Lerp(SUT, 0.4)))
 	-- Hlava spadleho pilire uvnitr
 	jenNaPohled(Studs.dil(model, "FallenCap", misto * CFrame.new(5.6, 0.5, 5.4) * CFrame.Angles(math.rad(14), math.rad(30), 0), Vector3.new(3, 0.6, 3), SUT))
-	zarust(model, misto, pul, nahoda, function(x: number, z: number): boolean
+	zarust(model, misto, pul, nahoda, zarostla, function(x: number, z: number): boolean
 		-- Ne ve zdech a pilirich
 		return math.abs(x) < stred - 1.2 and math.abs(z) < stred - 1.2 or math.abs(x) > stred + 0.9 or math.abs(z) > stred + 0.9
 	end)
 end
 
-local function chovna(model: Model, misto: CFrame, nahoda: Random)
+local function chovna(model: Model, misto: CFrame, nahoda: Random, zarostla: boolean)
 	local pul = Chovna.STRANA / 2
 	local plot, pricka, okraj = 0, 0, 0
 	for _, dil in model:GetChildren() do
@@ -241,17 +257,22 @@ local function chovna(model: Model, misto: CFrame, nahoda: Random)
 	jenNaPohled(Studs.dil(model, "FallenWall", misto * CFrame.new(7.4, 0.6, 4.8) * CFrame.Angles(0, math.rad(-18), math.rad(6)), Vector3.new(2.6, 1.2, 3.4), STARY_KAMEN))
 	jenNaPohled(Studs.dil(model, "RuinIvy", misto * CFrame.new(3.4, 2.1, 0.32), Vector3.new(2.4, 2.6, 0.18), BRECTAN))
 	jenNaPohled(Studs.dil(model, "RuinIvy", misto * CFrame.new(5.58, 2, 6), Vector3.new(0.18, 2.4, 3), MECH))
-	zarust(model, misto, pul, nahoda, function(x: number, z: number): boolean
+	zarust(model, misto, pul, nahoda, zarostla, function(x: number, z: number): boolean
 		-- Ne v domku (vzadu uprostred)
 		return not (math.abs(x) < 6.6 and z > -0.4 and z < 9.4)
 	end)
 end
 
--- Postavi ruinu stavby `typ` ("arena" nebo "chovna") se stredem v `misto` (povrch travy, i s otocenim).
-function Ruiny.postavit(rodic: Instance, misto: CFrame, typ: string): Model
-	-- Hotova stavba vznikne mimo svet: klient by jinak videl rust nove areny (Controllers/Vystavba)
+-- Hotova stavba mimo svet: klient by jinak videl rust nove areny (Controllers/Vystavba)
+local function hotova(misto: CFrame, typ: string): Model
 	local docasna = Instance.new("Folder")
 	local model = if typ == "arena" then Arena.postavit(docasna, misto) else Chovna.postavit(docasna, misto)
+	model.Parent = nil
+	return model
+end
+
+local function vyrobit(misto: CFrame, typ: string, zarostla: boolean): Model
+	local model = hotova(misto, typ)
 	model.Name = Ruiny.JMENA[typ] or "Ruin"
 	for _, d in model:GetDescendants() do
 		if d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("BillboardGui") then
@@ -276,14 +297,148 @@ function Ruiny.postavit(rodic: Instance, misto: CFrame, typ: string): Model
 	end
 	local nahoda = Random.new(if typ == "arena" then 2012 else 2013)
 	if typ == "arena" then
-		arena(model, misto, nahoda)
+		arena(model, misto, nahoda, zarostla)
 	else
-		chovna(model, misto, nahoda)
+		chovna(model, misto, nahoda, zarostla)
 	end
 	model:SetAttribute("Ruina", typ)
 	model.WorldPivot = misto
+	return model
+end
+
+-- Postavi zarostlou ruinu stavby `typ` ("arena" nebo "chovna") se stredem v `misto` (povrch travy, i s otocenim).
+function Ruiny.postavit(rodic: Instance, misto: CFrame, typ: string): Model
+	local model = vyrobit(misto, typ, true)
 	model.Parent = rodic
-	docasna:Destroy()
+	return model
+end
+
+---------------------------------------------------------------------------------------------------
+-- Dostavba
+---------------------------------------------------------------------------------------------------
+
+local NAJEDNOU = 6 -- delsi dil, ktery lezi pres stred budovy, se rozdeli mezi obe ctvrtiny
+-- Co se objevi az s hotovou budovou (Arena.postavit): otoceny ctverec v pisku rozdelit nejde
+local AZ_NAKONEC: { [string]: boolean } = { Ring = true, Emblem = true }
+
+-- Dil rovnobezny s budovou rozdeli podle osy na dve casti, jinak ho necha cely
+local function rozpulit(dil: BasePart, misto: CFrame, podelX: boolean): { BasePart }
+	local m = misto:ToObjectSpace(dil.CFrame)
+	local delka = if podelX then dil.Size.X else dil.Size.Z
+	local stred = if podelX then m.X else m.Z
+	if delka <= NAJEDNOU or m.RightVector.X < 0.999 or m.UpVector.Y < 0.999 or math.abs(stred) > delka / 2 - 1 then
+		return { dil }
+	end
+	local kusy: { BasePart } = {}
+	for _, s in { -1, 1 } do
+		local od = if s < 0 then stred - delka / 2 else 0
+		local po = if s < 0 then 0 else stred + delka / 2
+		local kus = if s < 0 then dil else dil:Clone()
+		if podelX then
+			kus.Size = Vector3.new(po - od, dil.Size.Y, dil.Size.Z)
+			kus.CFrame = misto * CFrame.new((od + po) / 2, m.Y, m.Z)
+		else
+			kus.Size = Vector3.new(dil.Size.X, dil.Size.Y, po - od)
+			kus.CFrame = misto * CFrame.new(m.X, m.Y, (od + po) / 2)
+		end
+		table.insert(kusy, kus)
+	end
+	return kusy
+end
+
+-- Ctvrtina budovy, do ktere dil patri (cislovani jako Stavby.DOSTAVBA). Hnizdo chovny a srdce nad jejimi
+-- dvermi lezi na delici care a zustanou vcelku.
+local function ctvrtina(dil: BasePart, misto: CFrame, typ: string): number
+	local m = misto:ToObjectSpace(dil.CFrame)
+	if typ == "chovna" and string.sub(dil.Name, 1, 4) == "Nest" then
+		return 2
+	elseif typ == "chovna" and dil.Name == "Heart" and m.Z > -2 then
+		return 4
+	end
+	return (if m.X >= 0 then 2 else 1) + (if m.Z >= 0 then 2 else 0)
+end
+
+-- Dily modelu rozdeli do ctvrtin a vrati ty, ktere `chci`
+local function rozdelit(zdroj: Model, misto: CFrame, typ: string, jmeno: string, chci: (i: number) -> boolean): { [number]: Model }
+	local casti: { [number]: Model } = {}
+	for i = 1, Stavby.CASTI do
+		if chci(i) then
+			local cast = Instance.new("Model")
+			cast.Name = `{jmeno}_{i}`
+			cast.WorldPivot = misto
+			casti[i] = cast
+		end
+	end
+	for _, dil in zdroj:GetChildren() do
+		if not dil:IsA("BasePart") or AZ_NAKONEC[dil.Name] then
+			continue
+		end
+		for _, pul in rozpulit(dil, misto, true) do
+			for _, kus in rozpulit(pul, misto, false) do
+				local cast = casti[ctvrtina(kus, misto, typ)]
+				kus.Parent = cast -- nil = tuhle ctvrtinu nikdo nechce
+			end
+		end
+	end
+	zdroj:Destroy()
+	return casti
+end
+
+-- Odkryta ruina: bez porostu, rozdelena na ctvrtiny. `stavba` = bity uz dostavenych casti.
+function Ruiny.rozestavet(rodic: Instance, misto: CFrame, typ: string, stavba: number): Model
+	local model = Instance.new("Model")
+	model.Name = Ruiny.JMENA[typ] or "Ruin"
+	model:SetAttribute("Ruina", typ)
+	model.WorldPivot = misto
+	for _, cast in rozdelit(vyrobit(misto, typ, false), misto, typ, "Old", function(i)
+		return not Stavby.castHotova(stavba, i)
+	end) do
+		cast.Parent = model
+	end
+	if stavba > 0 then
+		for _, cast in rozdelit(hotova(misto, typ), misto, typ, "Built", function(i)
+			return Stavby.castHotova(stavba, i)
+		end) do
+			cast.Parent = model
+		end
+	end
+	model.Parent = rodic
+	return model
+end
+
+-- Starou ctvrtinu `i` vymeni za novou. Klient ji slozi po kostkach (stitek a cas).
+function Ruiny.dostavet(model: Model, misto: CFrame, typ: string, i: number)
+	local stara = model:FindFirstChild("Old_" .. i)
+	if stara then
+		stara:Destroy()
+	end
+	local cast = rozdelit(hotova(misto, typ), misto, typ, "Built", function(n)
+		return n == i
+	end)[i]
+	cast:SetAttribute("Stavi", workspace:GetServerTimeNow())
+	cast:AddTag(Ruiny.STITEK_CASTI)
+	cast.Parent = model
+end
+
+local PRKNO = Color3.fromRGB(176, 132, 84)
+local PRKNO_TMAVE = Color3.fromRGB(146, 106, 66)
+local KAMEN_NOVY = Color3.fromRGB(150, 152, 150)
+local OCEL = Color3.fromRGB(92, 100, 114)
+
+-- Hromadka materialu s kladivem na miste, kam se tluce. `misto` = na zemi, prostredek hromadky.
+function Ruiny.hromadka(misto: CFrame): Model
+	local model = Instance.new("Model")
+	model.WorldPivot = misto
+	local function kus(jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3)
+		jenNaPohled(Studs.dil(model, jmeno, misto * cf, velikost, barva))
+	end
+	kus("Plank", CFrame.new(-0.4, 0.55, 0), Vector3.new(3, 0.4, 0.9), PRKNO)
+	kus("Plank", CFrame.new(-0.3, 0.55, 1), Vector3.new(3, 0.4, 0.9), PRKNO_TMAVE)
+	kus("Plank", CFrame.new(-0.4, 0.95, 0.5) * CFrame.Angles(0, 0.35, 0), Vector3.new(3, 0.4, 0.9), PRKNO)
+	kus("Stone", CFrame.new(1.8, 0.7, 0.7), Vector3.new(1.1, 0.9, 1.1), KAMEN_NOVY)
+	-- Kladivo zapichnute hlavou nahoru vedle prken
+	kus("Handle", CFrame.new(0.9, 1.3, -0.9) * CFrame.Angles(0, 0, 0.2), Vector3.new(0.3, 2, 0.3), PRKNO_TMAVE)
+	kus("Head", CFrame.new(0.68, 2.35, -0.9) * CFrame.Angles(0, 0, 0.2), Vector3.new(1.4, 0.7, 0.7), OCEL)
 	return model
 end
 

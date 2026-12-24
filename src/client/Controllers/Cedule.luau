@@ -47,6 +47,7 @@ local function tabule(kotva: BasePart, jmeno: string, sirka: number, vyska: numb
 	g.SizeOffset = Vector2.new(0, 0.5)
 	g.StudsOffsetWorldSpace = Vector3.new(0, nad, 0)
 	g.LightInfluence = 0
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	g.MaxDistance = dohled
 	g.ResetOnSpawn = false
 	g.Enabled = false
@@ -55,7 +56,8 @@ local function tabule(kotva: BasePart, jmeno: string, sirka: number, vyska: numb
 end
 
 local function podklad(g: BillboardGui, sirka: number, vyska: number, obrys: Color3): Frame
-	local f = Styl.ram(g, "Back", 2, 2, sirka - 4, vyska - 4, Styl.PANEL, 10)
+	local f = Styl.ram(g, "Back", 2, 2, sirka - 4, vyska - 4, Styl.PANEL:Lerp(obrys, 0.14), 10)
+	Styl.plastika(f, vyska - 4, 4)
 	Styl.obtah(f, obrys, 2)
 	return f
 end

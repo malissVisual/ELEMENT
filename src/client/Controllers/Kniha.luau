@@ -5,7 +5,8 @@
 --   obsah       leva strana ctyri prvni druhy a cena za celou sbirku, prava strana sest krizencu
 --   druh        vlevo jeviste s mazlickem v krajine jeho zivlu (client/Biom), vpravo vzacnost, zivly,
 --               vlastnosti a obrazkovy navod, jak ho ziskat (krizenec = rodic + rodic = vejce)
---   zalozky     obsah a ctyri zivly; zivel vybere jen sve druhy a sipky pak listuji mezi nimi
+--   zalozky     obsah a vsechny zivly ze Stavby.ELEMENTY (delsi rada se posouva); zivel vybere jen sve
+--               druhy a sipky pak listuji mezi nimi
 -- Neobjeveny druh je tmava silueta. Kdyz ma hrac vsechny, kniha zezlatne (jen vzhled, zadna odmena).
 -- Druh objeveny od posledniho otevreni ma razitko NEW!, dokud si jeho stranku hrac neotevre.
 -- Nic se tu neposila: objevene druhy jsou v profilu (data.objevene) a prijdou se zpravou Stav.
@@ -17,6 +18,7 @@ local Blackwake = require(ReplicatedStorage.Shared.Blackwake)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Biom = require(script.Parent.Parent.Biom)
 local Obrazky = require(script.Parent.Parent.Obrazky)
@@ -66,7 +68,11 @@ local VYSKA = 3 -- vyska mazlicka na jevisti (studu)
 local FOV = 22
 local STRANA_X, STRANA_Y, STRANA_W, STRANA_H = 24, 68, 328, 314 -- leva strana v panelu 760 x 400
 local PRAVA_X = 356
-local ZALOZKY = { "Kniha", "Ohen", "Voda", "Zeme", "Vzduch" }
+local ZALOZKY: { string } = { "Kniha" }
+for _, zivel in Stavby.ELEMENTY do
+	table.insert(ZALOZKY, zivel)
+end
+local ZALOZKA_KROK = 62
 local KONFET = 14
 -- Co druh po klepnuti predvede (PohybMazlicka.nalada) a jak dlouho
 local KOUSKY = { { "mava", 1.5 }, { "rev", 0.75 }, { "radost", 1.6 }, { "hraje", 1.6 } } :: { { any } }
@@ -78,6 +84,15 @@ for _, id in Druhy.PORADI do
 	if d then
 		nejSila, nejZivoty, nejPrijem = math.max(nejSila, d.sila), math.max(nejZivoty, d.zivoty), math.max(nejPrijem, d.prijem)
 	end
+end
+
+local function barvaZivlu(zivel: string): Color3
+	return Druhy.BARVY_ELEMENTU[zivel :: Druhy.Element]
+end
+
+-- Krizenec prechazi z barvy prvniho zivlu do druheho
+local function barvyDruhu(druh: Druhy.Druh): (Color3, Color3)
+	return barvaZivlu(druh.elementy[1]), barvaZivlu(druh.elementy[2] or druh.elementy[1])
 end
 
 -- Zakladni druh zivlu, tedy rodic do receptu
@@ -142,28 +157,39 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	zpatky.napis.Text = Texty.KNIHA_ZPET
 	prst(zpatky.t, zpet)
 	local postup = Styl.ram(platno, "Progress", 336, 10, 358, 40, Styl.VNITREK, 12)
-	local pocitadlo = Styl.text(postup, "Discovered", 14, 3, 290, 20, 17, Styl.KREM, Enum.TextXAlignment.Left)
-	local zlab = Styl.ram(postup, "Track", 14, 25, 292, 9, Styl.INK, 5)
-	local vypln = Styl.ram(zlab, "Fill", 0, 0, 0, 9, Styl.ZLATA, 5)
+	Styl.obtah(postup, Styl.INK, 2)
+	local pocitadlo = Styl.text(postup, "Discovered", 14, 1, 290, 22, 18, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obrys(pocitadlo, 1.8)
+	local zlab = Styl.ram(postup, "Track", 14, 23, 292, 12, Styl.INK, 6)
+	local vypln = Styl.ram(zlab, "Fill", 0, 0, 0, 12, Styl.ZLATA, 6)
 	local cilKoruna = Obrazky.misto(postup, UDim2.fromOffset(333, 20), 34)
 
-	-- Zalozky vykukuji zpod desek
-	local zalozky: { TextButton } = {}
+	-- Zalozky vykukuji zpod desek. Kdyz se zivly nevejdou, rada se posouva nahoru a dolu.
+	local radaZalozek = Instance.new("ScrollingFrame")
+	radaZalozek.Name = "Tabs"
+	radaZalozek.Position = UDim2.fromOffset(680, 62)
+	radaZalozek.Size = UDim2.fromOffset(78, 328)
+	radaZalozek.BackgroundTransparency = 1
+	radaZalozek.BorderSizePixel = 0
+	radaZalozek.ScrollBarThickness = 0
+	radaZalozek.ScrollingDirection = Enum.ScrollingDirection.Y
+	radaZalozek.CanvasSize = UDim2.fromOffset(0, 14 + #ZALOZKY * ZALOZKA_KROK)
+	radaZalozek.Parent = platno
+	local zalozky: { { t: TextButton, obtah: UIStroke, barva: Color3 } } = {}
 	for i, klic in ZALOZKY do
 		local t = Instance.new("TextButton")
 		t.Name = "Tab" .. klic
 		t.Text = ""
 		t.AutoButtonColor = false
 		t.BorderSizePixel = 0
-		t.Position = UDim2.fromOffset(680, 72 + (i - 1) * 62)
+		t.Position = UDim2.fromOffset(0, 10 + (i - 1) * ZALOZKA_KROK)
 		t.Size = UDim2.fromOffset(62, 56)
-		t.BackgroundColor3 = if i == 1 then hex("C9803A") else Druhy.BARVY_ELEMENTU[klic]
-		t.Parent = platno
+		t.Parent = radaZalozek
 		Styl.zaoblit(t, 12)
-		Styl.okraj(t, 56, 4)
-		Styl.obtah(t, Styl.INK, 2.5)
-		Obrazky.ikona(t, klic, UDim2.fromOffset(37, 27), 34)
-		zalozky[i] = t
+		Styl.plastika(t, 56, 5)
+		local obtah = Styl.obtah(t, Styl.INK, 2)
+		Obrazky.ikona(t, klic, UDim2.fromOffset(37, 26), 34)
+		zalozky[i] = { t = t, obtah = obtah, barva = if i == 1 then Styl.ZALOZKA else barvaZivlu(klic) }
 	end
 
 	-- Desky, okraje listu a obe strany
@@ -216,7 +242,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	-- Obsah
 	type Karta = { id: string, t: TextButton, obrazek: Frame, jmeno: TextLabel, okraj: UIStroke, novy: Frame, zavoj: Frame }
 	local karty: { Karta } = {}
-	local function karta(rodicKarty: Frame, poradi: number, x: number, y: number, w: number, h: number, naLezato: boolean)
+	local function karta(rodicKarty: GuiObject, poradi: number, x: number, y: number, w: number, h: number, naLezato: boolean)
 		local id = Druhy.PORADI[poradi]
 		local druh = if id then Druhy.najit(id) else nil
 		if not druh then
@@ -231,23 +257,21 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		t.Size = UDim2.fromOffset(w, h)
 		t.Parent = rodicKarty
 		Styl.zaoblit(t, 12)
-		local prvni = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-		local druha = Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]]
-		Scenka.prechod(t, prvni:Lerp(PAPIR, 0.55), druha:Lerp(PAPIR, 0.25))
 		local okraj = Styl.obtah(t, Krizeni.popis(id).barva, 3)
 		local obrazek: Frame
 		local jmeno: TextLabel
 		if naLezato then
 			obrazek = Obrazky.misto(t, UDim2.fromOffset(42, h / 2), 76)
-			jmeno = Styl.text(t, "Name", 78, 14, w - 84, 26, 16, INKOUST)
+			jmeno = Styl.text(t, "Name", 76, 12, w - 80, 28, 18, Styl.KREM)
 			Obrazky.ikona(t, druh.elementy[1], UDim2.fromOffset(78 + (w - 84) / 2, 56), 26)
 		else
 			obrazek = Obrazky.misto(t, UDim2.fromOffset(w / 2, 46), 84)
-			jmeno = Styl.text(t, "Name", 4, 87, w - 8, 20, 16, INKOUST)
+			jmeno = Styl.text(t, "Name", 4, 85, w - 8, 23, 18, Styl.KREM)
 			for i, zivel in druh.elementy do
 				Obrazky.ikona(t, zivel, UDim2.fromOffset(w / 2 + (i - 1.5) * 26, 119), 21)
 			end
 		end
+		Styl.obrys(jmeno, 2, INKOUST)
 		local zavoj = Styl.ram(t, "Veil", 0, 0, w, h, PAPIR, 12)
 		zavoj.BackgroundTransparency = 0.25
 		zavoj.ZIndex = 6
@@ -263,12 +287,34 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	end
 	Styl.text(obsahL, "Title", 10, 5, 308, 24, 19, SEDY_INKOUST).Text = Texty.KNIHA_PRVNI
 	Styl.text(obsahP, "Title", 10, 5, 308, 24, 19, SEDY_INKOUST).Text = Texty.KNIHA_KRIZENCI
-	for i = 1, 4 do
-		karta(obsahL, i, 10 + (i - 1) % 2 * 157, 34 + (i - 1) // 2 * 92, 151, 84, true)
+	-- Mrizky se posouvaji, az jim nebude stacit misto na strance (ctyri zakladni druhy a sest krizencu se vejdou)
+	local function mrizka(rodicMrizky: Frame, vyska: number): ScrollingFrame
+		local s = Instance.new("ScrollingFrame")
+		s.Name = "Cards"
+		s.Position = UDim2.fromOffset(0, 26)
+		s.Size = UDim2.fromOffset(STRANA_W, vyska)
+		s.BackgroundTransparency = 1
+		s.BorderSizePixel = 0
+		s.ScrollBarThickness = 5
+		s.ScrollBarImageColor3 = SEDY_INKOUST
+		s.ScrollingDirection = Enum.ScrollingDirection.Y
+		s.Parent = rodicMrizky
+		return s
 	end
-	for i = 5, #Druhy.PORADI do
-		karta(obsahP, i, 9 + (i - 5) % 3 * 106, 34 + (i - 5) // 3 * 140, 98, 132, false)
+	local zakladni, krizenci = mrizka(obsahL, 189), mrizka(obsahP, STRANA_H - 26)
+	local zakladnich, krizencu = 0, 0
+	for i, id in Druhy.PORADI do
+		local d = Druhy.najit(id)
+		if d and #d.elementy == 1 then
+			karta(zakladni, i, 10 + zakladnich % 2 * 157, 8 + zakladnich // 2 * 92, 151, 84, true)
+			zakladnich += 1
+		elseif d then
+			karta(krizenci, i, 9 + krizencu % 3 * 106, 8 + krizencu // 3 * 140, 98, 132, false)
+			krizencu += 1
+		end
 	end
+	zakladni.CanvasSize = UDim2.fromOffset(0, 4 + math.ceil(zakladnich / 2) * 92)
+	krizenci.CanvasSize = UDim2.fromOffset(0, 4 + math.ceil(krizencu / 3) * 140)
 
 	-- Cena za celou sbirku: kniha zezlatne
 	local cena = Styl.ram(obsahL, "GoldenBook", 10, 218, 308, 88, hex("4A3226"), 14)
@@ -281,12 +327,15 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		p.BackgroundTransparency = 0.75
 	end
 	local koruna = Obrazky.misto(cena, UDim2.fromOffset(46, 44), 60)
-	Styl.text(cena, "Title", 90, 7, 208, 24, 20, Styl.ZLATA, Enum.TextXAlignment.Left).Text = Texty.KNIHA_ZLATA
+	local cenaNadpis = Styl.text(cena, "Title", 90, 5, 208, 26, 22, Styl.ZLATA, Enum.TextXAlignment.Left)
+	Styl.obrys(cenaNadpis, 2)
+	cenaNadpis.Text = Texty.KNIHA_ZLATA
 	local cenaPopis = Styl.text(cena, "Info", 90, 30, 208, 34, 15, Styl.KREM, Enum.TextXAlignment.Left)
 	cenaPopis.TextWrapped = true
 	local tecky: { Frame } = {}
+	local krokTecky = math.min(20, 208 / #Druhy.PORADI)
 	for i = 1, #Druhy.PORADI do
-		tecky[i] = Styl.ram(cena, "Pip", 90 + (i - 1) * 20, 68, 14, 12, HRBET, 5)
+		tecky[i] = Styl.ram(cena, "Pip", 90 + (i - 1) * krokTecky, 68, math.max(krokTecky - 6, 3), 12, HRBET, 5)
 	end
 	local konfety: { Frame } = {}
 	local barvyKonfet = { Styl.ZLATA, Styl.CERVENA, Styl.TYRKYS, Styl.ZELENA, Styl.MODRA }
@@ -391,25 +440,31 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 
 	---------------------------------------------------------------------------------------------
 	-- Stranka druhu vpravo: udaje a navod
-	local jmeno = Styl.text(druhP, "Name", 16, 8, 234, 36, 30, INKOUST, Enum.TextXAlignment.Left)
-	local cislo = Styl.text(druhP, "Number", 250, 14, 64, 24, 17, SEDY_INKOUST, Enum.TextXAlignment.Right)
-	local vzacnost = Styl.ram(druhP, "Rarity", 14, 48, 98, 28, BILA, 9)
+	local stuha = Styl.ram(druhP, "Ribbon", 8, 6, 312, 38, BILA, 10) -- jmeno na stuze v barve zivlu
+	Styl.obtah(stuha, INKOUST, 2)
+	local jmeno = Styl.text(stuha, "Name", 12, 2, 222, 34, 27, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obrys(jmeno, 2.5, INKOUST)
+	local cislo = Styl.text(stuha, "Number", 238, 7, 64, 24, 18, Styl.KREM, Enum.TextXAlignment.Right)
+	Styl.obrys(cislo, 2, INKOUST)
+	local vzacnost = Styl.ram(druhP, "Rarity", 14, 50, 98, 28, BILA, 9)
 	Styl.obtah(vzacnost, INKOUST, 2)
-	local vzacnostText = Styl.text(vzacnost, "Text", 4, 2, 90, 24, 16, INKOUST)
+	local vzacnostText = Styl.text(vzacnost, "Text", 4, 2, 90, 24, 17, INKOUST)
 	local zivly: { { ram: Frame, znak: Frame, jmeno: TextLabel } } = {}
 	for i = 1, 2 do
-		local f = Styl.ram(druhP, "Element" .. i, 120 + (i - 1) * 100, 48, 94, 28, PAPIR_TMAVY, 9)
-		local n = Styl.text(f, "Name", 32, 2, 58, 24, 16, INKOUST, Enum.TextXAlignment.Left)
+		local f = Styl.ram(druhP, "Element" .. i, 120 + (i - 1) * 100, 50, 94, 28, PAPIR_TMAVY, 9)
+		Styl.obtah(f, INKOUST, 2)
+		local n = Styl.text(f, "Name", 32, 2, 58, 24, 17, Styl.KREM, Enum.TextXAlignment.Left)
+		Styl.obrys(n, 1.8, INKOUST)
 		zivly[i] = { ram = f, znak = Obrazky.misto(f, UDim2.fromOffset(17, 14), 24), jmeno = n }
 	end
 
 	type Cislo = { hodnota: TextLabel, pruh: Frame }
 	local function vlastnost(i: number, klic: string, barva: Color3): Cislo
-		local f = Styl.ram(druhP, "Stat" .. klic, 14 + (i - 1) * 102, 84, 96, 56, PAPIR_TMAVY, 11)
+		local f = Styl.ram(druhP, "Stat" .. klic, 14 + (i - 1) * 102, 86, 96, 56, PAPIR_TMAVY:Lerp(barva, 0.28), 11)
 		Obrazky.ikona(f, klic, UDim2.fromOffset(20, 22), 28)
-		local hodnota = Styl.text(f, "Value", 38, 8, 54, 28, 20, INKOUST)
-		local draha = Styl.ram(f, "Track", 8, 42, 80, 7, PAPIR_OKRAJ, 4)
-		return { hodnota = hodnota, pruh = Styl.ram(draha, "Fill", 0, 0, 0, 7, barva, 4) }
+		local hodnota = Styl.text(f, "Value", 37, 6, 56, 30, 23, INKOUST)
+		local draha = Styl.ram(f, "Track", 8, 40, 80, 10, HRBET, 5)
+		return { hodnota = hodnota, pruh = Styl.ram(draha, "Fill", 0, 0, 0, 10, barva:Lerp(BILA, 0.15), 5) }
 	end
 	local sila = vlastnost(1, "Souboj", Styl.CERVENA)
 	local zivoty = vlastnost(2, "Krizeni", hex("F0709A"))
@@ -432,6 +487,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		t.Size = UDim2.fromOffset(62, 58)
 		t.Parent = recept
 		Styl.zaoblit(t, 10)
+		Styl.plastika(t, 58, 4)
 		Styl.obtah(t, INKOUST, 2)
 		local r = { t = t, obrazek = Obrazky.misto(t, UDim2.fromOffset(31, 29), 58), poradi = 0 }
 		rodice[i] = r
@@ -445,7 +501,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	Styl.text(recept, "Plus", 74, 14, 26, 34, 28, INKOUST).Text = "+"
 	Styl.text(recept, "Equals", 164, 14, 26, 34, 28, INKOUST).Text = "="
 	local vejceKrizence = Obrazky.misto(recept, UDim2.fromOffset(220, 31), 60)
-	local sance = Styl.text(recept, "Chance", 250, 18, 46, 26, 17, INKOUST)
+	local sance = Styl.nalepka(recept, 240, 2, 56, 20)
 	local lov = Styl.ram(navod, "Hunt", 10, 85, 280, 24)
 	Obrazky.ikona(lov, "Pristav", UDim2.fromOffset(12, 12), 22)
 	local lovText = Styl.text(lov, "Text", 28, 1, 250, 22, 16, INKOUST, Enum.TextXAlignment.Left)
@@ -463,7 +519,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	hnizdoText.Text = Texty.KNIHA_HNIZDO
 	hnizdo.Visible = Config.PROTOTYP.SKALKY
 
-	local mam = Styl.text(druhP, "Owned", 74, 272, 180, 24, 16, SEDY_INKOUST)
+	local mam = Styl.text(druhP, "Owned", 74, 272, 180, 24, 18, INKOUST)
 	local predchozi = Styl.tlacitko(druhP, "Previous", 14, 266, 54, 40, Styl.MODRA, 24)
 	predchozi.napis.Text = "<"
 	local dalsi = Styl.tlacitko(druhP, "Next", 260, 266, 54, 40, Styl.MODRA, 24)
@@ -505,6 +561,8 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		druhP:SetAttribute("Objeven", znamy)
 		jmeno.Text = if znamy then druh.jmeno else Texty.KNIHA_NEZNAMY
 		cislo.Text = `{strana} / {#Druhy.PORADI}`
+		local prvni, druha = barvyDruhu(druh)
+		Scenka.prechod(stuha, prvni, druha:Lerp(INKOUST, 0.3))
 		local stupen = Krizeni.popis(druh.id)
 		vzacnostText.Text = stupen.jmeno
 		vzacnost.BackgroundColor3 = stupen.barva
@@ -514,6 +572,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 			if zivel then
 				Obrazky.nastav(z.znak, zivel)
 				z.jmeno.Text = Druhy.JMENA_ELEMENTU[zivel]
+				z.ram.BackgroundColor3 = Druhy.BARVY_ELEMENTU[zivel]
 			end
 		end
 		local function cisloDo(c: Cislo, hodnota: number, nejvic: number, popis: string)
@@ -585,14 +644,22 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 			local druh = Druhy.najit(k.id)
 			local znamy = s.objevene[k.id] == true
 			portret(k.obrazek, k.id, znamy, 3)
+			-- Objeveny druh sviti barvou zivlu, neobjeveny je jen vybledly otisk
+			if druh then
+				local prvni, druha = barvyDruhu(druh)
+				Scenka.prechod(k.t, prvni:Lerp(PAPIR, if znamy then 0.2 else 0.65), druha:Lerp(if znamy then INKOUST else PAPIR_OKRAJ, if znamy then 0.25 else 0.6))
+			end
 			k.jmeno.Text = if znamy and druh then druh.jmeno else Texty.KNIHA_NEZNAMY
 			k.novy.Visible = znamy and nove[k.id] == true
 			k.zavoj.Visible = filtr ~= nil and druh ~= nil and not table.find(druh.elementy, filtr :: any)
 		end
 		-- Vybrana zalozka vyjede vic ven
-		for i, t in zalozky do
+		for i, z in zalozky do
 			local vybrana = if filtr then ZALOZKY[i] == filtr else i == 1 and strana == 0
-			t.Size = UDim2.fromOffset(if vybrana then 72 else 62, 56)
+			z.t.Size = UDim2.fromOffset(if vybrana then 72 else 62, 56)
+			z.t.BackgroundColor3 = if vybrana then z.barva else z.barva:Lerp(Styl.KARTA, 0.35)
+			z.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
+			z.obtah.Thickness = if vybrana then 3 else 2
 		end
 	end
 
@@ -692,8 +759,8 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 			jit(kam)
 		end
 	end)
-	for i, t in zalozky do
-		prst(t, function()
+	for i, z in zalozky do
+		prst(z.t, function()
 			if lista then
 				return
 			end

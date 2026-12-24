@@ -18,7 +18,7 @@ Roblox chce náhledy 1920 × 1080 a ikonu 512 × 512.
 | ![](vydani/nahled-3-souboj-s-kralem.jpg) | Souboj v aréně: Cindrake pálí na krále. |
 | ![](vydani/nahled-4-kapitan-blackwake.jpg) | Kapitán Blackwake na lodi. |
 | ![](vydani/nahled-5-lihnuti.jpg) | Vejce na věži prasklo. |
-| ![](vydani/nahled-6-farma.jpg) | Farma s dýněmi a partou v duhovém dešti. |
+| ![](vydani/nahled-6-farma.jpg) | Farma s dýněmi a partou. Před vydáním vyfotit znovu, duha už ve hře není (0.43.0). |
 
 V parkouru běhá hráč, mazlíčci na náhledu 2 jsou jen pro fotku. Parťák s hráčem opravdu chodí.
 

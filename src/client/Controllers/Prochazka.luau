@@ -153,8 +153,8 @@ local function jmenovky(kamera: Camera, tvorove: { Model })
 			local pred = radky[j]
 			local rozdilBodu = r.bod - pred.bod
 			local meritko = ohnisko / pred.bod.Z
-			if pred.gui.Enabled and math.abs(rozdilBodu.X) < math.min(128, 6 * meritko)
-				and math.abs(rozdilBodu.Y) < math.min(22, meritko + 4) then
+			if pred.gui.Enabled and math.abs(rozdilBodu.X) < math.min(200, 7 * meritko)
+				and math.abs(rozdilBodu.Y) < math.min(28, meritko + 6) then
 				videt = false
 				break
 			end

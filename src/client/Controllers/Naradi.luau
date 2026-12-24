@@ -2,7 +2,8 @@
 -- Naradi v ruce (zadani autora 20. 12.): kdyz hrac odklizi prekazku, postava vytahne krumpac, sekeru
 -- nebo lopatu a pracuje s ni. Jen vzhled na klientovi, pro vsechny postavy ve hre.
 -- Kazde stisknuti je jeden svih (zadani autora 24. 12.). Server (Systems/Kopani) da postave atributy:
---   Nastroj  = "krumpac" | "sekera" | "lopata" | "mec" (na prisery, Systems/Prisery)
+--   Nastroj  = "krumpac" | "sekera" | "lopata" | "mec" (na prisery, Systems/Prisery) | "kladivo" (dostavba, Systems/Budovy)
+--              | "srp" (porost, Systems/Porost)
 --   PraceCil = Vector3, kde prekazka stoji
 --   Kop      = poradove cislo svihu; kdyz se zmeni, postava svihne
 -- Vlastni svih zacina hned po stisknuti, na server neceka. Vyzva se pak schova, dokud hrac neudela krok stranou.
@@ -85,6 +86,34 @@ local POHYBY: { [string]: Pohyb } = {
 		},
 		barva = Color3.fromRGB(230, 236, 245),
 		vyska = 1.5,
+	},
+	-- Kladivo: kratky naprah a rana dolu
+	kladivo = {
+		doba = 0.6,
+		uder = 0.55,
+		klice = {
+			{ t = 0, poza = { paze = 70, predklon = 8, otoceni = 0 } },
+			{ t = 0.32, poza = { paze = 150, predklon = -6, otoceni = 10 } },
+			{ t = 0.55, poza = { paze = 48, predklon = 22, otoceni = -6 } },
+			{ t = 0.72, poza = { paze = 62, predklon = 14, otoceni = 0 } },
+			{ t = 1, poza = { paze = 70, predklon = 8, otoceni = 0 } },
+		},
+		barva = Color3.fromRGB(176, 132, 84),
+		vyska = 0.9,
+	},
+	-- Srp: nizky sek napric pri zemi
+	srp = {
+		doba = 0.46,
+		uder = 0.45,
+		klice = {
+			{ t = 0, poza = { paze = 60, predklon = 18, otoceni = 20 } },
+			{ t = 0.2, poza = { paze = 70, predklon = 16, otoceni = 52 } },
+			{ t = 0.5, poza = { paze = 46, predklon = 30, otoceni = -46 } },
+			{ t = 0.72, poza = { paze = 48, predklon = 24, otoceni = -34 } },
+			{ t = 1, poza = { paze = 60, predklon = 18, otoceni = 20 } },
+		},
+		barva = Color3.fromRGB(104, 164, 78),
+		vyska = 1.8,
 	},
 }
 

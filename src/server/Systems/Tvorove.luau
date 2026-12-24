@@ -277,28 +277,64 @@ local function cast(tvar: Enum.PartType, velikost: Vector3, umisteni: CFrame, ba
 	return dil
 end
 
-local function stitek(text: string, vyska: number, rodic: BasePart)
+-- Jmenovka mazlicka: tmava kosticka s nadechem jeho zivlu. Barvy jsou stejne jako v client/Styl (PANEL, INK, KREM),
+-- ktery server nacist nemuze. Tabule ma rozmer ve studech, kosticka se drzi textu: zblizka neroste, z dalky
+-- nejde pod pismo 11. Polohu tabule (StudsOffset) ctou Controllers/Prochazka a Prani.
+local STITEK_PANEL = Color3.fromRGB(28, 37, 52)
+local STITEK_INK = Color3.fromRGB(19, 26, 38)
+local STITEK_KREM = Color3.fromRGB(241, 244, 248)
+
+local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color3)
+	local znaku = utf8.len(text) or #text
 	local tabule = Instance.new("BillboardGui")
 	tabule.Size = UDim2.fromScale(7.5, 0.88) -- "Junior Bloomtail · Lv 10" se musi vejit
 	tabule.StudsOffset = Vector3.new(0, vyska, 0)
 	tabule.MaxDistance = 32
-	tabule.Parent = rodic
+	tabule.ClipsDescendants = false
+	local deska = Instance.new("Frame")
+	deska.Name = "Plate"
+	deska.AnchorPoint = Vector2.new(0.5, 0.5)
+	deska.Position = UDim2.fromScale(0.5, 0.5)
+	deska.Size = UDim2.fromScale(1, 1)
+	deska.BackgroundColor3 = STITEK_PANEL:Lerp(zivel, 0.3)
+	deska.BorderSizePixel = 0
+	deska.Parent = tabule
+	local rozmer = Instance.new("UISizeConstraint")
+	rozmer.MinSize = Vector2.new(znaku * 6 + 10, 17)
+	rozmer.MaxSize = Vector2.new(znaku * 8.5 + 20, 25)
+	rozmer.Parent = deska
+	local roh = Instance.new("UICorner")
+	roh.CornerRadius = UDim.new(0, 7)
+	roh.Parent = deska
+	local hrana = Instance.new("UIGradient")
+	hrana.Rotation = 90
+	hrana.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.86, Color3.fromRGB(214, 214, 224)),
+		ColorSequenceKeypoint.new(0.862, Color3.fromRGB(142, 142, 160)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(142, 142, 160)),
+	})
+	hrana.Parent = deska
+	local obtah = Instance.new("UIStroke")
+	obtah.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	obtah.Thickness = 2
+	obtah.Color = STITEK_INK
+	obtah.Parent = deska
 	local napis = Instance.new("TextLabel")
-	napis.Size = UDim2.fromScale(1, 1)
+	napis.Position = UDim2.fromOffset(5, 0)
+	napis.Size = UDim2.new(1, -10, 1, -2)
 	napis.BackgroundTransparency = 1
 	napis.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
 	napis.TextScaled = true
-	napis.TextColor3 = Color3.new(1, 1, 1)
+	napis.TextColor3 = STITEK_KREM
+	napis.ZIndex = 2
 	napis.Text = text
-	napis.Parent = tabule
+	napis.Parent = deska
 	local velikostPisma = Instance.new("UITextSizeConstraint")
-	velikostPisma.MinTextSize = 8
+	velikostPisma.MinTextSize = 11
 	velikostPisma.MaxTextSize = 16
 	velikostPisma.Parent = napis
-	local obrys = Instance.new("UIStroke")
-	obrys.Thickness = 2
-	obrys.Color = Color3.fromRGB(30, 30, 30)
-	obrys.Parent = napis
+	tabule.Parent = rodic
 end
 
 -- Jeden dil mrizky ve studech podle faze (Druhy.faze): mlade je ke kolenum petistudove postavy
@@ -334,6 +370,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 	local velikost = 1 + (tvor.level - Config.TVOROVE.FAZE[faze]) * RUST_VE_FAZI
 	local s = 1.04 * (0.7 + faze * 0.3) * velikost
 	local napis = Texty.stitekTvora(faze, druh.jmeno, tvor.level)
+	local zivel = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
 	-- Podle techto udaju klient pozna vymeneny model (Controllers/Efekty)
 	model:SetAttribute("Level", tvor.level)
 	model:SetAttribute("Faze", faze)
@@ -347,7 +384,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		-- Stitek nad nejvyssim dilem (nekdo ma hlavu nizko pod krunyrem nebo hrebenem)
 		local stred, rozmery = vzhled:GetBoundingBox()
 		local vrch = stred.Position.Y + rozmery.Y / 2
-		stitek(napis, vrch - hlavaVzhledu.Position.Y + 0.74, hlavaVzhledu)
+		stitek(napis, vrch - hlavaVzhledu.Position.Y + 0.74, hlavaVzhledu, zivel)
 		-- Polovina pudorysu: podle ni si mazlicci pri prochazce drzi odstup (Controllers/Prochazka)
 		model:SetAttribute("Polomer", math.max(rozmery.X, rozmery.Z) / 2)
 		spocitatDily(model)
@@ -367,7 +404,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		roh.Name = "Roh"
 	end
 
-	stitek(napis, s * 0.9, hlava)
+	stitek(napis, s * 0.9, hlava, zivel)
 	model.WorldPivot = misto
 	spocitatDily(model)
 	model.Parent = rodic

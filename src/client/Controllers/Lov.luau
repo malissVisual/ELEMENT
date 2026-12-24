@@ -56,15 +56,10 @@ local function napis(rodic: Instance, jmeno: string, pozice: UDim2, velikost: UD
 	return t
 end
 
-local function tlacitko(rodic: Instance, jmeno: string, obsah: string, barva: Color3, pozice: UDim2, velikost: UDim2): TextButton
-	local t = Instance.new("TextButton")
-	t.Name, t.Text, t.BackgroundColor3 = jmeno, obsah, barva
-	t.Position, t.Size = pozice, velikost
-	t.FontFace, t.TextColor3, t.TextSize = PISMO, KREM, 26
-	t.BorderSizePixel = 0
-	zaoblit(t, 12)
-	t.Parent = rodic
-	return t
+local function tlacitko(rodic: Instance, jmeno: string, obsah: string, barva: Color3, x: number, y: number, w: number, h: number): TextButton
+	local b = Styl.tlacitko(rodic, jmeno, x, y, w, h, barva, 24)
+	b.napis.Text = obsah
+	return b.t
 end
 
 function Lov.start()
@@ -88,6 +83,7 @@ function Lov.start()
 	local stitekText = napis(stitek, "Label", UDim2.new(0, 10, 0, 4), UDim2.new(1, -20, 1, -8), 21, KREM)
 	local stitekMera = Instance.new("UIScale")
 	stitekMera.Parent = stitek
+	Styl.plastika(stitek, 42, 4)
 
 	-- 420 x 66 jednotek. Pri nejmensim meritku 0,72 maji obe tlacitka na dotyk aspon 44 px.
 	local pruh = Instance.new("Frame")
@@ -97,6 +93,8 @@ function Lov.start()
 	pruh.Parent = gui
 	zaoblit(pruh, 14)
 	local pruhOkraj = okraj(pruh, Styl.INK)
+	Styl.plastika(pruh, 66, 4)
+	Styl.vystupky(pruh, Styl.MODRA, 420, 6)
 	local pozvanka = Pruhy.novy(gui, pruh, 80)
 	local vejce = Obrazky.misto(pruh, UDim2.fromOffset(34, 33), 58)
 	local nadpis = napis(pruh, "Title", UDim2.fromOffset(68, 4), UDim2.fromOffset(182, 24), 22, KREM)
@@ -105,8 +103,8 @@ function Lov.start()
 	for _, t in { nadpis, popis, cas } do
 		t.TextXAlignment = Enum.TextXAlignment.Left
 	end
-	local jit = tlacitko(pruh, "Join", Text.join, ZELENA, UDim2.fromOffset(254, 2), UDim2.fromOffset(98, 62))
-	local zavrit = tlacitko(pruh, "Close", Text.close, Styl.KARTA, UDim2.fromOffset(356, 2), UDim2.fromOffset(62, 62))
+	local jit = tlacitko(pruh, "Join", Text.join, ZELENA, 254, 3, 98, 58)
+	local zavrit = tlacitko(pruh, "Close", Text.close, Styl.KRIZEK, 357, 3, 58, 58)
 
 	-- Kratka zprava pro cely server: kdo dobehl prvni
 	local zprava = Instance.new("Frame")
@@ -116,6 +114,7 @@ function Lov.start()
 	zprava.Parent = gui
 	zaoblit(zprava, 12)
 	okraj(zprava, ZLATA)
+	Styl.plastika(zprava, 40, 4)
 	local zpravaText = napis(zprava, "Label", UDim2.fromOffset(10, 4), UDim2.fromOffset(400, 32), 20, KREM)
 	local vitez = Pruhy.novy(gui, zprava, 0)
 
@@ -176,7 +175,12 @@ function Lov.start()
 		local sirka = math.min(mezera, 290)
 		stitekMera.Scale = meritko
 		stitek.Size = UDim2.fromOffset(sirka, 42)
-		stitek.Position = UDim2.fromOffset((HUD_VLEVO + mezera / 2) * meritko, 14 * meritko)
+		-- Kdyz se vejde, stoji na stredu obrazovky nad radou; jinak uprostred mezery mezi pocitadly a tlacitky
+		local stred = rozmer.X / meritko / 2
+		if stred - sirka / 2 < HUD_VLEVO or stred + sirka / 2 > rozmer.X / meritko - HUD_VPRAVO then
+			stred = HUD_VLEVO + mezera / 2
+		end
+		stitek.Position = UDim2.fromOffset(stred * meritko, 14 * meritko)
 		stitekOkraj.Color = if stav.phase == "open" then barva else Styl.INK -- barvu ma, jen kdyz jde bezet
 		stitekText.Text = if stav.phase == "open" then `{jmeno}  {Text.open}  {cisloCasu}` else `{jmeno}  {cisloCasu}`
 

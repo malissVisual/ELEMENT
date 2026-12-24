@@ -86,7 +86,7 @@ local Texty = {
 	radaMostHud = function(ostrov: string): string
 		return `Climb to the top of Farmland's hill and pay at the {ostrov} sign for the next part of the bridge!`
 	end,
-	PRACE = { krumpac = "Mine", sekera = "Chop", lopata = "Dig" },
+	PRACE = { krumpac = "Mine", sekera = "Chop", lopata = "Dig", kladivo = "Build", srp = "Cut" },
 	pomohl = function(jmeno: string, zlato: number): string
 		return `{jmeno} helped! +{zlato} gold each`
 	end,
@@ -243,6 +243,9 @@ local Texty = {
 	BOJ_VYHODA = "Strong",
 	BOJ_NEVYHODA = "Weak",
 	BOJ_NASTEJNO = "Even",
+	BOJ_NEJLEPSI = "BEST!", -- nalepky v okne Battle: nejlepsi sance, strazce, proti sobe
+	BOJ_STRAZCE = "BOSS!",
+	BOJ_PROTI = "VS",
 	POKRACOVAT = "Continue",
 	SOUBOJ_ZACINA = "Pick an attack!",
 	NOVY_DRUH = "New!", -- scena lihnuti: druh, ktery hrac ve sbirce jeste nemel
@@ -522,15 +525,23 @@ local Texty = {
 	end,
 	-- Ruiny (N8): arena a chovna stoji na ostrove jako zarostle ruiny a hrac je objevi (koupi parcelu a odklidi je)
 	RUINA = "Old ruins", -- napis nad ruinou
+	POROST = "Wild growth", -- trava a kere na parcele (Controllers/Porost)
+	porostPosekan = function(zlato: number): string
+		return `Plot trimmed! +{zlato} gold`
+	end,
 	NEOBJEVENO = "Not found", -- dlazdice v Build, dokud hrac stavbu neobjevil
-	objeveno = function(arena: boolean): string -- velky napis nad probuzenou stavbou (Controllers/Objev)
-		return if arena then "Arena discovered!" else "Breeding Den discovered!"
+	ruinaDostavit = function(arena: boolean): string -- odkryta ruina: nadpis a rada na karte
+		return `{if arena then "Broken Arena" else "Broken Breeding Den"}  Lv 0\nHit every pile with your hammer!`
+	end,
+	BUDOVA_LEVEL = "LEVEL UP!", -- budova dostavena (Controllers/Objev)
+	objeveno = function(arena: boolean): string
+		return if arena then "Arena  Level 1" else "Breeding Den  Level 1"
 	end,
 	OBJEVENO_POPIS = "It is yours now. Move it in Build whenever you like.",
 	ARENA_RUINA = "The Arena is still hidden",
-	ARENA_RUINA_POPIS = "Old ruins stand on your island. Buy their plot and clear what lies on them to wake the Arena.",
+	ARENA_RUINA_POPIS = "Old ruins stand on your island. Buy their plot, clear them and rebuild the Arena with your hammer.",
 	CHOVNA_RUINA = "The Breeding Den is still hidden",
-	CHOVNA_RUINA_POPIS = "Old ruins stand further on your island. Buy their plot and clear what lies on them to wake the den.",
+	CHOVNA_RUINA_POPIS = "Old ruins stand further on your island. Buy their plot, clear them and rebuild the den with your hammer.",
 	-- Rada k ruine. hned = ruina stoji uz na parcele, ktera je prave na prodeji.
 	radaRuinaParcela = function(arena: boolean, cena: number, hned: boolean): string
 		local proc = if arena then "Your pet is ready to fight." else "Your pets are grown up."
@@ -652,7 +663,7 @@ local Texty = {
 	NEJDE_OBSAZENO = "Something already stands here.",
 	NEJDE_TERASA = "Too close to the cliff. Build on one level.",
 	NEJDE_DVERE = "The door would face the cliff. Rotate it.",
-	NEJDE_RUINA = "Old ruins stand here. Clear around them first.",
+	NEJDE_RUINA = "Old ruins stand here. Clear and rebuild them first.",
 	NEJDE_ZLATO = "Not enough gold.",
 	NEJDE_ZIVEL = "Build a habitat for your egg first.",
 	-- druhy = druhy zivel krizence: ten muze bydlet v habitatu kterehokoli ze svych dvou zivlu
@@ -842,6 +853,7 @@ end
 -- Controllers/Vyloha, okno Farm a tlacitko Collect v Hud)
 Texty.PASS_SBER_VSEHO = "Collect All"
 Texty.PASS_SBER_VSEHO_POPIS = "One tap collects all gold and every ripe crop."
+Texty.OBCHOD_VYBER = "Pick an egg" -- nadpis nad vejci v okne Shop
 Texty.SBER_VEJCE = "Egg ready"
 Texty.VYLOHA_CEKA = "Growing..."
 Texty.VYLOHA_ZAMCENO = "Locked"
@@ -937,6 +949,8 @@ Texty.FARMA_VYBAVA = "Upgrades"
 Texty.FARMA_TAHLE = "Growing"
 Texty.FARMA_ODEMKNOUT = "Unlock"
 Texty.FARMA_DUM = "House"
+Texty.FARMA_VETSI_DUM = "Bigger House"
+Texty.FARMA_NEJLEPSI = "BEST!"
 Texty.FARMA_VYBER = "Pick a crop"
 Texty.FARMA_VYLEPSIT_DUM = "Upgrade house"
 Texty.FARMA_DUM_MAX = "Max level"
@@ -953,6 +967,9 @@ function Texty.farmaPotrebaDum(uroven: number): string
 end
 function Texty.farmaPotrebuje(uroven: number): string
 	return `Needs house {uroven}`
+end
+function Texty.farmaOdemkne(plodina: string): string
+	return `Unlocks {plodina}`
 end
 function Texty.farmaDalsi(plodina: string): string
 	return `Next: grows {plodina}`
@@ -1018,7 +1035,7 @@ end
 -- Panel vybehu, okno My Pets a Collection Book (napady autora N5b a N5d, 20. 12.)
 Texty.MOJI_MAZLICCI = "My Pets"
 Texty.VYZVA_VYBEH = "Pets" -- vyzva na E u branky vybehu
-Texty.PANEL_VYLEPSIT = "Upgrade in Build"
+Texty.PANEL_VYLEPSIT = "Upgrade"
 Texty.PANEL_MALO_JIDLA = "No food left. Harvest your farms!"
 Texty.PANEL_PRAZDNY = "No pets live here yet. Hatch an egg at the tower!"
 Texty.MAZLICCI_ZADNI = "No pets yet. Take your first egg to the tower and hatch it!"
@@ -1216,7 +1233,7 @@ Texty.POSADKA = {
 -- Pocasi celeho sveta (prototyp, Shared.Pocasi)
 Texty.POCASI = {
 	golden = { jmeno = "Golden Hour", popis = "Your pets earn 50% more coins!" },
-	rainbow = { jmeno = "Rainbow Rain", popis = "Crops grow twice as fast!" },
+	rainbow = { jmeno = "Growth Spurt", popis = "Crops grow twice as fast!" },
 	stars = { jmeno = "Shooting Stars", popis = "Run to the fallen stars!" },
 	hvezda = function(zlato: number, gemy: number, kolik: number, nejvic: number): string
 		return `+{zlato} gold{if gemy > 0 then "  +1 gem" else ""}  ({kolik}/{nejvic})`
@@ -1573,7 +1590,10 @@ Texty.RADY = {
 		return `Buy the next plot\n{if hned then "Something old stands there!" else "Old ruins wait further on."} {cena} gold\nparcel`
 	end,
 	ruinaUklid = function(arena: boolean): string
-		return `Clear the old ruins\n{if arena then "Wake the Arena!" else "Wake the Breeding Den!"} Junk glows.\nbudov`
+		return `Clear the old ruins\n{if arena then "Then rebuild the Arena!" else "Then rebuild the den!"} Junk glows.\nbudov`
+	end,
+	ruinaDostavit = function(arena: boolean): string
+		return `Rebuild the {if arena then "Arena" else "Breeding Den"}\nHit every pile with your hammer!\nbudov`
 	end,
 	arena = "Place your Arena\nOpen Build. It is free!\nbudov",
 	chovna = "Place your Breeding Den\nOpen Build. It is free!\nbudov",

@@ -1,7 +1,7 @@
 --!strict
 -- Pocasi celeho sveta (prototyp, rozvrh v Shared.Pocasi): nebe, zem a stitek s odpoctem. Jen vzhled.
 --   Golden Hour     nizke zlate slunce, zlaty prach ze zeme a trpyt nad vybehy
---   Rainbow Rain    duha z kostek stoji v mori za ostrovy, barevne kapky s krouzky na zemi, osete farmy se trpyti
+--   Growth Spurt    (klic "rainbow") jen osete farmy jemne jiskri. Obri duhu a barevne kapky autor 24. 12. zrusil.
 --   Shooting Stars  soumrak, meteory a hvezdy, ktere dopadnou na ostrovy (posila Systems/PocasiSveta)
 -- Mimo udalost nebezi nic po snimcich, jen jednou za 0,25 s kontrola rozvrhu.
 local Debris = game:GetService("Debris")
@@ -15,7 +15,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Lov = require(ReplicatedStorage.Shared.Lov)
 local Pravidla = require(ReplicatedStorage.Shared.Pocasi)
 local Sit = require(ReplicatedStorage.Shared.Sit)
-local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Pruhy = require(script.Parent.Parent.Pruhy)
 local Styl = require(script.Parent.Parent.Styl)
@@ -25,12 +24,11 @@ local hrac = Players.LocalPlayer
 local rgb = Color3.fromRGB
 local nahoda = Random.new()
 local BILA = Color3.new(1, 1, 1)
-local DUHA = { rgb(255, 60, 60), rgb(255, 146, 36), rgb(255, 226, 48), rgb(70, 214, 88), rgb(40, 206, 236), rgb(60, 116, 255), rgb(168, 82, 245) }
 
 type Vzhled = { hodiny: number, odstin: Color3, jas: number, sytost: number, barva: Color3 }
 local VZHLED: { [string]: Vzhled } = {
 	golden = { hodiny = 17.2, odstin = rgb(255, 226, 170), jas = 0.03, sytost = 0.12, barva = rgb(255, 210, 80) },
-	rainbow = { hodiny = 13, odstin = rgb(232, 240, 255), jas = 0, sytost = 0.22, barva = rgb(122, 244, 255) },
+	rainbow = { hodiny = 13, odstin = rgb(246, 255, 238), jas = 0, sytost = 0.04, barva = rgb(150, 232, 130) },
 	stars = { hodiny = 18.7, odstin = rgb(196, 206, 255), jas = 0.04, sytost = 0.05, barva = rgb(190, 170, 255) },
 }
 
@@ -103,101 +101,6 @@ local function mistaTrpytu(druh: string, kde: Vector3): { CFrame }
 	return mista
 end
 
--- Duha: sedm plnych pasu z kostek, ktere se dotykaji. Stoji v mori za mosty domovskeho ostrova hrace,
--- takze je videt pri beznem pohledu pres Farmland i z pristavu smerem k vlastnimu ostrovu.
-local DUHA_Z, DUHA_DOLE, DUHA_R, DUHA_PAS, DUHA_DILKU = 310, -75, 200, 9, 22
-local function postavitDuhu(): Folder
-	local model = Instance.new("Folder")
-	model.Name = "Rainbow"
-	model.Parent = workspace
-	local ostrovy = workspace:FindFirstChild("Ostrovy")
-	local muj = ostrovy and ostrovy:FindFirstChild("Ostrov_" .. tostring(hrac:GetAttribute("Ostrov") or 1))
-	local povrch = if muj and muj:IsA("Model") then muj:GetPivot() else CFrame.new()
-	local stred = CFrame.new(povrch.Position.X, DUHA_DOLE, povrch.Position.Z) * povrch.Rotation * CFrame.new(0, 0, DUHA_Z)
-	local od, krok = math.rad(18), math.rad(144) / DUHA_DILKU
-	task.spawn(function()
-		-- Vyroste z jednoho brehu na druhy
-		for i = 0, DUHA_DILKU - 1 do
-			for b, barva in DUHA do
-				local r = DUHA_R - (b - 0.5) * DUHA_PAS
-				local delka = 2 * (r + DUHA_PAS / 2) * math.tan(krok / 2)
-				local p = Studs.dil(model, "Band", stred * CFrame.Angles(0, 0, od + krok * (i + 0.5)) * CFrame.new(r, 0, 0), Vector3.new(DUHA_PAS, delka, 12), barva)
-				p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
-			end
-			task.wait(0.1)
-			if not model.Parent then
-				return
-			end
-		end
-	end)
-	return model
-end
-
--- Kapky jako barevne kostky kolem hrace. Kazda dopadne presne na to, co pod ni je (zem, strecha, more),
--- a udela tam maly krouzek. Vraci funkci, ktera s nimi hne o jeden snimek.
-local KAPEK, KROUZKU, KAPKY_R, KAPKY_VYS, KAPKY_V = 60, 40, 34, 30, 48
-local function kapky(slozka: Instance): (dt: number, nohy: Vector3) -> ()
-	type Kapka = { p: Part, y: number, zem: number, x: number, z: number }
-	type Krouzek = { p: Part, t: number }
-	local seznam: { Kapka } = {}
-	local krouzky: { Krouzek } = {}
-	local dily: { BasePart } = {}
-	local mista: { CFrame } = {}
-	for i = 1, KAPEK do
-		local p = dil("Drop", Vector3.new(0.3, 1.7, 0.3))
-		p.Transparency = 0.1
-		p.Material = Enum.Material.Neon
-		p.Color = DUHA[(i - 1) % #DUHA + 1]
-		p.Parent = slozka
-		seznam[i] = { p = p, y = -1, zem = 0, x = 0, z = 0 }
-		dily[i] = p
-	end
-	for i = 1, KROUZKU do
-		local p = dil("Splash", Vector3.new(0.08, 0.4, 0.4))
-		p.Shape = Enum.PartType.Cylinder
-		p.Material = Enum.Material.Neon
-		p.Parent = slozka
-		krouzky[i] = { p = p, t = 1 }
-	end
-	local paprsek = RaycastParams.new()
-	paprsek.RespectCanCollide = true
-	paprsek.IgnoreWater = false
-	local dalsi, poprve = 0, true
-	return function(dt: number, nohy: Vector3)
-		local postava = hrac.Character
-		paprsek.FilterDescendantsInstances = if postava then { postava } else {}
-		for i, k in seznam do
-			k.y -= KAPKY_V * dt
-			if k.y <= k.zem then
-				if not poprve then
-					dalsi = dalsi % KROUZKU + 1
-					local s = krouzky[dalsi]
-					s.t = 0
-					s.p.Color = k.p.Color
-					s.p.CFrame = CFrame.new(k.x, k.zem + 0.08, k.z) * CFrame.Angles(0, 0, math.rad(90))
-				end
-				local uhel, r = nahoda:NextNumber(0, 2 * math.pi), math.sqrt(nahoda:NextNumber()) * KAPKY_R
-				k.x, k.z = nohy.X + math.cos(uhel) * r, nohy.Z + math.sin(uhel) * r
-				local shora = nohy.Y + KAPKY_VYS
-				local zasah = workspace:Raycast(Vector3.new(k.x, shora, k.z), Vector3.new(0, -60, 0), paprsek)
-				k.zem = if zasah then zasah.Position.Y else nohy.Y - 10
-				k.y = math.max(k.zem + 1, shora - (if poprve then nahoda:NextNumber() * KAPKY_VYS else nahoda:NextNumber() * 4))
-			end
-			mista[i] = CFrame.new(k.x, k.y + 0.85, k.z)
-		end
-		poprve = false
-		workspace:BulkMoveTo(dily, mista, Enum.BulkMoveMode.FireCFrameChanged)
-		for _, s in krouzky do
-			if s.t < 1 then
-				s.t = math.min(1, s.t + dt / 0.35)
-				local d = 0.4 + s.t * 1.8
-				s.p.Size = Vector3.new(0.08, d, d)
-				s.p.Transparency = 0.25 + s.t * 0.75
-			end
-		end
-	end
-end
-
 -- Spusti vzhled jedne udalosti, vraci funkci, ktera ho uklidi
 local function spustit(druh: string): () -> ()
 	local v = VZHLED[druh]
@@ -220,26 +123,15 @@ local function spustit(druh: string): () -> ()
 	zem.Parent = slozka
 	local trpyty: { Part } = {}
 	if druh ~= "stars" then
-		local barva = if druh == "golden" then ColorSequence.new(rgb(255, 222, 100)) else ColorSequence.new(rgb(255, 255, 170), rgb(90, 255, 130))
+		local barva = if druh == "golden" then ColorSequence.new(rgb(255, 222, 100)) else ColorSequence.new(rgb(214, 246, 150), rgb(120, 214, 110))
 		for i = 1, 4 do
 			trpyty[i] = dil("Glow", Vector3.new(if druh == "golden" then 14 else 7, 0.2, if druh == "golden" then 14 else 7))
-			castice(trpyty[i], if druh == "golden" then 9 else 20, barva, if druh == "golden" then 0.8 else 1.2, 1.6, 4).Enabled = false
+			castice(trpyty[i], if druh == "golden" then 9 else 8, barva, if druh == "golden" then 0.8 else 0.6, 1.6, 3).Enabled = false
 			trpyty[i].Parent = slozka
 		end
 	end
-	local duha: Folder? = nil
-	local prset: ((dt: number, nohy: Vector3) -> ())? = nil
-	local opar = Lighting:FindFirstChildOfClass("Atmosphere")
-	local hustota, zakal = if opar then opar.Density else 0, if opar then opar.Haze else 0
 	if druh == "golden" then
 		castice(zem, 22, ColorSequence.new(rgb(255, 214, 90), rgb(255, 244, 190)), 0.45, 3, 3)
-	elseif druh == "rainbow" then
-		duha = postavitDuhu()
-		prset = kapky(slozka)
-		if opar then
-			-- Po desti je cisty vzduch: jinak by vzdalena duha vybledla do barvy oblohy
-			TweenService:Create(opar, pomalu, { Density = 0.12, Haze = 0.3 }):Play()
-		end
 	end
 
 	-- Hvezdy na zemi a meteory
@@ -339,9 +231,6 @@ local function spustit(druh: string): () -> ()
 		local postava = hrac.Character
 		local nohy = if postava then postava:GetPivot().Position - Vector3.new(0, 2.8, 0) else oko - Vector3.new(0, 12, 0)
 		zem.CFrame = CFrame.new(nohy)
-		if prset then
-			prset(dt, nohy)
-		end
 		odPrehledu += dt
 		if odPrehledu >= 0.5 then
 			odPrehledu = 0
@@ -386,12 +275,6 @@ local function spustit(druh: string): () -> ()
 			s:Disconnect()
 		end
 		slozka:Destroy()
-		if duha then
-			duha:Destroy()
-			if opar then
-				TweenService:Create(opar, pomalu, { Density = hustota, Haze = zakal }):Play()
-			end
-		end
 		TweenService:Create(Lighting, pomalu, { ClockTime = puvodniHodiny }):Play()
 		TweenService:Create(odstin, pomalu, { TintColor = BILA, Brightness = 0, Saturation = 0 }):Play()
 		Debris:AddItem(odstin, 4.2)

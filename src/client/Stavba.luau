@@ -1477,7 +1477,7 @@ local function napovedaPresunu()
 	local napis = Instance.new("TextLabel")
 	napis.Size = UDim2.fromScale(1, 1)
 	napis.BackgroundColor3 = ink
-	napis.BackgroundTransparency = 0.2
+	napis.BackgroundTransparency = 0.05
 	napis.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
 	napis.TextSize = 17
 	napis.TextColor3 = zlata
@@ -1485,6 +1485,15 @@ local function napovedaPresunu()
 	napis.Parent = bublina
 	Instance.new("UICorner", napis).CornerRadius = UDim.new(0, 10)
 	bublina.Parent = hrac:WaitForChild("PlayerGui")
+	-- Vyzva s klavesou ma prednost: dva stitky pres sebe u jedne stavby se nedaji precist
+	local vyzev = 0
+	local sluzba = game:GetService("ProximityPromptService")
+	local ukazana = sluzba.PromptShown:Connect(function()
+		vyzev += 1
+	end)
+	local schovana = sluzba.PromptHidden:Connect(function()
+		vyzev = math.max(0, vyzev - 1)
+	end)
 	while not uzPresouval do
 		task.wait(0.4)
 		local s, zaklad, postava = stav, domov(), hrac.Character
@@ -1502,11 +1511,13 @@ local function napovedaPresunu()
 			for _, h in s.habitaty do zkusit("habitat", h, Stavby.stranaHabitatu(h)) end
 			for _, m in s.zahony do zkusit("zahon", m, Stavby.ZAHON) end
 		end
-		bublina.Enabled = kde ~= nil
+		bublina.Enabled = kde ~= nil and vyzev == 0
 		if kde then
 			bod.WorldPosition = kde
 		end
 	end
+	ukazana:Disconnect()
+	schovana:Disconnect()
 	bublina:Destroy()
 	bod:Destroy()
 end

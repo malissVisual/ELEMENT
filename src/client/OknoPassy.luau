@@ -25,24 +25,35 @@ local W, H = 178, 196 -- velikost scenky na karte
 
 type Hybat = (t: number) -> ()
 
-local function odznak(scena: GuiObject, popis: string)
-	local f = Styl.ram(scena, "Badge", W - 66, 8, 58, 34, Styl.INK, 11)
-	f.ZIndex = 6
-	local t = Styl.text(f, "Text", 4, 3, 50, 28, 20, Styl.ZLATA)
-	t.Text = popis
-	t.ZIndex = 7
+-- Paprsky z kostek za scenkou, pomalu se toci. dalka = jak daleko za nimi je kamera.
+local function paprsky(pohled: ViewportFrame, kamera: Camera, dalka: number, barva: Color3): Hybat
+	Styl.zaoblit(pohled, 16) -- paprsky by jinak precnivaly pres kulate rohy karty
+	local m = Instance.new("Model")
+	m.Name = "Rays"
+	for i = 0, 5 do
+		local p = Scenka.kvadr(m, "Ray", 0, 0, 0, dalka * 0.045, dalka * 0.8, 0.1, barva)
+		p.Material = Enum.Material.SmoothPlastic
+		p.CFrame = CFrame.Angles(0, 0, i * math.pi / 6)
+	end
+	m.WorldPivot = CFrame.identity
+	m.Parent = pohled
+	return function(t: number)
+		m:PivotTo(kamera.CFrame * CFrame.new(0, 0, -dalka) * CFrame.Angles(0, 0, t * 0.2))
+	end
 end
 
 -- Vejce praska pod tikajicimi hodinami
-local function rychle(scena: Frame): Hybat
+local function rychle(scena: Frame, zare: Color3): Hybat
 	local pohled, kamera = Scenka.pohled(scena, 26)
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3, -13.5), Vector3.new(0, 1.7, 0))
+	local svetlo = paprsky(pohled, kamera, 24, zare)
 	Scenka.kvadr(pohled, "Base", 0, -0.35, 0, 4.2, 0.7, 3.4, hex("B5632C"))
 	local vejce = Scenka.vejce(pohled, "blesk", 3.1)
 	local herec = Scenka.tvor(pohled, "blesk", 1, 2.9)
 	local hodiny = Obrazky.ikona(scena, "Cas", UDim2.fromOffset(34, 160), 48)
 	hodiny.ZIndex = 5
 	return function(t: number)
+		svetlo(t)
 		local c = t % 5
 		hodiny.Rotation = (t * 2 % 1) * 360
 		if vejce then
@@ -60,9 +71,10 @@ local function rychle(scena: Frame): Hybat
 end
 
 -- Uroda pada mazlickovi do pusy po dvou
-local function dvojite(scena: Frame): Hybat
+local function dvojite(scena: Frame, zare: Color3): Hybat
 	local pohled, kamera = Scenka.pohled(scena, 26)
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3, -13.5), Vector3.new(0, 2.1, 0))
+	local svetlo = paprsky(pohled, kamera, 24, zare)
 	Scenka.kvadr(pohled, "Base", 0, -0.35, 0, 5, 0.7, 3.4, hex("9C2F56"))
 	local herec = Scenka.tvor(pohled, "priroda", 2, 3.2)
 	local kusy: { Frame } = {}
@@ -72,6 +84,7 @@ local function dvojite(scena: Frame): Hybat
 		kusy[i] = k
 	end
 	return function(t: number)
+		svetlo(t)
 		for i, k in kusy do
 			local par = (i - 1) // 2
 			local u = (t * 0.55 + par * 0.5) % 1
@@ -91,7 +104,7 @@ local function dvojite(scena: Frame): Hybat
 end
 
 -- Vedle prvniho hnizda priskoci druhe
-local function hnizdoNavic(scena: Frame): Hybat
+local function hnizdoNavic(scena: Frame, zare: Color3): Hybat
 	local pohled, kamera = Scenka.pohled(scena, 28)
 	local prvni = Hrad.nahledHnizda(Druhy.najit("ohnivy"), true)
 	local druhe = Hrad.nahledHnizda(Druhy.najit("vodni"), true)
@@ -100,7 +113,9 @@ local function hnizdoNavic(scena: Frame): Hybat
 	prvni.Parent = pohled
 	druhe.Parent = pohled
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, krok * 5.2, -krok * 8.6), Vector3.new(0, rozmer.Y * 0.12, 0))
+	local svetlo = paprsky(pohled, kamera, krok * 16, zare)
 	return function(t: number)
+		svetlo(t)
 		local c = t % 4.5
 		local u = Scenka.pruzne(c / 0.45)
 		local pryc = if c > 4.2 then (c - 4.2) / 0.3 else 0
@@ -110,9 +125,10 @@ local function hnizdoNavic(scena: Frame): Hybat
 end
 
 -- Mince a uroda leti ze vsech stran k mazlickovi
-local function sberVseho(scena: Frame): Hybat
+local function sberVseho(scena: Frame, zare: Color3): Hybat
 	local pohled, kamera = Scenka.pohled(scena, 26)
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3, -13.5), Vector3.new(0, 1.9, 0))
+	local svetlo = paprsky(pohled, kamera, 24, zare)
 	Scenka.kvadr(pohled, "Base", 0, -0.35, 0, 5, 0.7, 3.4, hex("1C7A4B"))
 	local herec = Scenka.tvor(pohled, "vzdusny", 2, 2.9)
 	local kusy: { Frame } = {}
@@ -122,6 +138,7 @@ local function sberVseho(scena: Frame): Hybat
 		kusy[i] = k
 	end
 	return function(t: number)
+		svetlo(t)
 		local c = t % 3.2
 		for i, k in kusy do
 			local a = i / #kusy * math.pi * 2 + 0.3
@@ -151,19 +168,21 @@ function OknoPassy.postavit(): () -> ()
 	for i, pass in passy do
 		local id: number = (Config.PASSY :: { [string]: number })[pass.klic] or 0
 		local karta = Styl.ram(okno.panel, pass.klic, 14 + (i - 1) * 184, 60, W, 328, Styl.VNITREK, 16)
-		Styl.obtah(karta, Styl.INK, 3)
+		Scenka.prechod(karta, pass.dole:Lerp(Styl.KARTA, 0.15), pass.dole:Lerp(Styl.INK, 0.68))
+		Styl.obtah(karta, Styl.INK, 2)
 		local scena = Styl.ram(karta, "Scene", 0, 0, W, H, nil, 16)
 		scena.BackgroundTransparency = 0
 		scena.ClipsDescendants = true
-		Scenka.prechod(scena, pass.nahore:Lerp(Styl.KARTA, 0.5), pass.dole:Lerp(Styl.KARTA, 0.6))
-		table.insert(hybat, pass.scena(scena))
-		odznak(scena, pass.znak)
-		local jmeno = Styl.text(karta, "Name", 8, 200, W - 16, 28, 20)
+		Scenka.prechod(scena, pass.nahore:Lerp(Styl.KARTA, 0.2), pass.dole:Lerp(Styl.INK, 0.35))
+		table.insert(hybat, pass.scena(scena, pass.nahore:Lerp(pass.dole, 0.55)))
+		Styl.nalepka(karta, W - 70, -9, 74, 29).Text = pass.znak -- co pass pridava
+		local jmeno = Styl.text(karta, "Name", 8, 199, W - 16, 29, 22)
+		Styl.obrys(jmeno, 2.2)
 		jmeno.Text = pass.jmeno
-		local popis = Styl.text(karta, "Info", 10, 228, W - 20, 42, 15, Styl.TLUMENA)
+		local popis = Styl.text(karta, "Info", 10, 229, W - 20, 42, 16)
 		popis.TextWrapped = true
 		popis.Text = pass.popis
-		local kup = Styl.tlacitko(karta, "Buy", 12, 276, W - 24, 42, Styl.ZELENA, 18)
+		local kup = Styl.tlacitko(karta, "Buy", 12, 275, W - 24, 45, Styl.ZELENA, 20, "Fajfka", 24)
 
 		local cena: number? = nil
 		local nacteno = id == 0
@@ -172,6 +191,10 @@ function OknoPassy.postavit(): () -> ()
 			local c = cena
 			kup.napis.Text = if mam then Texty.PASS_MAM elseif c then Texty.cenaPassu(c) elseif nacteno then Texty.PASS_NEDOSTUPNY else "..."
 			Styl.zapnout(kup, not mam and c ~= nil, Styl.ZELENA)
+			local fajfka = kup.znak
+			if fajfka then
+				fajfka.Visible = mam
+			end
 			if mam then
 				kup.t.BackgroundColor3 = Styl.MODRA
 			end

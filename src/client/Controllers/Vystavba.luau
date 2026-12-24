@@ -1,6 +1,8 @@
 --!strict
 -- Vystavba (zadani autora 20. 12.: vizualni stranka). Nove stavby nevznikaji strihem:
---   postavena farma, arena, chovna nebo habitat  -> dily vyrostou od zeme nahoru (0,8 s), prach, hvezdy
+--   postavena farma, arena, chovna nebo habitat  -> kostky priletaji a zapadaji na sve misto od zeme nahoru, kolem
+--                                                   busi dve palicky, prach a klepani; nakonec stavba poskoci (2 s)
+--                                                   (autor 24. 12.: zivejsi staveni misto zluteho paprsku)
 --   vylepsena farma nebo habitat                 -> novy model se stejne "prestavi" (0,6 s), hvezdy
 --   nova arena, chovna nebo dojo na vlastnim ostrove (mimo Build) -> k tomu kratky film (Sceny.film):
 --                                                   kamera stavbu za rustu obejde a dole je jeji jmeno
@@ -36,15 +38,21 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Sceny = require(script.Parent.Parent.Sceny)
+local Studs = require(ReplicatedStorage.Shared.Studs)
 local Prochazka = require(script.Parent.Prochazka)
+local Zvuky = require(script.Parent.Zvuky)
 
 local Vystavba = {}
 
 local hrac = Players.LocalPlayer
 
-local ROZFAZOVANI = 0.5 -- o kolik pozdeji nez spodek vyskoci nejvyssi dil
+local ROZFAZOVANI = 1.25 -- o kolik pozdeji nez spodek vyskoci nejvyssi dil
 local ROZFAZOVANI_PRESTAVBY = 0.3
 local VYSKOK = 0.3 -- jak dlouho roste jeden dil
+local LET = 0.42 -- jak dlouho kostka leti na sve misto
+local DOSKOK = 0.3 -- hotova stavba poskoci
+local KLEPANI = 0.1 -- nejmin sekund mezi dvema klepnutimi
+local SLYSET = 90
 local DOBA_DOSEDU = 0.22
 local VYSKA_DOSEDU = 1.6
 local KLID = 1 -- sekund bez prirustku, po kterych je ostrov nacteny
@@ -53,10 +61,10 @@ local POKUSU = 60 -- kolikrat (dvakrat za snimek) zkusime, jestli uz dorazily de
 local PRESAH = 1.25 -- prekmit: dil prerostne asi o 6 % a vrati se
 
 -- Film nove velke stavby
-local FILM_TRVA = 3.1
+local FILM_TRVA = 3.9
 local FILM_NAJEZD = 0.5
 local FILM_POCKA = 0.4 -- o kolik pozdeji stavba zacne rust, at ji kamera stihne
-local FILM_NAPIS = 1.15
+local FILM_NAPIS = 2.2
 local FILM_DALKA = 140 -- hrac dal od stavby ho nedostane
 local VELKE: { [string]: { jmeno: string, strana: number } } = {
 	Arena = { jmeno = Texty.ARENA, strana = Stavby.ARENA },
@@ -91,6 +99,8 @@ type Dil = {
 	spodek: number, -- vyska spodni hrany nad zemi
 	skryty: boolean, -- jen schovany (dil ridi Pohyby), jinak se hybe a roste
 	hotovo: boolean,
+	pevny: boolean, -- puvodni CanCollide: letici kostky do hrace nestrkaji
+	los: number, -- 0 az 1 podle mista: poradi a smer priletu (na novem modelu tehoz mista vyjde stejne)
 }
 
 type Animace = {
@@ -105,6 +115,11 @@ type Animace = {
 	vyska: number?, -- vyska stavby nad zemi, znama od prvniho snimku
 	spojeni: RBXScriptConnection?,
 	prach: boolean, -- prach na zacatku uz vyletel
+	moje: boolean, -- vlastni ostrov: je i slyset
+	stred: Vector3,
+	pulka: number, -- polovina delsi strany pudorysu
+	klepOd: number,
+	palicky: { Model },
 }
 
 type Ceka = { vec: Instance, pokusu: number, ticho: boolean }
@@ -191,6 +206,30 @@ local function hvezdy(misto: Vector3)
 	end
 end
 
+-- Oblacek prachu tam, kde kostka zapadla
+local function obsacek(misto: Vector3)
+	Sceny.castice("BuildKnock", misto, {
+		barva = PRACH, barva2 = PRACH, pocet = 5, velikost = 0.7, rychlost = NumberRange.new(3, 6),
+		zivot = NumberRange.new(0.25, 0.45), rozptyl = 70, tiha = 10,
+	})
+end
+
+-- Kostkova palicka, rukojeti v pocatku
+local function palicka(): Model
+	local m = Instance.new("Model")
+	m.Name = "Mallet"
+	for _, p in {
+		Studs.dil(m, "Handle", CFrame.new(0, 1.2, 0), Vector3.new(0.35, 2.4, 0.35), Color3.fromRGB(176, 122, 74)),
+		Studs.dil(m, "Head", CFrame.new(0, 2.6, 0), Vector3.new(0.9, 0.9, 1.8), Color3.fromRGB(224, 138, 60)),
+		Studs.dil(m, "Cap", CFrame.new(0, 2.6, -0.95), Vector3.new(1, 1, 0.25), Color3.fromRGB(245, 203, 98)),
+	} do
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	end
+	m.WorldPivot = CFrame.identity
+	m.Parent = workspace
+	return m
+end
+
 ------------------------------------------------------------------------
 -- Pohyb dilu
 ------------------------------------------------------------------------
@@ -223,6 +262,7 @@ local function vratitDil(d: Dil)
 	else
 		dil.Size = d.velikost
 		dil.CFrame = d.cf
+		dil.CanCollide = d.pevny
 	end
 end
 
@@ -234,6 +274,9 @@ local function pripravitDil(a: Animace, d: Dil)
 	elseif a.druh == "dosed" then
 		dil.CFrame = d.cf + Vector3.new(0, VYSKA_DOSEDU, 0)
 	else
+		if a.druh == "rust" then
+			dil.CanCollide = false
+		end
 		dil.Size = d.velikost * NEJMENSI
 		dil.CFrame = d.cf - Vector3.new(0, d.cf.Position.Y - a.zeme, 0)
 	end
@@ -251,7 +294,9 @@ local function pridatDil(a: Animace, dil: BasePart)
 	if spodek <= 0.6 and vyska <= 1.3 and math.min(velikost.X, velikost.Z) >= 6 then
 		return
 	end
-	local d: Dil = { dil = dil, cf = cf, velikost = velikost, spodek = spodek, skryty = CIZI[dil.Name] == true, hotovo = false }
+	local d: Dil = { dil = dil, cf = cf, velikost = velikost, spodek = spodek, skryty = CIZI[dil.Name] == true, hotovo = false, pevny = dil.CanCollide, los = 0 }
+	local hod = math.sin(cf.Position.X * 12.9898 + cf.Position.Y * 37.719 + cf.Position.Z * 78.233) * 43758.5453
+	d.los = hod - math.floor(hod)
 	table.insert(a.dily, d)
 	pripravitDil(a, d)
 end
@@ -262,9 +307,13 @@ local function ukoncit(klic: string, a: Animace)
 		a.spojeni:Disconnect()
 		a.spojeni = nil
 	end
+	for _, p in a.palicky do
+		p:Destroy()
+	end
+	table.clear(a.palicky)
 	for _, d in a.dily do
-		if not d.hotovo then
-			vratitDil(d)
+		if not d.hotovo or not d.skryty then
+			vratitDil(d) -- i ty, ktere na konci poskocily s celou stavbou
 		end
 	end
 	if a.koren.Parent then
@@ -316,6 +365,8 @@ local function krokAnimace(klic: string, a: Animace, ted: number)
 		end
 		vyska = nejvys
 		if #a.dily > 0 then
+			a.stred = Vector3.new((x0 + x1) / 2, a.zeme, (z0 + z1) / 2)
+			a.pulka = math.clamp(math.max(x1 - x0, z1 - z0) / 2, 2, 14)
 			a.vyska = nejvys -- bez dilu (model jeste nedorazil) to zkusime v dalsim snimku znovu
 		end
 		if not a.prach and #a.dily > 0 then
@@ -325,7 +376,9 @@ local function krokAnimace(klic: string, a: Animace, ted: number)
 			end
 		end
 	end
-	local konec = if a.druh == "dosed" then DOBA_DOSEDU else a.rozfazovani + VYSKOK
+	local trva = if a.druh == "rust" then LET else VYSKOK
+	local stoji = a.rozfazovani + trva -- posledni kostka je na miste
+	local konec = if a.druh == "dosed" then DOBA_DOSEDU else stoji + DOSKOK
 	if ubehlo >= konec then
 		-- Stred a vrch stavby pro prach a hvezdy
 		local x0, x1, z0, z1, vrch = math.huge, -math.huge, math.huge, -math.huge, a.zeme
@@ -343,9 +396,6 @@ local function krokAnimace(klic: string, a: Animace, ted: number)
 				local dole = Vector3.new((x0 + x1) / 2, a.zeme, (z0 + z1) / 2)
 				local sirka = math.clamp(math.max(x1 - x0, z1 - z0), 4, 24)
 				hvezdy(Vector3.new(dole.X, vrch + 1, dole.Z))
-				if a.druh == "rust" then
-					Sceny.sloup(workspace, dole, sirka * 0.8, 24, ZLATA, 0.7)
-				end
 				Sceny.castice("BuildEffect", dole + Vector3.new(0, 0.8, 0), {
 					barva = ZLATA,
 					barva2 = BILA,
@@ -373,17 +423,77 @@ local function krokAnimace(klic: string, a: Animace, ted: number)
 		end
 		return
 	end
+	-- Palicky busi kolem stavby a s ni stoupaji
+	if a.druh == "rust" and a.vyska then
+		if #a.palicky == 0 and ubehlo < a.rozfazovani then
+			a.palicky = { palicka(), palicka() }
+		end
+		for i, p in a.palicky do
+			local cislo = ubehlo / 0.32 + i * 0.5
+			local u = cislo % 1
+			local uhel = i * math.pi + (math.floor(cislo) + Sceny.hladce(math.min(1, u * 2))) * 0.7
+			local mira = math.clamp(ubehlo / 0.2, 0, 1) * math.clamp((stoji - ubehlo) / 0.2, 0.01, 1)
+			local nahoru = math.min(vyska, 7) * math.clamp(ubehlo / stoji, 0, 1) * 0.7 + math.sin(math.min(1, u * 2) * math.pi) * 1.2
+			local uder = if u < 0.6 then -0.7 * math.sin(u / 0.6 * math.pi / 2) else -0.7 + 1.8 * ((u - 0.6) / 0.4) ^ 2
+			p:ScaleTo(math.max(mira, 0.05))
+			local kde = a.stred + Vector3.new(math.cos(uhel), 0, math.sin(uhel)) * (a.pulka + 2.4) + Vector3.new(0, nahoru, 0)
+			p:PivotTo(CFrame.lookAt(kde, Vector3.new(a.stred.X, kde.Y, a.stred.Z)) * CFrame.Angles(-uder, 0, 0))
+		end
+	end
+	if ubehlo >= stoji then
+		-- Vsechno stoji: cela stavba jednou poskoci
+		for _, p in a.palicky do
+			p:Destroy()
+		end
+		table.clear(a.palicky)
+		local u = (ubehlo - stoji) / DOSKOK
+		local nad = Vector3.new(0, 4 * u * (1 - u) * 0.5, 0)
+		for _, d in a.dily do
+			if d.skryty or d.dil.Parent == nil then
+				if not d.hotovo then
+					vratitDil(d)
+				end
+			else
+				d.dil.Size = d.velikost
+				d.dil.CFrame = d.cf + nad
+			end
+		end
+		return
+	end
 	for _, d in a.dily do
 		if d.hotovo then
 			continue
 		end
-		local t = (ubehlo - a.rozfazovani * math.clamp(d.spodek / vyska, 0, 1)) / VYSKOK
+		local rada = math.clamp(d.spodek / vyska, 0, 1)
+		if a.druh == "rust" then
+			rada = rada * 0.75 + d.los * 0.25
+		end
+		local t = (ubehlo - a.rozfazovani * rada) / trva
 		if t <= 0 then
 			continue -- jeste ceka malinky u zeme
 		elseif t >= 1 or d.dil.Parent == nil then
 			vratitDil(d)
+			-- Kostka zapadla: klepnuti cim dal vys a oblacek prachu
+			if not d.skryty and d.dil.Parent and ubehlo - a.klepOd >= KLEPANI then
+				a.klepOd = ubehlo
+				if a.druh == "rust" then
+					obsacek(d.cf.Position)
+				end
+				local kamera = workspace.CurrentCamera
+				if a.moje and kamera and (kamera.CFrame.Position - a.stred).Magnitude < SLYSET then
+					Zvuky.hrat("dosed", 0.85 + 0.6 * ubehlo / stoji)
+				end
+			end
 		elseif d.skryty then
 			vratitDil(d) -- ukaze se ve chvili, kdy na nej prisla rada
+		elseif a.druh == "rust" then
+			-- Prileti obloukem zvenku, cestou se dotoci a dopadne shora
+			local zbyva = 1 - t
+			local uhel = d.los * 40
+			local ven = Vector3.new(math.cos(uhel), 0, math.sin(uhel)) * (3 + 4 * d.los) * zbyva
+			d.dil.Size = d.velikost * math.clamp(t * 2.5, NEJMENSI, 1)
+			d.dil.CFrame = CFrame.new(d.cf.Position + ven + Vector3.new(0, (1 - t * t) * 6, 0))
+				* CFrame.Angles(zbyva * 2.4, zbyva * (d.los - 0.5) * 6, zbyva * 1.6) * d.cf.Rotation
 		else
 			local p = prekmit(t)
 			d.dil.Size = d.velikost * math.max(p, NEJMENSI)
@@ -423,6 +533,11 @@ local function spustit(o: Ostrov, klic: string, druh: string, koren: Instance, z
 		vyska = nil,
 		spojeni = nil,
 		prach = false,
+		moje = o.model:GetAttribute("VlastnikId") == hrac.UserId,
+		stred = koren:IsA("PVInstance") and koren:GetPivot().Position or Vector3.zero,
+		pulka = 4,
+		klepOd = 0,
+		palicky = {},
 	}
 	animace[cely] = a
 	pripojit(a, koren, zdroj, patri)
@@ -532,6 +647,12 @@ local function habitat(o: Ostrov, slozka: Instance, ticho: boolean): boolean
 	local udalost = coSeStalo(o, slozka.Name, uroven, misto, ticho)
 	if udalost then
 		spustit(o, slozka.Name, udalost, domov, domov, vsechno)
+	else
+		-- Vybeh se prestavel uprostred efektu (pribyl obyvatel): efekt pokracuje na novem modelu
+		local a = animace[`{o.id}/{slozka.Name}`]
+		if a and a.koren ~= domov then
+			pripojit(a, domov, domov, vsechno)
+		end
 	end
 	return true
 end

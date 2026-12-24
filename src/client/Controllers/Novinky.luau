@@ -9,6 +9,7 @@ local Klient = script.Parent.Parent
 local Obrazky = require(Klient.Obrazky)
 local Odemceni = require(Klient.Odemceni)
 local Okna = require(Klient.Okna)
+local Scenka = require(Klient.Scenka)
 local ScenyNovinek = require(Klient.ScenyNovinek)
 local Styl = require(Klient.Styl)
 local Seznam = require(game:GetService("ReplicatedStorage").Shared.Novinky)
@@ -21,7 +22,18 @@ local Novinky = {}
 local KARTA_W, KARTA_H, MEZERA = 376, 76, 9
 local STRIDAT = 7 -- po kolika sekundach prijde dalsi ukazka
 
-type Karta = { t: TextButton, okraj: UIStroke, znak: Frame, nazev: TextLabel, popis: TextLabel }
+-- Barva karty podle obrazku novinky. Co nema barvu okna, vezme si ji odsud nebo z rady podle poradi.
+local hex = Color3.fromHex
+local BARVY = {
+	Hvezda = hex("E0A52E"), Zlato = hex("E0A52E"), Koruna = hex("E0A52E"), Gemy = hex("2FA3B5"), Zeme = hex("5DAA3F"), Voda = hex("3E95DC"),
+	Ryba = hex("3E95DC"), Most = hex("A8693C"), Hnizdo = hex("C98A4B"), Cas = hex("4E86D8"), Mavani = hex("E0679A"),
+} :: { [string]: Color3 }
+local RADA = { hex("9A62D8"), hex("2FA3B5"), hex("E08A3C"), hex("5DAA3F"), hex("D45F9E") }
+local function barvaZmeny(ikona: string, i: number): Color3
+	return Styl.AKCENT[ikona] or BARVY[ikona] or RADA[(i - 1) % #RADA + 1]
+end
+
+type Karta = { t: TextButton, okraj: UIStroke, kostka: Frame, znak: Frame, nazev: TextLabel, popis: TextLabel }
 
 function Novinky.start()
 	local okno = Okna.nove("Novinky", "WhatsNew", "Kniha", Texty.NOVINKY_TITUL, 230)
@@ -38,14 +50,19 @@ function Novinky.start()
 	local stitek = Styl.ram(scena, "Caption", 10, 224, 310, 34, Styl.INK, 11)
 	stitek.BackgroundTransparency = 0.15
 	stitek.ZIndex = 5
-	local stitekText = Styl.text(stitek, "Text", 8, 3, 294, 28, 19, Styl.ZLATA)
+	local stitekText = Styl.text(stitek, "Text", 8, 3, 294, 28, 20, Styl.ZLATA)
+	Styl.obrys(stitekText, 2)
+	local nova = Styl.nalepka(scena, 238, 12, 84, 22) -- jen u nejnovejsi verze
+	nova.Text = Texty.KNIHA_NOVY
 	local starsi = Styl.tlacitko(okno.panel, "Older", 16, 340, 50, 46, Styl.MODRA, 24)
 	starsi.napis.Text = "<"
 	local novejsi = Styl.tlacitko(okno.panel, "Newer", 296, 340, 50, 46, Styl.MODRA, 24)
 	novejsi.napis.Text = ">"
 	local listovani = Styl.ram(okno.panel, "Version", 74, 340, 214, 46, Styl.VNITREK, 12)
-	local jmenoVerze = Styl.text(listovani, "Name", 6, 3, 202, 24, 19, Styl.ZLATA)
-	local cisloVerze = Styl.text(listovani, "Number", 6, 25, 202, 18, 15, Styl.TLUMENA)
+	Styl.obtah(listovani, Styl.INK, 2)
+	local jmenoVerze = Styl.text(listovani, "Name", 6, 2, 202, 25, 20, Styl.ZLATA)
+	Styl.obrys(jmenoVerze, 2)
+	local cisloVerze = Styl.text(listovani, "Number", 6, 26, 202, 18, 15, Styl.KREM)
 
 	local posuv = Instance.new("ScrollingFrame")
 	posuv.Name = "List"
@@ -74,16 +91,20 @@ function Novinky.start()
 		t.Size = UDim2.fromOffset(KARTA_W, KARTA_H)
 		t.Parent = posuv
 		Styl.zaoblit(t, 13)
-		Styl.okraj(t, KARTA_H, 4)
-		local okraj = Styl.obtah(t, Styl.INK, 2.5)
-		local kostka = Styl.ram(t, "Tile", 9, 9, 54, 54, Styl.PANEL, 12)
-		local popis = Styl.text(t, "Text", 74, 31, 294, 38, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+		local okraj = Styl.obtah(t, Styl.INK, 2)
+		local kostka = Styl.ram(t, "Tile", 9, 11, 54, 54, Styl.PANEL, 12)
+		Styl.plastika(kostka, 54, 5)
+		Styl.obtah(kostka, Styl.INK, 2)
+		local nazev = Styl.text(t, "Title", 74, 5, 294, 26, 21, Styl.KREM, Enum.TextXAlignment.Left)
+		Styl.obrys(nazev, 2)
+		local popis = Styl.text(t, "Text", 74, 32, 294, 38, 16, Styl.KREM, Enum.TextXAlignment.Left)
 		popis.TextWrapped = true
+		Styl.obrys(popis, 1.4)
 		popis.TextYAlignment = Enum.TextYAlignment.Top
 		karty[i] = {
-			t = t, okraj = okraj,
+			t = t, okraj = okraj, kostka = kostka,
 			znak = Obrazky.misto(kostka, UDim2.fromOffset(27, 27), 44),
-			nazev = Styl.text(t, "Title", 74, 5, 294, 26, 20, Styl.KREM, Enum.TextXAlignment.Left),
+			nazev = nazev,
 			popis = popis,
 		}
 		okno.prst(t, function()
@@ -103,14 +124,21 @@ function Novinky.start()
 		stitekText.Text = zmena.nazev
 		Styl.poskocit(stitek, 1.12)
 		for k, karta in karty do
+			local jeji = vydani.zmeny[k]
+			if jeji then
+				local barva = barvaZmeny(jeji.ikona, k)
+				Scenka.prechod(karta.t, Styl.KARTA:Lerp(barva, if k == i then 0.75 else 0.45), Styl.VNITREK:Lerp(barva, if k == i then 0.4 else 0.14))
+				karta.kostka.BackgroundColor3 = barva
+			end
 			karta.okraj.Color = if k == i then Styl.ZLATA else Styl.INK
-			karta.t.BackgroundColor3 = if k == i then Styl.VYBRANA else Styl.KARTA
+			karta.okraj.Thickness = if k == i then 3 else 2
 		end
 	end
 
 	local function ukazatVerzi(ktera: number)
 		verze = math.clamp(ktera, 1, #Seznam)
 		local vydani = Seznam[verze]
+		nova.Visible = verze == 1
 		jmenoVerze.Text = vydani.nazev
 		cisloVerze.Text = `{vydani.verze}  ·  {vydani.den}`
 		for i, karta in karty do
@@ -158,7 +186,7 @@ function Novinky.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL, 18, "Kniha", 38)
+	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL:Lerp(Styl.AKCENT.Kniha, 0.5), 18, "Kniha", 38)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	local mera = Instance.new("UIScale")

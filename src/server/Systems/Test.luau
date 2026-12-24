@@ -6,6 +6,8 @@
 --   game.ServerStorage.Test:Invoke("profil", { zlato = 2500 }) -> soucasna data s prepsanymi udaji
 --   game.ServerStorage.Test:Invoke("uklid", { zona = 1, kus = 2 }) -> uklidi kus neporadku jako kliknuti
 --   game.ServerStorage.Test:Invoke("uklid", { most = 1 }) -> zaplati usek mostu z rozcesti jako vyzva u cedule (Shared.Mosty)
+--   game.ServerStorage.Test:Invoke("dostavba", { typ = "arena", cast = 1 }) -> uder kladivem do casti 1 az 4 odkryte ruiny, at hrac stoji kdekoli
+--   game.ServerStorage.Test:Invoke("profil", { porost = false }) -> porost jako u profilu pred nim: koupene parcely posekane, zamcene zarostle
 --   game.ServerStorage.Test:Invoke("passy", false)         -> hrac bez passu (true = se vsemi), jen do konce navstevy
 --   game.ServerStorage.Test:Invoke("nakup", { ProductId = 111, PurchaseId = "a1", balicky = { { id = 111, gemy = 50 } } })
 --                                                          -> zpracuje vymyslenou uctenku, vraci rozhodnuti (zadny skutecny nakup)
@@ -15,6 +17,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local Budovy = require(script.Parent.Budovy)
 local Data = require(script.Parent.Data)
 local Nakupy = require(script.Parent.Nakupy)
 local Passy = require(script.Parent.Passy)
@@ -57,6 +60,13 @@ local function prikaz(jmeno: unknown, hodnota: unknown): any
 			return "uklid potrebuje { zona = cislo, kus = cislo } nebo { most = cislo useku }"
 		elseif not Uklid.zkusebne(hrac, hrac, kde.zona, kde.kus) then
 			return "kus se nepodarilo uklidit"
+		end
+	elseif jmeno == "dostavba" then
+		local kde = hodnota :: any
+		if typeof(kde) ~= "table" or typeof(kde.typ) ~= "string" or typeof(kde.cast) ~= "number" then
+			return "dostavba potrebuje { typ = \"arena\" nebo \"chovna\", cast = 1 az 4 }"
+		elseif not Budovy.zkusebneDostavet(hrac, kde.typ, kde.cast) then
+			return "cast se nepodarilo dostavet (ruina neni odkryta nebo cast uz stoji)"
 		end
 	elseif jmeno == "passy" then
 		Passy.zkusebne(hrac, hodnota == true)

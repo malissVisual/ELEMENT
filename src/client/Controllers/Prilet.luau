@@ -234,13 +234,9 @@ local function krokCile(dt: number)
 	local mistne = c.povrch:PointToObjectSpace(ja.Position)
 	local uvnitr = Dvur.bezpeci(mistne)
 	local konec = if uvnitr then VRATA else VCHOD
-	c.sipka:PivotTo(c.povrch * CFrame.new(if uvnitr then VRATA + Vector3.new(2.5, 0, 0) else VCHOD) * CFrame.new(0, (if uvnitr then 8.6 else 10.5) + 0.8 * math.sin(c.cas * 4), 0) * CFrame.Angles(0, c.cas * 1.4, 0))
-	-- Cesta po zemi se kresli jen na rovine (z terasy ani z more by nesedela). Hrac vpravo za zidkou dvora
-	-- jde nejdriv na cestu k jeho rohu a teprve potom ke vchodu.
+	c.sipka:PivotTo(c.povrch * CFrame.new(if uvnitr then VRATA + Vector3.new(2.5, 0, 0) else VCHOD) * CFrame.new(0, (if uvnitr then 8.6 else 5.5) + 0.8 * math.sin(c.cas * 4), 0) * CFrame.Angles(0, c.cas * 1.4, 0))
+	-- Cesta po zemi se kresli jen na rovine (z terasy ani z more by nesedela). Dvur je otevreny, vede do nej primo.
 	local od, kam = Vector3.new(mistne.X, 0.12, mistne.Z), konec + Vector3.new(0, 0.12, 0)
-	if not uvnitr and mistne.X < VCHOD.X + 1 then
-		kam = Vector3.new(VCHOD.X + 4, 0.12, (if mistne.Z > VCHOD.Z then Dvur.Z1 + 3 else Dvur.Z0 - 3))
-	end
 	local cesta = kam - od
 	local delka = cesta.Magnitude
 	local jde = delka > 1 and mistne.Z < Obrys.TERASY[1].z and mistne.Z > -Config.OSTROV.SPAWN_OD_STREDU - 5 and mistne.Y > -1 and mistne.Y < 14 and delka < 70

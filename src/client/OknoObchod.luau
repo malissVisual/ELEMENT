@@ -28,19 +28,26 @@ export type Sluzby = {
 	stavet: () -> (), -- otevre Build
 }
 
-type Karta = { b: TextButton, obtah: UIStroke, vejce: Frame, cena: TextLabel, druh: Druhy.Druh, stred: UDim2 }
-type Misto = { b: TextButton, obtah: UIStroke, obrazek: Frame, napis: TextLabel, akce: Styl.Tlacitko }
+type Karta = { b: TextButton, obtah: UIStroke, vejce: Frame, cena: TextLabel, druh: Druhy.Druh, barva: Color3 }
+type Misto = { b: TextButton, obtah: UIStroke, obrazek: Frame, napis: TextLabel, akce: Styl.Tlacitko, podklad: string }
 
 local HNIZD = 3
 local PULT = 3.3 -- jak vysoky je pult, za kterym se mazlicek schova
+local HNIZDO_X, HNIZDO_Y, HNIZDO_KROK = 290, 316, 154 -- rada hnizd dole
+local BILA = Color3.new(1, 1, 1)
 
 function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 	local okno = Okna.nove("Obchod", "Shop", "Obchod", Texty.OBCHOD, 176)
 	local panel, prst = okno.panel, okno.prst
 	local penize = Styl.cip(panel, "Gold", 556, 10, 138, 40, Styl.VNITREK, "Zlato", 19)
 
-	-- Pult s vejcem a mazlickem
+	local vyzva = Styl.text(panel, "Pick", 292, 14, 250, 34, 23, nil, Enum.TextXAlignment.Left)
+	Styl.obrys(vyzva, 2.2)
+	vyzva.Text = Texty.OBCHOD_VYBER
+
+	-- Pult s vejcem a mazlickem, cely v barve zivlu vybraneho vejce
 	local jeviste = Styl.ram(panel, "Stage", 14, 44, 264, 342, Styl.VNITREK, 16)
+	local ramJeviste = Styl.obtah(jeviste, Styl.KARTA, 3)
 	local pozadi = Instance.new("CanvasGroup")
 	pozadi.Name = "Backdrop"
 	pozadi.Size = UDim2.fromOffset(264, 204)
@@ -52,7 +59,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 	local paprsky = Styl.ram(pozadi, "Rays", 132, 104, 480, 480)
 	paprsky.AnchorPoint = Vector2.new(0.5, 0.5)
 	for i = 0, 5 do
-		local p = Styl.ram(paprsky, "Ray", 240, 240, 36, 480, Color3.new(1, 1, 1))
+		local p = Styl.ram(paprsky, "Ray", 240, 240, 36, 480, BILA)
 		p.AnchorPoint = Vector2.new(0.5, 0.5)
 		p.Rotation = i * 30
 		p.BackgroundTransparency = 0.86
@@ -62,10 +69,14 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 	Scenka.kvadr(pohled, "Top", 0, -0.12, 0, 9.4, 0.36, 3, Color3.fromHex("D39A5E"))
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 2.6, -12.4), Vector3.new(0, 1.35, 0))
 
-	local jmeno = Styl.text(jeviste, "Name", 14, 210, 200, 30, 23, nil, Enum.TextXAlignment.Left)
+	local jmeno = Styl.text(jeviste, "Name", 14, 209, 200, 32, 25, nil, Enum.TextXAlignment.Left)
+	Styl.obrys(jmeno, 2.4)
 	local zivel = Obrazky.misto(jeviste, UDim2.fromOffset(236, 225), 28)
-	local cas = Styl.cip(jeviste, "HatchTime", 12, 246, 116, 30, Styl.KARTA, "Cas", 16)
-	local prijem = Styl.cip(jeviste, "Income", 136, 246, 116, 30, Styl.KARTA, "Zlato", 16)
+	local cas = Styl.cip(jeviste, "HatchTime", 12, 246, 116, 30, Styl.INK, "Cas", 18)
+	local prijem = Styl.cip(jeviste, "Income", 136, 246, 116, 30, Styl.INK, "Zlato", 18)
+	for _, udaj in { cas, prijem } do
+		(udaj.Parent :: Frame).BackgroundTransparency = 0.35
+	end
 	local koupit = Styl.tlacitko(jeviste, "Buy", 12, 286, 240, 46, Styl.ZELENA, 21, "Zlato", 28)
 
 	-- Ctyri vejce na vyber
@@ -89,22 +100,33 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		b.AutoButtonColor = false
 		b.BorderSizePixel = 0
 		b.Parent = panel
+		Styl.nastred(b)
 		Styl.zaoblit(b, 14)
-		Scenka.prechod(b, Styl.KARTA:Lerp(barva, 0.32), Styl.KARTA:Lerp(barva, 0.12)) -- zivel jen naznaci
-		local obtah = Styl.obtah(b, Styl.INK, 3)
-		local mazlicek = Obrazky.misto(b, UDim2.fromOffset(74, 46), 96)
+		local obtah = Styl.obtah(b, Styl.INK, 2)
+		b.MouseEnter:Connect(function()
+			b.ZIndex = 3
+			Styl.poskocit(b, 1.04)
+		end)
+		b.MouseLeave:Connect(function()
+			b.ZIndex = 1
+		end)
+		local podklad = Styl.ram(b, "Plate", 7, 7, 98, 104, nil, 10)
+		podklad.BackgroundTransparency = 0
+		Scenka.prechod(podklad, barva:Lerp(BILA, 0.3), barva:Lerp(Styl.INK, 0.5))
+		local mazlicek = Obrazky.misto(b, UDim2.fromOffset(70, 46), 92)
 		Obrazky.portret(mazlicek, druh.id, false, 1)
 		local vejce = Obrazky.misto(b, UDim2.fromOffset(38, 78), 74)
 		vejce.ZIndex += 1
 		Obrazky.portret(vejce, druh.id, true)
 		Obrazky.ikona(b, druh.elementy[1], UDim2.fromOffset(202, 20), 26)
-		local popis = Styl.text(b, "Name", 112, 34, 104, 28, 19)
+		local popis = Styl.text(b, "Name", 110, 35, 108, 28, 21)
+		popis.ZIndex = 4
+		Styl.obrys(popis, 2.2)
 		popis.Text = druh.jmeno
-		popis.TextStrokeColor3 = Styl.INK
-		popis.TextStrokeTransparency = 0.35
-		local cena = Styl.cip(b, "Price", 114, 68, 100, 36, Styl.INK, "Zlato", 19)
+		local cena = Styl.cip(b, "Price", 113, 70, 102, 38, Styl.INK, "Zlato", 22);
+		(cena.Parent :: Frame).BackgroundTransparency = 0.25
 		cena.Text = tostring(druh.cenaVejce)
-		table.insert(karty, { b = b, obtah = obtah, vejce = vejce, cena = cena, druh = druh, stred = UDim2.fromOffset(x + 38, y + 78) })
+		table.insert(karty, { b = b, obtah = obtah, vejce = vejce, cena = cena, druh = druh, barva = barva })
 		prst(b, function()
 			if vybrany ~= druh.id then
 				vybrany = druh.id
@@ -114,24 +136,24 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		end)
 	end
 
-	-- Hnizda
-	local pas = Styl.ram(panel, "MyNests", 290, 316, 452, 70, Styl.VNITREK, 14)
+	-- Hnizda: kazde ma barvu vejce, ktere v nem lezi
+	local pas = Styl.ram(panel, "MyNests", HNIZDO_X, HNIZDO_Y, 452, 68)
 	local mista: { Misto } = {}
 	for n = 1, HNIZD do
 		local b = Instance.new("TextButton")
 		b.Name = "Nest" .. n
-		b.Position = UDim2.fromOffset(8 + (n - 1) * 148, 8)
-		b.Size = UDim2.fromOffset(140, 54)
+		b.Position = UDim2.fromOffset((n - 1) * HNIZDO_KROK, 0)
+		b.Size = UDim2.fromOffset(144, 68)
 		b.Text = ""
 		b.AutoButtonColor = false
-		b.BackgroundColor3 = Styl.KARTA
 		b.BorderSizePixel = 0
 		b.Parent = pas
-		Styl.zaoblit(b, 11)
-		local obtah = Styl.obtah(b, Styl.INK, 2.5)
-		local obrazek = Obrazky.misto(b, UDim2.fromOffset(28, 27), 46)
-		local napis = Styl.text(b, "State", 54, 8, 80, 38, 18)
-		local akce = Styl.tlacitko(b, "Hatch", 52, 7, 82, 40, Styl.ZELENA, 16)
+		Styl.zaoblit(b, 13)
+		local obtah = Styl.obtah(b, Styl.INK, 2)
+		local obrazek = Obrazky.misto(b, UDim2.fromOffset(32, 34), 52)
+		local napis = Styl.text(b, "State", 60, 14, 78, 40, 20)
+		Styl.obrys(napis, 2)
+		local akce = Styl.tlacitko(b, "Hatch", 58, 11, 80, 46, Styl.ZELENA, 18)
 		akce.napis.Text = Texty.VYLIHNOUT
 		local function stisk()
 			local druh, zbyva = sluzby.vejceV(n)
@@ -143,7 +165,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		end
 		prst(b, stisk, 1)
 		prst(akce.t, stisk, 1)
-		mista[n] = { b = b, obtah = obtah, obrazek = obrazek, napis = napis, akce = akce }
+		mista[n] = { b = b, obtah = obtah, obrazek = obrazek, napis = napis, akce = akce, podklad = "" }
 	end
 
 	local herec: Scenka.Herec? = nil
@@ -176,7 +198,14 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			herec = Scenka.tvor(pohled, druh.id, 1, 2.9)
 			vejceNaPultu = Scenka.vejce(pohled, druh.id, 2.7)
 			local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-			Scenka.prechod(nebe, Styl.KARTA:Lerp(barva, 0.6), Styl.KARTA:Lerp(barva, 0.25))
+			Scenka.prechod(nebe, barva:Lerp(BILA, 0.18), barva:Lerp(Styl.INK, 0.45))
+			Scenka.prechod(jeviste, Styl.KARTA:Lerp(barva, 0.55), Styl.VNITREK:Lerp(barva, 0.18))
+			ramJeviste.Color = barva:Lerp(Styl.PANEL, 0.25)
+			-- Vybrana karta sviti naplno, ostatni jsou tlumenejsi
+			for _, k in karty do
+				local ma = k.druh.id == druh.id
+				Scenka.prechod(k.b, Styl.KARTA:Lerp(k.barva, if ma then 0.95 else 0.7), Styl.VNITREK:Lerp(k.barva, if ma then 0.5 else 0.25))
+			end
 			jmeno.Text = druh.jmeno
 			Obrazky.nastav(zivel, druh.elementy[1])
 			cas.Text = Texty.casLihnuti(druh.casLihnuti)
@@ -185,7 +214,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		for _, k in karty do
 			local ma = k.druh.id == vybrany
 			k.obtah.Color = if ma then Styl.ZLATA else Styl.INK
-			k.obtah.Thickness = if ma then 4.5 else 3
+			k.obtah.Thickness = if ma then 4 else 2
 			k.cena.TextColor3 = if mam >= (k.druh.cenaVejce or 0) then Styl.KREM else Styl.CHYBI
 		end
 		-- Tlacitko vzdy rekne, co chybi, a zavede hrace tam, kde to napravi
@@ -195,19 +224,20 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			duvod = "hnizda"
 			koupit.napis.Text = Texty.OBCHOD_PLNO
 			Obrazky.nastav(znak, "Hnizdo")
-			Styl.zapnout(koupit, true, Styl.MODRA)
+			Styl.zapnout(koupit, true, Styl.VYLEPSENI)
 		elseif not sluzby.muzeVejce(druh) then
 			duvod = "stavet"
 			koupit.napis.Text = Texty.obchodDomov(Druhy.JMENA_ELEMENTU[druh.elementy[1]])
 			Obrazky.nastav(znak, "Build")
-			Styl.zapnout(koupit, true, Styl.MODRA)
+			Styl.zapnout(koupit, true, Styl.VYLEPSENI)
 		else
 			duvod = "koupit"
 			koupit.napis.Text = `{Texty.KOUPIT}  {cena}`
 			Obrazky.nastav(znak, "Zlato")
 			Styl.zapnout(koupit, mam >= cena, Styl.ZELENA)
 		end
-		koupit.napis.TextSize = if duvod == "koupit" then 22 else 17
+		koupit.napis.TextSize = if duvod == "koupit" then 23 else 18
+		koupit.napis.TextColor3 = if duvod == "koupit" and mam < cena then Styl.CHYBI else Styl.KREM
 
 		local hnizd = sluzby.pocetHnizd()
 		for n, m in mista do
@@ -216,12 +246,20 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			m.akce.t.Visible = hotove
 			m.napis.Visible = not hotove
 			m.obtah.Color = if hotove then Styl.ZLATA else Styl.INK
+			local zamcene = id == nil and n > hnizd
+			local podklad = id or (if zamcene then "zamek" else "prazdne")
+			if podklad ~= m.podklad then
+				m.podklad = podklad
+				local v = if id then Druhy.najit(id) else nil
+				local barva = if v then Druhy.BARVY_ELEMENTU[v.elementy[1]] else Styl.AKCENT.Hrad
+				local sila = if v then 1 elseif zamcene then 0 else 0.45
+				Scenka.prechod(m.b, Styl.KARTA:Lerp(barva, 0.75 * sila), Styl.VNITREK:Lerp(barva, 0.28 * sila))
+			end
 			if id then
 				Obrazky.portret(m.obrazek, id, true)
 				m.napis.Text = Texty.casLihnuti(zbyva or 0)
 				m.napis.TextColor3 = Styl.KREM
 			else
-				local zamcene = n > hnizd
 				Obrazky.nastav(m.obrazek, if zamcene then "Zamek" else "Hnizdo")
 				m.napis.Text = if zamcene then Texty.HNIZDO_ZAMCENE else Texty.HNIZDO_PRAZDNE
 				m.napis.TextColor3 = Styl.TLUMENA
@@ -232,8 +270,8 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 				let.ZIndex = 12
 				Obrazky.portret(let, id, true)
 				m.obrazek.Visible = false
-				local cil = UDim2.fromOffset(290 + 8 + (n - 1) * 148 + 28, 316 + 8 + 27)
-				local pohyb = TweenService:Create(let, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = cil, Size = UDim2.fromOffset(46, 46), Rotation = 360 })
+				local cil = UDim2.fromOffset(HNIZDO_X + (n - 1) * HNIZDO_KROK + 32, HNIZDO_Y + 34)
+				local pohyb = TweenService:Create(let, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = cil, Size = UDim2.fromOffset(52, 52), Rotation = 360 })
 				pohyb:Play()
 				task.delay(0.55, function()
 					let:Destroy()

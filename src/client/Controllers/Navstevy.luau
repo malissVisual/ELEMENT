@@ -137,6 +137,7 @@ function Navstevy.start()
 	------------------------------------------------------------------------
 	local ram = Styl.ram(gui, "Toast", 0, 0, 392, 56, Styl.PANEL, 14)
 	Styl.obtah(ram, RUZOVA, 2)
+	Styl.plastika(ram, 56, 4)
 	local pruh = Pruhy.novy(gui, ram, 0)
 	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(32, 28), 42)
 	local nadpis = Styl.text(ram, "Title", 62, 5, 320, 24, 19, nil, Enum.TextXAlignment.Left)

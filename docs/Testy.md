@@ -523,6 +523,8 @@ Nápad autora N4. Pravidla otočení jsou v `shared/Stavby.luau` (`Stavby.otocen
 
 ## T33 Ruiny arény a chovny
 
+**Od 0.43.0 budova po odklizení posledního kusu nevyroste hned.** Zůstane rozbitá se čtyřmi hromádkami a hráč ji dostaví kladivem ([[#T66 Kostkové UI (0.43.0)|T66]], krok 21). Kde níž stojí, že po posledním kusu aréna nebo chovna vyroste, čekej to až po čtvrtém úderu.
+
 Nápad autora N8. Aréna a chovna se nekupují: stojí na Farmlandu od začátku jako zarostlé ruiny a hráč je objeví postupem. Pevná místa jsou v `Stavby.RUINY` (aréna na třetí parcele vpravo, chovna na třetí parcele vlevo), vzhled v `shared/Ruiny.luau`, objevení v `Stavby.objevit` a `Budovy.objevit`, scéna v `client/Controllers/Objev.luau`. Profil má pole `ruiny`, `arena` a `chovna` jsou do objevení prázdné.
 
 1. **Nový hráč:** od věže je vidět zarostlá ruina s nápisem `Old ruins`, druhá stojí dál vlevo. V profilu je `ruiny.arena = {1, 29, 6, r 1}` a `ruiny.chovna = {1, -28, 30, r 3}`, aréna ani chovna nejsou.
@@ -817,7 +819,7 @@ Zkušební sestavení má vlevo tlačítko **TEST** (klávesa T). Každá novink
 1. **Egg Hunt** · TEST → Hunt: Kraken Climb. Nahoře se ukáže pozvánka, Join tě vezme do přístavu. Otevřená je jen brána vybrané trati, na tabuli běží odpočet a pořadí. Dobíhá se do minuty po zavření. Za jeden lov je jedno vejce. Nový hráč bez mazlíčka pozvánku nevidí.
 2. **Parťák** · My Pets → Take along. Mazlíček jde za tebou, vidí ho i ostatní, po kliknutí udělá trik. Za úklid, sklizeň, výhry, hnízda, lov a chůzi dostává XP, ukáže se „+8 XP“ a pruh u jména.
 3. **Poklad** · TEST → Treasure map. Na ostrově svítí X, vykope se třemi kroky z různých stran, truhla dá zlato a gemy jednou.
-4. **Počasí** · TEST → Golden Hour, Rainbow Rain, Shooting Stars. Obloha se změní všem, štítek odpočítává, po vypnutí se vše vrátí.
+4. **Počasí** · TEST → Golden Hour, Growth Spurt (do 0.42.0 Rainbow Rain, viz [[#T66 Kostkové UI (0.43.0)|T66]]), Shooting Stars. Obloha se změní všem, štítek odpočítává, po vypnutí se vše vrátí.
 5. **Denní úkoly** · TEST → Finish daily tasks. Vyzvedni tři odměny, otevři truhlu a vezmi razítko. Podruhé už nic nepřibude.
 6. **Training Dojo** · TEST → Training Dojo. U dveří Train otevře okno mazlíčka. Nauč útok, vylepši ho a vyměň třetí za jeden ze dvou naučených. Cena se odečte jednou. V souboji jsou až čtyři tlačítka, soupeř ohlásí zvláštní útok kolo předem.
 7. **Update log** · Po nové verzi se hráči s mazlíčkem jednou samo otevře What's new. Potom je pod tlačítkem s knihou vpravo.
@@ -937,3 +939,42 @@ Místní sestavení, tlačítko **TEST**.
 8. **Vlny samy:** první asi 75 s po prvním mazlíčkovi, jen když je hráč doma a hýbe se.
 9. **Hora:** TEST → **Crystal Mine**. Hora stojí vlevo vzadu naproti věži. Jeskyni otevře parcela 7, potom vozík dává zlato.
 10. **Starý profil:** stavby z pravého rohu se přesunou jinam a nic nezmizí. Telefon: tlačítko s mečem nepřekrývá skok ani dlaždice.
+
+## T66 Kostkové UI (0.43.0)
+
+Co už prošlo Play, je v [[Deník|Deníku]] 24. 12. 10:40. Pravidla vzhledu: [[Náš styl UI]]. Příprava: TEST → **Full sample island** a **+10k gold, food, gems**. Prvních minut se to netýká, ty hlídá [[#T65 Wild Farmland (0.42.0)|T65]].
+
+**Okna**
+
+1. [ ] **Všechna okna:** cedule s názvem a výstupky v barvě okna, tenký lem, tmavý podklad, červený křížek v pravém horním rohu. Cedule nezakrývá obsah, křížek i klepnutí vedle okna zavírají. Dlaždice dole mají nádech barvy svého okna a otevřená zlatý obrys.
+2. [ ] **Farm → Plant:** karty 3 × 2 v barvě plodiny. Zamčená je silueta se zámkem a `Needs house N`, rostoucí má `Growing`, nejlepší dostupná `BEST!`. Cena je zelená, jen když na ni máš. Šestá karta `Bigger House` ukazuje další domek a vede na Upgrades. Zasazení odečte cenu jednou.
+3. [ ] **Farm → Upgrades:** čtyři karty (domek, Sprinkler, Rich Soil, Scarecrow) se stupni a účinkem. Nákup odečte cenu jednou a rozsvítí další stupeň, nejvyšší úroveň už koupit nejde.
+4. [ ] **Panel habitatu:** cedule, lem i řádky mazlíčků mají barvu živlu. Jméno, výdělek a čísla XP jsou čitelné. `Feed` krmí, `Upgrade` je modré, červený křížek zavře. Zkus všechny čtyři živly.
+5. [ ] **Karty v Build:** habitaty v barvě živlu, cena v zeleném štítku, jen když ji zaplatíš, zamčené ztmavené. Zkontroluj i **Decor** a že cedule Build nezakrývá karty.
+6. [ ] **My Pets:** karta a jeviště v barvě živlu, kříženec přechází mezi dvěma. Filtr živlů funguje a při nedostatku místa se posouvá. `Take along` je modré, `Send home` zlatohnědé.
+7. [ ] **Kniha:** otevřít z My Pets přes Collection, projít záložky živlů, objevený i neobjevený druh, zavřít.
+8. [ ] **Shop, Nests, Battle, Passes, Dojo:** každé otevři a udělej jednu věc (koupit vejce, Hatch!, FIGHT!, prohlédnout pass, předvést útok). Cedule ani křížek nic nepřekrývají.
+
+**Svět**
+
+9. [ ] **Bubliny nad budovami:** hotová úroda má kostku s plodinou v její barvě, prázdná farma zelenou, vejce k vyzvednutí modrou. Kliknutí i E dělají totéž co dřív a bublina zmizí. Rostoucí farma ukazuje čas. S otevřeným oknem a při stavbě bubliny nejsou.
+10. [ ] **Stavění:** postav habitat a farmu. Kostky přiletí a zapadají odspodu, kolem buší dvě paličky, práší se, na konci stavba poskočí (asi 2 s). **Žádný žlutý paprsek.** Potom nezůstane palička ani díl mimo místo. Vylepšení se přestaví rychleji, bez paliček.
+11. [ ] **Growth Spurt** (dřív Rainbow Rain): TEST → **Weather: Growth Spurt**. Štítek říká `Crops grow twice as fast!`, oseté farmy jemně jiskří. **Žádná duha ani barevné kapky.** Čas u plodiny ubývá dvakrát rychleji, po **Weather: off** zase normálně.
+12. [ ] **Proměna Baby → Junior ve výběhu:** nakrm mazlíčka z úrovně 3 na 4. Přehraje se film s porovnáním síly a zlata, potom se vrátí kamera i ovládání.
+13. [ ] **Proměna mazlíčka, který jde s hráčem:** My Pets → `Take along`, potom ho převeď přes úroveň 4. Vznese se, zesvětlá, střídá starou a novou podobu a vyskočí větší. Přehraje se jednou a potom jde dál za hráčem, není dvakrát ani neviditelný. Zkus i přeskočení klepnutím a chvíli, kdy ho hráč veze na rameni nebo ve vodě.
+14. [ ] **Dva hráči:** druhý vidí stavění i proměnu bez cizí kamery. Bubliny vidí jen majitel.
+
+**Výzvy, ruiny a porost**
+
+18. [ ] **Výzvy E, C a F:** tmavá kostka s klávesou pod místem, kterého se týká. Nezakrývá postavu ani bublinu s údery a jde na ni kliknout. Na dotyku má ikonku ruky a aspoň 44 px. Výzva, která se drží (důl), má dole zlatý pruh.
+19. [ ] **Hradba:** od věže se do stran snižuje a mizí. Bezpečný dvůr ohraničuje jen barevný pruh v zemi, bez zdí.
+20. [ ] **Porost:** nový hráč má parcely zarostlé. **C** seká trs, úder do překážky poseká i trsy kolem. Zhruba každý pátý trs dá 2 zlata, poslední na parcele 5. Zamčené parcely sekat nejdou.
+21. [ ] **Dostavba ruiny:** po odklizení posledního kusu zůstane `Broken Arena Lv 0` se čtyřmi hromádkami. Každý úder kladivem postaví čtvrtinu z přilétajících kostek, čtvrtý spustí růst budovy a `LEVEL UP!`. Nic nestojí, stavět smí jen majitel a rozestavěný stav vydrží návrat do hry. Příprava: `Test:Invoke("profil", { ruiny = { arena = { o = 1, x = 29, z = 6, r = 1, stavba = 0 } }, zony = … })`.
+22. [ ] **Starý profil:** odkrytá ruina bez údaje `stavba` se načte jako hotová budova a koupené parcely jsou čisté.
+23. [ ] **Obrys výběhu:** zvýrazněný je jen výběh s otevřeným panelem. Po zavření panelu nesvítí obrys na celém ostrově.
+
+**Telefon**
+
+15. [ ] **Simulovaný iPhone 16 na šířku:** všechna okna z kroků 2 až 8. Cedule a křížek nejsou uříznuté horním okrajem, texty se nepřekrývají, plochy mají aspoň 44 × 44 px.
+16. [ ] **Skutečný telefon:** Farm, panel habitatu, Build a jedna bublina prstem.
+17. [ ] **Konzole:** po celém průchodu žádná chyba skriptu hry.

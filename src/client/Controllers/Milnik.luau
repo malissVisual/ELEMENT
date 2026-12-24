@@ -21,10 +21,8 @@ local Styl = require(script.Parent.Parent.Styl)
 
 local Milnik = {}
 
-local rgb = Color3.fromRGB
-local TMAVA = Styl.PANEL
-local ZLATA = rgb(255, 200, 40)
-local ZELENA = rgb(96, 224, 120)
+local ZLATA = Styl.ZLATA
+local ZELENA = Styl.ZELENA
 
 Milnik.SIRKA = 216 -- body navrhu; nejdelsi napis ma na nejmensim telefonu (meritko 0,63) 105 px pri pismu 11 px
 Milnik.VYSKA = 34
@@ -112,35 +110,39 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 	local ram = Instance.new("Frame")
 	ram.Name = "Goal"
 	ram.Size = UDim2.fromOffset(Milnik.SIRKA, Milnik.VYSKA)
-	ram.BackgroundColor3 = TMAVA
-	ram.BackgroundTransparency = 0.12
+	ram.BackgroundColor3 = Styl.PANEL
+	ram.BorderSizePixel = 0
 	ram.Active = false -- jen na pohled
 	ram.Visible = false
 	ram.Parent = rodic
-	p.zaoblit(ram, 11)
+	p.zaoblit(ram, 10)
+	Styl.vystupky(ram, Styl.MODRA, Milnik.SIRKA, 4)
+	Styl.plastika(ram, Milnik.VYSKA, 4)
+	Styl.obtah(ram, Styl.INK, 2)
 	local mera = Instance.new("UIScale")
 	mera.Parent = ram
-	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(18, Milnik.VYSKA / 2), 24)
+	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(18, Milnik.VYSKA / 2 - 2), 24)
 	local napis = p.text(ram, 16, Enum.TextXAlignment.Left)
 	napis.Name = "Text"
 	napis.Position = UDim2.fromOffset(36, 1)
 	napis.Size = UDim2.new(1, -40, 0, 23) -- skalovany text: na nejmensim telefonu (meritko 0,63) je radek 14 px a pismo 11 px
 	Obrazky.limit(napis, 17) -- na telefonu (meritko 0,66) 11 px
+	Styl.obrys(napis, 1.8)
 	local pruh = Instance.new("Frame")
 	pruh.Name = "Bar"
-	pruh.Position = UDim2.fromOffset(36, 25)
-	pruh.Size = UDim2.new(1, -46, 0, 4)
-	pruh.BackgroundColor3 = rgb(58, 74, 104)
+	pruh.Position = UDim2.fromOffset(36, 23)
+	pruh.Size = UDim2.new(1, -46, 0, 6)
+	pruh.BackgroundColor3 = Styl.INK
 	pruh.BorderSizePixel = 0
 	pruh.Parent = ram
-	p.zaoblit(pruh, 2)
+	p.zaoblit(pruh, 3)
 	local vypln = Instance.new("Frame")
 	vypln.Name = "Fill"
 	vypln.Size = UDim2.fromScale(0, 1)
 	vypln.BackgroundColor3 = ZLATA
 	vypln.BorderSizePixel = 0
 	vypln.Parent = pruh
-	p.zaoblit(vypln, 2)
+	p.zaoblit(vypln, 3)
 
 	local etapaMinule: number? = nil
 	local hotovoMinule = 0
@@ -161,7 +163,7 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 			k.BorderSizePixel = 0
 			k.AnchorPoint = Vector2.new(0.5, 0.5)
 			k.Size = UDim2.fromOffset(9, 9)
-			k.BackgroundColor3 = ({ ZLATA, ZELENA, rgb(255, 122, 168), rgb(122, 244, 255) })[(i - 1) % 4 + 1]
+			k.BackgroundColor3 = ({ ZLATA, ZELENA, Styl.AKCENT.Krizeni, Styl.TYRKYS })[(i - 1) % 4 + 1]
 			k.Position = UDim2.fromScale(0.5, 0.5)
 			k.ZIndex = 5
 			k.Parent = ram

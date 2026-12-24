@@ -193,14 +193,14 @@ local function mujOstrov(): Model?
 	return if model and model:IsA("Model") then model else nil
 end
 
--- Kam ma ptak bezet, aby hrace dostal: kolem rohu dvora, nikdy ne skrz zidku ani dovnitr
+-- Kam ma ptak bezet, aby hrace dostal. Do vyznaceneho dvora nesmi: kdyz je v nem hrac, ceka u nejblizsi hrany.
 local function honCil(p: Ptak, ja: Vector3): Vector3
 	local cil = ja * VODOROVNE
 	if Dvur.bezpeci(ja) then
-		return Dvur.vchod() + Vector3.new(5 + (p.faze % 3), 0, (p.faze % 5) * 1.6 - 4)
-	end
-	if p.kde.Z > Dvur.Z1 and p.kde.X < Dvur.X0 + 2 and cil.Z < Dvur.Z1 + 2 then
-		return Vector3.new(Dvur.X0 + 4, 0, Dvur.Z1 + 3)
+		-- Pred vraty veze (za vnitrni hranou dvora) se ceka jako ve dvore
+		local uHrany = Dvur.venku(Vector3.new(math.max(cil.X, Dvur.X1), 0, math.clamp(cil.Z, Dvur.Z0, Dvur.Z1)), 3 + p.faze % 3)
+		local podel = (p.faze % 5) * 1.6 - 3.2
+		return uHrany + (if uHrany.X > Dvur.X0 then Vector3.new(0, 0, podel) else Vector3.new(podel, 0, 0))
 	end
 	return cil
 end
@@ -313,7 +313,7 @@ local function krok(dt: number)
 			end
 		end
 		if rychlost > 0 and smer.Magnitude > 0.3 then
-			p.kde += smer.Unit * math.min(rychlost * dt, smer.Magnitude)
+			p.kde = Dvur.venku(p.kde + smer.Unit * math.min(rychlost * dt, smer.Magnitude), 1.2)
 			local uhel = math.atan2(-smer.X, -smer.Z)
 			p.smer += ((uhel - p.smer + math.pi) % (2 * math.pi) - math.pi) * math.min(1, dt * 10)
 		elseif h then

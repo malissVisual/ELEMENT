@@ -40,6 +40,59 @@ Co znamená stav: **čeká** = ještě se nezačalo · **dělá se** = někdo na
 | N23 | Vodní a podvodní svět, až po obou ostrovech. Do té doby na vodu nesmím a nejsou tam žádná vejce. Potom tam budou speciální vejce na záchranném kruhu, budou se na mě dívat a nepotřebují výběh. | Celý návrh: [[Vodní svět]]. Vejce na moři jsou do té doby vypnutá. | v plánu, po Blossomu a Frostu |
 | N24 | Hrad dát na začátku ostrova do pravého rohu, aby se k němu zezadu nedalo přijít. U něj čtverec s ohrazením, kde jsem v bezpečí. | Věž stojí zády k břehu, za ní je skála. Před vraty je dvůr 20×20 se zídkou a jedním vchodem od cesty. Slepice ani příšery do něj nesmí. Stavby, které tam hráč měl, se samy posunou vedle. | dělá se (0.42.0) |
 | N25 | Základní příšery na Farmlandu, na které útočím. Ve dvoře jsem v bezpečí. | Blátivé příšerky vylézají z jeskyně, jdou po úrodě a po hráči. Praštíš je mečem, vypadne zlato. Partner pomáhá. Kdo dostane tři rány, probudí se ve dvoře a o nic nepřijde. | dělá se (0.42.0) |
+| N26 | Zhruba 10 živlů místo čtyř. | Konkrétní živly jsi **neurčil**. Můj návrh: dnešní čtyři a k nim Steam, Lava, Lightning, Nature, Ice a Sand. Celý je níž v části [[#Návrh · zhruba 10 živlů (N26)|zhruba 10 živlů]]. | čeká na tvoje rozhodnutí, nic se nestaví |
+| N27 | (zvažuješ) Hlavní mazlíček, který má útok. | Chování jsi zatím neupřesnil, otázky jsou níž v části [[#Hlavní mazlíček s útokem (N27)|hlavní mazlíček]]. Vzít mazlíčka s sebou a poslat ho domů (Take along / Send home) už ve hře je. | jen úvaha, nic se nestaví |
+| N28 | Okolo hradu hradba, která se vytrácí do stran. Bezpečnou zónu jen ohraničit bez hradeb. | Zeď je u věže nejvyšší, do stran klesá v rozpadlé zuby. Dvůr má jen barevný pruh v zemi. | hotovo (0.43.0) |
+| N29 | Víc zarostlý ostrov, ať ho hráč víc čistí. | Deset trsů na parcele, seká se klávesou C nebo cestou při kopání. Občas vypadne zlato, za celou parcelu je odměna. | hotovo (0.43.0) |
+| N30 | Po očištění budovy na ní ještě něco dostavit a pak ji s animací vylepšit. | Zůstane rozbitá budova úrovně 0, čtyři údery kladivem ji složí z kostek a čtvrtý spustí LEVEL UP! | hotovo (0.43.0) |
+
+## 🧪 Návrhy k rozhodnutí
+
+### Návrh · zhruba 10 živlů (N26)
+
+**Otevřené rozhodnutí autora:** kolik živlů a které. Tohle je jen návrh. Šest nových vychází z témat, která už mají dnešní kříženci.
+
+| Živel | Barva | Silueta | Silný proti | Slabý proti |
+|---|---|---|---|---|
+| **Fire** (dnes) | oranžová `F06030` | špičky plamenů nahoru | Air | Water |
+| **Water** (dnes) | modrá `4094F0` | ploutve, oblé vlny | Fire | Earth |
+| **Earth** (dnes) | hnědá `8C6E46` | široký a nízký, krunýř | Water | Air |
+| **Air** (dnes) | bledě modrá `BEE6F5` | křídla, vznáší se | Earth | Fire |
+| **Steam** | levandulová `B7A6DC` | kulatý, nad hlavou obláčky | Lava | Lightning |
+| **Lava** | tmavě rudá `8E2338`, žhavé praskliny | hranaté kusy skály | Ice | Steam |
+| **Ice** | tyrkysová `3FD9D0` | rampouchy a krystaly | Nature | Lava |
+| **Nature** | zelená `50BE5A` | listy, květ, ocas z liány | Sand | Ice |
+| **Sand** | písková `E3B07A` | dlouhý nízký hřeben jako duna | Lightning | Nature |
+| **Lightning** | žlutá `FFE23A` | klikatý ocas a uši | Steam | Sand |
+
+**Dva kruhy vedle sebe.** Dnešní zůstane beze změny: Voda > Oheň > Vzduch > Země > Voda. Nový: Steam > Lava > Ice > Nature > Sand > Lightning > Steam. Pára ochladí lávu, láva roztaví led, led spálí rostliny mrazem, kořeny zpevní písek, písek uzemní blesk, blesk rozrazí páru. Mezi kruhy výhoda není. Každý živel tak má jednu sílu a jednu slabinu.
+
+**Síla prvních druhů** (útok / životy): Steam 11/100, Lava 13/85, Ice 12/92, Nature 8/138, Sand 10/110, Lightning 15/74. Útok krát životy vychází 1 100 až 1 110, dnešní čtyři mají 1 080 až 1 170. Je to výpočet, v souboji se nezkoušel.
+
+**Barvy** · Dnešní Frostnip a Vapurr jsou barvou skoro jako Air a Magmaw jako Fire, proto mají nové živly jiné odstíny. Žlutá a písková jsou blízko zlaté pro „vybráno“ a zelená blízko hlavního tlačítka ([[Náš styl UI]]), takže vedle barvy musí být vždy ikona živlu.
+
+**Aby starý profil o nic nepřišel**
+
+1. Deset dnešních druhů si nechá id i svoje živly. Magmaw zůstane Fire + Earth, takže jeho domov i síla v soubojích platí dál.
+2. Kříženec může **navíc** bydlet ve výběhu svého tématu (Magmaw v Lava, Frostnip v Ice). Kdyby se mu živel vyměnil, při načtení by přišel o domov ve starém výběhu.
+3. Nové živly dostanou nové druhy. Ty dnešní se nepřejmenují.
+
+**Nevýhoda** · Proti dnešním soupeřům v příběhu nebudou mít nové živly výhodu ani slabinu, dokud nepřibude kapitola s jejich soupeři.
+
+**Doporučení** · Začít dvojicí Ice a Nature, protože k nim už stojí ostrovy Frost a Blossom. Další přidávat po jednom. Práce a dotčené soubory: [[Plán#Zhruba 10 živlů (čeká na rozhodnutí autora)|Plán]].
+
+### Hlavní mazlíček s útokem (N27)
+
+**Autor to zvažuje a chování neupřesnil. Nic se zatím nestaví.**
+
+**Co už ve hře je** · My Pets → **Take along** vezme jednoho mazlíčka s sebou, **Send home** ho pošle domů. Dává výhodu podle živlu a dostává XP. V rozpracované 0.42.0 má u příšer kousat sám, to ještě čeká na [[Testy#T65 Wild Farmland (0.42.0)|T65]].
+
+**Co musí autor rozhodnout**
+
+- Je hlavní mazlíček totéž co ten, který jde s hráčem, nebo zvláštní volba?
+- Útočí sám, nebo na tlačítko?
+- Na koho: jen příšery na Farmlandu, nebo i jinde?
+- Má použít útoky naučené v Dojo?
 
 ## 🧰 Poznámky z testů (píšou agenti, číst nemusíš)
 

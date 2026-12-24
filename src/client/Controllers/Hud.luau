@@ -75,9 +75,7 @@ type Stav = {
 local Rady = Texty.RADY -- kratke rady (client/HudRada)
 local hrac = Players.LocalPlayer
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
-local TMAVA = Styl.PANEL
 local ZELENA = Styl.ZELENA
-local VYPNUTA = Color3.fromRGB(110, 116, 130)
 
 local stav: Stav? = nil
 local stavPrijat = 0 -- os.clock(), kdy stav prisel
@@ -102,11 +100,20 @@ local function zaoblit(prvek: GuiObject, polomer: number)
 	roh.Parent = prvek
 end
 
-local function obrys(prvek: Instance, tloustka: number)
-	local cara = Instance.new("UIStroke")
-	cara.Color = TMAVA
-	cara.Thickness = tloustka
-	cara.Parent = prvek
+-- Hotovy ramecek z jineho modulu (HudMena, HudRada) predela na kostku: vystupky nahore, plasticka hrana dole.
+-- Vystupky drzi podil sirky, protoze karta rady sirku meni. Lesk lezi pod obsahem.
+local function kostka(prvek: GuiObject, vyska: number, barva: Color3, kolik: number)
+	Styl.vystupky(prvek, barva, 0, kolik)
+	Styl.plastika(prvek, vyska, 5)
+	local i = 0
+	for _, d in prvek:GetChildren() do
+		if d:IsA("GuiObject") and d.Name == "Stud" then
+			i += 1
+			d.Position = UDim2.new((i - 0.5) / kolik, -8, 0, -6)
+		elseif d:IsA("GuiObject") and d.Name == "Shine" then
+			d.ZIndex = 0
+		end
+	end
 end
 
 local function text(rodic: Instance, velikost: number, zarovnani: Enum.TextXAlignment?): TextLabel
@@ -401,15 +408,6 @@ local function plnyHabitat(s: Stav): boolean
 	return false
 end
 
-local function ramek(objekt: GuiObject, barva: Color3, sila: number): UIStroke
-	local okraj = Instance.new("UIStroke")
-	okraj.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	okraj.Color = barva
-	okraj.Thickness = sila
-	okraj.Parent = objekt
-	return okraj
-end
-
 local function postavitZlato(gui: Frame)
 	-- Desticky se meni jen, kdyz je na ne videt (client/HudMena): po filmu, souboji nebo okne pres celou
 	-- obrazovku se zmena teprve prehraje
@@ -420,6 +418,23 @@ local function postavitZlato(gui: Frame)
 	local mince = HudMena.pocitadlo(gui, { jmeno = "Zlato", obrazek = "Zlato", x = 16, sirka = 150, barva = Styl.ZLATA, zkratit = 1000000 }, jeVidet)
 	local jidlo = HudMena.pocitadlo(gui, { jmeno = "Jidlo", obrazek = "bobule", x = 174, sirka = 122, barva = Styl.KREM, zkratit = 100000 }, jeVidet)
 	local gemy = HudMena.pocitadlo(gui, { jmeno = "Gemy", obrazek = "Gemy", x = 304, sirka = 104, barva = Styl.TYRKYS, zkratit = 10000 }, jeVidet)
+	-- Kazda mena ma pod obrazkem dlazdici ve sve barve a stejne barevne vystupky
+	local function ozdobit(jmeno: string, barva: Color3, kolik: number)
+		local karta = gui:FindFirstChild(jmeno)
+		if not karta or not karta:IsA("Frame") then
+			return
+		end
+		kostka(karta, 46, barva, kolik)
+		local dlazdice = Styl.ram(karta, "Tile", 5, 4, 40, 35, Styl.PANEL:Lerp(barva, 0.5), 9)
+		dlazdice.ZIndex = 0
+		local cislo = karta:FindFirstChild("Cislo")
+		if cislo and cislo:IsA("TextLabel") then
+			Styl.obrys(cislo, 2)
+		end
+	end
+	ozdobit("Zlato", Styl.AKCENT.Obchod, 4)
+	ozdobit("Jidlo", Styl.AKCENT.Farma, 3)
+	ozdobit("Gemy", Styl.AKCENT.Pristav, 3)
 	local function obnovit()
 		-- Nez server nacte profil, atributy nejsou: desticka by jinak od nuly "vydelala" cele jmeni
 		if hrac:GetAttribute("Zlato") ~= nil then
@@ -453,22 +468,24 @@ local function postavitZlato(gui: Frame)
 		gemy.tik()
 	end)
 
-	local vyber = tlacitko(gui, Texty.VYBRAT, ZELENA)
+	local vyber = tlacitko(gui, "", ZELENA)
 	vyber.Name = "Vybrat"
 	vyber.Position = UDim2.fromOffset(16, 68)
 	vyber.Size = UDim2.fromOffset(150, 44)
 	Styl.nastred(vyber)
-	Obrazky.limit(vyber, 21)
 	vyber.Visible = false
-	Styl.okraj(vyber, 44, 4)
-	ramek(vyber, Styl.INK, 2)
+	Styl.plastika(vyber, 44, 5)
+	Styl.obtah(vyber, Styl.INK, 2.5)
+	-- Napis je vlastni prvek: prechod tlacitka by obarvil i jeho text. Nizky, aby se castka nezalomila.
+	local vyberNapis = Styl.text(vyber, "Caption", 8, 6, 134, 28, 21)
+	Styl.obrys(vyberNapis, 1.8)
 	-- Vsechno naraz sbira pass Collect All (zadani autora 20. 12.). Dokud pass neni zalozeny (ID 0), plati
 	-- vsem. Bez passu ma tlacitko zamek a otevre zalozku Passes; sbira se kliknutim na ikony nad budovami
 	-- (Controllers/Sber). Server hromadny sber bez passu odmitne (Tvorove.vybrat).
 	local function smimSbiratVse(): boolean
 		return (Config.PASSY :: { [string]: number }).SBER_VSEHO == 0 or mamPass("SBER_VSEHO")
 	end
-	local zamekSberu = Obrazky.ikona(vyber, "Zamek", UDim2.new(0, 22, 0.5, 0), 26)
+	local zamekSberu = Obrazky.ikona(vyber, "Zamek", UDim2.new(0, 22, 0.5, -2), 26)
 	zamekSberu.Visible = false
 	prst(vyber, function()
 		if smimSbiratVse() then
@@ -498,7 +515,9 @@ local function postavitZlato(gui: Frame)
 		vyber.Visible = true
 		local zamceno = not smimSbiratVse()
 		zamekSberu.Visible = zamceno
-		vyber.Text = `{if zamceno then "      " else ""}{Texty.VYBRAT} +{if ceka >= 100000 then Styl.kratce(ceka) else Styl.sCarkami(ceka)}`
+		vyberNapis.Position = UDim2.fromOffset(if zamceno then 38 else 8, 6)
+		vyberNapis.Size = UDim2.fromOffset(if zamceno then 106 else 134, 28)
+		vyberNapis.Text = `{Texty.VYBRAT} +{if ceka >= 100000 then Styl.kratce(ceka) else Styl.sCarkami(ceka)}`
 		vyber.BackgroundColor3 = if zamceno then Styl.KARTA elseif ceka > 0 then ZELENA else Styl.PANEL
 		if not zamceno and os.clock() - pobidka > 3 and plnyHabitat(s) then
 			pobidka = os.clock()
@@ -813,7 +832,14 @@ function Hud.start()
 	cesta.Size = UDim2.fromOffset(136, 46)
 	cesta.TextSize = 21
 	local lod = Obrazky.vedle(cesta, "Pristav", 32)
-	ramek(cesta, Styl.INK, 2)
+	lod.Position -= UDim2.fromOffset(0, 2) -- stred plochy nad hranou kostky
+	Styl.plastika(cesta, 46, 5)
+	Styl.obtah(cesta, Styl.INK, 2.5)
+	local cestaNapis = cesta:FindFirstChild("Caption")
+	if cestaNapis and cestaNapis:IsA("TextLabel") then
+		cestaNapis.Position -= UDim2.fromOffset(0, 2)
+		Styl.obrys(cestaNapis, 1.8)
+	end
 	-- Mimo vlastni souostrovi (molo, navsteva) vede tlacitko domu
 	local function jsemDoma(): boolean
 		local naOstrove = hrac:GetAttribute("NaOstrove")
@@ -826,6 +852,7 @@ function Hud.start()
 		cesta.Visible = not Okna.jeOtevrene() and (Odemceni.ma("Pristav") or not jsemDoma()) -- domu se jde vratit vzdycky
 		cesta.Text = if jsemDoma() then Texty.PRISTAV else Texty.DOMU
 		Obrazky.nastav(lod, if jsemDoma() then "Pristav" else "Domu")
+		cesta.BackgroundColor3 = Styl.PANEL:Lerp(if jsemDoma() then Styl.AKCENT.Pristav else Styl.AKCENT.Fajfka, 0.42)
 	end)
 
 	-- Citace splneni: rada (Texty.RADY) jmenuje ten, ktery vzroste, kdyz ji hrac splni
@@ -878,6 +905,11 @@ function Hud.start()
 	-- Rada nahore uprostred: jedna vec podle toho, co hrac jeste neudelal
 	local karta = HudRada.postavit(plocha, 68, citace)
 	local rada = karta.ram
+	kostka(karta.tlacitko, 56, Styl.MODRA, 4)
+	local nadpisRady = karta.tlacitko:FindFirstChild("Title")
+	if nadpisRady and nadpisRady:IsA("TextLabel") then
+		Styl.obrys(nadpisRady, 1.8)
+	end
 	prst(karta.tlacitko, karta.klepnout)
 	-- Obrazek rady, kdyz ho nevraci rovnou funkce s radou
 	local obrazkyRad: {[string]: string} = {
@@ -1117,6 +1149,10 @@ function Hud.start()
 		end
 		local kusy = Stavby.kusyRuiny(r, typ)
 		if #kusy == 0 then
+			-- Odkryta ruina ceka na kladivo (Controllers/Dostavba)
+			if r.ruiny[typ].stavba then
+				return Rady.ruinaDostavit(typ == "arena"), "Krumpac"
+			end
 			return nil, nil
 		end
 		kusyRady = kusy

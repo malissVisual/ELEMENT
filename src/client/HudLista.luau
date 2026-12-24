@@ -25,14 +25,14 @@ export type Lista = {
 	tik: () -> (),
 }
 type Dlazdice = {
-	t: TextButton, slot: Frame, obtah: UIStroke, ikona: Frame, napis: TextLabel, barva: Color3,
+	t: TextButton, slot: Frame, obtah: UIStroke, ikona: Frame, napis: TextLabel, barva: Color3, zaklad: Color3,
 	odznak: Frame, znak: Frame, pocet: TextLabel, ukazuje: string,
 	stin: Frame, zamek: Frame, zamceno: boolean?,
 	nad: boolean, dole: boolean,
 }
 
 local W, H, MEZERA = 82, 68, 6
-local DOMA = UDim2.fromOffset(41, 24)
+local DOMA = UDim2.fromOffset(41, 23)
 
 local function rychle(prvek: Instance, cas: number, styl: Enum.EasingStyle, kam: { [string]: any })
 	TweenService:Create(prvek, TweenInfo.new(cas, styl, Enum.EasingDirection.Out), kam):Play()
@@ -59,12 +59,15 @@ local function postavitDlazdici(rodic: Frame, p: Polozka, poradi: number): Dlazd
 	t.AnchorPoint = Vector2.new(0.5, 0.5)
 	t.Position = UDim2.fromScale(0.5, 0.5)
 	t.Size = UDim2.fromOffset(W, H)
-	t.BackgroundColor3 = Styl.PANEL
+	-- Kazda dlazdice ma nadech barvy sveho okna
+	local zaklad = Styl.PANEL:Lerp(Styl.AKCENT[p.jmeno] or Styl.MODRA, 0.42)
+	t.BackgroundColor3 = zaklad
 	t.BorderSizePixel = 0
 	t.Text = ""
 	t.AutoButtonColor = false
 	t.Parent = slot
 	Styl.zaoblit(t, 14)
+	Styl.plastika(t, H, 6)
 	local obtah = Styl.obtah(t, Styl.INK, 3)
 	local ikona = Obrazky.ikona(t, p.jmeno, DOMA, 34)
 	-- Zamcena dlazdice: stin pres obrazek, napis zustava citelny nad nim
@@ -78,9 +81,10 @@ local function postavitDlazdici(rodic: Frame, p: Polozka, poradi: number): Dlazd
 		(dil :: Frame).ZIndex = 4
 	end
 	zamek.Visible = false
-	local napis = Styl.text(t, "Caption", 4, 43, W - 8, 20, 17)
+	local napis = Styl.text(t, "Caption", 4, 41, W - 8, 20, 17)
 	napis.Text = p.text
 	napis.ZIndex = 5
+	Styl.obrys(napis, 2)
 
 	local odznak = Styl.ram(t, "Ready", W + 8, -12, 28, 28, Styl.ZLATA, 14)
 	odznak.AnchorPoint = Vector2.new(1, 0)
@@ -90,7 +94,7 @@ local function postavitDlazdici(rodic: Frame, p: Polozka, poradi: number): Dlazd
 	local znak = Obrazky.misto(odznak, UDim2.fromOffset(16, 14), 20)
 	local pocet = Styl.text(odznak, "Count", 28, 3, 18, 22, 19, Styl.INK)
 	return {
-		t = t, slot = slot, obtah = obtah, ikona = ikona, napis = napis, barva = Styl.PANEL,
+		t = t, slot = slot, obtah = obtah, ikona = ikona, napis = napis, barva = zaklad, zaklad = zaklad,
 		odznak = odznak, znak = znak, pocet = pocet, ukazuje = "",
 		stin = stin, zamek = zamek, zamceno = nil,
 		nad = false, dole = false,
@@ -191,7 +195,7 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 		end,
 		otevrena = function(jmeno: string?)
 			for klic, d in podle do
-				d.barva = if klic == jmeno then Styl.VYBRANA else Styl.PANEL
+				d.barva = if klic == jmeno then d.zaklad:Lerp(Styl.AKCENT[klic] or Styl.MODRA, 0.6) else d.zaklad
 				d.t.BackgroundColor3 = d.barva
 				d.obtah.Color = if klic == jmeno then Styl.ZLATA else Styl.INK
 			end

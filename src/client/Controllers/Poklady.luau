@@ -111,18 +111,26 @@ local function truhla(z: any)
 			local bod = dil(slozka, cf * CFrame.new(0, 2.4, 0), Vector3.one, ZLATO)
 			bod.Transparency = 1
 			jiskry(bod, 40, 22)
+			local druh = if z.vejce then Druhy.najit(z.vejce) else nil
+			local w, h = 260, if druh then 62 else 36
 			local tabule = Instance.new("BillboardGui")
-			tabule.Size = UDim2.fromOffset(300, 64)
+			tabule.Name = "ChestReward"
+			tabule.Size = UDim2.fromOffset(w + 8, h + 22)
 			tabule.StudsOffset = Vector3.new(0, 4.5, 0)
 			tabule.AlwaysOnTop = true
-			local druh = if z.vejce then Druhy.najit(z.vejce) else nil
-			local a = Styl.text(tabule, "Reward", 0, 0, 300, 32, 26, Styl.ZLATA)
+			tabule.LightInfluence = 0
+			tabule.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			local f = Styl.bublina(tabule, 4, 9, w, h, Styl.PANEL:Lerp(Styl.AKCENT.Obchod, 0.5))
+			local a = Styl.text(f, "Reward", 8, 2, w - 16, 28, 22, Styl.ZLATA)
+			Styl.obrys(a, 2)
 			a.Text = Texty.POKLADY.odmena(z.zlato, z.gemy)
-			local b = Styl.text(tabule, "Egg", 0, 32, 300, 30, 22, Styl.TYRKYS)
-			b.Text = if druh then Texty.POKLADY.vejce(druh.jmeno) else ""
-			for _, x in { a, b } do
-				x.TextStrokeColor3, x.TextStrokeTransparency = Styl.INK, 0
+			if druh then
+				local b = Styl.text(f, "Egg", 8, 30, w - 16, 25, 20, Styl.TYRKYS)
+				Styl.obrys(b, 2)
+				b.Text = Texty.POKLADY.vejce(druh.jmeno)
 			end
+			Styl.nastred(f)
+			Styl.poskocit(f, 0.4)
 			tabule.Parent = bod
 			for i = 1, 16 do
 				local p = dil(slozka, bod.CFrame, Vector3.new(0.25, 1, 1), if i % 5 == 0 then Styl.TYRKYS else ZLATO, i % 5 == 0)
@@ -233,10 +241,13 @@ function Poklady.start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- zamky dilu mapy lezi pres souseda i se svou kresbou
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 	local ram = Styl.ram(gui, "Toast", 0, 0, 392, 52, Styl.PANEL, 14)
-	Styl.obtah(ram, Styl.ZLATA, 2)
+	Styl.vystupky(ram, Styl.AKCENT.Obchod, 392, 6)
+	Styl.plastika(ram, 52, 5)
+	Styl.obtah(ram, Styl.INK, 2)
 	local pruh = Pruhy.novy(gui, ram, 0)
 	local obrazek = mapa(ram)
-	local napis = Styl.text(ram, "Label", 130, 7, 252, 38, 19, nil, Enum.TextXAlignment.Left)
+	local napis = Styl.text(ram, "Label", 130, 5, 252, 40, 19, nil, Enum.TextXAlignment.Left)
+	Styl.obrys(napis, 1.8)
 
 	-- Novy kus mapy nahradi zpravu o starsim
 	local function ukazat(text: string, mam: number, sekund: number, slozit: boolean)

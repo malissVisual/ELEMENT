@@ -11,7 +11,7 @@ Všechno je vyfocené ve hře (24. 12. 2026, verze 0.34.0). Modely, ostrovy a sv
 *Vejce na věži prasklo a Voltail se raduje.*
 
 ![[galerie/farma.jpg]]
-*Farma úrovně 3, dýně a hladová parta v duhovém dešti.*
+*Farma úrovně 3, dýně a hladová parta. Duha na snímku už od 0.43.0 ve hře není.*
 
 ## Souboj a trénink
 

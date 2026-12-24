@@ -1915,3 +1915,18 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 **Neověřeno ve hře:** příšery a meč, zvýraznění místa pro stavbu, nové okno Nests, cedule s pravidly nad dvorkem (na snímku hned po příletu nebyla vidět), večerní světlo, vrácení vejce po třetím klovnutí a pomalejší další pokus, bedny, důl, telefon, starý profil.
 
 **První další krok:** [[Testy]] T65 kroky 3 (cedule), 4 a 6 až 10.
+
+### Brick by Brick 0.43.0 · 24. 12. 10:40 (Claude)
+
+- **Podněty autora:** celé UI ve vlastním stylu včetně vyskakovacích ikonek a My Pets, pryč s duhou a padajícími kapkami, živější stavění místo žlutého paprsku, ověřit proměnu Baby → Junior, hradba kolem hradu a dvůr jen ohraničený, víc zarostlý ostrov a po očištění budovy ji ještě dostavit.
+- **Původ duhy a kapek:** patřily k události Rainbow Rain (jednou za 20 minut na 3 minuty, `shared/Pocasi.luau`). Teď se jmenuje Growth Spurt, plodiny pořád rostou dvakrát rychleji a duha ani kapky nejsou.
+- **Proměna partáka:** u mazlíčka, který chodí s hráčem, se opravdu jen vyměnil model. Má novou scénu (`client/Evoluce.luau`).
+- **Hráč uvidí navíc:** výzvy E, C a F jako malé kostky s klávesou místo šedého okénka Robloxu (`Controllers/Vyzvy.luau`), sekání porostu klávesou C a rozbitou arénu, kterou čtyřmi údery kladivem dostaví.
+- **Ověřeno v Play, 1 klient na PC, na snímcích (sestavení 095437 až 103844):** Farm, Shop, Battle, Passes, Nests, What's new, My Pets, kniha, Breed (výběr rodičů), nástěnka, panel ohnivého výběhu, stavění farmy, Training Dojo, Sails, Islands, začátek nového hráče, proměna partáka z úrovně 3 na 4, hradba a dvůr, Growth Spurt, příšery se srdíčky a tlačítkem Attack, sekání klávesou C, dostavba arény všemi čtyřmi údery, kliknutí na výzvu myší. V konzoli žádná chyba skriptů hry.
+- **Ověřeno příkazem na serveru:** starý profil s odkrytou ruinou dostal arénu i chovnu hotovou a čisté parcely. Rozestavěná aréna zůstala rozestavěná i po převodu profilu, skutečné uložení na Roblox jsem nezkoušel.
+- **Simulovaný iPhone 16:** hlavní obrazovka a výzva s ikonkou ruky.
+- **Opravené nálezy:** po zavření panelu výběhu svítil obrys na celém ostrově. Bonus skoku od partáka se mohl teoreticky násobit, protože původní hodnota byla ve slabé tabulce. Pruh s příštím lovem nestál na středu. Pozvánka na lov, pruh v přístavu a oznámení návštěvy byly ploché, teď mají kostkový styl. Nápověda „Hold to move“ ležela přes výzvu s klávesou, teď se u ní schová.
+- **Pozor při testech:** nástroj na snímky ze Studia nekreslí nápisy s `AlwaysOnTop` (cedule, výzvy, bubliny). Skutečný obraz dá jen snímek okna Studia.
+- **Robot `tools/blackwake-test.luau`:** na 102129 první běh `failures=2` (nedoskočil z plošiny 10 na Blackwake a kvůli tomu chyběl i záběr kapitána), opakovaný běh ve stejném okně nedoběhl do 400 sekund a výsledek nedal. Počítač měl v tu chvíli jen asi 430 MB volné paměti. V čerstvě otevřeném 103135 `failures=0` na všech třech tratích. Příčinu prvního selhání jistě neznám. Po 103135 se změnily jen dva pruhy a nápověda „Hold to move“, robot na 103844 neběžel.
+- **Neověřeno:** dva hráči u stavění, proměny a dostavby, skutečný telefon, proměna ve výběhu, útěk před slepicemi v nové podobě okna, bubliny nad úrodou, důl a bedny z T65.
+- **První další krok:** autor si zahraje a vybere nové živly z návrhu [[Nápady#Návrh · zhruba 10 živlů (N26)|N26]]. Potom [[Testy#T66 Kostkové UI (0.43.0)|T66]] krok 14 se dvěma klienty.

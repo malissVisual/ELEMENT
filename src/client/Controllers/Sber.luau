@@ -34,6 +34,7 @@ local Klik = require(script.Parent.Parent.Klik)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local Stavba = require(script.Parent.Parent.Stavba)
+local Styl = require(script.Parent.Parent.Styl)
 local ZivaFarma = require(script.Parent.Parent.ZivaFarma)
 
 local Sber = {}
@@ -92,6 +93,7 @@ type Ikona = {
 	gui: BillboardGui?,
 	vyzva: ProximityPrompt?,
 	cas: TextLabel?,
+	bublina: BillboardGui?, -- kostka s obrazkem nad vlastni budovou (host vidi 3D model)
 }
 
 local stav: Stav? = nil
@@ -331,6 +333,9 @@ local function zrusit(klic: string)
 	if ik.gui then
 		ik.gui:Destroy()
 	end
+	if ik.bublina then
+		ik.bublina:Destroy()
+	end
 	ik.kotva:Destroy()
 end
 
@@ -536,6 +541,33 @@ local function plochaProPrst(klic: string, kotva: Part, sirka: number, vyska: nu
 	return g, t
 end
 
+-- Kostka s obrazkem nad vlastni budovou: co se da sebrat, nebo ze farma ceka na sazenici
+local function bublina(c: Chci, kotva: Part): BillboardGui
+	local plodina = Plodiny.najit(c.id)
+	local barva = if c.vzacna == "zlata" then Styl.ZLATA
+		elseif c.druh == "plod" and plodina then plodina.barva
+		elseif c.druh == "seminko" then Styl.AKCENT.Farma
+		else Styl.AKCENT.Hrad
+	local g = Instance.new("BillboardGui")
+	g.Name = "SberBublina"
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	g.Adornee = kotva
+	g.Size = UDim2.fromOffset(64, 72)
+	g.AlwaysOnTop = true
+	g.LightInfluence = 0
+	g.MaxDistance = 170
+	g.ResetOnSpawn = false
+	g.Enabled = false
+	local f = Styl.bublina(g, 7, 10, 50, 48, barva)
+	local velikost = if c.vzacna == "obri" then 42 else 36
+	Obrazky.ikona(f, if c.druh == "plod" then c.id elseif c.druh == "seminko" then "Farma" else "Hnizdo", UDim2.fromOffset(25, 22), velikost)
+	Styl.nastred(f)
+	Styl.poskocit(f, 0.3)
+	g.Parent = playerGui
+	TweenService:Create(g, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffset = Vector3.new(0, 0.6, 0) }):Play()
+	return g
+end
+
 local function postavit(klic: string, c: Chci): Ikona
 	local kotva = Instance.new("Part")
 	kotva.Name = "Anchor"
@@ -549,7 +581,10 @@ local function postavit(klic: string, c: Chci): Ikona
 	kotva.Parent = slozka
 
 	local model: Model? = nil
-	if c.druh == "plod" then
+	local kostka = c.moje and c.akce ~= nil and c.druh ~= "cas"
+	if kostka then
+		model = nil -- majitel vidi kostku s obrazkem (bublina)
+	elseif c.druh == "plod" then
 		local plod = ZivaFarma.plod(c.id, false, c.vzacna)
 		plod:ScaleTo(if c.vzacna == "obri" then 2.2 else 1.5)
 		model = plod
@@ -591,6 +626,9 @@ local function postavit(klic: string, c: Chci): Ikona
 		zaklad = CFrame.new(c.misto),
 		faze = (c.misto.X * 0.37 + c.misto.Z * 0.61) % (2 * math.pi),
 	}
+	if kostka then
+		ik.bublina = bublina(c, kotva)
+	end
 	if c.moje and c.akce then
 		if c.druh == "cas" then
 			-- Stitek s plodinou a casem je jen na pohled: neni "vzdy navrchu", takze ho zakryje zed veze
@@ -598,32 +636,25 @@ local function postavit(klic: string, c: Chci): Ikona
 			local g = Instance.new("BillboardGui")
 			g.Name = "SberCas"
 			g.Adornee = kotva
-			g.Size = UDim2.fromOffset(88, 28)
+			g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			g.Size = UDim2.fromOffset(100, 48)
 			g.AlwaysOnTop = false
 			g.MaxDistance = 110
 			g.ResetOnSpawn = false
-			local stitek = Instance.new("Frame")
-			stitek.Name = "Chip"
-			stitek.AnchorPoint = Vector2.new(0.5, 0.5)
-			stitek.Position = UDim2.fromScale(0.5, 0.5)
-			stitek.Size = UDim2.fromOffset(88, 28)
-			stitek.BackgroundColor3 = TMAVA
-			stitek.BackgroundTransparency = 0.1
-			stitek.Parent = g
-			local roh = Instance.new("UICorner")
-			roh.CornerRadius = UDim.new(0, 10)
-			roh.Parent = stitek
-			Obrazky.ikona(stitek, c.id, UDim2.fromOffset(16, 14), 20)
+			local plodina = Plodiny.najit(c.id)
+			local stitek = Styl.bublina(g, 4, 8, 92, 30, if plodina then plodina.barva:Lerp(Styl.PANEL, 0.45) else Styl.PANEL)
+			Obrazky.ikona(stitek, c.id, UDim2.fromOffset(17, 13), 22)
 			local cas = Instance.new("TextLabel")
 			cas.Name = "Time"
 			cas.BackgroundTransparency = 1
 			cas.Position = UDim2.fromOffset(30, 0)
-			cas.Size = UDim2.new(1, -34, 1, 0)
+			cas.Size = UDim2.new(1, -34, 1, -4)
 			cas.FontFace = FONT
 			cas.TextSize = 18
 			cas.TextColor3 = Color3.new(1, 1, 1)
 			cas.Text = ""
-			cas.ZIndex = 2
+			cas.ZIndex = 3
+			Styl.obrys(cas, 1.8)
 			cas.Parent = stitek
 			ik.cas = cas
 			ik.gui = g
@@ -1058,6 +1089,9 @@ local function prohlednout()
 			-- Plocha pro prst plati jen do PLOCHA_DOSAH od postavy. Stitek s casem plochu nema, ten sviti porad.
 			local blizko = c.druh == "cas" or (stoji ~= nil and (ik.kotva.Position - stoji).Magnitude <= PLOCHA_DOSAH)
 			ik.gui.Enabled = jde and blizko
+		end
+		if ik.bublina then
+			ik.bublina.Enabled = jde
 		end
 		if ik.vyzva then
 			ik.vyzva.Enabled = klic == vyzvaSmi

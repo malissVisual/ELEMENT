@@ -9,7 +9,7 @@
 --               Vyhlizi ji s otevrenou pusou, zvyka, zaraduje se a olizne se (nalady v PohybMazlicka).
 --   povyseni    uvnitr faze jen par zlatych jisker a male "Lv 3"
 --   dorustani   do dalsi faze: mazlicek se vznese, toci se a pulzuje svetlem, kolem nej krouzi kostky
---               v barvach zivlu; pak se smrskne a vyskoci do nove velikosti ve svetelnem sloupu
+--               v barvach zivlu; pak se smrskne a vyskoci do nove velikosti
 --               s prstencem hvezd, dospely zarve a sousede se raduji s nim; nad nim je 2 s stitek "Grew up!".
 --               Kolem mazlicka se pri zari zveda svetelny zamotek, ktery pri vyskoku praskne.
 --               Majitel to vidi jako kratky film (Sceny.film, asi 3,7 s): kamera pred mazlicka, ten se k ni
@@ -33,6 +33,7 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Styl = require(script.Parent.Parent.Styl)
 local Prochazka = require(script.Parent.Prochazka)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -44,6 +45,7 @@ local JMENO_SLOZKY = "PetCare"
 local JMENO_KROKU = "PetCare"
 local JMENO_CASTIC = "CareEffect"
 local DOHLED = 220 -- dal od kamery se ve svete nic nehraje
+local NAPIS_DOHLED = 110 -- napisy maji stalou velikost v pixelech, z vetsi dalky by jen prekazely
 local SLYSET = 70 -- host dal od mazlicka krmeni neslysi
 
 -- Krmeni: casy v sekundach
@@ -89,8 +91,6 @@ local ODLOZIT = CFrame.new(0, -120, 0)
 
 local BILA = Sceny.BILA
 local ZLATA = Sceny.ZLATA
-local TMAVA = Sceny.TMAVA
-local FONT = Sceny.FONT
 local RUZOVA = Color3.fromRGB(255, 62, 112)
 local ven = Sceny.ven
 local hladce = Sceny.hladce
@@ -300,38 +300,38 @@ local function najitModel(a: Akt): Model?
 	return if model and model:IsA("Model") and Prochazka.uplny(model) then model else nil
 end
 
--- Napis na neviditelne kotve nad mazlickem. radky = { text, barva, podil vysky }.
-local function tabule(a: Akt, jmeno: string, sirka: number, vyska: number, radky: { { any } }): Part
+-- Kostka s napisem na neviditelne kotve nad mazlickem, v barve jeho zivlu. radky = { text, barva, velikost }.
+local function tabule(a: Akt, jmeno: string, w: number, radky: { { any } }): Part
+	local h = 9
+	for _, radek in radky do
+		h += radek[3] + 5
+	end
 	local dil = Sceny.kotva(a.slozka, "Sign", Vector3.zero)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = jmeno
-	gui.Size = UDim2.fromScale(sirka, vyska)
+	gui.Size = UDim2.fromOffset(w + 8, h + 22)
+	gui.SizeOffset = Vector2.new(0, 0.5) -- hrot miri na mazlicka i z dalky
 	gui.LightInfluence = 0
-	gui.MaxDistance = DOHLED
+	gui.MaxDistance = NAPIS_DOHLED
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Adornee = dil
 	local obsah = Instance.new("Frame")
 	obsah.Name = "Rows"
 	obsah.BackgroundTransparency = 1
+	obsah.AnchorPoint = Vector2.new(0.5, 1)
+	obsah.Position = UDim2.fromScale(0.5, 1)
 	obsah.Size = UDim2.fromScale(1, 1)
 	obsah.Parent = gui
 	local mera = Instance.new("UIScale")
 	mera.Scale = 0.2
 	mera.Parent = obsah
-	local y = 0
+	local f = Styl.bublina(obsah, 4, 9, w, h, (a.barvy[1] or Styl.MODRA):Lerp(Styl.PANEL, 0.4))
+	local y = 2
 	for i, radek in radky do
-		local napis = Instance.new("TextLabel")
-		napis.Name = "Row" .. i
-		napis.BackgroundTransparency = 1
-		napis.Position = UDim2.fromScale(0, y)
-		napis.Size = UDim2.fromScale(1, radek[3])
-		napis.FontFace = FONT
-		napis.TextScaled = true
+		local napis = Styl.text(f, "Row" .. i, 6, y, w - 12, radek[3] + 5, radek[3], radek[2])
+		Styl.obrys(napis, 2)
 		napis.Text = radek[1]
-		napis.TextColor3 = radek[2]
-		napis.TextStrokeColor3 = TMAVA
-		napis.TextStrokeTransparency = 0
-		napis.Parent = obsah
-		y += radek[3]
+		y += radek[3] + 5
 	end
 	gui.Parent = dil
 	TweenService:Create(mera, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -375,6 +375,7 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenP
 	gui.Name = "GrowCard"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 6 -- nad Hud, pod vrstvou pro preskoceni scen
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui:SetAttribute("Druh", druh.id)
 	gui:SetAttribute("Faze", faze)
 	-- Stejne meritko jako Hud (Controllers/Hud.prizpusobit): karta sedi hned pod napovedou, a kdyz
@@ -400,59 +401,44 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenP
 	ram.Name = "Card"
 	ram.AnchorPoint = Vector2.new(0.5, 0)
 	ram.Position = UDim2.new(0.5, 12, 0, shora)
-	ram.Size = UDim2.fromOffset(350, 64)
-	ram.BackgroundColor3 = TMAVA
-	ram.BackgroundTransparency = 0.05
+	ram.Size = UDim2.fromOffset(400, 64)
+	local zivel = Druhy.BARVY_ELEMENTU[druh.elementy[1]] or Styl.MODRA
+	ram.BackgroundColor3 = Styl.PANEL:Lerp(zivel, 0.2)
+	ram.BorderSizePixel = 0
 	ram.Parent = plocha
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0, 14)
-	roh.Parent = ram
-	local okraj = Instance.new("UIStroke")
-	okraj.Color = ZLATA
-	okraj.Thickness = 2
-	okraj.Parent = ram
+	Styl.zaoblit(ram, 14)
+	Styl.vystupky(ram, zivel, 400, 6)
+	Styl.plastika(ram, 64, 5)
+	Styl.obtah(ram, Styl.INK, 2)
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.6
 	pop.Parent = ram
 
-	local stary = Obrazky.misto(ram, UDim2.fromOffset(30, 34), 40)
+	local stary = Obrazky.misto(ram, UDim2.fromOffset(30, 32), 40)
 	stary.Name = "Before"
 	Obrazky.portret(stary, druh.id, false, pred)
 	local sipka = Instance.new("TextLabel")
 	sipka.Name = "Arrow"
 	sipka.BackgroundTransparency = 1
 	sipka.AnchorPoint = Vector2.new(0.5, 0.5)
-	sipka.Position = UDim2.fromOffset(64, 34)
+	sipka.Position = UDim2.fromOffset(64, 31)
 	sipka.Size = UDim2.fromOffset(22, 26)
 	sipka.Font = Enum.Font.GothamBold
 	sipka.TextScaled = true
 	sipka.Text = "→"
-	sipka.TextColor3 = ZLATA
+	sipka.TextColor3 = Styl.ZLATA
 	sipka.Parent = ram
-	local novy = Obrazky.misto(ram, UDim2.fromOffset(106, 32), 56)
+	local novy = Obrazky.misto(ram, UDim2.fromOffset(106, 30), 52)
 	novy.Name = "After"
 	Obrazky.portret(novy, druh.id, false, faze)
 
 	local function radek(jmeno: string, text: string, barva: Color3, y: number, vyska: number, velikost: number)
-		local napis = Instance.new("TextLabel")
-		napis.Name = jmeno
-		napis.BackgroundTransparency = 1
-		napis.Position = UDim2.fromOffset(140, y)
-		napis.Size = UDim2.new(1, -150, 0, vyska)
-		napis.FontFace = FONT
-		napis.TextSize = velikost
-		napis.TextScaled = true
-		napis.TextXAlignment = Enum.TextXAlignment.Left
+		local napis = Styl.text(ram, jmeno, 140, y, 250, vyska, velikost, barva, Enum.TextXAlignment.Left)
+		Styl.obrys(napis, 1.8)
 		napis.Text = text
-		napis.TextColor3 = barva
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = velikost
-		limit.MinTextSize = 8
-		limit.Parent = napis
-		napis.Parent = ram
 	end
-	radek("Title", Texty.vyrostl(druh.jmeno, faze), ZLATA, 8, 26, 21)
-	radek("Phases", `{Texty.VYROSTL_SILA} {Boj.bojovnik(druh, urovenPred).sila}  →  {Boj.bojovnik(druh, uroven).sila}`, BILA, 34, 22, 17)
+	radek("Title", Texty.vyrostl(druh.jmeno, faze), Styl.ZLATA, 6, 26, 21)
+	radek("Phases", `{Texty.VYROSTL_SILA} {Boj.bojovnik(druh, urovenPred).sila}  →  {Boj.bojovnik(druh, uroven).sila}`, Styl.KREM, 32, 23, 18)
 
 	gui.Parent = rodic
 	prizpusobit()
@@ -909,7 +895,6 @@ local function kresli(a: Akt, t: number, rychlost: number)
 			table.clear(a.kostky)
 			local nad = stoji.Position + Vector3.new(0, a.vyska * 0.5, 0)
 			hvezdy(a, nad)
-			Sceny.sloup(a.slozka, stoji.Position, a.polomer * 2.6, 26, a.barvy[1] or ZLATA, 0.8)
 			local novy = a.model
 			if novy then
 				-- Do konce rustu kresli obycejne, vyraz prijde s dopadem
@@ -927,9 +912,9 @@ local function kresli(a: Akt, t: number, rychlost: number)
 			if stary then
 				stary:Destroy()
 			end
-			a.stitek = tabule(a, "GrewUp", 5.2, 2.1, {
-				{ Texty.VYROSTL, ZLATA, 0.56 },
-				{ Texty.FAZE[a.rustFaze] or "", BILA, 0.44 },
+			a.stitek = tabule(a, "GrewUp", 140, {
+				{ Texty.VYROSTL, Styl.ZLATA, 24 },
+				{ Texty.FAZE[a.rustFaze] or "", Styl.KREM, 18 },
 			})
 			a.stitekOd = t
 			local gui = (a.stitek :: Part):FindFirstChildOfClass("BillboardGui")
@@ -978,7 +963,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 		if stare then
 			stare:Destroy()
 		end
-		a.cislo = tabule(a, "LevelUp", 2.3, 0.8, { { Texty.urovenKratce(a.uroven), ZLATA, 1 } })
+		a.cislo = tabule(a, "LevelUp", 66, { { Texty.urovenKratce(a.uroven), Styl.ZLATA, 19 } })
 		a.cisloOd = t
 	end
 

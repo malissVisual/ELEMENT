@@ -1,0 +1,310 @@
+--!strict
+-- Porost Farmlandu ve svete (pravidla Shared.Porost, stav a odmeny Systems/Porost).
+-- Trsy stavi klient jen na ostrove, u ktereho hrac prave je, nejvys 280 dilu v jedne slozce workspace.Overgrowth.
+-- S nicim nekoliduji a mys ani paprsek je nevidi. Co jeste roste, cte z atributu nosice v obsahu ostrova.
+--
+-- Vyzva Cut visi na nejblizsim trsu koupene parcely. Ma vlastni klavesu C: E patri prekazkam, dverim a farmam,
+-- ktere stoji hned vedle, a Roblox z vyzev na stejne klavese ukaze jen jednu. Kdo kope prekazku, poseka
+-- trsy v dosahu zaroven s ni, takze klavesu C nikdy nepotrebuje.
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Pravidla = require(ReplicatedStorage.Shared.Porost)
+local Sit = require(ReplicatedStorage.Shared.Sit)
+local Studs = require(ReplicatedStorage.Shared.Studs)
+local Texty = require(ReplicatedStorage.Shared.Texty)
+local Okna = require(script.Parent.Parent.Okna)
+local Sceny = require(script.Parent.Parent.Sceny)
+local Stavba = require(script.Parent.Parent.Stavba)
+local Naradi = require(script.Parent.Naradi)
+local Zvuky = require(script.Parent.Zvuky)
+
+local Porost = {}
+
+local rgb = Color3.fromRGB
+local hrac = Players.LocalPlayer
+
+local PREHLED = 0.15
+local DOHLED = 150 -- dal od stredu ostrova se porost nestavi (stejne jako Controllers/Louka)
+
+local TRAVA = rgb(70, 146, 62)
+local TRAVA_SVETLA = rgb(112, 178, 78)
+local KER = rgb(58, 124, 58)
+local KER_SVETLY = rgb(86, 154, 70)
+local KAPRADI = rgb(82, 150, 92)
+local KURA = rgb(112, 84, 58)
+local REZ_DREVA = rgb(206, 170, 118)
+local LIANA = rgb(66, 134, 58)
+
+type Kus = { model: Model, misto: Vector3, zona: number, i: number }
+
+local slozka: Folder? = nil
+local ostrov: Model? = nil
+local kusy: { [number]: Kus } = {} -- klic = zona * 100 + i
+local cil: Kus? = nil
+
+---------------------------------------------------------------------------------------------------
+-- Vzhled
+---------------------------------------------------------------------------------------------------
+
+local function dil(m: Model, x: number, y: number, z: number, sx: number, sy: number, sz: number, barva: Color3, sklon: number?)
+	local p = Studs.dil(m, "Leaf", m.WorldPivot * CFrame.new(x, y + sy / 2, z) * CFrame.Angles(0, 0, sklon or 0), Vector3.new(sx, sy, sz), barva)
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+end
+
+local function postavit(misto: CFrame, druh: number, los: number): Model
+	local m = Instance.new("Model")
+	m.Name = "Growth"
+	m.WorldPivot = misto * CFrame.Angles(0, los % 4 * math.pi / 2, 0)
+	local v = los % 3 * 0.25 -- mala ruznost vysky
+	if druh == 1 then -- vysoka trava
+		dil(m, 0, 0, 0, 1, 2.6 + v, 1, TRAVA)
+		dil(m, 1, 0, 0.5, 1, 1.8, 1, TRAVA_SVETLA)
+		dil(m, -0.9, 0, -0.6, 1, 2.1 + v, 1, TRAVA_SVETLA)
+	elseif druh == 2 then -- ker
+		dil(m, 0, 0, 0, 2.6, 1.5 + v, 2.6, KER)
+		dil(m, 0.3, 1.5 + v, -0.2, 1.7, 0.9, 1.7, KER_SVETLY)
+		dil(m, -1.3, 0, 0.9, 1.2, 1, 1.2, KER_SVETLY)
+	elseif druh == 3 then -- kapradi: listy do stran
+		dil(m, 0, 0, 0, 0.8, 1.7 + v, 0.8, KAPRADI)
+		dil(m, 0.9, 0.7, 0, 1.8, 0.4, 0.9, KAPRADI, 0.45)
+		dil(m, -0.9, 0.7, 0, 1.8, 0.4, 0.9, KAPRADI, -0.45)
+	else -- parez s lianou
+		dil(m, 0, 0, 0, 1.8, 1.1 + v, 1.8, KURA)
+		dil(m, 0, 1.1 + v, 0, 1.4, 0.15, 1.4, REZ_DREVA)
+		dil(m, 0.95, 0, 0.2, 0.3, 1.3 + v, 0.8, LIANA)
+		dil(m, -1.2, 0, -0.8, 1, 0.8, 1, TRAVA_SVETLA)
+	end
+	return m
+end
+
+local function listi(misto: Vector3, druh: number)
+	Sceny.castice("CutLeaves", misto + Vector3.new(0, 1, 0), {
+		barva = if druh == 4 then REZ_DREVA else TRAVA_SVETLA,
+		barva2 = if druh == 4 then KURA else KER,
+		pocet = 14,
+		velikost = 0.6,
+		rychlost = NumberRange.new(7, 14),
+		zivot = NumberRange.new(0.5, 0.95),
+		rozptyl = 65,
+		tiha = 26,
+	})
+end
+
+local function napis(misto: Vector3, text: string)
+	local kotva = Sceny.kotva(workspace, "TrimReward", misto + Vector3.new(0, 3, 0), 1.8)
+	local tabule = Instance.new("BillboardGui")
+	tabule.Size = UDim2.fromScale(7, 0.9)
+	tabule.MaxDistance = 90
+	tabule.Parent = kotva
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.FontFace = Sceny.FONT
+	t.TextScaled = true
+	t.TextColor3 = Sceny.ZLATA
+	t.TextStrokeColor3 = Sceny.TMAVA
+	t.TextStrokeTransparency = 0.15
+	t.Text = text
+	t.Parent = tabule
+	TweenService:Create(tabule, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffset = Vector3.new(0, 2, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 1.2), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+end
+
+---------------------------------------------------------------------------------------------------
+-- Co na ostrove roste
+---------------------------------------------------------------------------------------------------
+
+local function nejblizsiOstrov(kde: Vector3): Model?
+	local ostrovy = workspace:FindFirstChild("Ostrovy")
+	local nej: Model? = nil
+	local nejDal = DOHLED
+	for _, m in if ostrovy then ostrovy:GetChildren() else {} do
+		if m:IsA("Model") then
+			local d = m:GetPivot().Position - kde
+			local daleko = Vector3.new(d.X, 0, d.Z).Magnitude
+			if daleko < nejDal then
+				nejDal = daleko
+				nej = m
+			end
+		end
+	end
+	return nej
+end
+
+local function nosicOstrova(m: Model): Instance?
+	local obsah = m:FindFirstChild("Obsah")
+	return obsah and obsah:FindFirstChild(Pravidla.JMENO)
+end
+
+local function uklidit()
+	if slozka then
+		slozka:Destroy()
+	end
+	slozka = nil
+	ostrov = nil
+	cil = nil
+	table.clear(kusy)
+end
+
+-- Srovna trsy se stavem ze serveru. Posekany trs odleti jako listi, novy ostrov se postavi bez efektu.
+local function srovnat(m: Model, nosic: Instance)
+	local kam = slozka
+	if not kam then
+		return
+	end
+	local povrch = m:GetPivot()
+	local posekano = false
+	for zona = 1, Pravidla.PARCEL do
+		local stav = nosic:GetAttribute("P" .. zona)
+		if typeof(stav) ~= "number" then
+			continue
+		end
+		for i, t in Pravidla.trsy(zona) do
+			local klic = zona * 100 + i
+			local kus = kusy[klic]
+			if Pravidla.roste(stav, i) then
+				if not kus then
+					local misto = povrch * CFrame.new(t.x, Obrys.vyska(1, t.x, t.z), t.z)
+					local model = postavit(misto, t.druh, t.otoceni)
+					model.Parent = kam
+					kusy[klic] = { model = model, misto = misto.Position, zona = zona, i = i }
+				end
+			elseif kus then
+				kusy[klic] = nil
+				if cil == kus then
+					cil = nil
+				end
+				kus.model:Destroy()
+				listi(kus.misto, t.druh)
+				posekano = true
+			end
+		end
+	end
+	if posekano then
+		Zvuky.hrat("plod", 1.1 + math.random() * 0.3)
+	end
+end
+
+-- Nejblizsi trs v dosahu, ktery se smi sekat (koupena parcela, stejna terasa)
+local function vybrat(kde: Vector3, povrch: CFrame, nosic: Instance): Kus?
+	local muze = nosic:GetAttribute("Muze")
+	if typeof(muze) ~= "number" then
+		return nil
+	end
+	local nej: Kus? = nil
+	local nejDal = Pravidla.DOSAH
+	local ja = povrch:PointToObjectSpace(kde)
+	local zeme = povrch.Y + Obrys.vyska(1, ja.X, ja.Z)
+	if math.abs(kde.Y - zeme) > 9 then
+		return nil -- hrac je na strese nebo ve skoku vysoko nad travou
+	end
+	for _, kus in kusy do
+		if Pravidla.roste(muze, kus.zona) then
+			local d = kus.misto - kde
+			local daleko = Vector3.new(d.X, 0, d.Z).Magnitude
+			if daleko <= nejDal and math.abs(kus.misto.Y - zeme) < 2 then
+				nejDal = daleko
+				nej = kus
+			end
+		end
+	end
+	return nej
+end
+
+---------------------------------------------------------------------------------------------------
+-- Start
+---------------------------------------------------------------------------------------------------
+
+local function koren(): BasePart?
+	local postava = hrac.Character
+	local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
+	local k = postava and postava:FindFirstChild("HumanoidRootPart")
+	return if clovek and clovek.Health > 0 and k and k:IsA("BasePart") then k else nil
+end
+
+function Porost.start()
+	if not Config.PROTOTYP.POROST then
+		return
+	end
+	local kotva = Sceny.kotva(workspace, "TrimSpot", Vector3.zero)
+	local vyzva = Instance.new("ProximityPrompt")
+	vyzva.Name = "Trim"
+	vyzva.ActionText = Texty.PRACE.srp
+	vyzva.ObjectText = Texty.POROST
+	vyzva.KeyboardKeyCode = Enum.KeyCode.C
+	vyzva.GamepadKeyCode = Enum.KeyCode.DPadRight
+	vyzva.HoldDuration = 0
+	vyzva.MaxActivationDistance = Pravidla.DOSAH + 6 -- dosah hlida vybrat
+	vyzva.RequiresLineOfSight = false
+	vyzva.Enabled = false
+	vyzva.Parent = kotva
+
+	local posledni = 0
+	local function seknout(priPraci: boolean): boolean
+		local ted = os.clock()
+		if not cil or ted - posledni < Pravidla.MEZI_SEKY then
+			return false
+		end
+		posledni = ted
+		Sit.zprava("Porost"):FireServer(priPraci)
+		return true
+	end
+	vyzva.Triggered:Connect(function()
+		local kus = cil
+		local postava = hrac.Character
+		if kus and postava and seknout(false) then
+			Naradi.svihnout(postava, "srp", kus.misto)
+		end
+	end)
+	-- Uder do prekazky nebo hromady poseka i trsy kolem hrace
+	ProximityPromptService.PromptTriggered:Connect(function(jina: ProximityPrompt)
+		if jina.Name == "Work" then
+			seknout(true)
+		end
+	end)
+	Sit.zprava("Porost").OnClientEvent:Connect(function(misto: any, zlato: any, cela: any)
+		if typeof(misto) == "Vector3" and typeof(zlato) == "number" then
+			napis(misto, if cela == true then Texty.porostPosekan(zlato) else Texty.odmena(zlato))
+			Zvuky.hrat("zlato")
+		end
+	end)
+
+	while true do
+		local k = koren()
+		local m = if k then nejblizsiOstrov(k.Position) else ostrov
+		if m ~= ostrov then
+			uklidit()
+		end
+		local nosic = if m then nosicOstrova(m) else nil
+		if m and nosic then
+			if not slozka then
+				local nova = Instance.new("Folder")
+				nova.Name = Pravidla.JMENO
+				nova.Parent = workspace
+				slozka = nova
+				ostrov = m
+			end
+			srovnat(m, nosic)
+		elseif slozka then
+			uklidit() -- majitel odesel
+		end
+		local smi = k ~= nil and nosic ~= nil and not Stavba.poklada() and not Okna.jeOtevrene() and not Sceny.beziFilm()
+			and hrac:GetAttribute("OnCourse") ~= true
+		cil = if smi and k and m and nosic then vybrat(k.Position, m:GetPivot(), nosic) else nil
+		if cil then
+			kotva.Position = cil.misto + Vector3.new(0, 1.5, 0)
+		end
+		vyzva.Enabled = cil ~= nil
+		task.wait(PREHLED)
+	end
+end
+
+return Porost

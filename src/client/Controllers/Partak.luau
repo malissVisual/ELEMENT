@@ -24,8 +24,10 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
+local Evoluce = require(script.Parent.Parent.Evoluce)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Stavba = require(script.Parent.Parent.Stavba)
+local Styl = require(script.Parent.Parent.Styl)
 local Zaber = require(script.Parent.Parent.Zaber)
 local Prochazka = require(script.Parent.Prochazka)
 local Zvuky = require(script.Parent.Zvuky)
@@ -107,6 +109,7 @@ type Parta = {
 	mimo: boolean, -- posledni krok byl mimo zaber, bez postoje
 	citi: string?,
 	citiOd: number,
+	promenaDo: number, -- dokdy misto nej hraje promena (client/Evoluce)
 }
 
 local ja = Players.LocalPlayer
@@ -147,30 +150,50 @@ local function podoba(druh: string, krok: number, faze: number, napis: string, m
 	if hlava and hlava:IsA("BasePart") then
 		local tabule = Instance.new("BillboardGui")
 		tabule.Name = "Name"
-		tabule.Size = UDim2.fromScale(5, 0.85)
-		tabule.StudsOffset = Vector3.new(0, vyska - hlava.Position.Y + 0.5, 0)
+		tabule.Size = UDim2.fromOffset(220, 34) -- v bodech: jmenovka je citelna i z oddalene kamery
+		tabule.StudsOffset = Vector3.new(0, vyska - hlava.Position.Y + 0.8, 0)
 		tabule.MaxDistance = if moje then 60 else 40 -- meri se od kamery, ta stoji asi 30 studu za hracem
+		tabule.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		tabule.Parent = hlava
+		-- Stejna kosticka s nadechem zivlu, jakou maji mazlicci ve vybehu (server/Tvorove.stitek)
+		local popis = Druhy.najit(druh)
+		local deska = Instance.new("Frame")
+		deska.Name = "Plate"
+		deska.AnchorPoint = Vector2.new(0.5, 1)
+		deska.Position = UDim2.fromScale(0.5, 1)
+		deska.Size = UDim2.fromOffset(0, if moje then 28 else 22)
+		deska.AutomaticSize = Enum.AutomaticSize.X
+		deska.BackgroundColor3 = if popis then Styl.PANEL:Lerp(Druhy.BARVY_ELEMENTU[popis.elementy[1]], 0.3) else Styl.PANEL
+		deska.BorderSizePixel = 0
+		deska.Parent = tabule
+		Styl.zaoblit(deska, 7)
+		local obtah = Instance.new("UIStroke")
+		obtah.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		obtah.Thickness = 2
+		obtah.Color = Styl.INK
+		obtah.Parent = deska
 		local text = Instance.new("TextLabel")
-		text.Size = UDim2.fromScale(1, 0.68)
+		text.Size = UDim2.fromOffset(0, 20)
+		text.AutomaticSize = Enum.AutomaticSize.X
 		text.BackgroundTransparency = 1
 		text.FontFace = Sceny.FONT
-		text.TextScaled = true
-		text.TextColor3 = Sceny.BILA
-		text.TextStrokeColor3 = Sceny.TMAVA
-		text.TextStrokeTransparency = 0.2
+		text.TextSize = 14
+		text.TextColor3 = Styl.KREM
 		text.Text = napis
-		text.Parent = tabule
+		text.Parent = deska
+		local okraj = Instance.new("UIPadding")
+		okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
+		okraj.Parent = deska
 		if moje then
 			-- Tenky pruh XP do dalsi urovne vidi jen majitel
 			local pruh = Instance.new("Frame")
 			pruh.Name = "Xp"
 			pruh.AnchorPoint = Vector2.new(0.5, 0)
-			pruh.Position = UDim2.fromScale(0.5, 0.76)
-			pruh.Size = UDim2.fromScale(0.5, 0.18)
+			pruh.Position = UDim2.new(0.5, 0, 0, 20)
+			pruh.Size = UDim2.new(1, 0, 0, 4)
 			pruh.BackgroundColor3 = Sceny.TMAVA
 			pruh.BorderSizePixel = 0
-			pruh.Parent = tabule
+			pruh.Parent = deska
 			local kulate = Instance.new("UICorner")
 			kulate.CornerRadius = UDim.new(1, 0)
 			kulate.Parent = pruh
@@ -250,6 +273,7 @@ local function obnovit(hrac: Player)
 			dluh = 0, tuli = nil, tuliOd = 0, tuliDo = 0,
 			povel = nil, povelOd = 0, povelDo = 0, hra = nil,
 			paprskyOd = 0, zed = nil, pod = nil, svah = Vector3.yAxis, mimo = false, citi = nil, citiOd = 0,
+			promenaDo = 0,
 		}
 		if stary and stary.id == id then
 			-- Tentyz mazlicek po povyseni: pokracuje tam, kde byl, a povyseni se oslavi, az bude videt
@@ -261,6 +285,7 @@ local function obnovit(hrac: Player)
 			novy.tuli, novy.tuliOd, novy.tuliDo = stary.tuli, stary.tuliOd, stary.tuliDo
 			novy.povel, novy.povelOd, novy.povelDo = stary.povel, stary.povelOd, stary.povelDo
 			novy.cekaXp = stary.cekaXp
+			novy.promenaDo = stary.promenaDo
 			novy.cekaPred = stary.cekaPred or (if level > stary.level then stary.level else nil)
 		end
 		party[hrac] = novy
@@ -322,6 +347,36 @@ end
 local function povysit(p: Parta, pred: number, ted: number)
 	local faze, fazePred = Druhy.faze(p.level), Druhy.faze(pred)
 	local dorostl = faze > fazePred
+	local druh = p.hrac:GetAttribute("PartakDruh")
+	local popis = if typeof(druh) == "string" then Druhy.najit(druh) else nil
+	if dorostl and popis then
+		-- Promena ma vlastni scenu. Na rameni ani ve vode na ni neni misto, hraje se pred hracem.
+		local misto = p.pos
+		local postava = p.hrac.Character
+		if p.vozi and postava then
+			local stoji = postava:GetPivot()
+			local vpred = stoji.LookVector * VODOROVNE
+			misto = stoji.Position + (if vpred.Magnitude > 0.05 then vpred.Unit else Vector3.zAxis) * 5
+			misto = Vector3.new(misto.X, math.max(stoji.Position.Y - 3, Config.MORE.HLADINA), misto.Z)
+		end
+		local kdo = p.hrac
+		p.promenaDo = ted + Evoluce.NEJDELE
+		if Evoluce.prehrat({
+			misto = misto, druh = popis, pred = pred, level = p.level,
+			krokPred = MERITKA[fazePred], krok = MERITKA[faze], moje = kdo == ja,
+			konec = function()
+				local ted_ = party[kdo]
+				if ted_ then
+					ted_.promenaDo = 0
+					ted_.videt = true -- hned, ne az s dalsim prehledem
+				end
+			end,
+		}) then
+			schovat(p)
+			return
+		end
+		p.promenaDo = 0
+	end
 	if dorostl then
 		for _, model in { p.zem.model, p.rameno.model } do
 			model:SetAttribute("RosteOd", 0.78)
@@ -790,7 +845,7 @@ local function prehled(ted: number, kamera: Camera)
 			povysit(p, pred, ted)
 		end
 		local postava = hrac.Character
-		p.videt = postava ~= nil and not scena and (postava:GetPivot().Position - kamera.CFrame.Position).Magnitude < DOHLED
+		p.videt = postava ~= nil and not scena and ted >= p.promenaDo and (postava:GetPivot().Position - kamera.CFrame.Position).Magnitude < DOHLED
 			and not (hrac == ja and prvniOsoba and p.vozi) and not bojuje(hrac)
 		if p.hra then
 			if p.hra.a == p then
@@ -810,19 +865,21 @@ local function prehled(ted: number, kamera: Camera)
 	end
 end
 
--- Vyhody vlastniho pohybu (voda, vzduch). Zaklad si pamatujeme pro kazdou postavu zvlast.
-local zaklad: { [Humanoid]: { chuze: number, sila: number, vyska: number } } = setmetatable({}, { __mode = "k" }) :: any
+-- Vyhody vlastniho pohybu (voda, vzduch). Zaklad si pamatujeme pro soucasnou postavu pevne: slaba tabulka by ho
+-- mohla zahodit a vyhoda by se pak nasobila z uz zvyseneho skoku.
+local zakladKoho: Humanoid? = nil
+local zaklad = { chuze = 16, sila = 50, vyska = 7.2 }
 local function vyhody()
 	local postava = ja.Character
 	local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
 	if not postava or not clovek then
 		return
 	end
-	local z = zaklad[clovek]
-	if not z then
-		z = { chuze = clovek.WalkSpeed, sila = clovek.JumpPower, vyska = clovek.JumpHeight }
-		zaklad[clovek] = z
+	if zakladKoho ~= clovek then
+		zakladKoho = clovek
+		zaklad = { chuze = clovek.WalkSpeed, sila = clovek.JumpPower, vyska = clovek.JumpHeight }
 	end
+	local z = zaklad
 	local plati = ja:GetAttribute("OnCourse") ~= true
 		and ((postava:GetPivot().Position - Molo.STRED.Position) * VODOROVNE).Magnitude > OKOLI_PRISTAVU
 	local druh = if plati then ja:GetAttribute("PartakDruh") else nil

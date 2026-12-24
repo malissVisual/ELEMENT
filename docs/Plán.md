@@ -30,6 +30,15 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 - [ ] **Ikonky** · Čitelné i v malé velikosti (N20).
 - [ ] **Hora s jeskyní** · Důl Crystal Mine po odemknutí zadní parcely (N21).
 
+## Vlastní styl a zarostlý ostrov (0.43.0)
+
+- [x] **Kostkové UI** · Všechna okna, bubliny, panel výběhu, pozvánka na lov a výzvy E, C a F mají vlastní styl. Pravidla: [[Náš styl UI]].
+- [x] **Bez duhy a kapek** · Událost se jmenuje Growth Spurt, bonus dvojnásobného růstu zůstal.
+- [x] **Živé stavění a evoluce** · Stavba se skládá z přilétajících kostek, proměna partáka má vlastní scénu.
+- [x] **Hradba a bezpečný dvůr** · Zeď se od věže snižuje do stran, dvůr ohraničuje pruh v zemi (N28).
+- [x] **Porost a dostavba ruin** · Parcely se sekají, ruinu hráč po očištění dostaví čtyřmi údery (N29, N30).
+- [ ] [[Testy#T66 Kostkové UI (0.43.0)|T66]] se dvěma hráči a na skutečném telefonu.
+
 ## Vodní svět (až po Blossomu a Frostu)
 
 Návrh a pravidla: [[Vodní svět]] (N23).
@@ -47,6 +56,39 @@ Každý mazlíček nese na zádech malý ostrov, který roste s jeho úrovní. P
 - [ ] Zkouška siluety a velikosti na telefonu, potom rozhodnutí autora.
 - [ ] Puddlefin, Mossback a Zephyrl.
 - [ ] Nové druhy: Lanternook, Tidehorn, Petalope, Glimmole, Captain Clawdius.
+
+## Zhruba 10 živlů (čeká na rozhodnutí autora)
+
+Autor chce zhruba 10 živlů místo čtyř, konkrétní **neurčil**. Návrh s barvami, siluetami a slabinami: [[Nápady#Návrh · zhruba 10 živlů (N26)|Nápady, N26]].
+
+- [ ] **Rozhodnutí autora:** kolik živlů, které a jestli platí navržené dvojice síla a slabina.
+- [ ] Živly na jedno místo: seznam, barva, jméno a kdo koho poráží. Dnes jsou čtyři natvrdo v souborech níže.
+- [ ] Pojistky starého profilu (níže) dřív než první nový živel.
+- [ ] První dvojice Ice a Nature: ikona, výběh ve třech úrovních, vejce, druh se třemi fázemi, dva útoky v Dojo, výhoda pro mazlíčka na cestách.
+- [ ] Zbylé živly po jednom, potom soupeři v příběhu.
+
+**Kde jsou čtyři živly natvrdo** (hledání v `src/` 24. 12., cesty od `src/`)
+
+| Oblast | Soubory |
+|---|---|
+| Pravidla | `shared/Druhy.luau` (typ, barvy, jména, druhy), `shared/Boj.luau` (kdo koho poráží, tabulka křížení), `shared/Stavby.luau` (`ELEMENTY`), `shared/Utoky.luau`, `shared/Partak.luau`, `shared/Skalky.luau` |
+| Server | `server/Systems/Partak.luau`, `Skalky.luau`, `Zkouska.luau` (zkušební ostrov) |
+| Výběhy a svět | `shared/Vybehy.luau`, `Krajina.luau`, `HomeKit.luau`, `Vajicko.luau`, `Dojo.luau` (svitky), `client/Biom.luau`, `client/Controllers/VybehyZivot.luau`, `SkalkyZivot.luau` |
+| Mazlíčci a souboj | `client/ZivelMazlicka.luau`, `UtokShow.luau`, `RadaSouboje.luau`, `VysledekSouboje.luau`, `client/Controllers/Partak.luau` |
+| Okna a ikony | `client/IkonyVzory.luau`, `client/Controllers/Kniha.luau` (záložky), `client/Stavba.luau`, `KartaStavby.luau`, `client/Controllers/Hud.luau` (náhradní hodnota) |
+| Jen obrázek nebo kulisa | `shared/Novinky.luau`, `client/ScenyNovinek.luau` |
+| Zkoušky | `tools/studio_test.py`, `tools/navsteva-test.luau` |
+
+**Pojistky starého profilu**
+
+- `server/Systems/Data.luau` při převodu profilu před 0.29.0 rozděluje prázdným výběhům živly podle délky `Stavby.ELEMENTY`. Převod musí dál počítat jen s původními čtyřmi.
+- Mazlíček smí bydlet jen ve výběhu svého živlu (`Stavby.muzeBydlet`). Dnešním druhům proto živly neměnit, jen křížencům přidat výběh jejich tématu.
+- Křížení zná jen 16 dvojic (`Boj.krizenec`, `Boj.moznosti`). Pro novou dvojici nevrátí žádný druh, pravidlo musí vzniknout spolu s prvním novým živlem.
+- Starší verze hry výběh neznámého živlu při načtení zahodí. Při zveřejnění restartovat všechny servery a nevracet se na starší verzi.
+
+## Hlavní mazlíček s útokem (autor zvažuje)
+
+Chování není upřesněné, **nic se nestaví**. Take along a Send home už ve hře jsou. Otázky pro autora: [[Nápady#Hlavní mazlíček s útokem (N27)|Nápady, N27]].
 
 ## Společný svět a vlastní styl
 

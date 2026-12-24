@@ -1,7 +1,7 @@
 --!strict
 -- Pocasi celeho sveta (prototyp, rozvrh v Shared.Pocasi). Server pocita ucinky:
 --   Golden Hour    nasobek vydelku je primo v Tvorove (Pocasi.nasobekZlata), tady se jen posle novy stav
---   Rainbow Rain   rostoucim plodinam ubyva cas navic
+--   Growth Spurt   rostoucim plodinam ubyva cas navic
 --   Shooting Stars hvezdy padaji na ostrovy hracu, kazdy hrac si kazdou smi vzit jednou
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

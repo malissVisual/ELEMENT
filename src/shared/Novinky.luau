@@ -6,6 +6,19 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.43.0",
+		nazev = "Brick by Brick",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Build", nazev = "Rebuild the ruins", popis = "Clear a ruin, then hammer it back together piece by piece until it levels up!" },
+			{ ikona = "Zeme", nazev = "Wild growth", popis = "Your plots start overgrown. Press C to cut the bushes, some of them hide gold." },
+			{ ikona = "Stit", nazev = "Castle walls", popis = "A crumbling wall guards your tower. The painted line marks the safe yard." },
+			{ ikona = "Hvezda", nazev = "Pets grow up in style", popis = "Your buddy gets its own scene when it reaches a new age." },
+			{ ikona = "Kniha", nazev = "A brand new look", popis = "Windows, pop-ups and buttons are all made of bricks now. Buildings snap together too!" },
+			{ ikona = "Farma", nazev = "Growth Spurt", popis = "Rainbow Rain is gone. The bonus stays: crops still grow twice as fast." },
+		},
+	},
+	{
 		verze = "0.42.0",
 		nazev = "Wild Farmland",
 		den = "Dec 24",

@@ -284,17 +284,18 @@ function KartaStavby.nova(rodic: Instance, jmeno: string, typ: string, element: 
 	local okno = Styl.ram(t, "Preview", 0, 0, 100, 60)
 	local nahled = KartaStavby.nahled(okno)
 	local popis = Styl.text(t, "Name", 0, 0, 100, 20, 17)
-	popis.TextStrokeColor3 = Styl.INK
-	popis.TextStrokeTransparency = 0.25
+	Styl.obrys(popis, 2)
 	popis.ZIndex = 3
 	popis.Text = nazev
-	local cip = Styl.ram(t, "State", 0, 0, 90, 20, Styl.INK, 8)
+	local cip = Styl.ram(t, "State", 0, 0, 90, 24, Styl.INK, 8)
 	cip.ZIndex = 3
 	Styl.rada(cip, 4)
 	local cipZnak = Styl.znak(cip, "Zlato", 17, 1)
-	local cipText = Styl.volnyText(cip, "Value", 20, 15, nil, 2)
+	local cipText = Styl.volnyText(cip, "Value", 24, 16, nil, 2)
+	cipText.FontFace = Styl.PISMO
+	Styl.obrys(cipText, 1.5)
 	local k: Karta = {
-		t = t, typ = typ, element = element, barva = Styl.KARTA:Lerp(barva, 0.18), nahled = nahled, okno = okno, jmeno = popis,
+		t = t, typ = typ, element = element, barva = Styl.KARTA:Lerp(barva, 0.55), nahled = nahled, okno = okno, jmeno = popis,
 		cip = cip, cipZnak = cipZnak, cipText = cipText, zivel = if element and typ ~= "ozdoba" then Obrazky.ikona(t, element, UDim2.fromOffset(0, 0), 20) else nil,
 		obtah = obtah, stin = BILA, stred = Vector2.zero, muze = false, duvod = nil,
 		vybrana = false, najeto = false, zvednuto = 0, tresOd = 0, faze = pocet * 1.3,
@@ -338,13 +339,13 @@ function KartaStavby.rozlozit(k: Karta, x: number, y: number, w: number, h: numb
 		end
 	else
 		k.okno.Position = UDim2.fromOffset(3, 1)
-		k.okno.Size = UDim2.fromOffset(w - 6, h - 38)
-		k.jmeno.Position = UDim2.fromOffset(5, h - 45)
+		k.okno.Size = UDim2.fromOffset(w - 6, h - 42)
+		k.jmeno.Position = UDim2.fromOffset(5, h - 50)
 		k.jmeno.Size = UDim2.fromOffset(w - 10, 20)
 		k.jmeno.TextXAlignment = Enum.TextXAlignment.Center
 		local sirka = math.min(w - 14, 116)
-		k.cip.Position = UDim2.fromOffset((w - sirka) / 2, h - 25)
-		k.cip.Size = UDim2.fromOffset(sirka, 20)
+		k.cip.Position = UDim2.fromOffset((w - sirka) / 2, h - 29)
+		k.cip.Size = UDim2.fromOffset(sirka, 24)
 		if zivel then
 			zivel.Position = UDim2.fromOffset(w - 17, 17)
 		end
@@ -366,7 +367,7 @@ function KartaStavby.nastav(k: Karta, p: Podoba)
 	local barva = if p.skryta then k.barva:Lerp(Styl.INK, 0.72) elseif p.muze or k.vybrana then k.barva else k.barva:Lerp(Styl.INK, 0.5)
 	if barva ~= k.stin then
 		k.stin = barva
-		Scenka.prechod(k.t, barva, barva)
+		Scenka.prechod(k.t, barva:Lerp(BILA, 0.1), barva:Lerp(Styl.INK, 0.42))
 	end
 	k.nahled.pohled.ImageColor3 = if p.skryta then STIN else BILA
 	local cena = p.cena
@@ -377,7 +378,7 @@ function KartaStavby.nastav(k: Karta, p: Podoba)
 	end
 	k.cipText.Text = if cena and cena > 0 then Styl.sCarkami(cena) else (p.popis or "")
 	k.cipText.TextColor3 = if p.malo then Styl.CHYBI elseif p.skryta then Styl.TLUMENA else Styl.KREM
-	k.cip.BackgroundColor3 = if cena == 0 and p.muze then Styl.ZELENA else Styl.INK
+	k.cip.BackgroundColor3 = if cena and p.muze and not p.malo and not p.skryta then Styl.ZELENA else Styl.INK
 end
 
 -- Hrac klepl na kartu, ktera ted nejde: zatrese se

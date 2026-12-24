@@ -24,6 +24,7 @@ local Boj = require(ReplicatedStorage.Shared.Boj)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Poklady = require(ReplicatedStorage.Shared.Poklady)
+local Porost = require(ReplicatedStorage.Shared.Porost)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Zony = require(ReplicatedStorage.Shared.Zony)
@@ -75,7 +76,8 @@ export type DataHrace = {
 	chovna: Stavby.Misto?, -- chovna na krizeni (nil = nestoji). Bez ni se nekrizi.
 	chovnaZdarma: boolean, -- hrac ma chovnu v zasobe a postavi ji za 0 (stejne jako arenaZdarma)
 	dojo: Stavby.Misto?, -- Training Dojo, kde se mazlicci uci utoky (nil = nestoji)
-	ruiny: { [string]: Stavby.Misto }, -- neobjevene ruiny areny a chovny ("arena", "chovna"; viz Stavby.RUINY). Objevena stavba je v `arena` / `chovna`.
+	ruiny: { [string]: Stavby.Misto }, -- ruiny areny a chovny ("arena", "chovna"; viz Stavby.RUINY), jejich `stavba` = dostavene casti. Hotova stavba je v `arena` / `chovna`.
+	porost: { number }, -- co na parcelach Farmlandu jeste roste (viz Shared.Porost), jedno cislo na parcelu
 	krizeni: Krizeni?, -- co se v chovne prave krizi nebo ceka na vyzvednuti (nil = nic)
 	svet: number, -- verze sveta, ve ktere jsou ulozena mista staveb (Obrys.SVET). Profil bez ni je ze sveta 1.
 	zony: { number }, -- stav zon vsech ostrovu (viz Shared.Zony): -2 ostrov hrac nema, -1 nekoupena, 0 uklizena, jinak bity lezicich kusu
@@ -194,6 +196,7 @@ local function noveData(): DataHrace
 		chovna = nil,
 		chovnaZdarma = false,
 		ruiny = { arena = table.clone(Stavby.RUINY.arena), chovna = table.clone(Stavby.RUINY.chovna) },
+		porost = Porost.novy(),
 		krizeni = nil,
 		svet = Obrys.SVET,
 		zony = Zony.nove(),
@@ -688,6 +691,11 @@ local function opravit(ulozene: any): DataHrace
 			misto = misto or Stavby.mistoRuiny(data :: any, typ)
 			if misto then
 				data.ruiny[typ] = misto
+				-- Rozestavena budova (24. 12.) pokracuje, kde hrac prestal. Kdyz uz odkryta neni, je to zase ruina.
+				local stavba = if typeof(ulozena) == "table" then ulozena.stavba else nil
+				if typeof(stavba) == "number" and stavba % 1 == 0 and stavba >= 0 and stavba <= Stavby.DOSTAVENO and Stavby.ruinaOdkryta(data :: any, typ) then
+					misto.stavba = math.min(stavba, Stavby.DOSTAVENO - 1)
+				end
 			elseif jeArena then
 				data.arenaZdarma = true -- na ostrove neni kam: hrac o stavbu neprijde, postavi si ji sam
 			else
@@ -696,6 +704,7 @@ local function opravit(ulozene: any): DataHrace
 		end
 		-- Ruina, kterou uz ma hrac odkrytou (stary profil s uklizenou parcelou), se probudi hned a potichu
 		Stavby.objevit(data :: any)
+		data.porost = Porost.nacist(ulozene.porost, data.zony) -- profil pred porostem ma sve parcely posekane
 		-- Krizeni, ktere bezelo pri odchodu: cas bezi dal i bez hrace. Neplatny zaznam se zahodi.
 		local k = ulozene.krizeni
 		if typeof(k) == "table" and typeof(k.a) == "number" and typeof(k.b) == "number" and typeof(k.druh) == "string"

@@ -14,11 +14,12 @@
 -- Arena (zadani autora 20. 12.) je jedna na hrace a bez ni se ve vezi nebojuje (Systems/Souboje).
 -- Chovna (tehoz dne) je jedna na hrace a bez ni se nekrizi (krizeni samo ridi Systems/Tvorove).
 -- Obe se od napadu N8 (20. 12.) nekupuji: stoji na ostrove jako zarostle ruiny (`data.ruiny`, vzhled
--- Shared.Ruiny) a hrac je objevi, kdyz koupi jejich parcelu a odklidi, co na nich lezi (Budovy.objevit,
--- pravidla Shared.Stavby). Postavit("arena" | "chovna") plati uz jen pro stavbu v zasobe stareho profilu.
+-- Shared.Ruiny) a hrac je odkryje, kdyz koupi jejich parcelu a odklidi, co na nich lezi (Budovy.objevit,
+-- pravidla Shared.Stavby). Odkrytou ruinu dostavi ctyrmi udery kladiva a teprve potom je to arena nebo chovna. Postavit("arena" | "chovna") plati uz jen pro stavbu v zasobe stareho profilu.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Chovna = require(ReplicatedStorage.Shared.Chovna)
@@ -26,12 +27,14 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Dekorace = require(ReplicatedStorage.Shared.Dekorace)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
+local Prekazky = require(ReplicatedStorage.Shared.Prekazky)
 local Ruiny = require(ReplicatedStorage.Shared.Ruiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Uroda = require(ReplicatedStorage.Shared.Uroda)
 local Data = require(script.Parent.Data)
+local Kopani = require(script.Parent.Kopani)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
 
@@ -139,82 +142,193 @@ local function postavitChovnu(data: Data.DataHrace, ostrov: Ostrovy.Ostrov): boo
 	return true
 end
 
--- Ruiny na ostrove: modely ArenaRuin a DenRuin v obsahu ostrova, dokud hrac stavbu neobjevil.
--- Stavi se znovu jen pri zmene mista (atribut Misto). Nad ruinou je maly napis, at si ji hrac vsimne.
+-- Napis nad ruinou. Nadpis a radu z nej dela karta (Controllers/Cedule), ta si text precte jen jednou: novy text
+-- proto potrebuje novou kotvu.
+local function napisRuiny(model: Model, misto: CFrame, text: string)
+	local kotva = Instance.new("Part")
+	kotva.Name = "RuinSign"
+	kotva.Size = Vector3.one
+	kotva.CFrame = misto * CFrame.new(0, 7.5, 0)
+	kotva.Transparency = 1
+	kotva.Anchored = true
+	kotva.CanCollide = false
+	kotva.CanTouch = false
+	kotva.CanQuery = false
+	local tabule = Instance.new("BillboardGui")
+	tabule.Name = "Label"
+	tabule.Size = UDim2.fromScale(9, 1.8)
+	tabule.MaxDistance = 120
+	local popis = Instance.new("TextLabel")
+	popis.Size = UDim2.fromScale(1, 1)
+	popis.BackgroundTransparency = 1
+	popis.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	popis.TextScaled = true
+	popis.TextColor3 = Color3.fromRGB(226, 232, 214)
+	popis.Text = text
+	local obrys = Instance.new("UIStroke")
+	obrys.Thickness = 2
+	obrys.Color = Color3.fromRGB(30, 30, 30)
+	obrys.Parent = popis
+	popis.Parent = tabule
+	tabule.Parent = kotva
+	kotva.Parent = model
+end
+
+-- Hotova budova: vsem klientum jde zprava Objeveno, tedy napis nad stavbou a majiteli prulet kamery (Controllers/Objev)
+local function oznamitBudovu(majitel: Player, data: Data.DataHrace, ostrov: Ostrovy.Ostrov, typ: string)
+	local kde = if typ == "arena" then data.arena else data.chovna
+	if kde then
+		Sit.zprava("Objeveno"):FireAllClients({
+			majitel = majitel.UserId,
+			ostrov = majitel:GetAttribute("Ostrov"),
+			typ = typ,
+			misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r),
+		})
+	end
+end
+
+-- Uder kladivem do casti `cast` (vzdalenost a tempo uz overil Systems/Kopani). Je zdarma a stavi jen majitel.
+local function dostavet(kdo: Player, ostrov: Ostrovy.Ostrov, typ: string, cast: number)
+	local data = Data.data(kdo)
+	if not data or not ostrov.platny or ostrov.vlastnik ~= kdo then
+		return
+	end
+	local zmena, hotovo = Stavby.dostavet(data :: any, typ, cast)
+	if not zmena then
+		return
+	end
+	Data.zmeneno(kdo)
+	if hotovo then
+		oznamitBudovu(kdo, data, ostrov, typ)
+	end
+	Tvorove.obnovit(kdo)
+end
+
+-- Srovna rozestavenou budovu s profilem: hotove ctvrtiny vymeni za nove a u ostatnich necha hromadku s vyzvou
+local function srovnatDostavbu(model: Model, misto: CFrame, ostrov: Ostrovy.Ostrov, typ: string, stavba: number)
+	local hotovych = Stavby.hotovychCasti(stavba)
+	for i, bod in Stavby.DOSTAVBA[typ] do
+		local hromadka = model:FindFirstChild("Spot_" .. i)
+		if Stavby.castHotova(stavba, i) then
+			if hromadka then
+				hromadka:Destroy()
+			end
+			if model:FindFirstChild("Old_" .. i) then
+				Ruiny.dostavet(model, misto, typ, i)
+			end
+			continue
+		end
+		if not hromadka then
+			local zeme = misto * CFrame.new(bod.X, 0, bod.Y)
+			local nova = Ruiny.hromadka(zeme)
+			nova.Name = "Spot_" .. i
+			nova:SetAttribute("Kroku", Stavby.CASTI)
+			local zasah = Instance.new("Part")
+			zasah.Name = "Hit"
+			zasah.Anchored = true
+			zasah.CanCollide = false
+			zasah.CanTouch = false
+			zasah.CanQuery = false
+			zasah.Transparency = 1
+			zasah.Size = Vector3.one * 2
+			zasah.CFrame = zeme * CFrame.new(0, 2.5, 0)
+			zasah:SetAttribute("Nastroj", "kladivo")
+			zasah:AddTag(Prekazky.STITEK)
+			local vyzva = Kopani.vyzva(zasah, {
+				akce = Texty.PRACE.kladivo,
+				predmet = if typ == "arena" then Texty.ARENA else Texty.CHOVNA,
+				dosah = Stavby.DOSAH_DOSTAVBY,
+				stred = zeme.Position,
+				nastroj = function(): string
+					return "kladivo"
+				end,
+				smi = function(kdo: Player): boolean
+					return kdo == ostrov.vlastnik
+				end,
+				uder = function(kdo: Player)
+					dostavet(kdo, ostrov, typ, i)
+				end,
+			})
+			vyzva:SetAttribute("Majitel", ostrov.vlastnik.UserId)
+			vyzva:AddTag("OwnerPrompt") -- hostovi se vyzva schova (Controllers/Naradi)
+			zasah.Parent = nova
+			nova.Parent = model
+			hromadka = nova
+		end
+		if hromadka then
+			hromadka:SetAttribute("Krok", hotovych)
+		end
+	end
+end
+
+-- Ruiny na ostrove: modely ArenaRuin a DenRuin v obsahu ostrova, dokud hrac budovu nema hotovou.
+-- Znovu se stavi jen pri zmene mista nebo kdyz se zarostla ruina odkryje (atribut Misto). Rozestavena budova
+-- se jen srovnava: kazdy uder vymeni jednu ctvrtinu. Nad ruinou je maly napis, at si ji hrac vsimne.
 local function postavitRuiny(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	for _, typ in Stavby.TYPY_RUIN do
 		local jmeno = Ruiny.JMENA[typ]
 		local stara = ostrov.obsah:FindFirstChild(jmeno)
 		local kde = data.ruiny[typ]
-		local klic = if kde then `{kde.o}:{kde.x}:{kde.z}:{Stavby.otoceni(kde.r)}` else ""
-		if stara and stara:GetAttribute("Misto") == klic then
+		local stavba = kde and kde.stavba
+		local klic = if kde then `{kde.o}:{kde.x}:{kde.z}:{Stavby.otoceni(kde.r)}{if stavba then ":dostavba" else ""}` else ""
+		local misto = if kde then Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r) else nil
+		-- Zkusebni profil muze hotovou cast zase vratit: potom se stavi znovu cela
+		local pred = if stara then stara:GetAttribute("Stavba") else nil
+		local zpet = typeof(pred) == "number" and stavba ~= nil and bit32.band(pred, stavba) ~= pred
+		if stara and stara:IsA("Model") and misto and stara:GetAttribute("Misto") == klic and not zpet then
+			if stavba then
+				stara:SetAttribute("Stavba", stavba)
+				srovnatDostavbu(stara, misto, ostrov, typ, stavba)
+			end
 			continue
 		end
 		if stara then
 			stara:Destroy()
 		end
-		if not kde then
+		if not misto then
 			continue
 		end
-		local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r)
-		local model = Ruiny.postavit(ostrov.obsah, misto, typ)
+		local model: Model
+		if stavba then
+			model = Ruiny.rozestavet(ostrov.obsah, misto, typ, stavba)
+			model:SetAttribute("Stavba", stavba)
+			srovnatDostavbu(model, misto, ostrov, typ, stavba)
+			napisRuiny(model, misto, Texty.ruinaDostavit(typ == "arena"))
+			if stara and pred == nil then -- porost prave zmizel
+				model:SetAttribute("Odkryto", workspace:GetServerTimeNow())
+				model:AddTag(Ruiny.STITEK_ODKRYTI)
+			end
+		else
+			model = Ruiny.postavit(ostrov.obsah, misto, typ)
+			napisRuiny(model, misto, Texty.RUINA)
+		end
 		model:SetAttribute("Misto", klic)
-		local kotva = Instance.new("Part")
-		kotva.Name = "RuinSign"
-		kotva.Size = Vector3.one
-		kotva.CFrame = misto * CFrame.new(0, 7.5, 0)
-		kotva.Transparency = 1
-		kotva.Anchored = true
-		kotva.CanCollide = false
-		kotva.CanTouch = false
-		kotva.CanQuery = false
-		kotva.Parent = model
-		local tabule = Instance.new("BillboardGui")
-		tabule.Name = "Label"
-		tabule.Size = UDim2.fromScale(9, 1.8)
-		tabule.MaxDistance = 120
-		tabule.Parent = kotva
-		local popis = Instance.new("TextLabel")
-		popis.Size = UDim2.fromScale(1, 1)
-		popis.BackgroundTransparency = 1
-		popis.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-		popis.TextScaled = true
-		popis.TextColor3 = Color3.fromRGB(226, 232, 214)
-		popis.Text = Texty.RUINA
-		popis.Parent = tabule
-		local obrys = Instance.new("UIStroke")
-		obrys.Thickness = 2
-		obrys.Color = Color3.fromRGB(30, 30, 30)
-		obrys.Parent = popis
 	end
 end
 
--- Objeveni (N8): kdyz ma majitel parcelu ruiny a nic uz na ni ani pred jejimi dvermi nelezi, ruina se
--- probudi jako jeho arena nebo chovna na stejnem miste. Zlato se neplati. Vola Systems/Uklid po koupi
--- parcely a po kazdem uklizenem kusu (uklidit muze i host). Volajici potom ostrov obnovi (Tvorove.obnovit).
--- Vsem klientum jde zprava Objeveno: napis nad stavbou a majiteli prulet kamery (Controllers/Objev).
+-- Odkryti (N8, zmena 24. 12.): kdyz ma majitel parcelu ruiny a nic uz na ni ani pred jejimi dvermi nelezi, porost
+-- z ni zmizi a hrac ji dostavi kladivem (srovnatDostavbu). Vola Systems/Uklid po koupi parcely a po kazdem
+-- uklizenem kusu (uklidit muze i host). Volajici potom ostrov obnovi (Tvorove.obnovit).
 function Budovy.objevit(majitel: Player): boolean
 	local data = Data.data(majitel)
-	local ostrov = Ostrovy.ostrovHrace(majitel)
-	if not data then
+	if not data or #Stavby.odkryt(data :: any) == 0 then
 		return false
 	end
-	local nove = Stavby.objevit(data :: any)
-	for _, typ in nove do
-		local kde = if typ == "arena" then data.arena else data.chovna
-		if kde and ostrov then
-			Sit.zprava("Objeveno"):FireAllClients({
-				majitel = majitel.UserId,
-				ostrov = majitel:GetAttribute("Ostrov"),
-				typ = typ,
-				misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r),
-			})
-		end
+	Data.zmeneno(majitel)
+	return true
+end
+
+-- Jen pro zkouseni ve Studiu (Systems/Test): uder kladivem bez ohledu na to, kde hrac stoji
+function Budovy.zkusebneDostavet(hrac: Player, typ: string, cast: number): boolean
+	local data = Data.data(hrac)
+	local ostrov = Ostrovy.ostrovHrace(hrac)
+	local ruina = data and data.ruiny[typ]
+	if not RunService:IsStudio() or not ruina or not ruina.stavba or not ostrov then
+		return false
 	end
-	if #nove > 0 then
-		Data.zmeneno(majitel)
-	end
-	return #nove > 0
+	local pred = ruina.stavba
+	dostavet(hrac, ostrov, typ, cast)
+	return ruina.stavba ~= pred
 end
 
 -- Hrac bez mazlicka stavi habitat jen pro vejce, ktere ma (v hnizde nebo v naruci).

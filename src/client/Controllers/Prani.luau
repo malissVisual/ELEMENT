@@ -242,6 +242,7 @@ local function novaBublina(moje: boolean, id: number, druh: Pravidla.DruhPrani, 
 	local sirka = if moje then 144 else 54
 	local g = Instance.new("BillboardGui")
 	g.Name = "PetWish"
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	g.Size = UDim2.fromOffset(sirka + 8, 72)
 	g.SizeOffset = Vector2.new(0, 0.5) -- spodkem u hlavy
 	g.AlwaysOnTop = moje -- vlastni prani najde hrac i za budovou
@@ -255,6 +256,7 @@ local function novaBublina(moje: boolean, id: number, druh: Pravidla.DruhPrani, 
 		Styl.obtah(tecka, Styl.INK, 2)
 	end
 	local mrak = Styl.ram(g, "Cloud", 4, 3, sirka, 46, Styl.KREM, 18)
+	Styl.plastika(mrak, 46, 4)
 	Styl.obtah(mrak, Styl.INK, 3)
 	Styl.nastred(mrak)
 	Obrazky.ikona(mrak, PraniMazlicka.IKONY[druh], UDim2.fromOffset(27, 23), 34)
@@ -461,7 +463,7 @@ function Prani.start()
 		end
 	end)
 	ProximityPromptService.PromptShown:Connect(function(p: ProximityPrompt)
-		if p ~= vyzva then
+		if p ~= vyzva and p.Name ~= "Trim" then -- sekani porostu ma jinou klavesu a hlazeni neprekazi
 			ciziVyzvy[p] = true
 		end
 	end)

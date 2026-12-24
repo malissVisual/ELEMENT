@@ -19,7 +19,7 @@ local PRIKAZY: { { text: string, co: string, hodnota: string?, barva: Color3 } }
 	{ text = "Hunt: Kraken Climb", co = "lov", hodnota = "kraken", barva = Styl.MODRA },
 	{ text = "Hunt: real schedule", co = "lov", hodnota = "", barva = Styl.VYPNUTA },
 	{ text = "Weather: Golden Hour", co = "pocasi", hodnota = "golden", barva = Color3.fromHex("C8963A") },
-	{ text = "Weather: Rainbow Rain", co = "pocasi", hodnota = "rainbow", barva = Color3.fromHex("C8963A") },
+	{ text = "Weather: Growth Spurt", co = "pocasi", hodnota = "rainbow", barva = Color3.fromHex("C8963A") },
 	{ text = "Weather: Shooting Stars", co = "pocasi", hodnota = "stars", barva = Color3.fromHex("C8963A") },
 	{ text = "Weather: off", co = "pocasi", hodnota = "", barva = Styl.VYPNUTA },
 	{ text = "Pet makes a wish", co = "prani", barva = Color3.fromHex("D9507A") },

@@ -359,6 +359,8 @@ class Cteni:
                 self.chci("]")
                 volani = False
             elif self.je(":", "(", "{") or self.h()[0] in ("ret", "vlozeny"):
+                if self.je("(") and self.i and self.h()[2] != self.t[self.i - 1][2]:
+                    self.nalezy.append(f"{self.h()[2]}: radek zacina zavorkou, Luau ho cte jako volani predchoziho radku")
                 if self.vem(":"):
                     self.jmeno()
                 if self.vem("("):

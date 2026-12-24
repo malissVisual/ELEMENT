@@ -25,6 +25,7 @@ export type Misto = {
 	kropeni: number?,
 	puda: number?,
 	strasak: number?,
+	stavba: number?, -- jen ruiny: dostavovana stavba, bity hotovych casti (nil = ruina je jeste zarostla; viz Stavby.DOSTAVBA)
 }
 
 export type Habitat = {
@@ -838,14 +839,44 @@ end
 
 -- Ruiny (napad autora N8, 20. 12.): arena a chovna se nekupuji. Stoji na Farmlandu od zacatku jako zarostle
 -- ruiny na pevnych mistech vzdalenejsich parcel (arena na druhe rade vpravo, chovna na treti vlevo) a hrac je
--- objevi postupem: koupi parcelu a odklidi kusy, ktere lezi na ruine a pred jejimi dvermi. Potom je to jeho
--- stavba jako kazda jina (jde presunout a otocit). Dvere obou miri k ceste stredem ostrova.
--- Profil: `ruiny[typ]` = kde neobjevena ruina stoji; `arena` / `chovna` = nil znamena neobjevena.
+-- objevi postupem: koupi parcelu a odklidi kusy, ktere lezi na ruine a pred jejimi dvermi. Odkrytou ruinu
+-- potom dostavi kladivem (zadani autora 24. 12.), kazdy uder na jinem miste pristavi ctvrtinu budovy. Potom je
+-- to jeho stavba jako kazda jina (jde presunout a otocit). Dvere obou miri k ceste stredem ostrova.
+-- Profil: `ruiny[typ]` = kde nedostavena ruina stoji; `arena` / `chovna` = nil znamena, ze ji hrac jeste nema.
+--   ruiny[typ].stavba = nil     zarostla ruina
+--   ruiny[typ].stavba = 0 az 14 odkryta, hotove casti jsou bity
 Stavby.TYPY_RUIN = { "arena", "chovna" }
 Stavby.RUINY = {
 	arena = { o = 1, x = 29, z = 6, r = 1 },
 	chovna = { o = 1, x = -28, z = 30, r = 3 },
 } :: { [string]: Misto }
+
+-- Dostavba: kam se do ktere ctvrtiny budovy tluce kladivem (mistni souradnice budovy, dvere miri k -Z).
+-- Cast 1 = vlevo vpredu (-X, -Z), 2 = vpravo vpredu, 3 = vlevo vzadu, 4 = vpravo vzadu. Mista jsou od sebe dal
+-- nez dvojnasobek dosahu vyzvy (DOSAH_DOSTAVBY), takze se hrac mezi udery musi vzdy presunout.
+Stavby.DOSTAVBA = {
+	arena = { Vector2.new(-6.5, -6), Vector2.new(6.5, -6), Vector2.new(-6.5, 6), Vector2.new(6.5, 6) },
+	chovna = { Vector2.new(-6.5, -7), Vector2.new(6.5, -7), Vector2.new(-8, 5), Vector2.new(8, 5) },
+} :: { [string]: { Vector2 } }
+Stavby.CASTI = 4
+Stavby.DOSTAVENO = 2 ^ Stavby.CASTI - 1
+Stavby.DOSAH_DOSTAVBY = 5.8
+
+-- Je cast `i` dostavovane budovy uz hotova?
+function Stavby.castHotova(stavba: number, i: number): boolean
+	return bit32.band(stavba, bit32.lshift(1, i - 1)) ~= 0
+end
+
+-- Kolik casti je hotovych
+function Stavby.hotovychCasti(stavba: number): number
+	local n = 0
+	for i = 1, Stavby.CASTI do
+		if Stavby.castHotova(stavba, i) then
+			n += 1
+		end
+	end
+	return n
+end
 
 -- Kde ma stat ruina hrace, ktery stavbu `typ` jeste nema: na pevnem miste, a kdyz tam uz stoji jeho stavba
 -- (profil pred ruinami), na nejblizsim miste, kde nic nestoji (zeme nemusi byt jeho ani uklizena). Prednost
@@ -919,28 +950,60 @@ function Stavby.ruinaOdkryta(r: Rozlozeni, typ: string): boolean
 	return m ~= nil and Stavby.zonaRuiny(r, typ) == nil and #Stavby.kusyRuiny(r, typ) == 0
 end
 
--- Odkryte ruiny se promeni ve stavby hrace na stejnem miste a se stejnym otocenim. Vraci typy, ktere se
--- prave objevily (server to oznami, Systems/Budovy). Vola se po koupi parcely, po uklizeni kusu a po nacteni.
+-- Z ruiny je hotova stavba hrace na stejnem miste a se stejnym otocenim
+local function probudit(r: Rozlozeni, typ: string, m: Misto)
+	if r.ruiny then
+		r.ruiny[typ] = nil
+	end
+	local misto: Misto = { o = m.o, x = m.x, z = m.z, r = m.r }
+	if typ == "arena" then
+		r.arena = misto
+	else
+		r.chovna = misto
+	end
+end
+
+-- Ruiny odkryte ve starsi verzi hry (bez pole `stavba`) jsou rovnou stavby hrace: nic uz nedostavuje.
+-- Vola se jen po nacteni profilu. Rozestavena stavba zustava rozestavena.
 function Stavby.objevit(r: Rozlozeni): { string }
 	local nove: { string } = {}
-	local ruiny = r.ruiny
-	if not ruiny then
-		return nove
-	end
 	for _, typ in Stavby.TYPY_RUIN do
-		local m = ruiny[typ]
-		if m and Stavby.ruinaOdkryta(r, typ) then
-			ruiny[typ] = nil
-			local misto: Misto = { o = m.o, x = m.x, z = m.z, r = m.r }
-			if typ == "arena" then
-				r.arena = misto
-			else
-				r.chovna = misto
-			end
+		local m = r.ruiny and r.ruiny[typ]
+		if m and m.stavba == nil and Stavby.ruinaOdkryta(r, typ) then
+			probudit(r, typ, m)
 			table.insert(nove, typ)
 		end
 	end
 	return nove
+end
+
+-- Prave odkryte ruiny se daji dostavet. Vraci jejich typy. Vola se po koupi parcely a po uklizeni kusu.
+function Stavby.odkryt(r: Rozlozeni): { string }
+	local nove: { string } = {}
+	for _, typ in Stavby.TYPY_RUIN do
+		local m = r.ruiny and r.ruiny[typ]
+		if m and m.stavba == nil and Stavby.ruinaOdkryta(r, typ) then
+			m.stavba = 0
+			table.insert(nove, typ)
+		end
+	end
+	return nove
+end
+
+-- Uder kladivem do casti `i`. Vraci, jestli se neco zmenilo a jestli je budova hotova (potom uz je hrace).
+function Stavby.dostavet(r: Rozlozeni, typ: string, i: number): (boolean, boolean)
+	local m = r.ruiny and r.ruiny[typ]
+	local stavba = m and m.stavba
+	if not m or not stavba or i % 1 ~= 0 or i < 1 or i > Stavby.CASTI or Stavby.castHotova(stavba, i) then
+		return false, false
+	end
+	stavba += bit32.lshift(1, i - 1)
+	m.stavba = stavba
+	if stavba < Stavby.DOSTAVENO then
+		return true, false
+	end
+	probudit(r, typ, m)
+	return true, true
 end
 
 -- Kde v habitatu mazlicci zacinaji, kdyz jich tam bydli `pocet` (posuny od stredu v podilu vybehu).
