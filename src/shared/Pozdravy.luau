@@ -36,8 +36,8 @@ Pozdravy.DOSAH_VYZVY = 16 -- odsud uz klient druheho hrace na zvednutou ruku upo
 Pozdravy.UDER = 0.55 -- kdy od zpravy ruce plesknou
 Pozdravy.PLACNUTI_TRVA = 1.2
 
--- Odmena: par XP partakovi. Stejna dvojice jednou za DVOJICE sekund, jeden hrac nejvys ZA_HODINU krat.
-Pozdravy.XP = 15
+-- Odmena: par zlatych obema (XP je od 24. 12. jen z jidla). Stejna dvojice jednou za DVOJICE sekund, jeden hrac nejvys ZA_HODINU krat.
+Pozdravy.ZLATO = 15
 Pozdravy.DVOJICE = 600
 Pozdravy.ZA_HODINU = 6
 

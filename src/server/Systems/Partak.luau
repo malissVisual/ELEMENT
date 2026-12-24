@@ -10,13 +10,9 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Data = require(script.Parent.Data)
 local Tvorove = require(script.Parent.Tvorove)
 
-local Partak = { XP = Pravidla.XP }
+local Partak = {}
 local nahoda = Random.new()
 local posledniTrik: { [Player]: number } = {}
-local posledniXp: { [Player]: { [string]: number } } = {}
-type Chuze = { kde: Vector3?, draha: number, od: number }
-local chuze: { [Player]: Chuze } = {}
-local ceka: { [Player]: boolean } = {}
 local poTriku: { (hrac: Player) -> () } = {}
 
 -- funkce(hrac), kdyz partak predvedl trik (Systems/Prani)
@@ -24,15 +20,36 @@ function Partak.poTriku(funkce: (hrac: Player) -> ())
 	table.insert(poTriku, funkce)
 end
 
-local function zverejnit(hrac: Player, data: Data.DataHrace)
+-- funkce(hrac, id mazlicka), kdyz si hrac nekoho vzal s sebou (Systems/Prani)
+local poVolbe: { (hrac: Player, id: number) -> () } = {}
+function Partak.poVolbe(funkce: (hrac: Player, id: number) -> ())
+	table.insert(poVolbe, funkce)
+end
+
+local function vybrany(data: Data.DataHrace): Data.Tvor?
 	for _, tvor in data.tvorove do
 		if tvor.id == data.partak then
-			hrac:SetAttribute("PartakXp", tvor.xp)
-			hrac:SetAttribute("PartakDruh", tvor.druh)
-			hrac:SetAttribute("PartakLevel", tvor.level)
-			hrac:SetAttribute("PartakId", tvor.id)
-			return
+			return tvor
 		end
+	end
+	return nil
+end
+
+-- Co hraci dava partak, ktereho ma prave s sebou. nil = nikoho nema.
+function Partak.staty(hrac: Player): Pravidla.Staty?
+	local data = if Config.PROTOTYP.PARTAK then Data.data(hrac) else nil
+	local tvor = data and vybrany(data)
+	return if tvor then Pravidla.staty(tvor.druh, tvor.level, tvor.trenink) else nil
+end
+
+local function zverejnit(hrac: Player, data: Data.DataHrace)
+	local tvor = vybrany(data)
+	if tvor then
+		hrac:SetAttribute("PartakXp", tvor.xp)
+		hrac:SetAttribute("PartakDruh", tvor.druh)
+		hrac:SetAttribute("PartakLevel", tvor.level)
+		hrac:SetAttribute("PartakId", tvor.id)
+		return
 	end
 	hrac:SetAttribute("PartakId", nil)
 	hrac:SetAttribute("PartakDruh", nil)
@@ -53,6 +70,13 @@ local function zvolit(hrac: Player, id: unknown)
 		data.partak = id
 		Data.zmeneno(hrac)
 		Tvorove.obnovit(hrac) -- doma zmizi (nebo se vrati) a atributy se zverejni
+		local tvor = vybrany(data)
+		if tvor then
+			Sit.zprava("Partak"):FireClient(hrac, hrac, "vzal", Pravidla.staty(tvor.druh, tvor.level, tvor.trenink))
+			for _, funkce in poVolbe do
+				funkce(hrac, tvor.id)
+			end
+		end
 	end
 end
 
@@ -73,71 +97,9 @@ function Partak.vykopat(hrac: Player, zprava: string?): string?
 	return zprava
 end
 
--- XP partakovi za to, co hrac prave udelal. duvod = klic v Shared.Partak.XP_ODSTUP nebo jen popis.
-function Partak.xp(hrac: Player, kolik: number, duvod: string)
-	local data = if Config.PROTOTYP.PARTAK then Data.data(hrac) else nil
-	if not data or data.partak == 0 then
-		return
-	end
-	for _, tvor in data.tvorove do
-		if tvor.id == data.partak and tvor.level < Config.TVOROVE.MAX_LEVEL then
-			local odstup = Pravidla.XP_ODSTUP[duvod]
-			if odstup then
-				local casy = posledniXp[hrac] or {}
-				posledniXp[hrac] = casy
-				if os.clock() - (casy[duvod] or -odstup) < odstup then
-					return
-				end
-				casy[duvod] = os.clock()
-			end
-			local zisk = math.floor(kolik * (1 + Pravidla.XP_ZA_UROVEN * (tvor.level - 1)))
-			Tvorove.pridatXp(data, tvor, zisk)
-			Data.zmeneno(hrac)
-			Sit.zprava("Partak"):FireClient(hrac, hrac, "xp", zisk)
-			-- Stav a atributy az po dokonceni akce, ktera XP dala (sklizen vsech farem = jednou)
-			if not ceka[hrac] then
-				ceka[hrac] = true
-				task.defer(function()
-					ceka[hrac] = nil
-					if hrac.Parent then
-						Tvorove.obnovit(hrac)
-					end
-				end)
-			end
-			return
-		end
-	end
-end
-
--- Par XP za cestu: pocita se skutecne usla draha postavy, skoky pres mapu (teleport) ne
-local KROK_CHUZE = 3
-local function pocitatChuzi()
-	while true do
-		task.wait(KROK_CHUZE)
-		for _, hrac in Players:GetPlayers() do
-			local postava = hrac.Character
-			local c = chuze[hrac]
-			if not c then
-				c = { kde = nil, draha = 0, od = 0 }
-				chuze[hrac] = c
-			end
-			local kde = if postava and hrac:GetAttribute("PartakId") then postava:GetPivot().Position * Vector3.new(1, 0, 1) else nil
-			local minule = c.kde
-			c.kde = kde
-			if kde and minule then
-				local draha = (kde - minule).Magnitude
-				if draha < 28 * KROK_CHUZE then
-					c.draha = math.min(c.draha + draha, Pravidla.CHUZE_STUDU)
-				end
-				if c.draha >= Pravidla.CHUZE_STUDU and os.clock() - c.od >= Pravidla.CHUZE_SEKUND then
-					c.draha = 0
-					c.od = os.clock()
-					Partak.xp(hrac, Pravidla.XP.chuze, "chuze")
-				end
-			end
-		end
-	end
-end
+-- Docasne: Souboje.luau jeste vola Partak.xp. Nic nedava (XP je jen z jidla), smaze se s tim volanim.
+Partak.XP = { vyhra = 0 }
+function Partak.xp(_hrac: Player, _zaklad: number, _duvod: string) end
 
 function Partak.start()
 	if not Config.PROTOTYP.PARTAK then
@@ -164,10 +126,7 @@ function Partak.start()
 	end)
 	Players.PlayerRemoving:Connect(function(hrac: Player)
 		posledniTrik[hrac] = nil
-		posledniXp[hrac] = nil
-		chuze[hrac] = nil
 	end)
-	task.spawn(pocitatChuzi)
 end
 
 return Partak

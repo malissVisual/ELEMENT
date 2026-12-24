@@ -2,13 +2,14 @@
 -- Hlazeni a prani mazlicku (prototyp, Config.PROTOTYP.PRANI): server rozhoduje, kdy ma ktery mazlicek prani,
 -- jestli bylo splnene, a o odmene. Vsechno drzi jen v pameti. Bubliny a pohyb kresli Controllers/Prani.
 --   pohladit  zprava Prani od majitele        svacina  bezne krmeni (Tvorove.poNakrmeni)
---   beh       skutecne usla draha u ohradky   trik     trik partaka (Partak.poTriku)
+--   vzit      hrac si ho vzal s sebou (Partak.poVolbe)   trik   trik partaka (Partak.poTriku)
 -- Zpravy klientum: { akce = "hladi", kdo, majitel, tvor, zlato? } a
---                  { akce = "splneno", majitel, tvor, druh, xp, zlato }
+--                  { akce = "splneno", majitel, tvor, druh, jidlo, zlato }
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Pravidla = require(ReplicatedStorage.Shared.Prani)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Brzda = require(script.Parent.Parent.Brzda)
@@ -19,19 +20,15 @@ local Tvorove = require(script.Parent.Tvorove)
 
 local Prani = {}
 
-type Prosba = { tvor: number, druh: Pravidla.DruhPrani, konec: number, draha: number, dilek: number, partak: boolean }
+type Prosba = { tvor: number, druh: Pravidla.DruhPrani, konec: number, partak: boolean }
 
-local VODOROVNE = Vector3.new(1, 0, 1)
-local NEJRYCHLEJI = 34 -- studu za sekundu; vic je teleport, ne beh
-local OKOLO = 13 -- jak daleko od plochy vybehu se beh a hlazeni jeste pocita
+local OKOLO = 13 -- jak daleko od plochy vybehu se hlazeni jeste pocita
 
 local nahoda = Random.new()
 local smiHladit = Brzda.nova(4, 0.5) -- i pokusy, ktere neprojdou (daleko, cizi id); samotne hlazeni hlida MEZI_HLAZENIM
 local prosby: { [Player]: Prosba } = {}
 local dalsi: { [Player]: number } = {} -- kdy smi prijit dalsi prani
-local kdeByl: { [Player]: Vector3 } = {}
 local hladil: { [Player]: number } = {}
-local xpKdy: { [Player]: number } = {}
 local navstevy: { [string]: number } = {} -- "host:majitel" = kdy naposled dostali zlato
 
 local function najitTvora(data: Data.DataHrace, id: number): Data.Tvor?
@@ -85,7 +82,7 @@ end
 
 local function zverejnit(hrac: Player)
 	local p = prosby[hrac]
-	hrac:SetAttribute("Prani", if p then Pravidla.zapsat(p.tvor, p.druh, p.dilek) else nil)
+	hrac:SetAttribute("Prani", if p then Pravidla.zapsat(p.tvor, p.druh) else nil)
 end
 
 local function zrusit(hrac: Player)
@@ -94,24 +91,6 @@ local function zrusit(hrac: Player)
 		zverejnit(hrac)
 	end
 	dalsi[hrac] = os.clock() + nahoda:NextNumber(Pravidla.DALSI.Min, Pravidla.DALSI.Max)
-end
-
--- Da mazlickovi XP a majiteli zlato. Vraci skutecne XP (na nejvyssi urovni zadne).
-local function odmenit(hrac: Player, data: Data.DataHrace, tvor: Data.Tvor, xp: number, zlato: number): number
-	local pred = tvor.level
-	local zisk = if pred < Config.TVOROVE.MAX_LEVEL then Pravidla.xp(xp, pred) else 0
-	if zlato > 0 then
-		Data.pridatZlato(hrac, zlato)
-	end
-	if zisk > 0 then
-		Tvorove.pridatXp(data, tvor, zisk)
-		if tvor.level > pred and not jePartak(data, tvor) then
-			Tvorove.ukazatKrmeni(hrac, tvor, pred) -- povyseni a dorustani ve vybehu ma svou scenu
-		end
-	end
-	Data.zmeneno(hrac)
-	Tvorove.obnovit(hrac)
-	return zisk
 end
 
 local function splnit(hrac: Player, druh: Pravidla.DruhPrani, id: number): boolean
@@ -123,16 +102,22 @@ local function splnit(hrac: Player, druh: Pravidla.DruhPrani, id: number): boole
 	end
 	zrusit(hrac)
 	local zlato = Pravidla.zlato(Tvorove.prijemZaMinutu(data))
-	local xp = odmenit(hrac, data, tvor, Pravidla.XP, zlato)
-	Sit.zprava("Prani"):FireAllClients({ akce = "splneno", majitel = hrac.UserId, tvor = id, druh = druh, xp = xp, zlato = zlato })
+	Data.pridatZlato(hrac, zlato)
+	data.jidlo += Pravidla.JIDLO
+	Data.zmeneno(hrac)
+	Tvorove.obnovit(hrac)
+	Sit.zprava("Prani"):FireAllClients({ akce = "splneno", majitel = hrac.UserId, tvor = id, druh = druh, jidlo = Pravidla.JIDLO, zlato = zlato })
 	return true
 end
 
 local function muze(data: Data.DataHrace, tvor: Data.Tvor, druh: Pravidla.DruhPrani): boolean
 	if druh == "svacina" then
-		return tvor.level < Config.TVOROVE.MAX_LEVEL and data.jidlo > 0
+		-- Hod ma pevnou cenu: bez jidla na cely hod by prani neslo splnit
+		return tvor.level < Config.TVOROVE.MAX_LEVEL and data.jidlo >= Druhy.davka(tvor.level, tvor.xp)
 	elseif druh == "trik" then
 		return jePartak(data, tvor)
+	elseif druh == "vzit" then
+		return Config.PROTOTYP.PARTAK and not jePartak(data, tvor)
 	end
 	return true
 end
@@ -161,7 +146,7 @@ end
 
 local function poprosit(hrac: Player, data: Data.DataHrace, tvor: Data.Tvor, druh: Pravidla.DruhPrani)
 	prosby[hrac] = {
-		tvor = tvor.id, druh = druh, konec = os.clock() + Pravidla.TRVA, draha = 0, dilek = 0, partak = jePartak(data, tvor),
+		tvor = tvor.id, druh = druh, konec = os.clock() + Pravidla.TRVA, partak = jePartak(data, tvor),
 	}
 	zverejnit(hrac)
 end
@@ -182,29 +167,8 @@ local function novePrani(hrac: Player, data: Data.DataHrace)
 	poprosit(hrac, data, tvor, druhy[nahoda:NextInteger(1, #druhy)])
 end
 
--- Beh: pocita se draha, kterou hrac opravdu usel vedle ohradky (nebo kdekoli, kdyz je s nim partak)
-local function pribehnout(hrac: Player, p: Prosba, data: Data.DataHrace, tvor: Data.Tvor, draha: number)
-	if not p.partak and not uMazlicka(hrac, hrac, data, tvor) then
-		return
-	end
-	local cil = if p.partak then Pravidla.BEH_PARTAK else Pravidla.BEH_VYBEH
-	p.draha += draha
-	if p.draha >= cil then
-		splnit(hrac, "beh", tvor.id)
-		return
-	end
-	local dilek = math.floor(p.draha / cil * Pravidla.DILKU)
-	if dilek ~= p.dilek then
-		p.dilek = dilek
-		zverejnit(hrac)
-	end
-end
-
-local function tik(hrac: Player, dt: number)
+local function tik(hrac: Player)
 	local ted = os.clock()
-	local kde = poloha(hrac)
-	local minule = kdeByl[hrac]
-	kdeByl[hrac] = kde :: any
 	local data = Data.data(hrac)
 	if not data or not data.startHotov or #data.tvorove == 0 then
 		if prosby[hrac] then
@@ -217,11 +181,6 @@ local function tik(hrac: Player, dt: number)
 		local tvor = najitTvora(data, p.tvor)
 		if not tvor or ted > p.konec or p.partak ~= jePartak(data, tvor) or not muze(data, tvor, p.druh) then
 			zrusit(hrac)
-		elseif p.druh == "beh" and kde and minule then
-			local draha = ((kde - minule) * VODOROVNE).Magnitude
-			if draha > 1 and draha < NEJRYCHLEJI * dt then
-				pribehnout(hrac, p, data, tvor, draha)
-			end
 		end
 		return
 	end
@@ -261,10 +220,8 @@ local function pohladit(kdo: Player, majitelId: unknown, id: unknown)
 		end
 	end
 	Sit.zprava("Prani"):FireAllClients({ akce = "hladi", kdo = kdo.UserId, majitel = majitel.UserId, tvor = id, zlato = zlato })
-	if kdo == majitel and not splnit(kdo, "pohladit", id) and ted - (xpKdy[kdo] or -Pravidla.XP_ODSTUP) >= Pravidla.XP_ODSTUP
-		and tvor.level < Config.TVOROVE.MAX_LEVEL then
-		xpKdy[kdo] = ted
-		odmenit(kdo, data, tvor, Pravidla.XP_HLAZENI, 0)
+	if kdo == majitel then
+		splnit(kdo, "pohladit", id)
 	end
 end
 
@@ -276,7 +233,7 @@ function Prani.zkusebne(hrac: Player)
 	if not data or not kde or not Config.PROTOTYP.PRANI then
 		return
 	end
-	data.jidlo = math.max(data.jidlo, 200)
+	data.jidlo = math.max(data.jidlo, Druhy.hod(Config.TVOROVE.MAX_LEVEL))
 	for _ = 1, #Pravidla.DRUHY do
 		zkousek += 1
 		local druh = Pravidla.DRUHY[(zkousek - 1) % #Pravidla.DRUHY + 1]
@@ -307,6 +264,9 @@ function Prani.start()
 	Tvorove.poNakrmeni(function(hrac: Player, id: number)
 		splnit(hrac, "svacina", id)
 	end)
+	Partak.poVolbe(function(hrac: Player, id: number)
+		splnit(hrac, "vzit", id)
+	end)
 	Partak.poTriku(function(hrac: Player)
 		local data = Data.data(hrac)
 		if data then
@@ -316,9 +276,7 @@ function Prani.start()
 	Players.PlayerRemoving:Connect(function(hrac: Player)
 		prosby[hrac] = nil
 		dalsi[hrac] = nil
-		kdeByl[hrac] = nil
 		hladil[hrac] = nil
-		xpKdy[hrac] = nil
 		local ted = os.clock()
 		for dvojice, kdy in navstevy do
 			if ted - kdy >= Pravidla.NAVSTEVA_ODSTUP then
@@ -326,14 +284,11 @@ function Prani.start()
 			end
 		end
 	end)
-	local minule = os.clock()
 	while true do
 		task.wait(1)
-		local ted = os.clock()
 		for _, hrac in Players:GetPlayers() do
-			tik(hrac, ted - minule)
+			tik(hrac)
 		end
-		minule = ted
 	end
 end
 

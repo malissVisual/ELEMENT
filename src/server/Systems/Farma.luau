@@ -18,7 +18,6 @@ local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
 local Tvorove = require(script.Parent.Tvorove)
 local Ukoly = require(script.Parent.Ukoly)
-local Partak = require(script.Parent.Partak)
 
 local Farma = {}
 
@@ -109,7 +108,6 @@ local function sklizet(hrac: Player, data: Data.DataHrace, index: number): boole
 	data.jidlo += jidlo
 	data.farma[index] = { plodina = "", hotovo = 0 }
 	Ukoly.pripsat(hrac, "harvest")
-	Partak.xp(hrac, Partak.XP.sklizen, "sklizen")
 	return true
 end
 

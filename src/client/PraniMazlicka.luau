@@ -13,7 +13,7 @@ local Styl = require(script.Parent.Styl)
 
 local PraniMazlicka = {}
 
-PraniMazlicka.IKONY = { pohladit = "Krizeni", svacina = "bobule", beh = "Beh", trik = "Tanec" } :: { [string]: string }
+PraniMazlicka.IKONY = { pohladit = "Krizeni", svacina = "bobule", vzit = "Sbirka", trik = "Tanec" } :: { [string]: string }
 PraniMazlicka.RUZOVA = Color3.fromRGB(255, 158, 196) -- napis prani v tmavem radku
 
 -- Prani tohoto mazlicka, nil = zrovna nic nechce
@@ -22,17 +22,17 @@ function PraniMazlicka.ceho(idTvora: number): Pravidla.DruhPrani?
 	return if id == idTvora then druh else nil
 end
 
--- Kratka veta, co chybi do dalsi urovne, a jeji barva. Jedna XP stoji jedno jidlo (server: Tvorove.nakrmit).
+-- Kolik hodu zbyva do dalsi urovne, nebo kolik jidla chybi na pristi hod, a barva vety (cisla: Druhy.davka).
 function PraniMazlicka.doUrovne(level: number, xp: number, jidlo: number): (string, Color3)
 	if level >= Config.TVOROVE.MAX_LEVEL then
 		return Texty.PETS_MAX, Styl.ZLATA
 	end
-	local chybi = math.max(1, Druhy.xpNaDalsi(level) - xp)
-	if jidlo < chybi then
-		return Texty.petsChybiJidlo(Styl.kratce(chybi - jidlo)), Styl.TLUMENA
+	local davka = Druhy.davka(level, xp)
+	if jidlo < davka then
+		return Texty.petsChybiJidlo(Styl.kratce(davka - jidlo)), Styl.TLUMENA
 	end
-	local davek = math.ceil(chybi / (Config.TVOROVE.JIDLA_NA_KRMENI * level))
-	return Texty.petsDavek(davek, level + 1), if davek == 1 then Styl.ZLATA else Styl.KREM
+	local hodu = Druhy.zbyvaHodu(level, xp)
+	return Texty.petsDavek(hodu, level + 1), if hodu == 1 then Styl.ZLATA else Styl.KREM
 end
 
 return PraniMazlicka

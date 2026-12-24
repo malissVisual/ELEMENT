@@ -242,7 +242,6 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, index: number, kus: 
 	pole[index] = novy
 	Data.zmeneno(majitel)
 	Ukoly.pripsat(kdo, if kdo == majitel then "clear" else "help")
-	Partak.xp(kdo, Partak.XP.uklid, "uklid")
 	local odmena = Config.ZONY.ODMENA[Prekazky.uroven(index, kus)]
 	local gem = false
 	if bedna then

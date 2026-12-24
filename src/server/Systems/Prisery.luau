@@ -4,7 +4,8 @@
 -- Kazda prisera je neviditelna kotva ve Workspace.Monsters s atributy Majitel, Druh, Zivoty, Plne, Stav a Od,
 -- vzhled a pohyb mezi kroky dela klient (Controllers/Prisery). Zpravy "Prisery":
 --   klient -> server: ("sek", id prisery) nebo ("okno", otevrene)
---   server -> klient: { akce = "vlna" | "rana" | "zahojeno" | "omdlel" | "zasah" | "smrt", ... }
+--   server -> klient: { akce = "vlna" | "rana" | "zahojeno" | "omdlel" | "vzdaly" | "vypad" | "zasah" | "smrt", ... }
+-- Partak hrace (Systems/Partak) na priseru vyrazi sam: "vypad" ukaze skok, zasah prijde o Pravidla.VYPAD pozdeji.
 -- Cas do dalsi vlny bezi jen majiteli, ktery je doma na Farmlandu, ma mazlicka a hybe se.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +13,7 @@ local RunService = game:GetService("RunService")
 
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Dvur = require(ReplicatedStorage.Shared.Dvur)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pravidla = require(ReplicatedStorage.Shared.Prisery)
@@ -172,7 +174,7 @@ local function bojuje(ostrov: Ostrovy.Ostrov): boolean
 	return arena ~= nil and arena:FindFirstChild(Arena.JMENO_SOUBOJE) ~= nil
 end
 
-local function zemrela(hrac: Player, kdo: Player, data: Data.DataHrace, h: Hra, p: Prisera)
+local function zemrela(hrac: Player, data: Data.DataHrace, h: Hra, p: Prisera)
 	local kde = p.kotva.Position
 	local zlato = Pravidla.odmena(p.druh, Tvorove.prijemZaMinutu(data))
 	local jidlo = if nahoda:NextNumber() < p.druh.jidlo then Pravidla.JIDLO else 0
@@ -182,22 +184,21 @@ local function zemrela(hrac: Player, kdo: Player, data: Data.DataHrace, h: Hra, 
 	end
 	data.jidlo += jidlo
 	Data.zmeneno(hrac)
-	Partak.xp(kdo, Pravidla.XP, "prisera")
 	poslatOkoli(kde, { akce = "smrt", id = p.id, druh = p.druh.id, kde = kde, zlato = zlato, jidlo = jidlo })
 	Tvorove.obnovit(hrac)
 end
 
--- Rana do prisery. od = odkud prisla (mistni souradnice), kvuli odhozeni.
-local function zasah(hrac: Player, kdo: Player, h: Hra, p: Prisera, kolik: number, krit: boolean, od: Vector3?, partak: boolean)
+-- Rana do prisery. od = odkud prisla (mistni souradnice), kvuli odhozeni. zivel = utocil partak, a cim.
+local function zasah(hrac: Player, h: Hra, p: Prisera, kolik: number, krit: boolean, od: Vector3?, zivel: string?)
 	local data = Data.data(hrac)
 	if not data or p.zivoty <= 0 or p.stav == "hlina" or p.stav == "zahrabava" then
 		return
 	end
 	p.zivoty -= kolik
 	p.kotva:SetAttribute("Zivoty", math.max(0, p.zivoty))
-	poslatOkoli(p.kotva.Position, { akce = "zasah", id = p.id, kolik = kolik, krit = krit, partak = partak })
+	poslatOkoli(p.kotva.Position, { akce = "zasah", id = p.id, kolik = kolik, krit = krit, zivel = zivel })
 	if p.zivoty <= 0 then
-		zemrela(hrac, kdo, data, h, p)
+		zemrela(hrac, data, h, p)
 	elseif od and p.druh.odhozeni > 0 then
 		local smer = (Vector3.new(p.telo.x, 0, p.telo.z) - od) * VODOROVNE
 		if smer.Magnitude > 0.05 then
@@ -239,9 +240,11 @@ local function sek(kdo: Player, id: unknown)
 				end
 				local od = ostrov.povrch:PointToObjectSpace(r.Position)
 				local krit = nahoda:NextNumber() < Pravidla.KRIT.SANCE
+				local staty = Partak.staty(kdo)
+				local sila = Pravidla.MEC + (if staty then staty.mec else 0)
 				task.delay(ZPOZDENI_RANY, function()
 					if table.find(h.seznam, p) then
-						zasah(hrac, kdo, h, p, Pravidla.MEC * (if krit then Pravidla.KRIT.NASOBEK else 1), krit, od, false)
+						zasah(hrac, h, p, sila * (if krit then Pravidla.KRIT.NASOBEK else 1), krit, od, nil)
 					end
 				end)
 				return
@@ -250,12 +253,43 @@ local function sek(kdo: Player, id: unknown)
 	end
 end
 
+-- Partak vyrazi na nejblizsi priseru u sveho pana. Plati i pro partaka hrace, ktery je tu na navsteve.
+local function vypad(hrac: Player, h: Hra, povrch: CFrame, kdo: Player, ted: number)
+	local jeho, r = hry[kdo], koren(kdo)
+	local druh = Druhy.najit(tostring(kdo:GetAttribute("PartakDruh")))
+	if not jeho or not r or not druh or ted - jeho.partakOd < Pravidla.PAUZA_PARTAKA or kdo:GetAttribute("OnCourse") == true then
+		return
+	end
+	local ja = povrch:PointToObjectSpace(r.Position)
+	local nejbliz: Prisera?, dal = nil, Pravidla.DOSAH_PARTAKA
+	for _, p in h.seznam do
+		local d = ((Vector3.new(p.telo.x, 0, p.telo.z) - ja) * VODOROVNE).Magnitude
+		if d < dal and p.stav ~= "hlina" and p.stav ~= "leze" and p.stav ~= "zahrabava" then
+			nejbliz, dal = p, d
+		end
+	end
+	local staty = if nejbliz then Partak.staty(kdo) else nil
+	if not nejbliz or not staty then
+		return
+	end
+	jeho.partakOd = ted
+	local cil = nejbliz
+	local zivel = druh.elementy[nahoda:NextInteger(1, #druh.elementy)]
+	poslatOkoli(cil.kotva.Position, { akce = "vypad", id = cil.id, kdo = kdo.UserId })
+	task.delay(Pravidla.VYPAD, function()
+		if table.find(h.seznam, cil) then
+			zasah(hrac, h, cil, staty.kousnuti, false, nil, zivel)
+		end
+	end)
+end
+
 local function rana(hrac: Player, h: Hra, povrch: CFrame, p: Prisera, ted: number)
-	h.rany += 1
+	local srdci = Pravidla.srdci(hrac:GetAttribute("PartakLevel"))
+	h.rany = math.min(h.rany, srdci - 1) + 1 -- kdo poslal partaka domu zraneny, omdli az dalsi ranou
 	h.ranaOd = ted
 	local postava = hrac.Character
-	if h.rany < Pravidla.RAN or not postava then
-		poslat(hrac, { akce = "rana", zbyva = Pravidla.RAN - h.rany, kde = p.kotva.Position })
+	if h.rany < srdci or not postava then
+		poslat(hrac, { akce = "rana", ran = h.rany, kde = p.kotva.Position })
 		return
 	end
 	-- Omdli: probudi se ve dvore u veze, o nic neprijde a prisery se zahrabou
@@ -295,20 +329,12 @@ local function krokPrisery(hrac: Player, h: Hra, povrch: CFrame, p: Prisera, ja:
 		Pravidla.odhodit(h.prekazky, t, p.hozX * KROK, p.hozZ * KROK, druh.polomer)
 	end
 	if not ja or not utoci then
-		-- Hrac je ve dvore, v okne nebo pryc: chvili ceka a pak to vzda
+		-- Hrac ma otevrene okno nebo je pryc: chvili ceka a pak to vzda (ve dvore to vzda hned, viz krok)
 		if p.stav ~= "ceka" then
 			p.stoji = ted
 			nastavStav(p, "ceka", ted)
 		elseif ted - p.stoji > Pravidla.CEKA then
 			nastavStav(p, "zahrabava", ted)
-			return
-		end
-		local vchod = Dvur.vchod()
-		if ja and Dvur.bezpeci(ja) then
-			local cx, cz = Pravidla.cekani(table.find(h.seznam, p) or 1)
-			Pravidla.krok(h.prekazky, t, cx, cz, druh.rychlost, KROK, druh.polomer, ted)
-			local uCile = math.abs(t.x - cx) + math.abs(t.z - cz) < 1.5
-			umistit(p, povrch, if uCile then vchod.X else cx, if uCile then vchod.Z else cz)
 		end
 		return
 	end
@@ -374,7 +400,7 @@ local function krok()
 		if h.rany > 0 and ted - h.ranaOd > Pravidla.LECENI then
 			h.rany -= 1
 			h.ranaOd = ted
-			poslat(hrac, { akce = "zahojeno", zbyva = Pravidla.RAN - h.rany })
+			poslat(hrac, { akce = "zahojeno", ran = h.rany })
 		end
 		if volny and ja and data.startHotov and #data.tvorove > 0 and #h.seznam == 0 then
 			h.zbyva -= KROK
@@ -392,25 +418,31 @@ local function krok()
 		if ted - h.prekazkyOd > OBNOVA_PREKAZEK then
 			h.prekazky, h.prekazkyOd = Pravidla.prekazky(data), ted
 		end
-		local utoci = volny and ja ~= nil and not Dvur.bezpeci(ja)
+		local vDvore = ja ~= nil and Dvur.bezpeci(ja)
+		local utoci = volny and not vDvore
+		-- Hrac vbehl do dvora: vsechny to hned vzdaji a zahrabou se (autor 24. 12.)
+		if vDvore then
+			local vzdaly = false
+			for _, p in h.seznam do
+				if p.stav ~= "zahrabava" then
+					nastavStav(p, "zahrabava", ted)
+					vzdaly = true
+				end
+			end
+			if vzdaly then
+				poslat(hrac, { akce = "vzdaly" })
+			end
+		end
 		for _, p in table.clone(h.seznam) do
 			if table.find(h.seznam, p) then
 				krokPrisery(hrac, h, povrch, p, if doma then ja else nil, utoci, ted)
 			end
 		end
-		-- Partak kousne nejblizsi priseru
-		local level = hrac:GetAttribute("PartakLevel")
-		if ja and utoci and typeof(level) == "number" and ted - h.partakOd > Pravidla.PAUZA_PARTAKA then
-			local nejbliz: Prisera?, dal = nil, Pravidla.DOSAH_PARTAKA
-			for _, p in h.seznam do
-				local d = ((Vector3.new(p.telo.x, 0, p.telo.z) - ja) * VODOROVNE).Magnitude
-				if d < dal and p.stav ~= "hlina" and p.stav ~= "leze" and p.stav ~= "zahrabava" then
-					nejbliz, dal = p, d
+		if utoci then
+			for _, kdo in Players:GetPlayers() do
+				if #h.seznam > 0 then
+					vypad(hrac, h, povrch, kdo, ted)
 				end
-			end
-			if nejbliz then
-				h.partakOd = ted
-				zasah(hrac, hrac, h, nejbliz, Pravidla.kousnuti(level), false, nil, true)
 			end
 		end
 	end

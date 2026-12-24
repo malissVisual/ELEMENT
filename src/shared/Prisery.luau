@@ -4,9 +4,9 @@
 -- Souradnice jsou mistni souradnice Farmlandu (Obrys): -Z k clunu. Hrac od mola hledi k +Z, vpravo ma -X (vez).
 local Config = require(script.Parent.Config)
 local Dekorace = require(script.Parent.Dekorace)
-local Dvur = require(script.Parent.Dvur)
 local Hora = require(script.Parent.Hora)
 local Obrys = require(script.Parent.Obrys)
+local Partak = require(script.Parent.Partak)
 local Stavby = require(script.Parent.Stavby)
 local Zony = require(script.Parent.Zony)
 
@@ -33,8 +33,7 @@ Prisery.DRUHY = {
 	{ id = "balvan", zivoty = 90, rychlost = 5, polomer = 2.4, vyska = 5.4, dosah = 5.8, naprah = 0.85, pauza = 2.2, odhozeni = 0, zlato = 20, podil = 0.2, jidlo = 0.5 },
 } :: { Druh }
 Prisery.STROP_ZLATA = 400 -- nejvys za jednu priseru
-Prisery.JIDLO = Config.TVOROVE.JIDLA_NA_KRMENI -- jedno krmeni
-Prisery.XP = 3 -- partakovi toho, kdo priseru porazil
+Prisery.JIDLO = 20 -- jeden hod pro mazlicka na urovni 2 (Druhy.hod)
 
 -- Vlny. Cas bezi, jen kdyz je majitel doma a hybe se.
 Prisery.PRVNI = 75 -- sekund do prvni vlny v navsteve
@@ -43,20 +42,23 @@ Prisery.NEJVYS = 5 -- zivych na jednom ostrove
 Prisery.VAROVANI = 4.5 -- jak dlouho se hlina jen trese
 Prisery.LEZE = 0.7 -- a jak dlouho prisera leze ven
 Prisery.ZAHRABAVA = 0.9
-Prisery.CEKA = 14 -- kolik sekund stoji u dvora (nebo u hrace, ktery ma otevrene okno), nez to vzda
+Prisery.CEKA = 14 -- kolik sekund stoji u hrace, ktery ma otevrene okno, nez to vzda (ve dvore to vzda hned)
 
 -- Hrac
-Prisery.RAN = 3 -- po teto rane omdli
+Prisery.RAN = 3 -- po teto rane omdli; partak od Junior pridava srdce (Partak.srdce)
 Prisery.NEZRANITELNY = 1.5 -- sekund po rane
 Prisery.LECENI = 8 -- za jak dlouho bez rany se jedna zahoji
 Prisery.MEC = 10
 Prisery.KRIT = { SANCE = 0.15, NASOBEK = 2 }
 Prisery.DOSAH_MECE = 7.5 -- od hrace k okraji prisery
 Prisery.PAUZA_MECE = 0.38 -- sekund mezi svihy
-Prisery.DOSAH_PARTAKA = 14
-Prisery.PAUZA_PARTAKA = 2.4
-function Prisery.kousnuti(level: number): number
-	return 4 + level
+Prisery.DOSAH_PARTAKA = 16 -- od hrace k prisere, na kterou partak vyrazi
+Prisery.PAUZA_PARTAKA = 2
+Prisery.VYPAD = 0.36 -- za jak dlouho od vyrazeni partak dopadne na priseru
+
+-- Kolik srdci ma hrac s partakem dane urovne (nil = bez partaka)
+function Prisery.srdci(levelPartaka: unknown): number
+	return Prisery.RAN + Partak.srdce(levelPartaka)
 end
 
 function Prisery.odmena(druh: Druh, prijem: number): number
@@ -243,13 +245,6 @@ function Prisery.odhodit(prekazky: { Prekazka }, t: Telo, dx: number, dz: number
 		t.x += dx
 		t.z += dz
 	end
-end
-
--- Kde prisery cekaji, kdyz je hrac ve dvore: na ceste pred vchodem, celem k nemu
-function Prisery.cekani(poradi: number): (number, number)
-	local vchod = Dvur.vchod()
-	local rada = (poradi - 1) % 2
-	return 4 * rada - 0.5, vchod.Z + (math.floor((poradi - 1) / 2) - 1 + 0.5 * rada) * 5
 end
 
 -- Kde prisera vyleze: pred jeskyni v hore, kdyz k ni hrac nema daleko, jinak ze zeme kus od nej.

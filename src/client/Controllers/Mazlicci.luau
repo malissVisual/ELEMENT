@@ -16,6 +16,7 @@ local Boj = require(ReplicatedStorage.Shared.Boj)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
+local PravidlaPartaka = require(ReplicatedStorage.Shared.Partak)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -227,6 +228,7 @@ type Karta = {
 	vypln: Frame,
 	prani: Frame, -- kolecko s obrazkem prani
 	praniZnak: Frame,
+	sHracem: Frame, -- odznak With you
 	tvor: number, -- id mazlicka na karte (0 = zadny)
 	kde: number, -- poradi v mrizce, na ktere karta stoji
 	podpis: string,
@@ -281,6 +283,46 @@ local function carkovany(ram: Frame, w: number, h: number, barva: Color3)
 	for y = 10, h - 18, 14 do
 		carka(0, y, 3, 8)
 		carka(w - 3, y, 3, 8)
+	end
+end
+
+-- Karta nad mazlickem: co da hraci, kdyz s nim jde (utok, mec, srdce, schopnost). Vraci funkci na prekresleni.
+local function kartaSebou(rodic: Frame): (Tvor?, boolean) -> ()
+	local f = Styl.ram(rodic, "WalksWithYou", 6, 6, 252, 48, Styl.INK, 9)
+	f.BackgroundTransparency = 0.2
+	f.ZIndex = 3
+	local nadpis = Styl.text(f, "Title", 7, 1, 174, 21, 15, Styl.KREM, Enum.TextXAlignment.Left)
+	local utok = Styl.text(f, "Hits", 184, 1, 61, 21, 15, Styl.ZLATA, Enum.TextXAlignment.Right)
+	local function dilek(x: number, w: number): (Frame, TextLabel)
+		local d = Styl.ram(f, "Perk", x, 23, w, 22, Styl.VNITREK, 7)
+		return Obrazky.misto(d, UDim2.fromOffset(12, 11), 17), Styl.text(d, "Value", 23, 0, w - 26, 22, 14, Styl.KREM, Enum.TextXAlignment.Left)
+	end
+	local mecZnak, mec = dilek(4, 72)
+	local srdceZnak, srdce = dilek(79, 77)
+	local umiZnak, umi = dilek(159, 89)
+	Obrazky.nastav(mecZnak, "Souboj")
+	Obrazky.nastav(srdceZnak, "Krizeni")
+	local jdeMinule: number? = nil
+	return function(tvor: Tvor?, jde: boolean)
+		local druh = if tvor then Druhy.najit(tvor.druh) else nil
+		f.Visible = druh ~= nil
+		if not tvor or not druh then
+			return
+		end
+		local s = PravidlaPartaka.staty(druh.id, tvor.level, tvor.trenink)
+		local T = Texty.PETS_SEBOU
+		nadpis.Text = if jde then T.jde else T.kdyby
+		f.BackgroundColor3 = if jde then Styl.ZELENA:Lerp(Styl.INK, 0.55) else Styl.INK
+		utok.Text = T.utok(s.kousnuti)
+		mec.Text = T.mec(s.mec)
+		srdce.Text = T.srdce(s.srdce, Config.TVOROVE.FAZE[2])
+		srdce.TextColor3 = if s.srdce > 0 then Styl.KREM else Styl.TLUMENA
+		umi.Text = PravidlaPartaka.schopnost(druh.id)
+		Obrazky.nastav(umiZnak, druh.elementy[1])
+		if jde and jdeMinule == 0 then
+			Styl.poskocit(f, 0.85)
+		end
+		jdeMinule = if jde then tvor.id else 0
 	end
 end
 
@@ -343,8 +385,10 @@ local function postavit()
 		kruh.BackgroundTransparency = 0.9
 	end
 	Styl.ram(jeviste, "Cover", 0, 176, 264, 40, Styl.VNITREK)
-	local plocha = Styl.ram(jeviste, "Pet", 0, 0, 264, 180)
-	local scena = Obrazky.scena(plocha, 264 / 180)
+	-- Nad mazlickem lezi karta kartaSebou, bez partaka ma celou vysku
+	local nahore = if Config.PROTOTYP.PARTAK then 44 else 0
+	local plocha = Styl.ram(jeviste, "Pet", 0, nahore, 264, 180 - nahore)
+	local scena = Obrazky.scena(plocha, 264 / (180 - nahore))
 
 	local detail = Styl.ram(jeviste, "Detail", 0, 176, 264, 166)
 	local jmenovka = Styl.ram(detail, "NameRow", 14, 6, 190, 28)
@@ -383,13 +427,9 @@ local function postavit()
 	local sPartakem = Config.PROTOTYP.PARTAK == true
 	local vzit = Styl.tlacitko(detail, "TakeAlong", 111, 118, 94, 42, Styl.MODRA, 15)
 	vzit.t.Visible = sPartakem
-	local vyhoda = Styl.text(jeviste, "Perk", 12, 10, 240, 24, 15, Styl.KREM)
-	vyhoda.BackgroundColor3 = Styl.INK
-	vyhoda.BackgroundTransparency = 0.35
-	vyhoda.ZIndex = 3
-	Styl.zaoblit(vyhoda, 8)
+	local sebou = if sPartakem then kartaSebou(jeviste) else nil
 	-- Bublina s pranim vybraneho mazlicka
-	local mrak = Styl.ram(jeviste, "Wish", 122, 42, 132, 32, Styl.KREM, 14)
+	local mrak = Styl.ram(jeviste, "Wish", 122, 60, 132, 32, Styl.KREM, 14)
 	mrak.ZIndex = 4
 	mrak.Visible = false
 	Styl.obtah(mrak, Styl.INK, 2.5)
@@ -431,7 +471,9 @@ local function postavit()
 		detail.Visible = tvor ~= nil
 		plocha.Visible = tvor ~= nil
 		prazdno.Visible = tvor == nil
-		vyhoda.Visible = sPartakem and tvor ~= nil
+		if sebou then
+			sebou(tvor, tvor ~= nil and Partak.zvoleny() == tvor.id)
+		end
 		local prani = if tvor then PraniMazlicka.ceho(tvor.id) else nil
 		mrak.Visible = prani ~= nil
 		if prani and prani ~= prosi then
@@ -496,7 +538,6 @@ local function postavit()
 			local jde = Partak.zvoleny() == tvor.id
 			vzit.napis.Text = if jde then Texty.PETS_DOMU else Texty.PETS_VZIT
 			vzit.t.BackgroundColor3 = if jde then Styl.ZALOZKA else Styl.VYLEPSENI
-			vyhoda.Text = Partak.vyhoda(tvor.druh)
 		end
 	end
 
@@ -515,7 +556,7 @@ local function postavit()
 	end, 1)
 	hrac:GetAttributeChangedSignal("PartakId"):Connect(function()
 		if okno.jeOtevrene() then
-			kreslitDetail()
+			kreslit() -- i odznak na karte
 		end
 	end)
 	hrac:GetAttributeChangedSignal("Prani"):Connect(function()
@@ -591,7 +632,14 @@ local function postavit()
 		prani.Visible = false
 		Styl.obtah(prani, Styl.INK, 2.5)
 		local praniZnak = Obrazky.misto(prani, UDim2.fromScale(0.5, 0.5), 22)
-		local k: Karta = { b = b, obtah = obtah, podklad = podklad, portret = portret, uroven = uroven, zivly = zivly, jmeno = nazev, vypln = plno, prani = prani, praniZnak = praniZnak, tvor = 0, kde = 0, podpis = "" }
+		local sHracem = Styl.ram(b, "WithYou", 5, 62, 66, 21, Styl.ZELENA, 7)
+		sHracem.ZIndex = 4
+		sHracem.Visible = false
+		Styl.obtah(sHracem, Styl.INK, 2)
+		local sHracemText = Styl.text(sHracem, "Text", 3, 0, 60, 20, 14)
+		sHracemText.Text = Texty.PETS_SEBOU.odznak
+		Styl.obrys(sHracemText, 1.5)
+		local k: Karta = { sHracem = sHracem, b = b, obtah = obtah, podklad = podklad, portret = portret, uroven = uroven, zivly = zivly, jmeno = nazev, vypln = plno, prani = prani, praniZnak = praniZnak, tvor = 0, kde = 0, podpis = "" }
 		prst(b, function()
 			if k.tvor ~= 0 and k.tvor ~= vybrany then
 				vybrany = k.tvor
@@ -625,7 +673,8 @@ local function postavit()
 		k.b.Visible = true
 		local vybrana = tvor.id == vybrany
 		local prani = PraniMazlicka.ceho(tvor.id)
-		local podpis = `{tvor.id}:{tvor.druh}:{tvor.level}:{tvor.xp}:{vybrana}:{prani or ""}`
+		local jde = Partak.zvoleny() == tvor.id
+		local podpis = `{tvor.id}:{tvor.druh}:{tvor.level}:{tvor.xp}:{vybrana}:{prani or ""}:{jde}`
 		if k.podpis == podpis then
 			return
 		end
@@ -643,6 +692,7 @@ local function postavit()
 		Obrazky.portret(k.portret, druh.id, false, Druhy.faze(tvor.level))
 		k.uroven.Text = tostring(tvor.level)
 		k.jmeno.Text = druh.jmeno
+		k.sHracem.Visible = jde
 		k.prani.Visible = prani ~= nil
 		if prani then
 			Obrazky.nastav(k.praniZnak, PraniMazlicka.IKONY[prani])
