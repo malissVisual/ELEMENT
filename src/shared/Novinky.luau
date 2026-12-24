@@ -16,6 +16,7 @@ local Novinky: { Vydani } = {
 			{ ikona = "Sbirka", nazev = "4 throws, 1 level", popis = "Every throw has a fixed price. Pets now grow from food only." },
 			{ ikona = "Gemy", nazev = "Your own gem mine", popis = "Open the cave at the end of Farmland. Its cart now digs gems for you!" },
 			{ ikona = "Hrad", nazev = "Stone walls to the shore", popis = "A real castle wall guards your tower yard. Run inside and monsters give up." },
+			{ ikona = "susenka", nazev = "Calmer pets, real snacks", popis = "Pets ask for things less often. Buy them cookies at the new Snack Stand!" },
 			{ ikona = "Kniha", nazev = "Play your own way", popis = "Arrows only guide your first steps. Later, press Q and pick a quest to follow." },
 			{ ikona = "Build", nazev = "Tidy building", popis = "Press B to build and P for pets. Buildings keep a small gap between them." },
 			{ ikona = "Farma", nazev = "Leafier islands", popis = "Trees, bushes and rocks are made of smaller bricks, and gold coins shine." },

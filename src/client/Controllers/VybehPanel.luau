@@ -329,7 +329,6 @@ local function postavit(): ScreenGui
 			local od = ted - r.radostOd
 			local raduje = od < RADOST
 			r.obtah.Color = if raduje then ZLATA else Styl.INK
-			r.krmit.obtah.Color = if r.prosi == "svacina" and ted * 2 % 1 < 0.5 then ZLATA else Styl.INK
 			if r.prosi then
 				r.bublina.Rotation = math.sin(ted * 4) * 8
 			end

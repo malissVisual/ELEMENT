@@ -274,6 +274,24 @@ V.Gemy = [[
 ......#bj#......
 .......##.......
 ................]]
+-- susenka (svacina ze stanku)
+V.susenka = [[
+................
+.....######.....
+...##tttttt##...
+..#ttkkttttwt#..
+.#tttkktttttwt#.
+.#ttttttttkktt#.
+#tttttttttkktta#
+#tkktttttttttta#
+#tkktttkkttttaa#
+#ttttttkkttttaa#
+#tttttttttkktaa#
+.#ttttttttkkaa#.
+.#atkktttttaaa#.
+..#akkaaaaaaa#..
+...##aaaaaa##...
+.....######.....]]
 -- jahoda (jidlo i plodina Berries)
 V.bobule = [[
 .......##.......

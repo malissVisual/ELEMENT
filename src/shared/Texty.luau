@@ -1437,6 +1437,19 @@ Texty.PRANI = {
 	trik = "Watch this!",
 	hladit = "Pet",
 	nakrmit = "Give snack",
+	shanet = "Find a snack", -- vyzva, kdyz hrac zadnou svacinu nema
+	kdeKoupit = "Buy it at the Snack Stand!",
+	plno = "Bag is full",
+	koupeno = "+1 snack",
+	koupit = function(cena: number): string
+		return `Buy snack · {cena} gold`
+	end,
+	stanek = function(mam: number, vejde: number): string
+		return `Snacks {mam}/{vejde}`
+	end,
+	malo = function(chybi: number): string
+		return `Need {chybi} more gold`
+	end,
 	tancovat = "Do a trick",
 	vzitSebou = "Take along",
 	cizi = function(majitel: string, mazlicek: string): string

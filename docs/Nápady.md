@@ -54,6 +54,7 @@ Co znamená stav: **čeká** = ještě se nezačalo · **dělá se** = někdo na
 | N37 | Krmení: každý level jako vylepšení, jídlo petovi házet a vidět, jak jí a reaguje. | Vlastní obrazovka s živým petem, jídlo se hází prstem nebo myší, řada kostek ukazuje, co který level přidá. | hotovo (0.44.0) |
 | N38 | Lepší celková atmosféra hry. | Jednotné světlo pro ráno, den, západ a noc, nálada podle ostrova, vítr a život na moři. | hotovo (0.44.0) |
 | N39 | Jeskyně má být příjem drahokamů, odemkne se na konci Farmlandu. | Vozík v Crystal Mine dává místo zlata 1 gem za 10 minut, nejvýš 4 najednou. Po koupi parcely 7 čeká plný vozík. | hotovo (0.44.1), ověřeno v Play |
+| N40 | Mazlíčci pořád něco chtějí, zmírnit. Svačina má být něco jiného než jídlo a kupuje se na rohu ostrova. | Přání přijde asi jednou za 6 minut (dřív za 2) a není vidět z dálky. U mola naproti věži stojí Snack Stand, svačina stojí zlato, hráč unese 5 a mazlíček za ni dá dvojnásobnou odměnu. XP nedává. | hotovo (0.44.1), ověřeno v Play |
 
 ## 🧪 Návrhy k rozhodnutí
 

@@ -1,17 +1,19 @@
 --!strict
 -- Hlazeni a prani mazlicku (prototyp, Config.PROTOTYP.PRANI): server rozhoduje, kdy ma ktery mazlicek prani,
 -- jestli bylo splnene, a o odmene. Vsechno drzi jen v pameti. Bubliny a pohyb kresli Controllers/Prani.
---   pohladit  zprava Prani od majitele        svacina  bezne krmeni (Tvorove.poNakrmeni)
+--   pohladit  zprava Prani od majitele        svacina  zprava Prani, ubere svacinu ze stanku u mola
 --   vzit      hrac si ho vzal s sebou (Partak.poVolbe)   trik   trik partaka (Partak.poTriku)
 -- Zpravy klientum: { akce = "hladi", kdo, majitel, tvor, zlato? } a
 --                  { akce = "splneno", majitel, tvor, druh, jidlo, zlato }
+-- Jen kupujicimu:  { akce = "koupeno" | "plno" | "malo", majitel, misto, chybi? } stanek (Shared.Stanek)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Pravidla = require(ReplicatedStorage.Shared.Prani)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stanek = require(ReplicatedStorage.Shared.Stanek)
+local Texty = require(ReplicatedStorage.Shared.Texty)
 local Brzda = require(script.Parent.Parent.Brzda)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
@@ -101,7 +103,7 @@ local function splnit(hrac: Player, druh: Pravidla.DruhPrani, id: number): boole
 		return false
 	end
 	zrusit(hrac)
-	local zlato = Pravidla.zlato(Tvorove.prijemZaMinutu(data))
+	local zlato = Pravidla.odmena(druh, Tvorove.prijemZaMinutu(data))
 	Data.pridatZlato(hrac, zlato)
 	data.jidlo += Pravidla.JIDLO
 	Data.zmeneno(hrac)
@@ -112,8 +114,8 @@ end
 
 local function muze(data: Data.DataHrace, tvor: Data.Tvor, druh: Pravidla.DruhPrani): boolean
 	if druh == "svacina" then
-		-- Hod ma pevnou cenu: bez jidla na cely hod by prani neslo splnit
-		return tvor.level < Config.TVOROVE.MAX_LEVEL and data.jidlo >= Druhy.davka(tvor.level, tvor.xp)
+		-- Bez svaciny a bez zlata na ni by prani neslo splnit
+		return data.svaciny > 0 or data.zlato >= Pravidla.cenaSvaciny(Tvorove.prijemZaMinutu(data))
 	elseif druh == "trik" then
 		return jePartak(data, tvor)
 	elseif druh == "vzit" then
@@ -146,7 +148,7 @@ end
 
 local function poprosit(hrac: Player, data: Data.DataHrace, tvor: Data.Tvor, druh: Pravidla.DruhPrani)
 	prosby[hrac] = {
-		tvor = tvor.id, druh = druh, konec = os.clock() + Pravidla.TRVA, partak = jePartak(data, tvor),
+		tvor = tvor.id, druh = druh, konec = os.clock() + (if druh == "svacina" then Pravidla.TRVA_SVACINA else Pravidla.TRVA), partak = jePartak(data, tvor),
 	}
 	zverejnit(hrac)
 end
@@ -225,6 +227,70 @@ local function pohladit(kdo: Player, majitelId: unknown, id: unknown)
 	end
 end
 
+-- Hrac dal mazlickovi svacinu, o kterou si rekl. Bez prani se svacina neubere.
+local function datSvacinu(hrac: Player, id: unknown)
+	local data = Data.data(hrac)
+	local p = prosby[hrac]
+	if typeof(id) ~= "number" or not smiHladit(hrac) or not data or not p or p.druh ~= "svacina" or p.tvor ~= id then
+		return
+	end
+	local tvor = najitTvora(data, id)
+	if tvor and uMazlicka(hrac, hrac, data, tvor) and Data.pridatSvaciny(hrac, -1) then
+		splnit(hrac, "svacina", id)
+	end
+end
+
+-- Stanek: vyzva ukazuje cenu a zasobu. Plati se cena, kterou hrac na vyzve prave vidi (atribut Cena).
+local function popsatStanek(model: Instance, data: Data.DataHrace)
+	local vyzva = model:FindFirstChildWhichIsA("ProximityPrompt", true)
+	if vyzva then
+		local cena = Pravidla.cenaSvaciny(Tvorove.prijemZaMinutu(data))
+		model:SetAttribute("Cena", cena)
+		vyzva.ActionText = if data.svaciny >= Pravidla.SVACIN then Texty.PRANI.plno else Texty.PRANI.koupit(cena)
+		vyzva.ObjectText = Texty.PRANI.stanek(data.svaciny, Pravidla.SVACIN)
+	end
+end
+
+local function koupit(hrac: Player, model: Model, ostrov: Ostrovy.Ostrov)
+	local data = Data.data(hrac)
+	local cena = model:GetAttribute("Cena")
+	if not data or typeof(cena) ~= "number" then
+		return
+	end
+	local z: { [string]: any } = { akce = "koupeno", majitel = hrac.UserId, misto = (Stanek.misto(ostrov.povrch) * CFrame.new(0, 2.6, -2.6)).Position }
+	if data.svaciny >= Pravidla.SVACIN then
+		z.akce = "plno"
+	elseif Data.pridatZlato(hrac, -cena) then
+		Data.pridatSvaciny(hrac, 1)
+	else
+		z.akce, z.chybi = "malo", cena - data.zlato
+	end
+	popsatStanek(model, data)
+	Sit.zprava("Prani"):FireClient(hrac, z)
+end
+
+local function postavitStanek(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
+	local stary = ostrov.obsah:FindFirstChild("SnackStand")
+	if stary then
+		popsatStanek(stary, data)
+		return
+	end
+	local hrac = ostrov.vlastnik
+	local model = Stanek.postavit(Stanek.misto(ostrov.povrch))
+	popsatStanek(model, data)
+	local vyzva = model:FindFirstChildWhichIsA("ProximityPrompt", true)
+	if vyzva then
+		vyzva:SetAttribute("Majitel", hrac.UserId)
+		vyzva:AddTag("OwnerPrompt") -- hostovi se vyzva schova (Controllers/Naradi)
+		vyzva.Triggered:Connect(function(kdo: Player)
+			if kdo == hrac then
+				koupit(hrac, model, ostrov)
+			end
+		end)
+	end
+	model.Parent = ostrov.obsah
+end
+
 -- Zkusebni nabidka (Systems/Zkouska): kazde stisknuti da dalsi druh prani nejblizsim mazlickum
 local zkousek = 0
 function Prani.zkusebne(hrac: Player)
@@ -233,7 +299,6 @@ function Prani.zkusebne(hrac: Player)
 	if not data or not kde or not Config.PROTOTYP.PRANI then
 		return
 	end
-	data.jidlo = math.max(data.jidlo, Druhy.hod(Config.TVOROVE.MAX_LEVEL))
 	for _ = 1, #Pravidla.DRUHY do
 		zkousek += 1
 		local druh = Pravidla.DRUHY[(zkousek - 1) % #Pravidla.DRUHY + 1]
@@ -260,10 +325,14 @@ function Prani.start()
 	if not Config.PROTOTYP.PRANI then
 		return
 	end
-	Sit.zprava("Prani").OnServerEvent:Connect(pohladit)
-	Tvorove.poNakrmeni(function(hrac: Player, id: number)
-		splnit(hrac, "svacina", id)
+	Sit.zprava("Prani").OnServerEvent:Connect(function(kdo: Player, majitelId: unknown, id: unknown, co: unknown)
+		if co == "svacina" then
+			datSvacinu(kdo, id)
+		else
+			pohladit(kdo, majitelId, id)
+		end
 	end)
+	Tvorove.pridatStavitele(postavitStanek)
 	Partak.poVolbe(function(hrac: Player, id: number)
 		splnit(hrac, "vzit", id)
 	end)

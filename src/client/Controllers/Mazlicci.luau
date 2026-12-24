@@ -931,9 +931,8 @@ local function postavit()
 			novyStitek.Visible = sviti
 			sbirka.obtah.Color = if sviti and ted * 2 % 1 < 0.5 then Styl.ZLATA else Styl.INK
 			vejceStitek.Visible = sluzby.vejceVChovne()
-			-- Bublina se pohupuje; kdyz ma mazlicek chut na svacinu, blika tlacitko Feed
+			-- Bublina se pohupuje
 			mrak.Rotation = math.sin(ted * 3) * 2
-			krmit.obtah.Color = if prosi == "svacina" and ted * 2 % 1 < 0.5 then Styl.ZLATA else Styl.INK
 		end)
 	end)
 end

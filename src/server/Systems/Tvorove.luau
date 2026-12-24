@@ -800,12 +800,6 @@ function Tvorove.ukazatKrmeni(hrac: Player, tvor: Data.Tvor, pred: number)
 	})
 end
 
--- funkce(hrac, id mazlicka) po kazdem nakrmeni (Systems/Prani)
-local poNakrmeni: { (hrac: Player, id: number) -> () } = {}
-function Tvorove.poNakrmeni(funkce: (hrac: Player, id: number) -> ())
-	table.insert(poNakrmeni, funkce)
-end
-
 -- Nakrmi tvora jednim hodem (Druhy.davka): jidlo se zmeni na XP, ctvrty hod zvedne level. Bez cele davky nic.
 local function nakrmit(hrac: Player, idTvora: unknown)
 	local data = prijmout(hrac)
@@ -840,9 +834,6 @@ local function nakrmit(hrac: Player, idTvora: unknown)
 		Tvorove.ukazatKrmeni(hrac, tvor, pred)
 	end
 	obnovit(hrac)
-	for _, funkce in poNakrmeni do
-		funkce(hrac, tvor.id)
-	end
 end
 
 -- Krizeni (den 12, od 20. 12. v chovne): dva ruzni tvorove zacnou v chovne krizeni. Vysledek se

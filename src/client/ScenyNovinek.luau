@@ -236,7 +236,7 @@ local SCENY: { [string]: (j: Jeviste) -> Hybat } = {
 
 local PODLE_IKONY: { [string]: string } = {
 	Hnizdo = "vejce", Hrad = "vejce", Krizeni = "laska", Pristav = "more", Plachty = "more",
-	Build = "stavba", Zeme = "stavba", Obchod = "stavba", Most = "stavba", Farma = "farma", bobule = "farma", kukurice = "farma",
+	Build = "stavba", Zeme = "stavba", Obchod = "stavba", Most = "stavba", Farma = "farma", bobule = "farma", susenka = "farma", kukurice = "farma",
 	Dojo = "souboj", Souboj = "souboj", Koruna = "souboj", Arena = "souboj", Passy = "vecer", Hvezda = "vecer", Cas = "vecer", hvezda = "vecer",
 	Najit = "poklad", Zlato = "poklad", Gemy = "poklad",
 }

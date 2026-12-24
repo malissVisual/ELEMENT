@@ -894,17 +894,22 @@ function Prochazka.nejblizsi(misto: Vector3, dosah: number): Vector3?
 end
 
 -- Nejblizsi mazlicek ve vybehu, ktereho jde pohladit: nehybe jim scena krmeni a stoji do `dosah` studu od mista
--- (vodorovne, od kraje jeho pudorysu). Hleda na vsech ostrovech, ktere jsou videt.
-function Prochazka.kPohlazeni(misto: Vector3, dosah: number): Model?
+-- (vodorovne, od kraje jeho pudorysu). Hleda na vsech ostrovech, ktere jsou videt. `prednost` (mazlicek s pranim)
+-- vyhraje nad blizsim, kdyz je sam v dosahu.
+function Prochazka.kPohlazeni(misto: Vector3, dosah: number, prednost: Model?): Model?
 	local ted = os.clock()
+	local cely = dosah
 	local nej: Model? = nil
 	for model, stav in chuze do
 		if ted - stav.naposled < 0.5 and stav.kostra and model.Parent then
 			local k = model:GetPivot().Position - misto
 			local d = math.sqrt(k.X * k.X + k.Z * k.Z) - stav.polomer
-			if d < dosah and math.abs(k.Y) < 9 then
+			if d < (if model == prednost then cely else dosah) and math.abs(k.Y) < 9 then
 				local rezie = model:GetAttribute("Rezie")
 				if typeof(rezie) ~= "number" or ted >= rezie then
+					if model == prednost then
+						return model
+					end
 					dosah = d
 					nej = model
 				end

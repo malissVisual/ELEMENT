@@ -13,7 +13,7 @@ local Styl = require(script.Parent.Styl)
 
 local PraniMazlicka = {}
 
-PraniMazlicka.IKONY = { pohladit = "Krizeni", svacina = "bobule", vzit = "Sbirka", trik = "Tanec" } :: { [string]: string }
+PraniMazlicka.IKONY = { pohladit = "Krizeni", svacina = "susenka", vzit = "Sbirka", trik = "Tanec" } :: { [string]: string }
 PraniMazlicka.RUZOVA = Color3.fromRGB(255, 158, 196) -- napis prani v tmavem radku
 
 -- Prani tohoto mazlicka, nil = zrovna nic nechce

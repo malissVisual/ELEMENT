@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Dekorace = require(ReplicatedStorage.Shared.Dekorace)
 local Dul = require(ReplicatedStorage.Shared.Dul)
+local Prani = require(ReplicatedStorage.Shared.Prani)
 local Lov = require(ReplicatedStorage.Shared.Lov)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
@@ -97,6 +98,7 @@ export type DataHrace = {
 	tym: { number }, -- id mazlicku do areny v poradi nastupu (Systems/Souboje), nejvys Boj.TYM
 	poklad: Poklady.Poklad, -- kusy mapy a zakopana truhla (Shared.Poklady)
 	dul: number?, -- os.time posledniho vybrani dolu v jeskyni (Shared.Dul), nil = jeste neni otevreny
+	svaciny: number, -- svaciny ze stanku u mola (Shared.Prani), neni to jidlo
 	krystaly: number, -- krystaly z jeskyne na trenink mazlicku (Shared.Trenink)
 	zily: { number }, -- os.time, kdy krystalove zily v jeskyni dorostou (Shared.Dul.nacistZily), 0 = plna
 	skalky: { [string]: number }, -- hnizda na skalkach v mori (Shared.Skalky): zivel -> os.time, od kdy je hraci zase plne
@@ -225,6 +227,7 @@ local function noveData(): DataHrace
 		hrad = 0,
 		hnizdo = 0,
 		gemy = 0,
+		svaciny = Prani.SVACIN_NA_ZACATEK,
 		krystaly = 0,
 		zily = Dul.nacistZily(nil, 0),
 		nakupy = {},
@@ -473,6 +476,7 @@ local function opravit(ulozene: any): DataHrace
 		data.hrad = if typeof(hrad) == "number" and hrad % 1 == 0 then math.clamp(hrad, 0, #Config.HRAD.CENA_HNIZDA) else 0
 		data.hnizdo = if typeof(hnizdo) == "number" and hnizdo % 1 == 0 then math.clamp(hnizdo, 0, #Config.HRAD.RYCHLOST) else 0
 		data.gemy = if typeof(gemy) == "number" and gemy == gemy then math.max(0, math.floor(gemy)) else 0
+		data.svaciny = Prani.nacistSvaciny(ulozene.svaciny)
 		local krystaly = ulozene.krystaly
 		data.krystaly = if typeof(krystaly) == "number" and krystaly == krystaly then math.clamp(math.floor(krystaly), 0, 1e6) else 0
 		if typeof(ulozene.nakupy) == "table" then
@@ -785,6 +789,7 @@ end
 local function ukazat(hrac: Player, data: DataHrace)
 	hrac:SetAttribute("Zlato", data.zlato)
 	hrac:SetAttribute("Gemy", data.gemy)
+	hrac:SetAttribute("Svaciny", data.svaciny)
 end
 
 function Data.data(hrac: Player): DataHrace?
@@ -826,6 +831,19 @@ function Data.pridatGemy(hrac: Player, kolik: number): boolean
 		return false
 	end
 	profil.data.gemy = nove
+	profil.zmeneno = true
+	ukazat(hrac, profil.data)
+	return true
+end
+
+-- Prida svaciny (zaporne cislo ubere). false = data nejsou nactena, hrac zadnou nema nebo vic neunese.
+function Data.pridatSvaciny(hrac: Player, kolik: number): boolean
+	local profil = profily[hrac]
+	local nove = if profil then profil.data.svaciny + kolik else -1
+	if not profil or nove < 0 or nove > Prani.SVACIN then
+		return false
+	end
+	profil.data.svaciny = nove
 	profil.zmeneno = true
 	ukazat(hrac, profil.data)
 	return true
