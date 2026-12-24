@@ -637,7 +637,7 @@ local function postavit()
 		sHracem.ZIndex = 4
 		sHracem.Visible = false
 		Styl.obtah(sHracem, Styl.OKRAJ, 2)
-		local sHracemText = Styl.text(sHracem, "Text", 3, 0, 60, 20, 14)
+		local sHracemText = Styl.text(sHracem, "Text", 2, 0, 62, 20, 16)
 		sHracemText.Text = Texty.PETS_SEBOU.odznak
 		Styl.obrys(sHracemText, 1.5)
 		local k: Karta = { sHracem = sHracem, b = b, obtah = obtah, podklad = podklad, portret = portret, uroven = uroven, zivly = zivly, jmeno = nazev, vypln = plno, prani = prani, praniZnak = praniZnak, tvor = 0, kde = 0, podpis = "" }

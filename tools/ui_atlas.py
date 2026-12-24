@@ -1,6 +1,7 @@
 """Ikony UI: slozi archy z Canvy do jednoho obrazku pro Roblox a hlida, ze zadna ikona nechybi.
 
 py -3 -I tools/ui_atlas.py slozit   archy builds/ui/ikony/arch1..4.png -> ui-atlas-1.png a nahled.png
+py -3 -I tools/ui_atlas.py nove     ikony z Blenderu art/ui-zivly/ikony/*.png -> nahrat/ikony_nove.png a nahled_nove.png
 py -3 -I tools/ui_atlas.py over     kazdy klic pouzity v src/client musi byt v src/client/IkonyAtlas.luau
 """
 import re
@@ -134,8 +135,61 @@ def bily(jmeno):
     return plny
 
 
+def dopln(hotove):
+    """K barevnym ikonam prida bile a sede."""
+    from PIL import ImageEnhance
+
+    for jmeno in BILE:
+        hotove[jmeno] = do_pole(bily(jmeno))
+    for jmeno, zdroj in SEDE.items():
+        z = hotove[zdroj]
+        sedy = ImageEnhance.Brightness(z.convert("RGB").convert("L").convert("RGB")).enhance(1.15).convert("RGBA")
+        sedy.putalpha(z.getchannel("A").point(lambda v: int(v * 0.55)))
+        hotove[jmeno] = sedy
+
+
+def nove():
+    """Ikony na miru z tools/blender/ui_ikony.py ve stejnem poradi a poli jako stary atlas."""
+    from PIL import Image, ImageDraw
+
+    zdroj = KOREN / "art" / "ui-zivly" / "ikony"
+    hotove, chybi = {}, []
+    for jmeno in [k for _, jmena in ARCHY for k in jmena]:
+        # Windows nerozlisuje Hvezda.png a hvezda.png, ovoce ma proto delsi jmeno
+        cesta = zdroj / f"{'hvezda_ovoce' if jmeno == 'hvezda' else jmeno}.png"
+        if cesta.exists():
+            hotove[jmeno] = do_pole(Image.open(cesta).convert("RGBA"))
+        else:
+            chybi.append(jmeno)
+    if chybi:
+        sys.exit(f"chybi ikony: {chybi}")
+    dopln(hotove)
+    atlas = Image.new("RGBA", (STRANA * SLOUPCU, STRANA * SLOUPCU), (0, 0, 0, 0))
+    for i, jmeno in enumerate(PORADI):
+        atlas.paste(hotove[jmeno], (i % SLOUPCU * STRANA, i // SLOUPCU * STRANA))
+    (SLOZKA / "nahrat").mkdir(exist_ok=True)
+    atlas.save(SLOZKA / "nahrat" / "ikony_nove.png", optimize=True)
+
+    # nahled: 116, 42 a 24 px na tmave svestkove a na barevne dlazdici
+    sirka, vyska, sl = 256, 296, 8
+    dlazdice = ["#C8702A", "#C9A02E", "#3E9A3A", "#7A4BC8", "#C83A34", "#C8508F", "#2F7BC8"]
+    nahled = Image.new("RGB", (sirka * sl, vyska * ((len(PORADI) + sl - 1) // sl)), "#34163A")
+    d = ImageDraw.Draw(nahled)
+    for i, jmeno in enumerate(PORADI):
+        x, y = i % sl * sirka, i // sl * vyska
+        d.rounded_rectangle((x + 8, y + 142, x + sirka - 8, y + 268), 14, fill=dlazdice[i % len(dlazdice)])
+        for dy in (8, 141):
+            for v, px in ((IKONA, 12), (42, 142), (24, 204)):
+                m = round(STRANA * v / IKONA)
+                ik = hotove[jmeno].convert("RGBa").resize((m, m), Image.LANCZOS).convert("RGBA")
+                nahled.paste(ik, (x + px, y + dy + (STRANA - m) // 2), ik)
+        d.text((x + 14, y + 274), jmeno, fill="#FFE2A0")
+    nahled.save(SLOZKA / "nahled_nove.png")
+    print("ikon", len(PORADI), "->", SLOZKA / "nahrat" / "ikony_nove.png")
+
+
 def slozit():
-    from PIL import Image, ImageDraw, ImageEnhance
+    from PIL import Image, ImageDraw
 
     hotove = {}
     for cislo, (n, jmena) in enumerate(ARCHY, 1):
@@ -150,13 +204,7 @@ def slozit():
             if not moje:
                 sys.exit(f"arch{cislo}: {jmeno} chybi")
             hotove[jmeno] = do_pole(im.crop((min(k[1] for k in moje) - 6, min(k[2] for k in moje) - 6, max(k[3] for k in moje) + 6, max(k[4] for k in moje) + 6)))
-    for jmeno in BILE:
-        hotove[jmeno] = do_pole(bily(jmeno))
-    for jmeno, zdroj in SEDE.items():
-        z = hotove[zdroj]
-        sedy = ImageEnhance.Brightness(z.convert("RGB").convert("L").convert("RGB")).enhance(1.15).convert("RGBA")
-        sedy.putalpha(z.getchannel("A").point(lambda v: int(v * 0.55)))
-        hotove[jmeno] = sedy
+    dopln(hotove)
 
     atlas = Image.new("RGBA", (STRANA * SLOUPCU, STRANA * SLOUPCU), (0, 0, 0, 0))
     for i, jmeno in enumerate(PORADI):
@@ -196,4 +244,4 @@ def over():
 
 
 if __name__ == "__main__":
-    {"slozit": slozit, "over": over}[sys.argv[1]]()
+    {"slozit": slozit, "nove": nove, "over": over}[sys.argv[1]]()

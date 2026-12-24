@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageEnhance
 import os
 Z = 'builds/ui/zivly/'; OUT = 'builds/ui/ikony/zivly/'; os.makedirs(OUT, exist_ok=True)
-at = Image.open('builds/ui/ikony/ui-atlas-1.png').convert('RGBA')
+at = Image.open('builds/ui/ikony/nahrat/ikony_nove.png').convert('RGBA')
 def ikona(i, v): i -= 1; return at.crop((i % 8 * 128, i // 8 * 128, i % 8 * 128 + 128, i // 8 * 128 + 128)).resize((v, v), Image.LANCZOS)
 def obla(w, h, r, k=4):
     m = Image.new('L', (w * k, h * k)); ImageDraw.Draw(m).rounded_rectangle((0, 0, w * k - 1, h * k - 1), r * k, fill=255); return m.resize((w, h), Image.LANCZOS)

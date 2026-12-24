@@ -93,8 +93,8 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	local nahore = Styl.ram(arena, "StageBar", 0, 0, W, 36, Styl.INK)
 	nahore.BackgroundTransparency = 0.25
 	nahore.ZIndex = 3
-	local etapaText = Styl.text(nahore, "Stage", 16, 8, 210, 26, 21, Styl.ZLATA, Enum.TextXAlignment.Left)
-	local pribeh = Styl.text(nahore, "Story", 232, 8, W - 248, 26, 18, Styl.TEXT, Enum.TextXAlignment.Right)
+	-- Jen jedna veta pres celou sirku: jmeno strazce v ni uz je a dva texty vedle sebe byly na telefonu necitelne
+	local pribeh = Styl.text(nahore, "Story", 16, 5, W - 32, 28, 23, Styl.TEXT)
 
 	-- Mista obou tymu: poradi nastupu, podoba, uroven a dole kostky se zivly
 	local function misto(prvek: GuiObject, i: number): Misto
@@ -347,9 +347,6 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		local souperi = Boj.tymSoupere(patro, if koruna > 0 then koruna else nil)
 		local hlavni = souperi[#souperi]
 		local etapa = Boj.etapa(patro)
-		etapaText.Text = if koruna == 0 then Boj.nazev(patro)
-			elseif odveta then Texty.odvetaNazev(etapa.jmeno or "", koruna, Boj.KORUN)
-			else Texty.odvetaHotovoNazev(etapa.jmeno or "", Boj.KORUN)
 		pribeh.Text = if koruna == 0 then etapa.uvod
 			elseif odveta then Texty.odvetaUvod(koruna, odveta.zlato, Gemy.kolik(odveta.gemy))
 			else Texty.ODVETA_HOTOVO

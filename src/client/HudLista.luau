@@ -262,7 +262,7 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 			d.zamceno = ano
 			d.stin.Visible = ano
 			d.zamek.Visible = ano
-			d.napis.TextColor3 = if ano then Styl.TLUMENA:Lerp(Styl.VYPNUTA, 0.4) else Styl.TEXT
+			d.napis.TextColor3 = if ano then Styl.TLUMENA else Styl.TEXT
 			if odemceno then
 				-- Hrac prave ziskal budovu: zamek spadne a dlazdice ozije
 				d.zamek.Visible = true

@@ -1,8 +1,8 @@
 --!strict
--- Hladke ikony UI v jednom obrazku (24. 12., nakreslene v Canve, sklada tools/ui_atlas.py). Mrizka 8 x 8, pole 128 px,
+-- Hladke ikony UI v jednom obrazku (24. 12., vlastni ikony z Blenderu: tools/blender/ui_ikony.py, sklada tools/ui_atlas.py nove). Mrizka 8 x 8, pole 128 px,
 -- cislo = poradi po radcich. Bile znaky na konci (Krizek az Potvrdit) smi obarvit Obrazky.nastav.
 return {
-	OBRAZEK = "rbxassetid://93266897629082",
+	OBRAZEK = "rbxassetid://92349841238375",
 	STRANA = 128,
 	SLOUPCU = 8,
 	POLE = {

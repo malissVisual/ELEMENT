@@ -6,7 +6,7 @@ local ContentProvider = game:GetService("ContentProvider")
 
 local Zivly = {}
 
-local RAM = "rbxassetid://87259194901173"
+local RAM = "rbxassetid://117471167163609"
 local DILY = "rbxassetid://95711851372714"
 local KARTY = "rbxassetid://94928520355632"
 local POZADI: { [string]: string } = {
