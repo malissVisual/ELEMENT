@@ -13,7 +13,8 @@
 -- (nebo Partak, kdyz mazlicek chodi s hracem) je oznaci za prijata a nejblizsi Stav je pak uz obsahuje. Na co
 -- server do CEKAT neodpovi, to se z predpovedi zahodi a jidlo se v bedne zase objevi.
 -- Povyseni se slavi az podle Stavu. Dokud je okno otevrene, promeny ve svete bezi potichu a bez kamery
--- (Krmeni.tise, Evoluce.tise) a novou podobu ukaze jeviste.
+-- (Krmeni.tise, Evoluce.tise) a novou podobu ukaze jeviste. Nova faze (junior, dospely) ma velkou promenu
+-- (client/Evoluce, asi 6,5 s, klepnuti ji preskoci) a po ni odhaleni s porovnanim (client/EvoluceKarta).
 -- Modul nesmi vyzadovat Mazlicci ani VybehPanel (oba vyzaduji jeho), proto cestu zpatky dostane jako funkci.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -30,6 +31,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Evoluce = require(script.Parent.Evoluce)
+local EvoluceKarta = require(script.Parent.EvoluceKarta)
 local KrmeniCesta = require(script.Parent.KrmeniCesta)
 local KrmeniScena = require(script.Parent.KrmeniScena)
 local Obrazky = require(script.Parent.Obrazky)
@@ -44,6 +46,9 @@ local OknoKrmeni = {}
 
 local JMENO = "Krmeni"
 local TEXTY = Texty.KRMENI
+local T = {
+	preskocit = "Skip", -- tlacitko behem promeny
+}
 local NEJVIC = Config.TVOROVE.MAX_LEVEL
 local JW, JH = 470, 242 -- jeviste
 local PX, PW = 494, 252 -- pravy sloupec
@@ -299,6 +304,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 	local videnyLevel = 0 -- posledni potvrzena uroven
 	local videnyDruh = ""
 	local promenuje = false
+	local odhaleni: Frame? = nil -- jmeno nove faze a srovnani po promene
 	local poradiCedule = 0
 	local radaDo = 0
 	local pohladil = -10
@@ -363,14 +369,11 @@ local function postavit(): (Okna.Okno, Ovladani)
 		kreslit()
 		return true
 	end
-	-- Drzeni: hazi v rytmu, dokud je co a hrac nepusti
-	local function zacitDrzet(hned: boolean)
+	-- Drzeni tlacitka: hazi v rytmu, dokud je co a hrac nepusti. Sousto chycene z bedny jen ceka v ruce.
+	local function zacitDrzet()
 		local znacka = {}
 		drzi = znacka
 		task.spawn(function()
-			if not hned then
-				task.wait(RYTMUS)
-			end
 			while drzi == znacka and o.jeOtevrene() do
 				hoditJedno()
 				task.wait(RYTMUS)
@@ -397,8 +400,25 @@ local function postavit(): (Okna.Okno, Ovladani)
 		end)
 	end
 
+	local function schovatOdhaleni()
+		if odhaleni then
+			odhaleni:Destroy()
+			odhaleni = nil
+		end
+	end
+	-- Nova podoba stoji na zemi: velke jmeno faze a obe podoby vedle sebe
+	local function ukazatOdhaleni(druh: Druhy.Druh, pred: number)
+		schovatOdhaleni()
+		local fazePred, faze = Druhy.faze(pred), Druhy.faze(ukazLevel)
+		if faze <= fazePred then
+			return -- mazlicek mezitim zmizel ze Stavu
+		end
+		odhaleni = EvoluceKarta.odhaleni(ramec, JW, JH, druh, fazePred, faze, jeviste.pomer(druh, fazePred, faze),
+			if fazePred < 2 and faze >= 2 then TEXTY.krizeni else "")
+	end
+
 	-- Potvrzena nova uroven je videt: kostka praskne, cisla nabehnou
-	local function oslavit(t: Tvor, druh: Druhy.Druh, pred: number)
+	local function oslavit(t: Tvor, druh: Druhy.Druh, pred: number, promenou: boolean)
 		local klidne = GuiService.ReducedMotionEnabled
 		ukazLevel = t.level
 		cislaOd = KrmeniCesta.vlastnosti(druh, pred, t.trenink)
@@ -414,7 +434,9 @@ local function postavit(): (Okna.Okno, Ovladani)
 		for uroven = pred + 1, t.level do
 			cesta.rozbit(uroven, klidne)
 		end
-		ukazatCeduli(t.level, Druhy.faze(t.level) > Druhy.faze(pred))
+		if not promenou then
+			ukazatCeduli(t.level, Druhy.faze(t.level) > Druhy.faze(pred)) -- po promene je misto ni odhaleni
+		end
 		Styl.poskocit(popis, 1.25)
 	end
 
@@ -426,19 +448,23 @@ local function postavit(): (Okna.Okno, Ovladani)
 				-- Mezitim mohl prijit dalsi Stav, proto se bere mazlicek z posledniho
 				local ted = najitTvora(tvorId)
 				if ted then
-					oslavit(ted, druh, pred)
+					oslavit(ted, druh, pred, true)
 				end
 			end, function()
+				ukazatOdhaleni(druh, pred)
+			end, function()
 				promenuje = false
+				schovatOdhaleni()
 				videnyLevel = ukazLevel
 				novyStav() -- behem promeny mohla prijit dalsi uroven
 			end)
 			if promenuje then
+				cedule.Visible = false
 				return
 			end
 			jeviste.tvor(druh, Druhy.faze(t.level))
 		end
-		oslavit(t, druh, pred)
+		oslavit(t, druh, pred, false)
 		jeviste.povysil()
 		Zvuky.hrat("level")
 		Zvuky.hrat("uder", 0.8)
@@ -457,6 +483,8 @@ local function postavit(): (Okna.Okno, Ovladani)
 		zasoba.Text = Styl.kratce(vse.jidlo)
 		-- Cekani na nove cislo urovne: cena dalsi urovne se ukaze az s ni
 		local prechod = vse.level > ukazLevel
+		-- Hod, ktery ho promeni, uz leti nebo se ceka na server
+		jeviste.predzvest(prechod and not naMaximu and Druhy.faze(vse.level) > Druhy.faze(ukazLevel))
 		local davka = if prechod then Druhy.hod(ukazLevel) else Druhy.davka(vse.level, vse.xp)
 		bezJidla = not naMaximu and not prechod and leti == 0 and vse.jidlo < davka
 		zasoba.TextColor3 = if bezJidla then Styl.CHYBI else Styl.KREM
@@ -508,16 +536,21 @@ local function postavit(): (Okna.Okno, Ovladani)
 		else
 			hodit.napis.Text = TEXTY.hodit
 		end
-		local hazi = not naMaximu and not bezJidla
+		local hazi = not naMaximu and not bezJidla and not promenuje
 		cena.Visible = hazi
 		cena.Text = "-" .. Styl.sCarkami(davka);
 		(hodit.znak :: Frame).LayoutOrder = if hazi then 3 else 1
 		Obrazky.nastav(hodit.znak :: Frame, if naMaximu then "Koruna" elseif bezJidla then "Farma" else "bobule")
 		Styl.zapnout(hodit, not naMaximu, if bezJidla then Styl.VYLEPSENI else Styl.ZELENA)
+		if promenuje then
+			hodit.napis.Text = T.preskocit
+			Styl.zapnout(hodit, true, Styl.MODRA)
+		end
+		(hodit.znak :: Frame).Visible = not promenuje
 		rada.Text = if naMaximu then TEXTY.hotovo
 			elseif bezJidla then (if farem > 0 then TEXTY.dojedl else TEXTY.bezFarmy)(Styl.sCarkami(davka - vse.jidlo))
 			else TEXTY.rada
-		rada.Visible = naMaximu or bezJidla or cas < radaDo
+		rada.Visible = not promenuje and (naMaximu or bezJidla or cas < radaDo)
 	end
 
 	-- Prepne okno na mazlicka tvorId bez oslav a dobihani
@@ -530,6 +563,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 		ukazLevel, videnyLevel, videnyDruh, promenuje = t.level, t.level, druh.id, false
 		stisk, drzi = nil, nil
 		cedule.Visible = false
+		schovatOdhaleni()
 		jeviste.uklidit()
 		jeviste.tvor(druh, Druhy.faze(t.level))
 		cislaDo = KrmeniCesta.vlastnosti(druh, t.level, t.trenink)
@@ -607,6 +641,8 @@ local function postavit(): (Okna.Okno, Ovladani)
 	o.prst(hodit.t, function()
 		if drzelTlacitko then
 			drzelTlacitko = false
+		elseif promenuje then
+			jeviste.preskocit()
 		elseif bezJidla then
 			naFarmu()
 		else
@@ -628,7 +664,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 		task.delay(PODRZENI, function()
 			if stiskTlacitka == novy and o.jeOtevrene() and not bezJidla and hodit.t.Active then
 				drzelTlacitko = true
-				zacitDrzet(true)
+				zacitDrzet()
 			end
 		end)
 	end
@@ -653,7 +689,10 @@ local function postavit(): (Okna.Okno, Ovladani)
 	end
 	chytac.InputBegan:Connect(function(vstup: InputObject)
 		local typ = vstup.UserInputType
-		if (typ ~= Enum.UserInputType.MouseButton1 and typ ~= Enum.UserInputType.Touch) or stisk or promenuje then
+		if (typ ~= Enum.UserInputType.MouseButton1 and typ ~= Enum.UserInputType.Touch) or stisk then
+			return
+		elseif promenuje then
+			jeviste.preskocit()
 			return
 		end
 		local x, y = misto(vstup)
@@ -765,12 +804,6 @@ local function postavit(): (Okna.Okno, Ovladani)
 		local ted = os.clock()
 		jeviste.krok(dt)
 		cesta.krok(cas)
-		-- Drzeni prstu na bedne bez pohybu: sousto odleti a dalsi hazi samo
-		local k = stisk
-		if k and k.druh == "jidlo" and not k.pohnul and not drzi and ted - k.od > PODRZENI and jeviste.drzi() then
-			jeviste.pustit(0, 0, true)
-			zacitDrzet(false)
-		end
 		if radaDo > 0 and cas >= radaDo then
 			radaDo = 0
 			kreslit()
@@ -810,6 +843,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 			-- Sousta ve vzduchu server nezna: jidlo hraci zustalo
 			promenuje = false
 			cedule.Visible = false
+			schovatOdhaleni()
 			jeviste.uklidit()
 			local vybrane = GuiService.SelectedObject
 			if vybrane and vybrane:IsDescendantOf(panel) then

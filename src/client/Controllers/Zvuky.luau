@@ -75,6 +75,14 @@ function Zvuky.hrat(jmeno: string, vyska: number?)
 	end
 end
 
+-- Utne zvuk, ktery jeste zni (preskocena nebo zavrena promena, client/Evoluce)
+function Zvuky.zastavit(jmeno: string)
+	local prehravac = prehravace[jmeno]
+	if prehravac then
+		prehravac:Stop()
+	end
+end
+
 -- Soucet urovni habitatu: stoupne po stavbe noveho habitatu i po vylepseni
 local function urovni(habitaty: { Habitat }): number
 	local n = 0

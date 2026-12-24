@@ -6,6 +6,8 @@
 --   vedle       sousto se odrazi od zeme, mazlicek si pro nej dobehne a sni ho
 --   z ruky      hrac mu sousto prinese az k puse
 --   hlazeni     klepnuti nebo podrzeni na mazlickovi
+--   predzvest   posledni hod pred promenou: jeviste ztmavne, sousto leti pomaleji a sviti, kostky se zvedaji
+--   promena     hraje ji client/Evoluce, jeviste k ni prida tmu, kameru a schova bednu pod podlahu
 -- Kazde sousto skonci bud v puse (sluzby.snedl), nebo se vrati do bedny. Nic neposila serveru a o jidle
 -- nerozhoduje, to dela okno. Scena se sama nehybe: okno vola krok(dt), jen kdyz je otevrene.
 -- Kamera stoji na strane -Z a diva se k +Z, takze kladne X je na obrazovce VLEVO (viz Scenka).
@@ -14,9 +16,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
+local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Evoluce = require(script.Parent.Evoluce)
+local EvoluceKostky = require(script.Parent.EvoluceKostky)
+local Kvalita = require(script.Parent.Kvalita)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
+local Styl = require(script.Parent.Styl)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
 local KrmeniScena = {}
@@ -26,9 +32,12 @@ local POLE = 33 -- zorne pole
 local OKO = Vector3.new(0, 7, -15.5)
 local KAMERA = CFrame.lookAt(OKO, Vector3.new(0, 1.6, -1.8))
 local TANGENS = math.tan(math.rad(POLE / 2))
-local VYSKY = { 3.8, 4.3, 4.8 } -- mlade, junior, dospely (studu)
-local BEDNA = Vector3.new(0, 0, -5.2)
-local VRCH_BEDNY = Vector3.new(0, 1.7, -5.2)
+-- Junior je na jevisti vzdy stejny, mlade a dospely podle skutecneho pomeru modelu. Meze: mlade musi jit pohladit,
+-- dospely se musi vejit pod horni okraj a pritom byt zretelne vetsi.
+local JUNIOR = 3.5
+local MEZE = { { 1.8, 2.6 }, { JUNIOR, JUNIOR }, { 4.9, 5.2 } }
+local BEDNA = Vector3.new(-2.5, 0, -5.2) -- vpravo v obraze, at bedna nezakryva mazlicka
+local VRCH_BEDNY = BEDNA + Vector3.new(0, 1.7, 0)
 local TIHA = 30
 local MEZ_X, MEZ_PRED, MEZ_ZA = 5.6, -2.6, 2.6 -- kam smi sousto dopadnout
 local CHYTI = 1.15 -- tak blizko u pusy letici sousto chytne
@@ -36,6 +45,9 @@ local BEH = 9 -- studu za sekundu
 local SKOK = 0.42
 local NA_HROMADE = 9
 local DROBKU = 40
+local PREDZVEST = 0.6 -- jak moc jeviste ztmavne pri poslednim hodu pred promenou
+local PONOR = 4.5 -- jak hluboko se pri promene schova bedna
+local OSLAVA = 1.35 -- povyseni bez promeny (s)
 
 type Kus = {
 	model: Model,
@@ -50,8 +62,10 @@ type Kus = {
 	odrazu: number,
 	skocil: boolean, -- mazlicek uz po nem vyskocil
 	jiOd: number?,
+	slavny: boolean, -- posledni sousto pred promenou
 }
 type Drobek = { dil: Part, p: Vector3, v: Vector3, od: number, trva: number, velikost: number }
+type Jiskra = { dil: Part, a: number, b: number }
 type Nalada = { druh: string, trva: number, od: number? }
 
 export type Sluzby = {
@@ -73,7 +87,10 @@ export type Scena = {
 	hladit: (ano: boolean) -> (),
 	divatSe: (x: number?, y: number?) -> (), -- kde je prst nebo mys
 	povysil: () -> (),
-	promena: (druh: Druhy.Druh, pred: number, level: number, vybuch: () -> (), konec: () -> ()) -> boolean,
+	predzvest: (ano: boolean) -> (), -- hozeny hod ho promeni
+	promena: (druh: Druhy.Druh, pred: number, level: number, vybuch: () -> (), dopad: () -> (), konec: () -> ()) -> boolean,
+	preskocit: () -> (), -- promenu; poprve k nove podobe, podruhe na konec
+	pomer: (druh: Druhy.Druh, fazePred: number, faze: number) -> number, -- vyska modelu predtim / potom
 	krok: (dt: number) -> (),
 	uklidit: () -> (), -- okno se zavrelo: rozletena sousta zmizi (server o nich nevi, jidlo hraci zustalo)
 }
@@ -216,18 +233,48 @@ local function postavitTrofej(rodic: Instance): Model
 	return model
 end
 
+-- Vysky tri fazi zmerene na modelech tak, jak stoji ve vybehu (StudsPets.krok)
+local zmereno: { [string]: { number } } = {}
+local function zmerit(id: string): { number }
+	local hotove = zmereno[id]
+	if not hotove then
+		local merene: { number } = {}
+		for f = 1, 3 do
+			local model = StudsPets.create(id, CFrame.identity, StudsPets.krok(f, 0), f)
+			if model then
+				local stred, rozmery = model:GetBoundingBox()
+				merene[f] = math.max(0.1, stred.Position.Y + rozmery.Y / 2)
+				model:Destroy()
+			else
+				merene[f] = 1
+			end
+		end
+		zmereno[id] = merene
+		return merene
+	end
+	return hotove
+end
+local function vyskaFaze(id: string, faze: number): number
+	local merene, meze = zmerit(id), MEZE[faze] or MEZE[2]
+	return math.clamp(JUNIOR * (merene[faze] or merene[2]) / merene[2], meze[1], meze[2])
+end
+
 -- Co mazlicek dela, kdyz se nic nedeje, a jak dlouho
 local KLID: { { any } } = { { "klid", 5 }, { "zvedavy", 2.4 }, { "klid", 4 }, { "mava", 1.7 }, { "sedi", 4.5 }, { "hraje", 2 }, { "klid", 5 }, { "protahne", 1.6 }, { "otrepe", 0.75 } }
 
 function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): Scena
 	local pohled, kamera = Scenka.pohled(rodic, POLE)
 	kamera.CFrame = KAMERA
+	pohled.BackgroundColor3 = rgb(12, 16, 28)
+	Styl.zaoblit(pohled, 14) -- ztmavene pozadi nesmi pretect pres rohy ramecku
+	local svetlo, stiny = pohled.LightColor, pohled.Ambient
 
 	local kulisy: Model? = nil
 	local kulisyZivel = ""
 	local bedna = postavitBednu(pohled)
 	local trofej = postavitTrofej(pohled)
 	trofej.Parent = nil
+	local bednaDoma, trofejDoma = bedna:GetPivot(), trofej:GetPivot()
 	local hromada: { Model } = {}
 	local hromadaKlic = ""
 	local hromadaVidet = 0
@@ -241,7 +288,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 	local cas = 0
 	local herec: Scenka.Herec? = nil
 	local herecKlic = ""
-	local vyska = VYSKY[1]
+	local vyska = JUNIOR
 	local dosah = 1.6 -- jak daleko pred stredem ma mazlicek pusu
 	local pos, uhel = Vector3.zero, 0
 	local fazeBehu, silaBehu = 0, 0
@@ -257,12 +304,30 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 	local srdceDalsi = 0
 	local rada = 0 -- kolik soust snedl hned po sobe (zvuk stoupa)
 	local posledniSousto = -10
+	local stopaDalsi = 0 -- jiskry za poslednim soustem pred promenou
 
 	local kusy: { Kus } = {}
 	local vRuce: Kus? = nil
 	local cilRuky = VRCH_BEDNY
 	local promena: Evoluce.NaJevisti? = nil
 	local poPromene: (() -> ())? = nil
+	local bliziSe = false -- hozeny hod mazlicka promeni, ceka se na server
+	local tma, tmaVidet = 0, 0
+	local bednaDole, bednaVidet = 0, 0 -- 1 = bedna je pod podlahou, aby kamera videla na promenu
+	local oslavaBezi = false
+
+	-- Kostky v barve zivlu: zvedaji se pri predzvesti a krouzi kolem mazlicka pri povyseni. Kruh = razova vlna.
+	local function sadaJisker(jmeno: string, plno: number): { Jiskra }
+		local seznam: { Jiskra } = {}
+		for i = 1, math.max(6, math.floor(plno * Kvalita.podil())) do
+			local d = dil(pohled, jmeno, CFrame.identity, Vector3.one * 0.2, Color3.new(1, 1, 1))
+			d.Transparency = 1
+			seznam[i] = { dil = d, a = math.random(), b = math.random() }
+		end
+		return seznam
+	end
+	local jiskry = sadaJisker("Spark", 14)
+	local kruh = sadaJisker("Ring", 16)
 
 	-- Drobky: pevna zasoba kostek, nepouzite cekaji pod podlahou
 	local PRYC = CFrame.new(0, -60, 0)
@@ -359,6 +424,13 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			end
 			m.Parent = pohled
 			kulisy = m
+			local paleta = EvoluceKostky.PALETA[zivel]
+			for i, j in jiskry do
+				j.dil.Color = if i % 3 == 0 then paleta.svetla elseif i % 3 == 1 then paleta.hlavni else paleta.tmava
+			end
+			for _, j in kruh do
+				j.dil.Color = paleta.svetla
+			end
 		end
 		local klic = `{druh.id}:{faze}`
 		if klic == herecKlic then
@@ -368,7 +440,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 		if herec then
 			herec.model:Destroy()
 		end
-		vyska = VYSKY[faze] or VYSKY[1]
+		vyska = vyskaFaze(druh.id, faze)
 		local novy = Scenka.tvor(pohled, druh.id, faze, vyska)
 		herec = novy
 		pos, uhel = Vector3.zero, 0
@@ -398,7 +470,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			table.clear(hromada)
 			for i = 1, NA_HROMADE do
 				local m = postavitSousto(nil, plodiny[(i - 1) % #plodiny + 1])
-				m:PivotTo(HROMADA[i])
+				m:PivotTo(CFrame.new(0, -PONOR * bednaDole, 0) * HROMADA[i]) -- behem promeny je bedna pod podlahou
 				hromada[i] = m
 			end
 			hromadaVidet = 0
@@ -417,7 +489,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 		local plodina = nabidka[dalsiPlodina]
 		local k: Kus = {
 			model = postavitSousto(pohled, plodina), barva = plodina.barva, stav = stav, p = VRCH_BEDNY, v = Vector3.zero, od = cas,
-			start = VRCH_BEDNY, trva = 0.55, oblouk = 2, odrazu = 0, skocil = false, jiOd = nil,
+			start = VRCH_BEDNY, trva = 0.55, oblouk = 2, odrazu = 0, skocil = false, jiOd = nil, slavny = false,
 		}
 		k.model:PivotTo(CFrame.new(k.p))
 		table.insert(kusy, k)
@@ -430,6 +502,9 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 	end
 
 	local function kPuse(k: Kus, trva: number, oblouk: number)
+		if k.slavny and trva > 0.2 then
+			trva, oblouk = math.max(0.6, trva * 1.6), math.max(1.5, oblouk * 1.3) -- posledni sousto si vsichni prohlednou
+		end
 		k.stav, k.od, k.start, k.trva, k.oblouk, k.skocil = "leti", cas, k.p, trva, oblouk, false
 	end
 	-- Volny hod: dopadne na `kam`, pak uz ho vede fyzika
@@ -447,6 +522,10 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 		Zvuky.hrat("klik", 1.5)
 	end
 
+	local function zivelBarva(): Color3
+		return if kulisyZivel ~= "" then Druhy.BARVY_ELEMENTU[kulisyZivel :: Druhy.Element] else rgb(255, 214, 92)
+	end
+
 	local function sousto(k: Kus)
 		local kde = table.find(kusy, k)
 		if kde then
@@ -457,6 +536,16 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 		posledniSousto = cas
 		Zvuky.hrat("krmeni", 1 + rada * 0.045)
 		local pusa = usta()
+		if k.slavny then
+			-- Snedl ho: ztuhne, zavre oci a ceka se na server
+			drobit(pusa, zivelBarva(), 14, 4.5, 0.26)
+			Zvuky.hrat("uderSilny", 0.5)
+			table.clear(nalady)
+			naladit("premena", 3)
+			local px, py = naObraz(pusa)
+			sluzby.snedl(k.barva, px, py)
+			return
+		end
 		drobit(pusa, k.barva, 7, 3.2, 0.24)
 		if not (nalady[1] and nalady[1].druh == "zvyka") then
 			table.clear(nalady)
@@ -533,6 +622,10 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 					hromadaOd = cas
 					continue
 				end
+			end
+			if k.slavny and k.stav ~= "zpet" and cas >= stopaDalsi then
+				stopaDalsi = cas + 0.05
+				drobit(k.p, zivelBarva(), 1, 0.9, 0.24)
 			end
 			local toci = if k.stav == "leti" or k.stav == "volny" then CFrame.Angles(t * 8, t * 5, 0) elseif k.stav == "ruka" then CFrame.Angles(0, 0, 0.15 * math.sin(cas * 9)) else CFrame.identity
 			k.model:PivotTo(CFrame.new(k.p) * toci)
@@ -650,7 +743,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			mira = 1 - 0.24 * math.sin(v / 0.16 * math.pi / 2)
 		elseif v < 0.76 then
 			local u = (v - 0.16) / 0.6
-			nahoru = math.sin(u * math.pi) * 1.35
+			nahoru = math.sin(u * math.pi) * math.min(1.35, vyska * 0.35)
 			mira = 1 + 0.2 * math.abs(math.cos(u * math.pi))
 		elseif v < 1.05 then
 			mira = 1 - 0.2 * math.sin((v - 0.76) / 0.29 * math.pi)
@@ -673,7 +766,9 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 				break
 			end
 		end
-		local koren = CFrame.new(pos + Vector3.new(0, nahoru, 0)) * CFrame.Angles(0, uhel, 0)
+		-- Pred promenou se chveje cim dal vic
+		local tres = if Kvalita.klid() then 0 else 0.05 * tma * math.sin(cas * 50)
+		local koren = CFrame.new(pos + Vector3.new(tres, nahoru, 0)) * CFrame.Angles(0, uhel, 0)
 		local cilX, cilY = 0, 0
 		if druh ~= "mazli" and druh ~= "ji" and druh ~= "radost" and druh ~= "otrepe" then
 			local m = koren:PointToObjectSpace(kam)
@@ -704,8 +799,97 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 		end
 	end
 
+	-- Kostky v barve zivlu a kamera pri povyseni. Kdyz se nic nedeje, jsou jiskry i kruh pruhledne.
+	local function krokJisker()
+		local v = cas - velkyOd
+		local slavi = v < OSLAVA and not promena
+		if not slavi and oslavaBezi then
+			oslavaBezi = false
+			kamera.FieldOfView = POLE
+			for _, j in kruh do
+				j.dil.Transparency = 1
+			end
+		end
+		local sila = tma / PREDZVEST -- predzvest zvedne kostky ze zeme
+		local vtazeno = 0
+		local p = promena
+		if p then
+			vtazeno = p.obraz.nabito
+		end
+		for i, j in jiskry do
+			local uhelJ = i / #jiskry * 2 * math.pi + j.a * 0.5
+			local d = j.dil
+			if slavi then
+				-- Sroubovice od zeme nad hlavu, nahore se rozleti
+				local u = math.clamp((v - 0.12 - 0.12 * j.a) / 0.75, 0, 1)
+				local ven = math.clamp((v - 0.85) / 0.45, 0, 1)
+				local r = (1.2 + vyska * 0.25) * (1 + 0.9 * ven * (2 - ven))
+				uhelJ += u * 5
+				d.Transparency = if u <= 0 or ven >= 1 then 1 else 0
+				d.Size = Vector3.one * (0.2 + 0.12 * j.b) * (1 - 0.8 * ven)
+				d.CFrame = CFrame.new(pos + Vector3.new(math.cos(uhelJ) * r, 0.1 + vyska * (0.15 + 0.85 * u) - ven * ven * 1.2, math.sin(uhelJ) * r)) * CFrame.Angles(u * 6, uhelJ, 0)
+			elseif sila < 0.03 or vtazeno >= 1 then
+				d.Transparency = 1
+			else
+				local velikost = (0.22 + 0.2 * j.b) * (1 - 0.8 * vtazeno)
+				local r = (2 + 2.6 * j.a) * (1 - vtazeno * vtazeno)
+				uhelJ += vtazeno * vtazeno * 2
+				local y = -velikost + math.min(1, sila) * (0.5 + 1.8 * j.b) + 0.08 * math.sin(cas * 3 + i)
+				d.Transparency = 0
+				d.Size = Vector3.one * velikost
+				d.CFrame = CFrame.new(pos + Vector3.new(math.cos(uhelJ) * r, y, math.sin(uhelJ) * r)) * CFrame.Angles(cas + i, cas * 0.7, 0)
+			end
+		end
+		if slavi then
+			oslavaBezi = true
+			local dopad = v - 0.76 -- vyskoci, a kdyz dosedne, rozbehne se po zemi vlna
+			local u = math.clamp(dopad / 0.45, 0, 1)
+			for i, j in kruh do
+				local uhelK = i / #kruh * 2 * math.pi
+				local r = 1 + 3.8 * u * (2 - u)
+				j.dil.Transparency = if dopad < 0 or u >= 1 then 1 else 0.05 + 0.9 * u * u
+				j.dil.Size = Vector3.new(0.4, math.max(0.03, 0.5 * (1 - u)), 2 * math.pi * r / #kruh * 0.82)
+				j.dil.CFrame = CFrame.new(pos + Vector3.new(math.cos(uhelK) * r, 0.25 * (1 - u), math.sin(uhelK) * r)) * CFrame.Angles(0, -uhelK, 0)
+			end
+			if not Kvalita.klid() then
+				kamera.FieldOfView = POLE - 1.8 * math.sin(math.clamp(v / 0.76, 0, 1) * math.pi)
+			end
+		end
+	end
+
+	-- Tma na jevisti a bedna pod podlahou
+	local function nastavitJeviste(novaTma: number, dole: number)
+		tma, bednaDole = novaTma, dole
+		if tma ~= tmaVidet then
+			tmaVidet = tma
+			pohled.Ambient = stiny:Lerp(rgb(58, 62, 92), 0.85 * tma)
+			pohled.LightColor = svetlo:Lerp(rgb(70, 76, 116), 0.85 * tma)
+			pohled.BackgroundTransparency = 1 - 0.7 * tma
+		end
+		if bednaDole ~= bednaVidet then
+			bednaVidet = bednaDole
+			local posun = CFrame.new(0, -PONOR * bednaDole, 0)
+			bedna:PivotTo(bednaDoma * posun)
+			trofej:PivotTo(trofejDoma * posun)
+			for i, m in hromada do
+				m:PivotTo(posun * HROMADA[i])
+			end
+		end
+	end
+	local function krokJeviste(dt: number)
+		local p = promena
+		local cil = if p then p.obraz.tma elseif bliziSe then PREDZVEST else 0
+		-- Do promeny se jde z predzvesti: tma uz neklesne, dokud ji promena nedozene
+		local nova = if p and p.obraz.nabito <= 0 then math.max(tma, cil) elseif p then cil else tma + (cil - tma) * (1 - math.exp(-5 * dt))
+		if not p and math.abs(nova - cil) < 0.004 then
+			nova = cil
+		end
+		local dole = math.clamp(bednaDole + (if p then dt / 0.35 else -dt / 0.35), 0, 1)
+		nastavitJeviste(nova, dole)
+	end
+
 	local function krokHromady()
-		if hromadaVidet == 0 then
+		if hromadaVidet == 0 or bednaDole > 0 then
 			return
 		end
 		local t = cas - hromadaOd
@@ -736,6 +920,30 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			end
 		end,
 		zasoba = zasoba,
+		predzvest = function(ano: boolean)
+			if ano == bliziSe then
+				return
+			end
+			bliziSe = ano
+			if ano then
+				-- Sousto, ktere prave opustilo bednu
+				local k = kusy[#kusy]
+				if k and k.stav ~= "zpet" then
+					k.slavny = true
+					k.model:ScaleTo(1.35)
+					if k.stav == "leti" then
+						kPuse(k, k.trva, k.oblouk)
+					end
+				end
+			else
+				for _, k in kusy do
+					k.slavny = false
+				end
+				if not promena and nalady[1] and nalady[1].druh == "premena" then
+					table.clear(nalady) -- server hod neprijal
+				end
+			end
+		end,
 		hodit = function()
 			kPuse(novyKus("leti"), 0.5 + math.random() * 0.1, 1.5 + math.random() * 1.2)
 			Zvuky.hrat("klik", 1.5)
@@ -793,7 +1001,8 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			return n
 		end,
 		naBedne = function(x: number, y: number): boolean
-			return y > 0.6 and math.abs(x - 0.5) < 0.2
+			local sx = naObraz(VRCH_BEDNY)
+			return y > 0.6 and math.abs(x - sx) < 0.2
 		end,
 		naTvorovi = function(x: number, y: number): boolean
 			local h = herec
@@ -815,20 +1024,18 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			table.clear(nalady)
 			naladit("radost", 1.3)
 			naladit("mava", 1.2)
-			local barvy = if kulisyZivel ~= "" then Druhy.BARVY_ELEMENTU[kulisyZivel :: Druhy.Element] else rgb(255, 214, 92)
-			drobit(pos + Vector3.new(0, vyska * 0.5, 0), barvy, 12, 5.5, 0.34)
-			drobit(pos + Vector3.new(0, vyska * 0.5, 0), rgb(255, 214, 92), 12, 6.5, 0.3)
+			local barvy = zivelBarva()
+			drobit(pos + Vector3.new(0, vyska * 0.5, 0), barvy, 18, 6, 0.34)
+			drobit(pos + Vector3.new(0, vyska * 0.5, 0), Color3.new(1, 1, 1), 8, 6.5, 0.26)
 		end,
-		promena = function(druh: Druhy.Druh, pred: number, level: number, vybuch: () -> (), konec: () -> ()): boolean
+		promena = function(druh: Druhy.Druh, pred: number, level: number, vybuch: () -> (), dopad: () -> (), konec: () -> ()): boolean
 			zahodit()
 			local fazePred, faze = Druhy.faze(pred), Druhy.faze(level)
 			local nova = Evoluce.naJevisti({
 				rodic = pohled, druh = druh, pred = pred, level = level,
-				vyskaPred = VYSKY[fazePred], vyskaPo = VYSKY[faze],
-				vybuch = function()
-					drobit(Vector3.new(0, vyska * 0.6, 0), rgb(255, 214, 92), 24, 7.5, 0.34)
-					vybuch()
-				end,
+				vyskaPred = vyskaFaze(druh.id, fazePred), vyskaPo = vyskaFaze(druh.id, faze),
+				kamera = KAMERA, pole = POLE,
+				vybuch = vybuch, dopad = dopad,
 			})
 			if not nova then
 				return false
@@ -839,23 +1046,41 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			end
 			herecKlic = ""
 			pos, uhel = Vector3.zero, 0
+			table.clear(nalady)
+			velkyOd = -10
 			stin.CFrame = CFrame.new(0, 0.03, 0)
+			stin.Transparency = 0.72
 			promena = nova
 			poPromene = function()
 				tvor(druh, faze)
-				naladit("radost", 1.2)
 				naladit("mava", 1.4)
 				konec()
 			end
 			return true
+		end,
+		pomer = function(druh: Druhy.Druh, fazePred: number, faze: number): number
+			local merene = zmerit(druh.id)
+			return merene[fazePred] / merene[faze]
+		end,
+		preskocit = function()
+			if promena then
+				promena.preskocit()
+			end
 		end,
 		krok = function(dt: number)
 			local d = math.min(dt, 0.05) -- po zaseknuti sousto neproleti podlahou
 			cas += d
 			local p = promena
 			if p then
-				if p.krok(d) then
+				local dohrano = p.krok(d)
+				if promena ~= p then
+					return -- oslava okno zavrela a jeviste uklidila
+				end
+				kamera.CFrame = p.obraz.kamera
+				stin.Size = Vector3.new(p.obraz.stin * 1.5, 0.03, p.obraz.stin * 1.5)
+				if dohrano then
 					promena = nil
+					kamera.CFrame = KAMERA
 					local potom = poPromene
 					poPromene = nil
 					if potom then
@@ -866,6 +1091,8 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 				krokHerce(d)
 				krokKusu(d)
 			end
+			krokJeviste(d)
+			krokJisker()
 			krokHromady()
 			krokDrobku(d)
 		end,
@@ -880,6 +1107,16 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			table.clear(nalady)
 			pos, uhel = Vector3.zero, 0
 			skokOd, velkyOd = -10, -10
+			-- Obraz jako na zacatku: kamera, svetlo, bedna i kostky
+			bliziSe = false
+			kamera.CFrame, kamera.FieldOfView = KAMERA, POLE
+			nastavitJeviste(0, 0)
+			oslavaBezi = false
+			for _, sada in { jiskry, kruh } do
+				for _, j in sada do
+					j.dil.Transparency = 1
+				end
+			end
 			for _, d in drobky do
 				if d.trva > 0 then
 					d.trva = 0
