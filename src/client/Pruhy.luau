@@ -1,6 +1,6 @@
 --!strict
 -- Pruhy nahore uprostred (zadani 24. 12.: "vrsi se az 5 pruhu naraz"). Pravidlo: videt jsou nejvys dva.
--- Pocitaji se i pruhy, ktere kresli nekdo jiny: rada HUDu, ukazatel trati v pristavu, karta dorusteni
+-- Pocitaji se i pruhy, ktere kresli nekdo jiny: ukazatel trati v pristavu, karta dorusteni
 -- a prijezd kapitana. Zbyle misto rozdeli tenhle modul:
 --   hlaska   objevi se na par sekund (odmena posadky, kus mapy). Ceka ve fronte, cas ji bezi, jen kdyz je videt.
 --   trvaly   chce byt videt, dokud ma `chci` (pozvanka na lov, odpocet pocasi). Hlasce misto na chvili uvolni.
@@ -104,7 +104,6 @@ local function cizi(gui: ScreenGui): (number, number)
 			end
 		end
 	end
-	pridat("Hud", "Rada", true)
 	pridat("BlackwakeHUD", "Run", true)
 	pridat("GrowCard", "Card", true)
 	pridat("CaptainArrives", "Banner", false) -- stoji niz a pozvance na lov se vyhyba sam

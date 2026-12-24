@@ -104,9 +104,9 @@ function Zkouska.start()
 			Pisen.ukazatHrace(hrac, kopie)
 		end
 		if co == "bohatstvi" then
-			data.zlato += 10000
+			Data.pridatZlato(hrac, 10000) -- prepise i pocitadlo nahore (primy zapis do profilu ho nechal stat)
 			data.jidlo += 5000
-			data.gemy += 50
+			Data.pridatGemy(hrac, 50)
 			Tvorove.obnovit(hrac)
 		elseif co == "ostrov" then
 			local nova = Data.zkusebniProfil(hrac, ukazkovyOstrov())

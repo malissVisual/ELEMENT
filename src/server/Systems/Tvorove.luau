@@ -799,7 +799,7 @@ function Tvorove.poNakrmeni(funkce: (hrac: Player, id: number) -> ())
 	table.insert(poNakrmeni, funkce)
 end
 
--- Nakrmi tvora: jidlo se zmeni na XP, dost XP zvedne level
+-- Nakrmi tvora jednim hodem (Druhy.davka): jidlo se zmeni na XP, ctvrty hod zvedne level. Bez cele davky nic.
 local function nakrmit(hrac: Player, idTvora: unknown)
 	local data = prijmout(hrac)
 	if not data or typeof(idTvora) ~= "number" then
@@ -815,12 +815,14 @@ local function nakrmit(hrac: Player, idTvora: unknown)
 	if not tvor or tvor.level >= Config.TVOROVE.MAX_LEVEL then
 		return
 	end
-	local davka = math.min(data.jidlo, Config.TVOROVE.JIDLA_NA_KRMENI * tvor.level)
-	if davka <= 0 then
+	local davka = Druhy.davka(tvor.level, tvor.xp)
+	if data.jidlo < davka then
 		return
 	end
 	local pred = tvor.level
 	data.jidlo -= davka
+	-- Stary profil muze mit vic XP, nez uroven ted chce: nova uroven i tak zacne od nuly
+	tvor.xp = math.min(tvor.xp, Druhy.xpNaDalsi(pred) - davka)
 	Tvorove.pridatXp(data, tvor, davka)
 	Data.zmeneno(hrac)
 	Ukoly.pripsat(hrac, "feed")

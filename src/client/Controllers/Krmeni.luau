@@ -391,11 +391,8 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenP
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui:SetAttribute("Druh", druh.id)
 	gui:SetAttribute("Faze", faze)
-	-- Stejne meritko jako Hud (Controllers/Hud.prizpusobit): karta sedi hned pod napovedou, a kdyz
-	-- napoveda videt neni (otevrene okno), na jejim miste nad oknem
-	local hud = rodic:FindFirstChild("Hud")
-	local rada = hud and hud:FindFirstChild("Rada", true)
-	local shora = if rada and rada:IsA("GuiObject") and rada.Visible then 130 else 66
+	-- Stejne meritko jako Hud (Controllers/Hud.prizpusobit): karta sedi nahore uprostred
+	local shora = 66
 	local plocha = Instance.new("Frame")
 	plocha.Name = "Area"
 	plocha.BackgroundTransparency = 1

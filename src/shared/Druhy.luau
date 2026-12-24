@@ -75,10 +75,31 @@ function Druhy.prijem(druh: Druh, level: number, trenink: Trenink.Stupne?): numb
 	return Trenink.pridat(druh.prijem * (1 + (level - 1) * 0.5), trenink, "zlato")
 end
 
+-- Krmeni (autor 24. 12.: "vim, kolik mu hazim, po 4 hodech a urcita castka vzdy"): kazda uroven jsou presne
+-- ctyri hody a kazdy hod na dane urovni stoji i da stejne (1 jidlo = 1 XP). Od urovne 4 cena roste rychleji:
+-- kral vychazi asi po 2,5 hodine (docs/Tempo a souboje). Soucty jsou byvale 20 * L * L * max(1, L / 3), zaokrouhlene.
+Druhy.HODU = 4
+local HOD = { 5, 20, 45, 105, 210, 360, 570, 850, 1215 }
+
+-- Kolik jidla a XP je jeden hod na teto urovni
+function Druhy.hod(level: number): number
+	return HOD[math.clamp(level, 1, #HOD)]
+end
+
 -- Kolik XP je potreba z daneho levelu na dalsi
 function Druhy.xpNaDalsi(level: number): number
-	-- Do urovne 3 jako driv, pak rychleji: kral vychazi asi po 2,5 hodine misto 1,8 (docs/Tempo a souboje)
-	return math.floor(20 * level * level * math.max(1, level / 3))
+	return Druhy.HODU * Druhy.hod(level)
+end
+
+-- Kolik stoji (a da) pristi hod. Posledni hod urovne vezme jen to, co do ni opravdu chybi: stary profil muze mit
+-- XP rozdelane jinak nez po hodech.
+function Druhy.davka(level: number, xp: number): number
+	return math.clamp(math.ceil(Druhy.xpNaDalsi(level) - xp), 1, Druhy.hod(level))
+end
+
+-- Kolik hodu zbyva do dalsi urovne (1 az HODU)
+function Druhy.zbyvaHodu(level: number, xp: number): number
+	return math.clamp(math.ceil((Druhy.xpNaDalsi(level) - xp) / Druhy.hod(level)), 1, Druhy.HODU)
 end
 
 -- Faze rustu podle urovne: 1 mlade, 2 junior, 3 dospely (hranice v Config.TVOROVE.FAZE)

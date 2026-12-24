@@ -27,7 +27,7 @@ Ukoly.SEZNAM = {
 	{ druh = "feed", trida = 1, cil = 2 },
 	{ druh = "clear", trida = 1, cil = 2 },
 	{ druh = "harvest", trida = 2, cil = 6 },
-	{ druh = "feed", trida = 2, cil = 6 },
+	{ druh = "feed", trida = 2, cil = 4 }, -- jedna cela uroven
 	{ druh = "clear", trida = 2, cil = 5 },
 	{ druh = "hatch", trida = 2, cil = 1 },
 	{ druh = "nest", trida = 2, cil = 1 },
@@ -57,7 +57,7 @@ function Ukoly.vylosovat(den: number, userId: number, jde: (p: Predloha) -> bool
 			end
 		end
 		local p = if #moznosti > 0 then moznosti[nahoda:NextInteger(1, #moznosti)]
-			else ({ { druh = "coins", trida = 1, cil = 1 }, { druh = "feed", trida = 2, cil = 6 }, { druh = "hunt", trida = 3, cil = 1 } } :: { Predloha })[trida]
+			else ({ { druh = "coins", trida = 1, cil = 1 }, { druh = "feed", trida = 2, cil = 4 }, { druh = "hunt", trida = 3, cil = 1 } } :: { Predloha })[trida]
 		pouzite[p.druh] = true
 		table.insert(vysledek, { druh = p.druh, cil = p.cil, ma = 0, vzato = false })
 	end

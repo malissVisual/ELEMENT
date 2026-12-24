@@ -3,6 +3,7 @@
 local Config = require(script.Parent.Config)
 local Pozemky = require(script.Parent.Pozemky)
 local Studs = require(script.Parent.Studs)
+local Zelen = require(script.Parent.Zelen)
 local Druhy = require(script.Parent.Druhy)
 local HomeKit = require(script.Parent.HomeKit)
 local Ozdoby = require(script.Parent.Ozdoby)
@@ -136,13 +137,16 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 		local bod = smer * CFrame.new(0, 0, -(polomer - Obrys.KMEN_OD_OKRAJE))
 		local s = 0.8 + (i % 3) * 0.18
 		dil(model, "Trunk", bod * CFrame.new(0, 3 * s, 0), Vector3.new(1.6, 6 * s, 1.6), drevo, Enum.Material.Wood)
-		for j = 0, 2 do
-			local velikost = (8 - j * 1.7) * s
-			local barva = if zima then (if j == 2 then rgb(246, 254, 255) else rgb(39, 114 + j * 34, 128))
-				else (if j == 2 then rgb(255, 201, 219) else rgb(249, 124 + j * 34, 167))
-			local kr = bod * CFrame.new(if zima then 0 else (j - 1) * 2.2, (5 + j * 2) * s, 0)
-			local hrana = math.max(2, math.round(velikost * 0.8))
-			dil(model, "Crown", kr, Vector3.new(hrana, math.round(4 * s), hrana), barva, Enum.Material.Plastic).CanCollide = false
+		local nahoda = Random.new(index * 100 + i)
+		local function poloz(jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3)
+			dil(model, jmeno, cf, velikost, barva, Enum.Material.Plastic).CanCollide = false
+		end
+		Zelen.kmen(poloz, bod, 6 * s, 1.6, drevo, nahoda)
+		if zima then
+			Zelen.jehlican(poloz, "Crown", bod, 3.6 * s, 3.9 * s, 5, { stin = rgb(39, 114, 128), zaklad = rgb(39, 132, 140), svetla = rgb(196, 228, 240), slunce = rgb(246, 254, 255) }, nahoda)
+		else
+			local kvety = Zelen.odstiny(rgb(249, 140, 178), rgb(255, 190, 212))
+			Zelen.listnaty(poloz, "Crown", bod, 6 * s, 4.6 * s, kvety, nahoda)
 		end
 		-- Ozdoba u stromu (ruzovy kamen, ledovy krystal) stoji v pruhu u brehu mezi plotem (kuly do 2 studu
 		-- od okraje travy) a provazem parcel (od 3,6), v mezere mezi kvetinami (ty rostou po 20 stupnich

@@ -38,6 +38,13 @@ Ploty.ZAHON = { kul = DREVO, prkno = rgb(214, 170, 110), sirka = 0.6, vrch = 1.5
 Ploty.OD_BREHU = 1.5 -- plot stoji takhle daleko od okraje travy (stromy rostou az za nim)
 Ploty.PUL_BRANKY = 7 -- pul sirky mezery v plotu (most ma sirku 10)
 
+-- Bod na care plotu Farmlandu ve smeru `stupne` (jako v Obrysu: 0 = +Z k mostu, 180 = ke clunu)
+function Ploty.bod(stupne: number): Vector2
+	local sx, sz = math.sin(math.rad(stupne)), math.cos(math.rad(stupne))
+	local r = Obrys.polomer(1, sx, sz) - Ploty.OD_BREHU
+	return Vector2.new(sx * r, sz * r)
+end
+
 local function ozdoba(p: BasePart)
 	p.CanCollide = false
 	p.CanTouch = false

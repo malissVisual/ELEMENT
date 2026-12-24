@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 require(script.Parent.IkonyStavby) -- prida kreslene znaky (Krizek, Otocit, Potvrdit...) mezi vzory
+local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
 local Styl = require(script.Parent.Styl)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -208,6 +209,10 @@ function OvladaniStavby.postavit(rodic: Instance, akce: { zrusit: () -> (), otoc
 	local ne = kostka("Krizek", "Cancel", 4, 68, Styl.CERVENA, 34)
 	local otocit = kostka("Otocit", "Rotate", 82, 68, Styl.MODRA, 38)
 	local ano = kostka("Potvrdit", "Place", 160, 100, Styl.ZELENA, 40)
+	-- Klavesy hlida Stavba.otevrit
+	Klavesy.stitek(ne.t, "Q", UDim2.new(0.5, 0, 1, 2))
+	Klavesy.stitek(otocit.t, "R", UDim2.new(0.5, 0, 1, 2))
+	Klavesy.stitek(ano.t, "Enter", UDim2.new(0.5, 0, 1, 2))
 	local o: Ovladani = {
 		f = f, mera = mera, cedule = cedule, jmeno = jmeno, duvod = duvod, radek = radek, podklad = podklad,
 		ne = ne, otocit = otocit, ano = ano, lze = nil, misto = false,

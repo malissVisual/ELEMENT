@@ -40,7 +40,7 @@ local JMENA = {
 	"Lihnuti", -- server -> vsichni klienti: { majitel, ostrov, hnizdo, druh, habitat, tvor, novy } z vejce se prave vylihl mazlicek (Controllers/Lihnuti)
 	"Krmeni", -- server -> vsichni klienti: { majitel, ostrov, habitat, tvor, druh, pred, level, mera } mazlicek dostal najist (Controllers/Krmeni)
 	"Odemceno", -- server -> vsichni klienti: { majitel, ostrov, cislo, povrch } most je volny a ostrov `cislo` patri majiteli (Controllers/NovyOstrov)
-	"Partak", -- klient -> server: ("volba", id mazlicka nebo 0) | ("trik", 1 az 3); server -> klient: (hrac, "trik" | "xp" | "krmeni", cislo)
+	"Partak", -- klient -> server: ("volba", id mazlicka nebo 0) | ("trik", 1 az 3); server -> klient: (hrac, "trik" | "krmeni", cislo) | (hrac, "vzal", Partak.Staty)
 	"Prani", -- klient -> server: (userId majitele, id mazlicka) pohladit; server -> vsichni klienti: { akce = "hladi" | "splneno", majitel, tvor, ... } (Systems/Prani)
 	"Navsteva", -- klient -> server: ("srdce", userId majitele); server -> klient: { akce = "prisel" | "srdce" | "plno" | "zavreno" | "okno", ... } (Systems/Navstevy)
 	"Pozdravy", -- klient -> server: (id pozdravu ze Shared.Pozdravy); server -> klient: { akce = "pozdrav" | "placnuti", ... } (Systems/Pozdravy)

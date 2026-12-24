@@ -6,6 +6,19 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.44.1",
+		nazev = "Castle by the Sea",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Stit", nazev = "Stone walls to the shore", popis = "The wooden fence behind your tower is gone. A real castle wall stands there now." },
+			{ ikona = "Hnizdo", nazev = "Finish what you dig", popis = "The dig button stays on the pile you started until it is done." },
+			{ ikona = "Farma", nazev = "Leafier islands", popis = "Trees, bushes and rocks are rebuilt from smaller bricks with more colours." },
+			{ ikona = "Kniha", nazev = "Quests on the left", popis = "Tap the scroll or press Q to see your quests. Pick the one you want to follow!" },
+			{ ikona = "Build", nazev = "Keys and tidy building", popis = "Press B to build and P for pets. Buildings now keep a small gap between them." },
+			{ ikona = "Souboj", nazev = "Safe means safe", popis = "Run into your tower yard and the chickens and monsters give up right away." },
+		},
+	},
+	{
 		verze = "0.44.0",
 		nazev = "The Builder Moves In",
 		den = "Dec 24",
