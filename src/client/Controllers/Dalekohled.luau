@@ -121,6 +121,7 @@ local function maska(): (ScreenGui, TextLabel)
 	krizek.ZIndex = 4
 	krizek.Text = Texty.BLACKWAKE.close
 	krizek.Parent = gui
+	Styl.citelny(krizek, 30)
 	local rohKrizku = Instance.new("UICorner")
 	rohKrizku.CornerRadius = UDim.new(0.5, 0)
 	rohKrizku.Parent = krizek

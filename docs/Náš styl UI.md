@@ -1,59 +1,56 @@
 # Náš styl UI
 
-Zpět na [[Mozek]] · Zkouška: [[Testy#T72 Svěží UI (stále 0.44.1)|T72]] · Svět a kamera: [[Řeč ostrovů]] · Mazlíčci: [[Mazlíčci v našem stylu]]
+Zpět na [[Mozek]] · Zkouška: [[Testy#T73 Vzhled podle živlů (stále 0.44.1)|T73]] · Svět a kamera: [[Řeč ostrovů]] · Mazlíčci: [[Mazlíčci v našem stylu]]
 
-> Přání autora 24. 12. 2026 večer: „teď je to jako hra z roku 1980, chci prostě lepší, svěžejší, aby to nebyl slop.“ Nahrazuje kostkové tmavé UI. Zdroj je `src/client/Styl.luau`. Když se poznámka a kód liší, platí kód a poznámku oprav.
+> Přání autora 24. 12. 2026: UI má mít „vibe elements“, být detailní a přehledné. První pokusy zamítl: kostkové („hra z roku 1980“), světlé („omalovánka“) a přeplněné zlatem („rychle sestavené“). Zdroj je `src/client/Styl.luau` a `src/client/Zivly.luau`. Když se poznámka a kód liší, platí kód a poznámku oprav.
 
-**Jedna věta:** světlá čistá okna, kulatá tlačítka, ostré obrázky a text, který přečteš na první pohled. Kostky patří do světa, ne do oken.
+**Jedna věta:** detail patří do rámu okna, ikon a mazlíčků. Všechno mezi nimi je klidné, tmavé a čitelné.
+
+## Tři pravidla, která drží přehled
+
+1. **Zlato jen na třech místech:** rám okna, vybraná věc, mince. Karta ani tlačítko zlatý okraj nemají.
+2. **Hlavní obrazovka je bez krabic.** Ikona leží na tmavé průhledné podložce (`Styl.podlozka`), pod ní bílý název. Ostrov musí být vidět.
+3. **Jedna zpráva najednou.** Když o věci mluví pruh s tlačítkem, nemluví o ní oznámení ani časovač.
 
 ## Barvy
 
 | Ve `Styl` | Barva | Kdy ji použít |
 |---|---|---|
-| `PANEL` | `FBFAF6` | Okno, dolní lišta, měny |
-| `VNITREK`, `KARTA` | `F1F0F7`, `FFFFFF` | Plocha v okně, karta |
-| `TEXT`, `TLUMENA` | `23284A`, `666C8A` | Hlavní a vedlejší text |
-| `ZELENA` | `1FA552` | Hlavní akce, kterou hráč **teď může** udělat |
-| `VYLEPSENI` | `2F7BE8` | Vylepšení, také Take along |
-| `VYBER`, `ZALOZKA` | `7B4FE0` | Okraj vybraného, vybraná záložka |
-| `MODRA`, `KRIZEK` | `E9E8F3`, `F1F0F7` | Vedlejší tlačítko, zavření okna |
-| `ZLATA` | `F2B01E` | Měna, nálepka |
-| `DRAHA`, `OKRAJ` | `E1E1EC`, `E3E3ED` | Dráha pruhu a štítek s číslem, klidný okraj karty |
-| `VYPNUTA` | `D5D6E2` | Tlačítko, které teď nejde |
-| `CHYBI`, `CERVENA` | `D23B44`, `E0444C` | Cena, na kterou hráč nemá. Chyba a zrušení |
-| `INK` | `23284A` | Jen stín, clona a obrys písmen nad světem |
+| `PANEL`, `VNITREK`, `KARTA` | `34163A`, `28102F`, `4A2350` | Okno, plocha v okně, karta |
+| `TEXT`, `TLUMENA` | bílá na tmavé, `DCCBE0` | Hlavní a vedlejší text |
+| `ZELENA` | `23992B` | Hlavní akce, kterou hráč **teď může** udělat |
+| `VYLEPSENI` | `2F7BE8` | Vylepšení |
+| `ZALOZKA`, `MODRA` | `7B4FE0`, `6B3F8E` | Vybraná záložka, vedlejší tlačítko |
+| `VYBER`, `ZLATA` | `FFD452`, `F2B01E` | Okraj vybraného; mince a nálepka |
+| `DRAHA`, `OKRAJ` | `1B0A22`, `68417A` | Dráha pruhu a štítek s číslem; klidný okraj karty |
+| `VYPNUTA` | `5E4B63` | Tlačítko, které teď nejde |
+| `CHYBI`, `CERVENA`, `KRIZEK` | `FF8A84`, `D8323A`, `D8262E` | Cena, na kterou hráč nemá; chyba; zavření |
 
-**Barva obsahu** se bere z pravidel hry: plodina z `Plodiny`, živel z `Druhy.BARVY_ELEMENTU`, vzácnost z `Krizeni.STUPNE`. Na kartě je vždy jen jako světlý nádech (`Styl.pastel` nebo `KARTA:Lerp(barva, 0,1 až 0,35)`).
+**Barva obsahu** se bere z pravidel hry: plodina z `Plodiny`, živel z `Druhy.BARVY_ELEMENTU`, vzácnost z `Krizeni.STUPNE`.
+
+## Živly
+
+- Každé okno má v záhlaví pozadí jednoho živlu podle obrázku v nadpisu (`Zivly.OKNA`): láva Battle, voda Pets, listí Shop a Farm, nebe novinky.
+- Pod obsahem je vždy tmavá deska. Text nikdy neleží přímo na pozadí živlu.
+- Karta mazlíčka má pozadí jeho živlu (`Zivly.karta`).
 
 ## Text
 
-- **Barvu textu si hlídá podklad.** Piš `Styl.TEXT` a `Styl.citelny` ho na syté barvě nebo nad světem sám přepne na bílý. `Styl.text`, `volnyText`, `tlacitko` a `obrys` to volají za tebe. Ruční bílou nepiš.
-- Písmo je všude Nunito, silné. Nejmenší je **15 bodů** návrhu, v nabídce stavění 19.
-- Na telefonu okno text v řadách samo zvětší (`Styl.dorovnat`), aby řádek měl asi 15 px.
+- **Barvu textu si hlídá podklad.** Piš `Styl.TEXT`, `Styl.citelny` ho přepne sám. Změníš-li podklad později, zavolej `Styl.podkladSeZmenil`.
+- Velké texty jsou Fredoka, drobné (do 16 bodů) Nunito. Nejmenší je **15 bodů** návrhu.
+- Na jeden řádek jedna věta. Dva texty vedle sebe v jednom pruhu jsou na telefonu nečitelné.
 - Text hráče je anglicky v `shared/Texty.luau`, na tlačítku jedno až dvě slova.
 
-## Stavební díly
+## Ikony a obrázky
 
-| Díl | Jak vypadá | Kdy ano | Kdy ne |
-|---|---|---|---|
-| `Styl.hlavicka` | Velká ikona a název přímo na ploše okna | Jednou na okno, dá ji `Okna.nove` | Barevný pruh |
-| `Styl.tlacitko` | Jedna barva, oblé rohy, měkký stín, obrázek a slovo | Všechno, co se mačká | Štítek, který jen informuje |
-| `Styl.stin` | Měkký stín | Okno, lišta, plovoucí tlačítko | Karta v okně |
-| `Styl.obtah` | Vlasová linka, u vybraného silná fialová | Karta | Několik obrysů přes sebe |
-| `Styl.nalepka` | Zlatý nápis šikmo přes roh | Jedna věc: `BEST!`, `NEW!` | Víc nálepek na kartě |
-| `Styl.cip` | Štítek s obrázkem a číslem | Zlato, jídlo, vlastnosti | Tlačítko |
-| `Styl.bublina` | Bílá bublina s hrotem | Nad vlastní budovou | Uvnitř okna |
-| `HudLista` | Jedna bílá lišta dole, ikona a název | Hlavní okna | Tlačítko v okně |
-| `HudMena` | Tři bílé štítky vlevo nahoře | Zlato, jídlo, gemy | Měny uvnitř okna |
-
-## Ikony
-
-Všech 64 ikon je v jednom obrázku. Kreslí ho `tools/ui_atlas.py` do `builds/ui/ikony/ui-atlas-1.png`, polohy jsou v `client/IkonyAtlas.luau`. Nová ikona: přidej ji do skriptu, spusť ho, obrázek se souhlasem autora nahraj a nové ID dej do `IkonyAtlas.OBRAZEK`.
+- 64 ikon je v jednom obrázku, polohy jsou v `client/IkonyAtlas.luau`. Modely ikon jsou v `tools/blender/ui_ikony_a.py`, `_b.py`, `_c.py`, hotové obrázky v `art/ui-zivly/ikony`.
+- **Nová nebo změněná ikona:** `blender -b --factory-startup -P tools/blender/ui_ikony.py -- Jmeno`, potom `py -3 -I tools/ui_atlas.py nove`. Obrázek `builds/ui/ikony/nahrat/ikony_nove.png` nahrát na Roblox a nové číslo dát do `IkonyAtlas.OBRAZEK`.
+- Ikona má **jeden velký znak**. Zkontroluj ji ve 20 px, tak malá je mince u ceny.
+- Rám, pozadí a díly tlačítek skládá `tools/ui_dily.py`, čísla jsou v `client/Zivly.luau`.
 
 ## Čemu se vyhnout
 
-- Tmavé panely, výstupky, černé obrysy a kostičkované ikony v oknech.
-- Sytá barva na velké ploše. Patří na tlačítko a na malý štítek.
+- Zlatý rámeček kolem každé karty, obrázek pod textem, několik obrysů přes sebe.
 - Žluté paprsky, duha a celoobrazovkové efekty (autor je zrušil).
 - Význam jen v barvě. Vedle barvy je vždy obrázek, slovo nebo zámek.
 - Barva mimo `Styl`. Nová patří nejdřív tam, potom sem do tabulky.

@@ -344,7 +344,8 @@ function Prijezd.start()
 		if crossed(Lov.SAIL - 1) then tide(rarity.barva) end
 		if crossed(LOOK) then startLook(show) end
 		if crossed(Lov.SLAM) then
-			if vPristavu() then strip.show(Text.spreads(rarity.jmeno), Text.spreadsInfo(Text.courses[c.id].title, Lov.clock(Lov.OPEN - u)), rarity.barva, 5) end
+			-- Film bere hraci kameru i doma, proto k nemu patri vysvetleni
+			if vPristavu() or look ~= nil then strip.show(Text.spreads(rarity.jmeno), Text.spreadsInfo(Text.courses[c.id].title, Lov.clock(Lov.OPEN - u)), rarity.barva, 5) end
 			sound("impact_explosion_03.mp3", 0.5, 0.6)
 			sound("impact_water.mp3", 0.6, 0.7)
 			slam(rarity.barva)

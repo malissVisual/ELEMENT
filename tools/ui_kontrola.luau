@@ -21,7 +21,7 @@ local function podklad(t)
 	while p and p:IsA("GuiObject") do
 		if p.BackgroundTransparency < 0.6 then
 			local g = p:FindFirstChildOfClass("UIGradient")
-			if g then
+			if g and g.Name ~= "Lip" then -- Lip je jen tmavsi spodni hrana tlacitka
 				local k = g.Color.Keypoints
 				local u = math.clamp((t.AbsolutePosition.Y + t.AbsoluteSize.Y / 2 - p.AbsolutePosition.Y) / math.max(p.AbsoluteSize.Y, 1), 0, 1)
 				local b, z = k[1].Value:Lerp(k[#k].Value, u), p.BackgroundColor3

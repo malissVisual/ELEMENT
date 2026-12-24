@@ -629,7 +629,7 @@ local function postavit()
 	end
 
 	-- Sesta karta: vetsi domek, ktery odemkne dalsi plodinu. Klepnuti vede na zalozku Upgrades.
-	local domekB = karta("BiggerHouse", 6, hex("C98A4B"))
+	local domekB = karta("BiggerHouse", 6)
 	local domekMisto = Styl.ram(domekB, "House", 3, 3, 140, 56)
 	local domekPohled, domekKamera = Scenka.pohled(domekMisto, 24)
 	Styl.zaoblit(domekPohled, 12)

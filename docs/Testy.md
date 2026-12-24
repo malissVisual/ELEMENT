@@ -1180,3 +1180,16 @@ Zaškrtnuté kroky prošly v Play 24. 12. s jedním hráčem a zkušebním profi
 8. [x] **Ikony** jsou vidět: PC hlavní obrazovka, Build, Pets, Battle, Passes, Nests, denní úkoly, novinky, pozdravy, úkoly; simulovaný iPhone 16 hlavní obrazovka, Pets, Battle, mapa ostrova. Všech 380 obrázků v UI bere atlas `93266897629082`.
 9. [ ] **Plavba, rybaření, přístav a návštěvy** v novém vzhledu. Prošlo: přístav, ukazatel závodu před startem, rybaření, dalekohled, okna Islands a Sails. Zbývá: průběh závodu a návštěva cizího ostrova.
 10. [ ] **Skutečný telefon.**
+
+## T73 Vzhled podle živlů (stále 0.44.1)
+
+Nahrazuje vzhled z T72. Zaškrtnuté kroky prošly v Play 24. a 25. 12. s jedním hráčem a zkušebním profilem.
+
+1. [x] **Hlavní obrazovka** na PC ve dne i večer a na simulovaném iPhonu 16: ikony na míru, tmavé podložky, ostrov je vidět, měřič 0 problémů.
+2. [x] **Okna na PC:** Pets, Collection, Breed, Feeding, Battle, Shop, Build a Decor, Passes, Nests, úkoly, Captain's Board, novinky.
+3. [x] **Okna na simulovaném iPhonu 16:** Pets, Battle, Shop, Farm.
+4. [x] **Souboj** se strážcem Old Thornback od prvního tahu po výhru: odměna 300 zlata, 3 gemy a vejce, další etapa se nabídne.
+5. [x] **Lov vajec** hlásí na ostrově jen jeden pruh s tlačítkem Join.
+6. [ ] **Dojo, Pet Training, Islands, Sails, plavba, závod a návštěva cizího ostrova** v tomto vzhledu.
+7. [ ] **Načítací obrazovka** na skutečném telefonu a na pomalém připojení.
+8. [ ] **Skutečný telefon a dva hráči.**

@@ -28,10 +28,7 @@ Zivly.OKNA = {
 type Vyrez = { x: number, y: number, w: number, h: number, roh: number }
 local VYREZY: { [string]: Vyrez } = {
 	karta = { x = 0, y = 0, w = 512, h = 512, roh = 90 },
-	tlacitko = { x = 512, y = 0, w = 512, h = 192, roh = 78 },
-	dlazdice = { x = 512, y = 192, w = 256, h = 256, roh = 80 },
 	mena = { x = 0, y = 520, w = 384, h = 128, roh = 62 },
-	lista = { x = 0, y = 656, w = 768, h = 320, roh = 118 },
 }
 local KDE_KARTA = { Ohen = Vector2.new(0, 0), Voda = Vector2.new(512, 0), Zeme = Vector2.new(0, 512), Vzduch = Vector2.new(512, 512) } :: { [string]: Vector2 }
 -- Temna barva pod kartou: podle ni si text na karte vybere bilou (Styl.citelny)
@@ -56,34 +53,9 @@ function Zivly.dil(rodic: GuiObject, druh: string, meritko: number, presah: numb
 	local o = obrazek(rodic, "Skin", DILY, presah, vrstva)
 	o.ImageRectOffset = Vector2.new(v.x, v.y)
 	o.ImageRectSize = Vector2.new(v.w, v.h)
-	if druh == "dlazdice" then
-		-- Ctverec se natahuje cely (deleni by posunulo hranu lesku) a barva pod leskem je nahore sytejsi
-		o.ScaleType = Enum.ScaleType.Stretch
-		local sytost = Instance.new("UIGradient")
-		sytost.Rotation = 90
-		sytost.Color = ColorSequence.new(Color3.new(0.62, 0.62, 0.62), Color3.new(1, 1, 1))
-		sytost.Parent = rodic
-		return o
-	end
 	o.ScaleType = Enum.ScaleType.Slice
 	o.SliceCenter = Rect.new(v.roh, v.roh, v.w - v.roh, v.h - v.roh)
 	o.SliceScale = meritko
-	return o
-end
-
--- Dolni lista. Roblox ze stredu deleneho obrazku vykresli jen pulku, kameny po stranach proto lezi zvlast.
-function Zivly.lista(rodic: GuiObject, vyska: number, presah: number): ImageLabel
-	local v = VYREZY.lista
-	local m = (vyska + 2 * presah) / v.h
-	local o = Zivly.dil(rodic, "lista", m, presah, 0)
-	for strana = 0, 1 do
-		local kamen = obrazek(o, "Gem", DILY, 0, 1)
-		kamen.AnchorPoint = Vector2.new(strana, 0)
-		kamen.Position = UDim2.new(strana, 0, 0, v.roh * m)
-		kamen.Size = UDim2.fromOffset(v.roh * m, (v.h - 2 * v.roh) * m)
-		kamen.ImageRectOffset = Vector2.new(v.x + strana * (v.w - v.roh), v.y + v.roh)
-		kamen.ImageRectSize = Vector2.new(v.roh, v.h - 2 * v.roh)
-	end
 	return o
 end
 

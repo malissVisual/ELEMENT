@@ -98,17 +98,6 @@ function Boj.vKapitole(patro: number): (number, number)
 	return poradi, celkem
 end
 
--- Nadpis etapy: "Farmland 2/4 · Trial 2" nebo "Old Thornback · Guardian of Farmland"
-function Boj.nazev(patro: number): string
-	local etapa = Boj.etapa(patro)
-	local kapitola = Boj.KAPITOLY[etapa.kapitola]
-	if etapa.strazce and etapa.jmeno then
-		return if etapa.kral then `{etapa.jmeno} · {kapitola.jmeno}` else `{etapa.jmeno} · Guardian of {kapitola.jmeno}`
-	end
-	local poradi, celkem = Boj.vKapitole(patro)
-	return `{kapitola.jmeno} {poradi}/{celkem} · Trial {poradi}`
-end
-
 -- Jmeno soupere nad jeho hlavou v arene (strazce jmenem, jinak nil = druh a level)
 function Boj.jmenoSoupere(patro: number): string?
 	return Boj.etapa(patro).jmeno

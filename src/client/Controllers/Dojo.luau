@@ -40,7 +40,6 @@ type Stav = { tvorove: { Tvor }, jidlo: number }
 
 local hrac = Players.LocalPlayer
 local hex = Color3.fromHex
-local BILA = Color3.new(1, 1, 1)
 local OBECNA = hex("7A6AA8")
 local OKNO = "Dojo"
 local DOSAH = 10

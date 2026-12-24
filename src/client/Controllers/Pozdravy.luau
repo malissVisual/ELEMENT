@@ -449,6 +449,7 @@ function Pozdravy.start()
 	bublina.Parent = gui
 	Styl.zaoblit(bublina, 13)
 	Styl.obtah(bublina, Styl.OKRAJ, 2.5)
+	Styl.citelny(bublina, 19)
 	local kraj = Instance.new("UIPadding")
 	kraj.PaddingLeft, kraj.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
 	kraj.Parent = bublina

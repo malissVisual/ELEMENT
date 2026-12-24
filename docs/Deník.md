@@ -2047,3 +2047,12 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Důkaz:** obrázky v `art/ui-zivly`, náhled `builds/ui/A_detailni.png`. `tools/sestavit.sh` prošel: `279 souboru, 0 nalezu`, build `LocalTest-231950`.
 - **Neověřeno:** nic z nového vzhledu ještě není ve hře a obrázky nejsou nahrané. Přenos na druhý počítač nikdo nezkusil.
 - **První další krok:** nahrát obrázky se souhlasem autora a předělat hlavní obrazovku, Battle a načítání.
+
+## 2026-12-25 · Vzhled podle živlů a ikony na míru (00:15)
+
+- **Přání autora:** hra působila „rychle sestaveně“, UI bylo nepřehledné a ikony se ke hře nehodily.
+- **Výsledek:** klidná hlavní obrazovka bez krabic, modrý večer místo hnědého, 64 vlastních ikon z Blenderu, medailony živlů v rozích oken, mince s tlapkou, v Battle jedna čitelná věta. O lovu vajec mluví jen jeden pruh.
+- **Důkaz:** `280 souboru, 0 nalezu`, build `LocalTest-000910`. V Play na PC celý souboj až po výhru a okna z [[Testy#T73 Vzhled podle živlů (stále 0.44.1)|T73]], na simulovaném iPhonu 16 čtyři okna. V konzoli žádná chyba skriptů.
+- **Nezávislá kontrola změny** našla a opravili jsme: neviditelný text pozvánky k plácnutí, křížku u dalekohledu a šipky u krmení, film kapitána doma bez vysvětlení, načítání mazlíčků zdržující úvodní obrazovku a nepoužitý kód. V Play je potvrzená barva pozvánky a že úvod zmizí do 6 s od spuštění, ostatní jen ze zdroje.
+- **Neověřeno:** skutečný telefon, dva hráči, Dojo, Training, Islands, Sails, závod. Větší písmo v Battle a na kartě mazlíčka po úpravě na telefonu. Obrázek ikon `92349841238375` byl při nahrání ve stavu Reviewing.
+- **První další krok:** tři dungeony podle [[Dungeony]].

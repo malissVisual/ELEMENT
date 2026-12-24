@@ -437,6 +437,7 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenP
 	sipka.Text = "→"
 	sipka.TextColor3 = Styl.TEXT
 	sipka.Parent = ram
+	Styl.citelny(sipka, 20)
 	local novy = Obrazky.misto(ram, UDim2.fromOffset(106, 30), 52)
 	novy.Name = "After"
 	Obrazky.portret(novy, druh.id, false, faze)

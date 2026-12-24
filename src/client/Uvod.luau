@@ -158,11 +158,6 @@ function Uvod.ukazat()
 	task.spawn(function()
 		ContentProvider:PreloadAsync({ leva, prava, nazev })
 		Zivly.nacist()
-		-- Mazlicci bez textury jsou sedi, proto se nactou driv, nez hrac otevre prvni okno
-		local modely = ReplicatedStorage.Shared:FindFirstChild("PetiModely")
-		if modely then
-			ContentProvider:PreloadAsync({ modely })
-		end
 	end)
 
 	local z: Zed = {
@@ -250,6 +245,14 @@ function Uvod.otevrit(naOdkryti: (() -> ())?)
 	end
 	z.otevira = true
 	z.chci = KROKU
+	-- Mazlicci bez textury jsou sedi, proto se nactou driv, nez hrac otevre prvni okno. Az ted: pri nacitani
+	-- by plna fronta obrazku drzela uvodni obrazovku zavrenou (Uvod.klid).
+	task.spawn(function()
+		local modely = ReplicatedStorage.Shared:FindFirstChild("PetiModely")
+		if modely then
+			ContentProvider:PreloadAsync({ modely })
+		end
+	end)
 	task.spawn(function()
 		local konec = os.clock() + KROKU * CAS_KROKU + 0.3
 		while z.polozeno < KROKU and os.clock() < konec do

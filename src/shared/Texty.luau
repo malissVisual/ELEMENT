@@ -1102,13 +1102,7 @@ function Texty.radaMostTady(ostrov: string): string
 end
 
 Texty.PRIBEH_HOTOV = "Every guardian bows to you. Challenge the Ember King again any time!"
--- Odveta krale (T42): nadpis etapy, veta pod nim a radek po vyhre
-function Texty.odvetaNazev(jmeno: string, koruna: number, celkem: number): string
-	return `{jmeno} · Crown {koruna}/{celkem}`
-end
-function Texty.odvetaHotovoNazev(jmeno: string, celkem: number): string
-	return `{jmeno} · {celkem}/{celkem} crowns`
-end
+-- Odveta krale (T42): veta v okne Battle a radek po vyhre
 function Texty.odvetaUvod(koruna: number, zlato: number, gemy: number): string
 	return `The King is back and stronger. Win crown {koruna}: {zlato} gold{if gemy > 0 then ` and {gemy} gems` else ""}!`
 end
@@ -1562,7 +1556,7 @@ Texty.PRILET_CIL = "Find your first egg!"
 Texty.CIL_VEZ = "Bring your egg here!"
 Texty.PRESKOCIT_OVLADAC = "Press B to skip"
 
--- Uvodni zed z kostek (24. 12., client/Uvod): slova nazvu hry po radcich, kazde pismeno je kostka
+-- Nacitaci obrazovka (client/Uvod)
 Texty.UVOD = {
 	nacita = "Waking up your islands...",
 }

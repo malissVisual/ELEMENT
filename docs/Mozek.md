@@ -59,7 +59,7 @@ Při „pokračuj“ ověř nejprve stav v kódu a poslední záznam v deníku. 
 | Profil | `server/Systems/Data.luau` vytváří a opravuje profil v `Hraci_v1`. Nové údaje patří do typu, výchozího profilu i načítání. Po změně označ profil přes `Data.zmeneno`. |
 | Věž a passy | `server/Systems/Souboje.luau` tahy a odměny, `Passy.luau` vlastnictví |
 | Zvuky okolí | `client/Controllers/Okoli.luau` moře, louka a jeskyně podle místa a denní doby |
-| Obrazovky | `client/Controllers/Hud.luau` zobrazuje stav. Události jsou v `shared/Sit.luau`, anglické zprávy v `shared/Texty.luau`. |
+| Obrazovky | `client/Controllers/Hud.luau` zobrazuje stav. Vzhled je v `client/Styl.luau` (barvy, tlačítka, text), `client/Zivly.luau` (rám a pozadí živlů) a `client/IkonyAtlas.luau` (ikony), pravidla v [[Náš styl UI]]. Události jsou v `shared/Sit.luau`, anglické zprávy v `shared/Texty.luau`. |
 
 **Vejce přiděluje jedno místo.** Nákup, křížení i odměna z věže volají `Tvorove.datVejce`, které vybere první volné hnízdo (`data.lihen`, `lihen2`, `lihen3` přes `Data.hnizdo`) a spočítá čas líhnutí. Odměně z věže stačí i místo, kde se výběh dá teprve postavit. Vejce uložené v `lihen2` zůstává a jde vylíhnout, i když se vlastnictví passu zrovna nepodaří ověřit.
 
