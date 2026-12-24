@@ -104,22 +104,6 @@ local function zaoblit(prvek: GuiObject, polomer: number)
 	roh.Parent = prvek
 end
 
--- Hotovy ramecek z jineho modulu (HudMena, HudRada) predela na kostku: vystupky nahore, plasticka hrana dole.
--- Vystupky drzi podil sirky, protoze karta rady sirku meni. Lesk lezi pod obsahem.
-local function kostka(prvek: GuiObject, vyska: number, barva: Color3, kolik: number)
-	Styl.vystupky(prvek, barva, 0, kolik)
-	Styl.plastika(prvek, vyska, 5)
-	local i = 0
-	for _, d in prvek:GetChildren() do
-		if d:IsA("GuiObject") and d.Name == "Stud" then
-			i += 1
-			d.Position = UDim2.new((i - 0.5) / kolik, -8, 0, -6)
-		elseif d:IsA("GuiObject") and d.Name == "Shine" then
-			d.ZIndex = 0
-		end
-	end
-end
-
 local function text(rodic: Instance, velikost: number, zarovnani: Enum.TextXAlignment?): TextLabel
 	local napis = Instance.new("TextLabel")
 	napis.BackgroundTransparency = 1
@@ -419,29 +403,22 @@ local function postavitZlato(gui: Frame)
 	local function jeVidet(): boolean
 		return gui.Visible and vrstva ~= nil and vrstva:IsA("ScreenGui") and vrstva.Enabled and not Okna.zakryva()
 	end
+	-- Jedna lista pro vsechny meny: bez gemu je kratsi
+	local listaMen = Styl.ram(gui, "Currencies", 16, 12, 272, 46, Styl.PANEL, 15)
+	listaMen.ZIndex = 0
+	Styl.plastika(listaMen, 46, 5)
+	Styl.obtah(listaMen, Styl.INK, 2)
 	local mince = HudMena.pocitadlo(gui, { jmeno = "Zlato", obrazek = "Zlato", x = 16, sirka = 150, barva = Styl.ZLATA, zkratit = 1000000 }, jeVidet)
-	local jidlo = HudMena.pocitadlo(gui, { jmeno = "Jidlo", obrazek = "bobule", x = 174, sirka = 122, barva = Styl.KREM, zkratit = 100000 }, jeVidet)
-	local gemy = HudMena.pocitadlo(gui, { jmeno = "Gemy", obrazek = "Gemy", x = 304, sirka = 104, barva = Styl.TYRKYS, zkratit = 10000 }, jeVidet)
-	-- Kazda mena ma pod obrazkem dlazdici ve sve barve a stejne barevne vystupky
-	local function ozdobit(jmeno: string, barva: Color3, kolik: number)
-		local karta = gui:FindFirstChild(jmeno)
-		if not karta or not karta:IsA("Frame") then
-			return
-		end
-		kostka(karta, 46, barva, kolik)
-		local dlazdice = Styl.ram(karta, "Tile", 5, 4, 40, 35, Styl.PANEL:Lerp(barva, 0.5), 9)
-		dlazdice.ZIndex = 0
-		local cislo = karta:FindFirstChild("Cislo")
-		if cislo and cislo:IsA("TextLabel") then
-			Styl.obrys(cislo, 2)
-		end
-	end
-	ozdobit("Zlato", Styl.AKCENT.Obchod, 4)
-	ozdobit("Jidlo", Styl.AKCENT.Farma, 3)
-	ozdobit("Gemy", Styl.AKCENT.Pristav, 3)
+	local jidlo = HudMena.pocitadlo(gui, { jmeno = "Jidlo", obrazek = "bobule", x = 166, sirka = 122, barva = Styl.KREM, zkratit = 100000 }, jeVidet)
+	local gemy = HudMena.pocitadlo(gui, { jmeno = "Gemy", obrazek = "Gemy", x = 288, sirka = 104, barva = Styl.TYRKYS, zkratit = 10000 }, jeVidet)
 	local gemyKarta = gui:FindFirstChild("Gemy") :: Frame?
 	if gemyKarta then
 		gemyKarta.Visible = Gemy.videt()
+		local function srovnat()
+			listaMen.Size = UDim2.fromOffset(if gemyKarta.Visible then 376 else 272, 46)
+		end
+		gemyKarta:GetPropertyChangedSignal("Visible"):Connect(srovnat)
+		srovnat()
 	end
 	local function obnovit()
 		-- Nez server nacte profil, atributy nejsou: desticka by jinak od nuly "vydelala" cele jmeni
@@ -890,7 +867,7 @@ function Hud.start()
 		cesta.Visible = not Okna.jeOtevrene() and (Odemceni.ma("Pristav") or not jsemDoma()) -- domu se jde vratit vzdycky
 		cesta.Text = if jsemDoma() then Texty.PRISTAV else Texty.DOMU
 		Obrazky.nastav(lod, if jsemDoma() then "Pristav" else "Domu")
-		cesta.BackgroundColor3 = Styl.PANEL:Lerp(if jsemDoma() then Styl.AKCENT.Pristav else Styl.AKCENT.Fajfka, 0.42)
+		cesta.BackgroundColor3 = if jsemDoma() then Styl.AKCENT.Pristav else Styl.AKCENT.Fajfka
 	end)
 
 	-- Citace splneni: rada (Texty.RADY) jmenuje ten, ktery vzroste, kdyz ji hrac splni

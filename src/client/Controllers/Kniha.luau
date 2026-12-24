@@ -153,10 +153,10 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	local lista = false
 
 	-- Hlavicka: zpet a postup sbirky
-	local zpatky = Styl.tlacitko(platno, "Back", 206, 10, 122, 40, Styl.MODRA, 17)
+	local zpatky = Styl.tlacitko(platno, "Back", 206, -16, 122, 40, Styl.MODRA, 17)
 	zpatky.napis.Text = Texty.KNIHA_ZPET
 	prst(zpatky.t, zpet)
-	local postup = Styl.ram(platno, "Progress", 336, 10, 358, 40, Styl.VNITREK, 12)
+	local postup = Styl.ram(platno, "Progress", 336, -16, 358, 40, Styl.VNITREK, 12)
 	Styl.obtah(postup, Styl.INK, 2)
 	local pocitadlo = Styl.text(postup, "Discovered", 14, 1, 290, 22, 18, Styl.KREM, Enum.TextXAlignment.Left)
 	Styl.obrys(pocitadlo, 1.8)

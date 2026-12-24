@@ -41,7 +41,7 @@ function OknoPlachty.postavit()
 	local vybrany = vsechny[1]
 
 	-- Postup sbirky
-	local postup = Styl.ram(panel, "Progress", 196, 12, 494, 36, Styl.VNITREK, 11)
+	local postup = Styl.ram(panel, "Progress", 196, -14, 494, 36, Styl.VNITREK, 11)
 	Styl.obtah(postup, Styl.INK, 2)
 	local pocet = Styl.text(postup, "Count", 12, 4, 116, 28, 19, Styl.KREM, Enum.TextXAlignment.Left)
 	Styl.obrys(pocet, 2)

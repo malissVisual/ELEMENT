@@ -344,9 +344,9 @@ local function postavit()
 	local poStavu: { () -> () } = {} -- prekresleni knihy
 
 	-- Hlavicka
-	local jidlo = Styl.cip(hlavni, "Food", 286, 12, 122, 34, Styl.VNITREK, "bobule", 17)
-	local sbirka = Styl.tlacitko(hlavni, "BookButton", 418, 10, 170, 40, Styl.KARTA, 16, "Kniha", 24)
-	local krizit = Styl.tlacitko(hlavni, "Breed", 596, 10, 100, 40, Styl.KARTA, 16, "Krizeni", 24)
+	local jidlo = Styl.cip(hlavni, "Food", 286, -13, 122, 34, Styl.VNITREK, "bobule", 17)
+	local sbirka = Styl.tlacitko(hlavni, "BookButton", 418, -16, 170, 40, Styl.KARTA, 16, "Kniha", 24)
+	local krizit = Styl.tlacitko(hlavni, "Breed", 596, -16, 100, 40, Styl.KARTA, 16, "Krizeni", 24)
 	local function znacka(rodic: TextButton, popis: string, w: number): Frame
 		-- Vetsina odznaku je nad tlacitkem, at nezakryva jeho napis
 		local f = Styl.ram(rodic, "Badge", rodic.Size.X.Offset - w + 6, -16, w, 22, Styl.ZLATA, 9)

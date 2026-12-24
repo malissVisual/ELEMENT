@@ -91,9 +91,9 @@ local function postavit()
 	local okno = Okna.nove(OKNO, "TrainingDojo", "Dojo", T.jmeno, 232)
 	local prst = okno.prst
 	local hlavni = Styl.ram(okno.panel, "Main", 0, 0, 760, 400)
-	local zlato = Styl.cip(hlavni, "Gold", 330, 9, 122, 34, Styl.VNITREK, "Zlato", 17)
-	local jidlo = Styl.cip(hlavni, "Food", 460, 9, 116, 34, Styl.VNITREK, "bobule", 17)
-	local gemy = Styl.cip(hlavni, "Gems", 584, 9, 92, 34, Styl.VNITREK, "Gemy", 17)
+	local zlato = Styl.cip(hlavni, "Gold", 330, -13, 122, 34, Styl.VNITREK, "Zlato", 17)
+	local jidlo = Styl.cip(hlavni, "Food", 460, -13, 116, 34, Styl.VNITREK, "bobule", 17)
+	local gemy = Styl.cip(hlavni, "Gems", 584, -13, 92, 34, Styl.VNITREK, "Gemy", 17)
 
 	-- Jeviste: vybrany utok bezi na panakovi porad dokola
 	local jeviste = Styl.ram(hlavni, "Stage", 14, 44, 324, 200, Color3.new(1, 1, 1), 16)

@@ -88,9 +88,10 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	drzak.ZIndex = 3
 	local pruhCesty, ukazCestu = CestaPribehu.postavit(drzak, W - 28)
 	pruhCesty.ZIndex = 3
-	local etapaText = Styl.text(panel, "Stage", 216, 4, 480, 27, 22, Styl.ZLATA, Enum.TextXAlignment.Left)
+	local etapaText = Styl.text(panel, "Stage", 216, -19, 480, 27, 22, Styl.ZLATA, Enum.TextXAlignment.Left)
 	Styl.obrys(etapaText, 2)
-	local pribeh = Styl.text(panel, "Story", 216, 30, 480, 21, 16, Styl.KREM, Enum.TextXAlignment.Left)
+	local pribeh = Styl.text(panel, "Story", 216, 5, 480, 21, 16, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obrys(pribeh, 1.5)
 
 	-- Mista obou tymu: poradi nastupu, podoba, uroven a dole kostky se zivly
 	local function misto(prvek: GuiObject, i: number): Misto

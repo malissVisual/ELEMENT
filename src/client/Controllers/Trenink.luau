@@ -87,7 +87,7 @@ local function postavit()
 	local prst = okno.prst
 	local hlavni = Styl.ram(okno.panel, "Main", 0, 0, 760, 400)
 	-- Krystaly jsou videt vzdy: v Hud pocitadlo nemaji
-	local mamText = Styl.cip(hlavni, "Crystals", 586, 6, 110, 34, Styl.VNITREK, "Krystal", 19)
+	local mamText = Styl.cip(hlavni, "Crystals", 586, -13, 110, 34, Styl.VNITREK, "Krystal", 19)
 
 	-- Jeviste s mazlickem
 	local jeviste = Styl.ram(hlavni, "Stage", 14, 40, JW, JH, Color3.new(1, 1, 1), 16)

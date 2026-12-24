@@ -3,6 +3,7 @@
 -- k desticce, ikona u kazdeho poskoci, cislo se dopocita a pod destickou se ukaze "+N". Utrata desticku
 -- kratce zacervena. Kdyz je HUD schovany (film, souboj, okno pres cely telefon), zmena pocka a prehraje se,
 -- az je zase na co koukat. Sklizen a sber z ikon kresli Controllers/Sber sam, tady se pak jen dopocita cislo.
+-- Desticky lezi na jedne spolecne liste (Controllers/Hud) a samy jsou pruhledne, barvu dostanou jen pri zmene.
 -- Desticka se jmenuje stejne jako driv ("Zlato", "Jidlo", "Gemy"), je vysoka 46 a stred ikony ma na 25, 23:
 -- podle toho k ni miri Sber.
 local Players = game:GetService("Players")
@@ -162,12 +163,15 @@ end
 function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Pocitadlo
 	local TELO = Styl.PANEL
 	local karta = Styl.ram(rodic, p.jmeno, p.x, 12, p.sirka, VYSKA, TELO, 13)
+	karta.BackgroundTransparency = 1
 	local obtah = Styl.obtah(karta, Styl.INK, 2)
+	obtah.Transparency = 1
 	local DOMA = UDim2.fromOffset(25, 22)
-	local ikona = Obrazky.ikona(karta, p.obrazek, DOMA, 34)
+	local ikona = Obrazky.ikona(karta, p.obrazek, DOMA, 42)
 	local podCislem = Styl.text(karta, "Label", 48, 24, p.sirka - 54, 20, 18, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	local cislo = Styl.text(karta, "Cislo", 48, 10, p.sirka - 54, 26, 23, Styl.KREM, Enum.TextXAlignment.Left)
 	cislo.Text = "0"
+	Styl.obrys(cislo, 2)
 	Styl.nastred(cislo)
 
 	-- "+N" nebo "-N" pod destickou. Jeden napis pro vsechny zmeny.
@@ -221,8 +225,9 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 	local function blik(okraj: Color3, telo: Color3)
 		local info = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		obtah.Color, karta.BackgroundColor3 = okraj, telo
-		TweenService:Create(obtah, info, { Color = Styl.INK }):Play()
-		TweenService:Create(karta, info, { BackgroundColor3 = TELO }):Play()
+		obtah.Transparency, karta.BackgroundTransparency = 0, 0
+		TweenService:Create(obtah, info, { Color = Styl.INK, Transparency = 1 }):Play()
+		TweenService:Create(karta, info, { BackgroundColor3 = TELO, BackgroundTransparency = 1 }):Play()
 	end
 
 	local function napisZmeny(popis: string, barva: Color3)

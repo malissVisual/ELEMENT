@@ -2001,3 +2001,14 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Jen kontrola zdroje a sestavení:** schování nápisu kapitána a návrat první farmy u nečitelného profilu.
 - **Neověřeno:** přesun mazlíčka mezi výběhy, dva klienti, skutečný telefon, ovladač.
 - **První další krok:** autor rozhodne o dungeonech (N41 v [[Nápady|Nápadech]]) a zahraje si sestavení 172108 od nové hry. Potom [[Testy#T69 Rostoucí farma a rychlejší hra (stále 0.44.1)|T69]] kroky 13 až 16.
+
+### Nový vzhled UI podle Canvy, stále 0.44.1 · 24. 12. 18:55 (Claude)
+
+- **Přání autora:** lepší UI s pomocí Canvy.
+- **Hráč uvidí:** barevný kostkový pruh přes celou šířku okna, větší syté kostky dole se světlým štítkem, zlato, jídlo a gemy v jedné liště. Podklad oken je dál tmavý, teď námořnický modrý.
+- **Návrhy:** https://canva.link/339x5s1tr025tac
+- **Kontrola zdroje a sestavení:** `luau_check` 281 souborů bez nálezu, sestavení 184708.
+- **Play, 1 klient na PC a simulovaný iPhone 16, zkušební profil:** [[Testy#T70 Nový vzhled UI (stále 0.44.1)|T70]] kroky 1 až 6. V konzoli žádná chyba skriptů hry.
+- **Opravené nálezy nezávislé kontroly:** hlavička knihy zůstala na starém místě, růžová hláška v Breed splývala s pruhem, zamčené dlaždice měly jasné výstupky.
+- **Neověřeno:** Dojo, Pet Training, Islands a Sails s obsahem, skutečný telefon.
+- **První další krok:** ukázat autorovi hladkého Cindrakea z Blenderu.

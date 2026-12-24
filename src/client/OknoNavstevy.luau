@@ -103,7 +103,7 @@ function OknoNavstevy.postavit()
 	local panel = okno.panel
 
 	-- Muj ostrov: srdce a druhy, at je s cim se porovnat
-	local muj = Styl.ram(panel, "Mine", 206, 12, 484, 36, Styl.VNITREK, 11)
+	local muj = Styl.ram(panel, "Mine", 206, -14, 484, 36, Styl.VNITREK, 11)
 	Styl.obtah(muj, Styl.INK, 2)
 	local mujNadpis = Styl.text(muj, "Name", 12, 4, 200, 28, 19, Styl.KREM, Enum.TextXAlignment.Left)
 	Styl.obrys(mujNadpis, 2)

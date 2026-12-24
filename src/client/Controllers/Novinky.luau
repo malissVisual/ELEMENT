@@ -186,7 +186,7 @@ function Novinky.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL:Lerp(Styl.AKCENT.Kniha, 0.5), 18, "Kniha", 38)
+	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL:Lerp(Styl.AKCENT.Kniha, 0.9), 18, "Kniha", 38)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	local mera = Instance.new("UIScale")

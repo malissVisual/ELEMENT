@@ -66,8 +66,8 @@ type Karta = {
 function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	local okno = Okna.nove("Hrad", "Nests", "Hrad", Texty.HRAD, 176)
 	local panel, prst = okno.panel, okno.prst
-	local gemy = Styl.cip(panel, "Gems", 446, 10, 120, 40, Styl.VNITREK, "Gemy", 19)
-	local zlato = Styl.cip(panel, "Gold", 574, 10, 120, 40, Styl.VNITREK, "Zlato", 19)
+	local gemy = Styl.cip(panel, "Gems", 446, -16, 120, 40, Styl.VNITREK, "Gemy", 19)
+	local zlato = Styl.cip(panel, "Gold", 574, -16, 120, 40, Styl.VNITREK, "Zlato", 19)
 
 	local obloha = Styl.ram(panel, "TowerTop", 14, 56, W, H, nil, 16)
 	obloha.BackgroundTransparency = 0
@@ -246,7 +246,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		end
 		local mam, jeskyne = sluzby.gemy(), Gemy.videt()
 		gemy.Text = Styl.sCarkami(mam)
-		zlato.Text = Styl.sCarkami(sluzby.zlato())
+		zlato.Text = Styl.kratce(sluzby.zlato())
 		-- Bez otevrene jeskyne se o gemech nemluvi: druhe hnizdo je za zlato a zbytek rekne, kam jit
 		local prodej = jeskyne and balicku > 0
 		dlazdiceGemu.Visible, rada.Visible = not prodej, not prodej

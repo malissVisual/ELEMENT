@@ -261,8 +261,8 @@ local function postavit(): (Okna.Okno, Ovladani)
 	local o = Okna.nove(JMENO, "Feeding", "bobule", TEXTY.titul, 178)
 	local panel = o.panel
 	-- Jmeno neni "Food": Okna takove cipy v okne schovavaji, kdyz jsou videt pocitadla Hud, a tady ma byt vzdy
-	local zasoba = Styl.cip(panel, "Larder", 396, 3, 112, 32, Styl.VNITREK, "bobule", 18)
-	local zpetB = Styl.tlacitko(panel, "Back", 584, 1, 112, 34, Styl.MODRA, 17)
+	local zasoba = Styl.cip(panel, "Larder", 396, -12, 112, 32, Styl.VNITREK, "bobule", 18)
+	local zpetB = Styl.tlacitko(panel, "Back", 584, -13, 112, 34, Styl.MODRA, 17)
 	zpetB.napis.Text = TEXTY.zpet
 
 	local ramec = Styl.ram(panel, "Stage", 14, 40, JW, JH, nil, 14)

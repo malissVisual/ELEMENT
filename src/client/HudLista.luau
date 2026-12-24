@@ -4,6 +4,7 @@
 -- hotova vejce), zamcena dlazdice ma visaci zamek, dokud hrac nema budovu, ke ktere patri. Sipka ukazuje
 -- na dlazdici, kterou prave radi rada nahore. Klik i zamcene dlazdice otevre okno: to rekne, co chybi.
 -- Novy hrac ma dlazdice postupne: nova prijede do rady a ostatni ji udelaji misto (client/Odemceni).
+-- Vzhled z navrhu v Canve (24. 12.): syta kostka v barve okna, tri vystupky a jmeno tmave na svetlem stitku.
 -- Kdy je lista videt a co se stane po kliknuti, urcuje Controllers/Hud.
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -26,14 +27,15 @@ export type Lista = {
 	tik: () -> (),
 }
 type Dlazdice = {
-	t: TextButton, slot: Frame, obtah: UIStroke, ikona: Frame, napis: TextLabel, barva: Color3, zaklad: Color3,
+	t: TextButton, slot: Frame, obtah: UIStroke, ikona: Frame, napis: TextLabel, stitek: Frame, barva: Color3, zaklad: Color3,
 	odznak: Frame, znak: Frame, pocet: TextLabel, ukazuje: string,
 	stin: Frame, zamek: Frame, zamceno: boolean?,
 	nad: boolean, dole: boolean,
 }
 
-local W, H, MEZERA = 82, 68, 6
-local DOMA = UDim2.fromOffset(41, 23)
+local W, H, MEZERA = 82, 80, 7
+local DOMA = UDim2.fromOffset(41, 29)
+local ZAMEK = UDim2.fromOffset(58, 38)
 
 local function rychle(prvek: Instance, cas: number, styl: Enum.EasingStyle, kam: { [string]: any })
 	TweenService:Create(prvek, TweenInfo.new(cas, styl, Enum.EasingDirection.Out), kam):Play()
@@ -60,32 +62,33 @@ local function postavitDlazdici(rodic: Frame, p: Polozka, poradi: number): Dlazd
 	t.AnchorPoint = Vector2.new(0.5, 0.5)
 	t.Position = UDim2.fromScale(0.5, 0.5)
 	t.Size = UDim2.fromOffset(W, H)
-	-- Kazda dlazdice ma nadech barvy sveho okna
-	local zaklad = Styl.PANEL:Lerp(Styl.AKCENT[p.jmeno] or Styl.MODRA, 0.42)
+	local zaklad = Styl.AKCENT[p.jmeno] or Styl.MODRA
 	t.BackgroundColor3 = zaklad
 	t.BorderSizePixel = 0
 	t.Text = ""
 	t.AutoButtonColor = false
 	t.Parent = slot
 	Styl.zaoblit(t, 14)
+	Styl.vystupky(t, zaklad, W, 3, 18)
 	Styl.plastika(t, H, 6)
 	local obtah = Styl.obtah(t, Styl.INK, 3)
-	local ikona = Obrazky.ikona(t, p.jmeno, DOMA, 34)
+	local ikona = Obrazky.ikona(t, p.jmeno, DOMA, 42)
 	-- Zamcena dlazdice: stin pres obrazek, napis zustava citelny nad nim
 	local stin = Styl.ram(t, "Shade", 0, 0, W, H, Styl.INK, 13)
 	stin.BackgroundTransparency = 0.45
 	stin.ZIndex = 3
 	stin.Visible = false
-	local zamek = Obrazky.ikona(t, "Zamek", UDim2.fromOffset(56, 32), 22)
+	local zamek = Obrazky.ikona(t, "Zamek", ZAMEK, 24)
 	zamek.ZIndex = 4
 	for _, dil in zamek:GetChildren() do
 		(dil :: Frame).ZIndex = 4
 	end
 	zamek.Visible = false
-	local napis = Styl.text(t, "Caption", 4, 41, W - 8, 20, 17)
+	local stitek = Styl.ram(t, "Label", 5, 52, W - 10, 20, Styl.KREM, 9)
+	stitek.ZIndex = 5
+	Styl.obtah(stitek, Styl.INK, 2)
+	local napis = Styl.text(stitek, "Caption", 2, 0, W - 14, 20, 17, Styl.INK)
 	napis.Text = p.text
-	napis.ZIndex = 5
-	Styl.obrys(napis, 2)
 
 	if p.klavesa then
 		Klavesy.stitek(t, p.klavesa, UDim2.fromOffset(14, 12)) -- uvnitr dlazdice: pres okraj by lezel na odznaku sousedni
@@ -99,7 +102,7 @@ local function postavitDlazdici(rodic: Frame, p: Polozka, poradi: number): Dlazd
 	local znak = Obrazky.misto(odznak, UDim2.fromOffset(16, 14), 20)
 	local pocet = Styl.text(odznak, "Count", 28, 3, 18, 22, 19, Styl.INK)
 	return {
-		t = t, slot = slot, obtah = obtah, ikona = ikona, napis = napis, barva = zaklad, zaklad = zaklad,
+		t = t, slot = slot, obtah = obtah, ikona = ikona, napis = napis, stitek = stitek, barva = zaklad, zaklad = zaklad,
 		odznak = odznak, znak = znak, pocet = pocet, ukazuje = "",
 		stin = stin, zamek = zamek, zamceno = nil,
 		nad = false, dole = false,
@@ -110,7 +113,7 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 	local ram = Instance.new("Frame")
 	ram.Name = "Menu"
 	ram.AnchorPoint = Vector2.new(0.5, 1)
-	ram.Position = UDim2.new(0.5, 0, 1, -12)
+	ram.Position = UDim2.new(0.5, 0, 1, -8)
 	ram.Size = UDim2.fromOffset(0, H) -- sirka podle poctu dlazdic, rada je zarovnana na stred
 	ram.BackgroundTransparency = 1
 	ram.Parent = rodic
@@ -182,7 +185,7 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 	-- Sipka nad dlazdici, kterou chce rada otevrit. Pohupuje se sama.
 	local sipka = Obrazky.ikona(ram, "Sipka", UDim2.fromOffset(0, -26), 32)
 	sipka.Parent = nil
-	local houpani = TweenService:Create(sipka, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.5, 0, 0, -16) })
+	local houpani = TweenService:Create(sipka, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.5, 0, 0, -22) })
 	local sipkaKde: string? = nil
 
 	local kyv = 0
@@ -200,7 +203,7 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 		end,
 		otevrena = function(jmeno: string?)
 			for klic, d in podle do
-				d.barva = if klic == jmeno then d.zaklad:Lerp(Styl.AKCENT[klic] or Styl.MODRA, 0.6) else d.zaklad
+				d.barva = if klic == jmeno then d.zaklad:Lerp(Color3.new(1, 1, 1), 0.2) else d.zaklad
 				d.t.BackgroundColor3 = d.barva
 				d.obtah.Color = if klic == jmeno then Styl.ZLATA else Styl.INK
 			end
@@ -251,15 +254,22 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 			local odemceno = d.zamceno == true
 			d.zamceno = ano
 			d.stin.Visible = ano
+			-- Vystupky lezi nad hranou, stin na ne nedosahne
+			local vystupek = d.zaklad:Lerp(Color3.new(1, 1, 1), 0.28)
+			for _, v in d.t:GetChildren() do
+				if v.Name == "Stud" and v:IsA("Frame") then
+					v.BackgroundColor3 = if ano then vystupek:Lerp(Styl.INK, 0.55) else vystupek
+				end
+			end
 			d.zamek.Visible = ano
-			d.napis.TextColor3 = if ano then Styl.TLUMENA else Styl.KREM
+			d.stitek.BackgroundColor3 = if ano then Styl.TLUMENA else Styl.KREM
 			if odemceno then
 				-- Hrac prave ziskal budovu: zamek spadne a dlazdice ozije
 				d.zamek.Visible = true
-				rychle(d.zamek, 0.5, Enum.EasingStyle.Quad, { Position = UDim2.fromOffset(72, 84), Rotation = 130 })
+				rychle(d.zamek, 0.5, Enum.EasingStyle.Quad, { Position = UDim2.fromOffset(74, 96), Rotation = 130 })
 				task.delay(0.5, function()
 					d.zamek.Visible = d.zamceno == true
-					d.zamek.Position, d.zamek.Rotation = UDim2.fromOffset(56, 32), 0
+					d.zamek.Position, d.zamek.Rotation = ZAMEK, 0
 				end)
 				Styl.poskocit(d.t, 1.22)
 				poskokIkony(d)
@@ -276,7 +286,7 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 			houpani:Cancel()
 			sipka.Parent = if d then d.slot else nil
 			if d then
-				sipka.Position = UDim2.new(0.5, 0, 0, -26)
+				sipka.Position = UDim2.new(0.5, 0, 0, -32)
 				houpani:Play()
 			end
 		end,

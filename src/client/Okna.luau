@@ -14,9 +14,9 @@ local Zvuky = require(script.Parent.Controllers.Zvuky)
 local Okna = {}
 
 local SIRKA, VYSKA = 760, 400
-local CELKEM = 426 -- vyska vcetne nadpisu nad horni hranou a obrysu
+local CELKEM = 432 -- vyska vcetne hlavicky nad horni hranou a obrysu
 local PRST = 44 -- px na obrazovce
-local NAHORE, DOLE = 60, 96 -- misto pro pocitadla a dlazdice Hud, kdyz se tam okno vejde
+local NAHORE, DOLE = 60, 106 -- misto pro pocitadla a dlazdice Hud, kdyz se tam okno vejde
 
 type Dotyk = { t: GuiButton, plocha: TextButton, smer: number }
 export type Okno = {
@@ -100,10 +100,10 @@ local function prizpusobit(z: Zaznam): number
 	local stred = (NAHORE + v.Y - DOLE) / 2
 	pres = m < 0.9
 	if pres then
-		m = math.clamp(math.min((v.X - 12) / (SIRKA + 8), (v.Y - 4) / CELKEM), 0.3, 1.35)
+		m = math.clamp(math.min((v.X - 8) / (SIRKA + 16), (v.Y - 4) / CELKEM), 0.3, 1.35)
 		stred = v.Y / 2
 	end
-	z.panel.Position = UDim2.new(0.5, 0, 0, stred + 9 * m)
+	z.panel.Position = UDim2.new(0.5, 0, 0, stred + 12 * m)
 	local vrstva = stin and stin.Parent
 	if vrstva and vrstva:IsA("ScreenGui") then
 		vrstva.DisplayOrder = if pres then STIN_NAD else STIN_POD
@@ -220,7 +220,7 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 	local mera = Instance.new("UIScale")
 	mera.Parent = panel
 	Styl.lem(panel, 20)(Styl.AKCENT[klic] or Styl.MODRA)
-	Styl.titul(panel, klic, popis, sirkaTitulu)
+	Styl.hlavicka(panel, SIRKA, klic, popis, sirkaTitulu)
 	local z: Zaznam = { gui = gui, panel = panel, mera = mera, dotyky = {}, posluchaci = {} }
 
 	local function prst(t: GuiButton, akce: () -> (), smer: number?)
@@ -269,11 +269,9 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 		t.Activated:Connect(klik) -- ovladac vybira samotne tlacitko, mys a prst jeho plochu
 	end
 
-	local krizek = Styl.tlacitko(panel, "Close", 714, -13, 46, 46, Styl.KRIZEK, 23)
+	local krizek = Styl.tlacitko(panel, "Close", 712, -17, 44, 42, Styl.KRIZEK, 23)
 	krizek.napis.Text = "X"
 	krizek.t.ZIndex = 6
-	krizek.t.Rotation = 4
-	Styl.vystupky(krizek.t, Styl.KRIZEK, 46, 2)
 	prst(krizek.t, Okna.zavrit, -1)
 
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()

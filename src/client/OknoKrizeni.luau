@@ -75,10 +75,10 @@ end
 function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	local okno = Okna.nove("Krizeni", "Breed", "Krizeni", Texty.OKNO_KRIZENI, 176)
 	local panel, prst = okno.panel, okno.prst
-	local rada = Styl.text(panel, "Hint", 206, 7, 340, 44, 18, nil, Enum.TextXAlignment.Left)
+	local rada = Styl.text(panel, "Hint", 206, -18, 340, 44, 18, nil, Enum.TextXAlignment.Left)
 	rada.TextWrapped = true
 	Styl.obrys(rada, 1.8)
-	local penize = Styl.cip(panel, "Gold", 556, 10, 138, 40, Styl.VNITREK, "Zlato", 19)
+	local penize = Styl.cip(panel, "Gold", 556, -16, 138, 40, Styl.VNITREK, "Zlato", 19)
 	local penizeRam = penize.Parent :: Frame
 
 	-- Jeviste: dvorek pred chovnou za soumraku
@@ -662,7 +662,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			else
 				rada.Text = if a or b then Texty.KRIZENI_JESTE_JEDEN else Texty.KRIZENI_VYBER
 			end
-			rada.TextColor3 = if hotova and oba and not dost then Styl.CHYBI else Styl.KREM;
+			rada.TextColor3 = Styl.KREM; -- ruzova by na ruzove hlavicce splynula
 			(akce.znak :: Frame).Visible = true
 			Obrazky.nastav(akce.znak :: Frame, "Zlato")
 			akce.napis.Text = `{Texty.OKNO_KRIZENI}  {Boj.CENA_KRIZENI}`

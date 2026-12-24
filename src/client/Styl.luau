@@ -13,28 +13,29 @@ local Obrazky = require(script.Parent.Obrazky)
 local Styl = {}
 
 local hex = Color3.fromHex
-Styl.INK = hex("131A26")
-Styl.PANEL = hex("1C2534")
-Styl.VNITREK = hex("232E40")
-Styl.KARTA = hex("2D3A4F")
-Styl.VYBRANA = hex("3C4D69")
+-- Tmave modra podle navrhu z Canvy (24. 12.): sytejsi nez drivejsi seda, porad klidna
+Styl.INK = hex("0F1730")
+Styl.PANEL = hex("18233F")
+Styl.VNITREK = hex("202D50")
+Styl.KARTA = hex("2B3B66")
+Styl.VYBRANA = hex("3B5088")
 Styl.KREM = hex("F1F4F8")
-Styl.TLUMENA = hex("A6B3C5")
+Styl.TLUMENA = hex("AAB7D4")
 Styl.ZLATA = hex("F5CB62")
-Styl.ZELENA = hex("36A868")
+Styl.ZELENA = hex("2FB35C")
 Styl.TYRKYS = hex("9CD5E2")
 Styl.CERVENA = hex("CC5A62")
-Styl.MODRA = hex("42587A") -- vedlejsi tlacitko: hned vedle hlavniho zeleneho, ale nekrici
-Styl.VYLEPSENI = hex("3F7FD0") -- vylepsit
+Styl.MODRA = hex("3F5B92") -- vedlejsi tlacitko: hned vedle hlavniho zeleneho, ale nekrici
+Styl.VYLEPSENI = hex("2F7BE8") -- vylepsit
 Styl.KRIZEK = hex("DE4B52")
 Styl.ZALOZKA = hex("C98A2C") -- vybrana zalozka
 -- Barva okna podle obrazku v nadpisu a dlazdice dole podle jmena
 Styl.AKCENT = {
-	Build = hex("E08A3C"), Farma = hex("5DAA3F"), Sbirka = hex("9A62D8"), Hrad = hex("4E86D8"), Obchod = hex("E0A52E"),
-	Souboj = hex("D9534F"), Passy = hex("D45F9E"), Dojo = hex("C9573F"), Krizeni = hex("E0679A"), Pristav = hex("2FA3B5"),
+	Build = hex("F08A2C"), Farma = hex("4FB03C"), Sbirka = hex("8E5CE0"), Hrad = hex("2F8FEA"), Obchod = hex("F0AE22"),
+	Souboj = hex("E0444C"), Passy = hex("E058AC"), Dojo = hex("C9573F"), Krizeni = hex("E0679A"), Pristav = hex("2FA3B5"),
 	Plachty = hex("2F8FC4"), Kniha = hex("4F9FB8"), Fajfka = hex("3FA66A"), bobule = hex("C8506E"),
 } :: { [string]: Color3 }
-Styl.VYPNUTA = hex("3A4558")
+Styl.VYPNUTA = hex("414B66")
 Styl.CHYBI = hex("F0A0A0") -- cena, na kterou hrac nema
 Styl.PISMO = Font.fromEnum(Enum.Font.FredokaOne)
 Styl.PISMO_DROBNE = Font.new(Font.fromEnum(Enum.Font.Nunito).Family, Enum.FontWeight.Bold)
@@ -138,10 +139,11 @@ function Styl.obrys(t: TextLabel, sila: number?, barva: Color3?): UIStroke
 end
 
 -- Vystupky kostky na horni hrane prvku: poznavaci znameni nasich nadpisu, krizku a bublin
-function Styl.vystupky(prvek: GuiObject, barva: Color3, sirka: number, kolik: number)
+function Styl.vystupky(prvek: GuiObject, barva: Color3, sirka: number, kolik: number, siroke: number?)
 	local krok = sirka / kolik
+	local w = siroke or 16
 	for i = 1, kolik do
-		local v = Styl.ram(prvek, "Stud", krok * (i - 0.5) - 8, -6, 16, 7, barva:Lerp(Color3.new(1, 1, 1), 0.28), 3)
+		local v = Styl.ram(prvek, "Stud", krok * (i - 0.5) - w / 2, -6, w, 7, barva:Lerp(Color3.new(1, 1, 1), 0.28), 3)
 		Styl.obtah(v, Styl.INK, 2)
 	end
 end
@@ -264,7 +266,22 @@ function Styl.zapnout(b: Tlacitko, jde: boolean, barva: Color3)
 	b.t.BackgroundColor3 = if jde then barva else Styl.VYPNUTA
 end
 
--- Nadpis okna: kostkova cedule v barve okna, mirne naklonena pres horni hranu. visi = nadpis listy Build.
+-- Hlavicka okna: kostkovy pruh v barve okna pres celou sirku, o kousek sirsi nez panel (y -20 az 32).
+-- Lezi pod ostatnimi prvky panelu. Co ma okno nahore (zlato, zalozky, napoveda), patri na pruh: stred y 4.
+function Styl.hlavicka(panel: GuiObject, sirka: number, klic: string, popis: string, sirkaTitulu: number)
+	local barva = Styl.AKCENT[klic] or Styl.MODRA
+	local f = Styl.ram(panel, "Header", -6, -20, sirka + 12, 52, barva, 14)
+	f.ZIndex = 0
+	Styl.vystupky(f, barva, sirka + 12, 12, 28)
+	Styl.plastika(f, 52, 6)
+	Styl.obtah(f, Styl.INK, 2)
+	Obrazky.ikona(f, klic, UDim2.fromOffset(36, 23), 40)
+	local t = Styl.text(f, "Title", 64, 2, sirkaTitulu - 52, 42, 27, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obrys(t, 2.5)
+	t.Text = popis
+end
+
+-- Cedule listy Build: kostka v jeji barve, mirne naklonena pres horni hranu. visi = nad listou.
 function Styl.titul(rodic: Instance, klic: string, popis: string, sirka: number, visi: boolean?)
 	local barva = Styl.AKCENT[klic] or Styl.MODRA
 	local f = Styl.ram(rodic, "TitleTile", if visi then 16 else 10, if visi then -36 else -17, sirka, 44, barva, 11)

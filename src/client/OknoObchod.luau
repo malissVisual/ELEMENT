@@ -39,9 +39,9 @@ local BILA = Color3.new(1, 1, 1)
 function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 	local okno = Okna.nove("Obchod", "Shop", "Obchod", Texty.OBCHOD, 176)
 	local panel, prst = okno.panel, okno.prst
-	local penize = Styl.cip(panel, "Gold", 556, 10, 138, 40, Styl.VNITREK, "Zlato", 19)
+	local penize = Styl.cip(panel, "Gold", 556, -16, 138, 40, Styl.VNITREK, "Zlato", 19)
 
-	local vyzva = Styl.text(panel, "Pick", 292, 14, 250, 34, 23, nil, Enum.TextXAlignment.Left)
+	local vyzva = Styl.text(panel, "Pick", 292, -13, 250, 34, 23, nil, Enum.TextXAlignment.Left)
 	Styl.obrys(vyzva, 2.2)
 	vyzva.Text = Texty.OBCHOD_VYBER
 

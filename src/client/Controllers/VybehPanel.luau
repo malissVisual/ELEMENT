@@ -44,7 +44,7 @@ local NAHORE = 62 -- panel zacina pod horni radou pocitadel a tlacitkem Harbor (
 local NAHORE_VLEVO = 190 -- vlevo je pod pocitadly jeste Collect, prijem za minutu a stitek milniku; kdyz se panel vejde, zacne az pod nimi
 local KRMIT_SIRKA = 124 -- tlacitko Feed
 local RADOST = 1.5 -- jak dlouho se mazlicek po nakrmeni raduje (sekundy)
-local DLAZDICE = 84 -- dolni pas s dlazdicemi oken (body navrhu)
+local DLAZDICE = 96 -- dolni pas s dlazdicemi oken (body navrhu)
 
 -- Horni okraj panelu. volno = kolik bodu zbyva pod panelem, kdyz stoji uplne nahore (po dolni okraj plochy).
 -- Vlevo je pod pocitadly Collect, prijem a stitek milniku a dole dlazdice oken (T45):

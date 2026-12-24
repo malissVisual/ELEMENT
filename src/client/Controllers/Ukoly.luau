@@ -253,7 +253,8 @@ function Ukoly.start()
 
 	local okno = Okna.nove("Ukoly", "DailyTasks", "Fajfka", Text.nazev, 262)
 	local panel = okno.panel
-	local zbyva = Styl.text(panel, "Reset", 292, 14, 396, 28, 18, Styl.TLUMENA, Enum.TextXAlignment.Right)
+	local zbyva = Styl.text(panel, "Reset", 292, -10, 404, 28, 18, Styl.KREM, Enum.TextXAlignment.Right)
+	Styl.obrys(zbyva, 1.8)
 
 	local karty: { Karta } = {}
 	for i = 1, 3 do
@@ -350,7 +351,7 @@ function Ukoly.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "Tasks", 0, 0, 58, 58, Styl.PANEL:Lerp(Styl.AKCENT.Fajfka, 0.5), 18, "Fajfka", 38)
+	local tl = Styl.tlacitko(gui, "Tasks", 0, 0, 58, 58, Styl.PANEL:Lerp(Styl.AKCENT.Fajfka, 0.9), 18, "Fajfka", 38)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	local tlMera = Instance.new("UIScale")

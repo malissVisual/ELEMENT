@@ -106,7 +106,7 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 	ram.ZIndex = 3
 	ram.Parent = rodic
 
-	local barva = Styl.PANEL:Lerp(Styl.AKCENT.Obchod, 0.42)
+	local barva = Styl.PANEL:Lerp(Styl.AKCENT.Obchod, 0.9)
 	local tl = Styl.tlacitko(ram, "Quests", 0, 0, DLAZDICE, DLAZDICE, barva, 18, "Ukol", 40)
 	Styl.vystupky(tl.t, barva, DLAZDICE, 2)
 	Styl.nastred(tl.t)

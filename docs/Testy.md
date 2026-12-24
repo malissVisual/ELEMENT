@@ -1138,3 +1138,16 @@ Zaškrtnuté kroky prošly v Play 24. 12. s jedním hráčem na PC a zkušebním
 14. [ ] **Přesun mazlíčka** mezi dvěma výběhy stejného živlu: přistání se neusekne.
 15. [ ] **Dva hráči:** druhý vidí zarostlou i rozestavěnou farmu souseda a nemůže na ní nic dělat.
 16. [ ] **Skutečný telefon.**
+
+## T70 Nový vzhled UI (stále 0.44.1)
+
+Zaškrtnuté kroky prošly v Play 24. 12. s jedním hráčem a zkušebním profilem.
+
+1. [x] **Hlavička:** Shop, Farm, My Pets, Collection, Battle, Passes, Nests, Breed, Feeding, Captain's Board a What's new mají pruh přes celou šířku. Přepínače, zůstatky a křížek leží v něm a nepřekrývají se.
+2. [x] **Lišta měn:** zlato, jídlo a gemy jsou v jednom pruhu. Bez otevřené jeskyně je kratší a gemy v ní nejsou.
+3. [x] **Collect:** přírůstek se ukáže pod správnou ikonou.
+4. [x] **Zamčená dlaždice:** ztmavne celá i s výstupky a má zámek.
+5. [x] **Málo zlata v Breed:** hláška na růžovém pruhu je čitelná.
+6. [x] **Simulovaný iPhone 16:** hlavní obrazovka, Pets, Battle, Farm, Shop a Passes. Křížek má 44 px.
+7. [ ] **Dojo, Pet Training, Islands a Sails** otevřené ve hře s obsahem (zatím jen rozložení).
+8. [ ] **Skutečný telefon.**

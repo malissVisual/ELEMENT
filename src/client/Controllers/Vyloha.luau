@@ -437,10 +437,10 @@ local function postavit()
 	local minule: { cislo: number, stupne: { [string]: number } }? = nil
 
 	-- Hlavicka: zlato a farmy, ktere hrac ma (plus zamek dalsi)
-	local penize = Styl.cip(panel, "Gold", 162, 12, 116, 32, Styl.VNITREK, "Zlato", 17)
+	local penize = Styl.cip(panel, "Gold", 162, -12, 116, 32, Styl.VNITREK, "Zlato", 17)
 	local zalozky: { { b: Styl.Tlacitko, zamek: Frame, tecka: Frame } } = {}
 	for i = 1, Plodiny.POCET_POLI do
-		local b = Styl.tlacitko(panel, "Farm" .. i, 292 + (i - 1) * 60, 10, 52, 40, Styl.KARTA, 20)
+		local b = Styl.tlacitko(panel, "Farm" .. i, 292 + (i - 1) * 60, -16, 52, 40, Styl.KARTA, 20)
 		b.napis.Text = tostring(i)
 		local zamek = Obrazky.ikona(b.t, "Zamek", UDim2.fromOffset(26, 18), 22)
 		local tecka = Styl.ram(b.t, "Ready", 40, -5, 14, 14, Styl.ZELENA, 7)
