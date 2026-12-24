@@ -1,8 +1,8 @@
 --!strict
 -- Zlata stopa k mistu, o kterem prave mluvi rada nahore (24. 12.). Male sipky bezi po zemi kousek pred hracem
 -- cestou, kudy se da opravdu projit, a nad cilem se houpe velka sipka. Vidi ji jen tento hrac.
---   prvni kroky (client/Odemceni)   vede, dokud hrac k cili nedojde
---   potom                           jen dokud je rada rozbalena; klepnuti na ni stopu ukaze znovu
+--   prvni kroky (client/Odemceni)   vede sama
+--   potom                           jen k ukolu, ktery si hrac vybral v seznamu ukolu (client/HudRada)
 -- Cestu s vejcem k vezi kresli Controllers/Prilet. Cile se ctou z rady a ze stavu, nic se neposila serveru.
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
@@ -13,7 +13,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Zony = require(ReplicatedStorage.Shared.Zony)
-local Odemceni = require(script.Parent.Parent.Odemceni)
 local Okna = require(script.Parent.Parent.Okna)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Smerovka = require(script.Parent.Parent.Smerovka)
@@ -251,7 +250,7 @@ local function rozhodnout()
 	local dil = koren()
 	local rada = Hud.rada()
 	local smi = dil ~= nil and rada ~= nil
-		and (rada.rozbalena or Odemceni.prvniKroky())
+		and rada.vede
 		and Sceny.jsemDoma() and Okna.volno() and not Sceny.beziFilm()
 		and hrac.Character ~= nil and hrac.Character:FindFirstChild("CarriedEgg") == nil
 	if not smi or not dil or not rada then

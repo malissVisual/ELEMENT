@@ -90,7 +90,7 @@ local poStavu: { () -> () } = {} -- funkce, ktere se zavolaji, kdyz prijde novy 
 -- Rada, kterou ma hrac prave na ocich; Controllers/Stopa podle ni ukaze cestu ve svete
 export type RadaTed = {
 	text: string, citac: string, obrazek: string,
-	rozbalena: boolean,
+	vede: boolean, -- sipky smi vest (novacek, nebo si hrac ukol vybral)
 	kusy: { Stavby.Kus }, -- ktere kusy neporadku ma odklidit
 	stav: Stav,
 	ubehlo: number, -- sekund od chvile, kdy stav prisel
@@ -1325,7 +1325,7 @@ function Hud.start()
 	local function radaSMazlickem(s: Stav, zbyva: number?): (string?, string?)
 		local mam = zlato()
 		local lihneSe = zbyva ~= nil and zbyva > 0
-		local nejvyssi, dorostlych, mladat, jdeKrmit, naHod = 1, 0, 0, false, false -- naHod = jidlo staci aspon na jeden hod
+		local nejvyssi, dorostlych, mladat, naHod = 1, 0, 0, false -- naHod = jidlo staci aspon na jeden hod
 		for _, tvor in s.tvorove do
 			nejvyssi = math.max(nejvyssi, tvor.level)
 			if tvor.level >= Druhy.LEVEL_KRIZENI then
@@ -1334,7 +1334,6 @@ function Hud.start()
 				mladat += 1
 			end
 			if tvor.level < Config.TVOROVE.MAX_LEVEL then
-				jdeKrmit = true
 				naHod = naHod or s.jidlo >= Druhy.davka(tvor.level, tvor.xp)
 			end
 		end
@@ -1430,8 +1429,8 @@ function Hud.start()
 		if zrale then
 			return Rady.SKLID, "Farma"
 		end
-		if naHod then
-			return if mladat > 0 then Rady.NAKRM else Rady.NAKRM_DAL, "Sbirka"
+		if naHod and mladat > 0 then
+			return Rady.NAKRM, "Sbirka" -- dorostleho uz hrac krmi, jen kdyz sam chce
 		end
 		if ostrov and maNaPrvni then
 			return Rady.most(ostrov.jmeno), "Most"
@@ -1556,8 +1555,8 @@ function Hud.start()
 			end
 		end
 		-- Farma: jidlo na dalsi rust
-		if not jdeKrmit then
-			-- Vsichni jsou dospeli: setrit na zem, nebo dlouhy cil (dalsi strazce, koruna, kniha)
+		if mladat == 0 then
+			-- Vsichni uz dorostli: setrit na zem, nebo dlouhy cil (dalsi strazce, koruna, kniha)
 			local dalsiParcela = parcelaNaRade(s)
 			if dalsiParcela then
 				return setrit(s, dalsiParcela, Texty.CIL_PARCELA)
@@ -1702,7 +1701,12 @@ function Hud.start()
 		rada.Position = UDim2.fromOffset(16, if vyber and vyber:IsA("GuiObject") and vyber.Visible then 126 else 76)
 		local naOcich = karta.obnovit(napoveda, klic, smi, dalsi) -- rada, kterou hrac prave vidi (stara jeste muze slavit)
 		local citac = if naOcich then string.split(naOcich, "\n")[3] else nil
-		radiDlazdici = if not citac or naOcich ~= napoveda or not (karta.rozbalena() or Odemceni.prvniKroky()) then nil
+		-- Sipky vedou novacka a potom jen k ukolu, ktery si hrac vybral v seznamu
+		local vede = Odemceni.prvniKroky() or (naOcich ~= nil and karta.sledovany() == string.split(naOcich, "\n")[1])
+		if not vede then
+			kusyRady = {}
+		end
+		radiDlazdici = if not citac or naOcich ~= napoveda or not vede then nil
 			elseif citac == "vajec" then (if klic == "Obchod" then "Obchod" else nil)
 			elseif citac == "budov" then (if klic == "Build" then "Build" else nil)
 			else DLAZDICE_RAD[citac]
@@ -1714,7 +1718,7 @@ function Hud.start()
 			RadyNovinek.videt(naOcich, ubehlo)
 		end
 		radaTed = if naOcich and naOcich == napoveda and citac and not hostitel
-			then { text = naOcich, citac = citac, obrazek = klic, rozbalena = karta.rozbalena(), kusy = kusyRady, stav = s, ubehlo = ted - stavPrijat }
+			then { text = naOcich, citac = citac, obrazek = klic, vede = vede, kusy = kusyRady, stav = s, ubehlo = ted - stavPrijat }
 			else nil
 		if naOcich == Rady.PRISTAV then
 			pozvankaVidet += ubehlo

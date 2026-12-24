@@ -423,14 +423,17 @@ function Krajina.mince(rodic: Instance, misto: CFrame, pocet: number?): Model
 	local model = Instance.new("Model")
 	model.Name = "Coin"
 	local zlata = rgb(255, 200, 40)
-	local kotouc = dil(model, "Hlavni", misto * CFrame.Angles(0, math.rad(90), 0), Vector3.new(0.4, 2.3, 2.3), zlata, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local natoceni = CFrame.Angles(0, math.rad(90), 0)
+	-- Zarici obruba, hladke lice a svetly znak: kov byl za sera hnedy a mince zanikala (autor 24. 12.)
+	local kotouc = dil(model, "Hlavni", misto * natoceni, Vector3.new(0.4, 3, 3), rgb(255, 176, 20), Enum.Material.Neon, Enum.PartType.Cylinder)
 	kotouc.CanCollide = false
-	dil(model, "Mark", misto, Vector3.new(0.44, 1.2, 0.54), rgb(255, 240, 170), Enum.Material.Neon).CanCollide = false
+	dil(model, "Face", misto * natoceni, Vector3.new(0.5, 2.4, 2.4), rgb(255, 214, 60), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder).CanCollide = false
+	dil(model, "Mark", misto, Vector3.new(0.6, 1.4, 0.6), rgb(255, 250, 215), Enum.Material.Neon).CanCollide = false
 	-- Dalsi mince hromadky: mensi, niz a kousek za prvni, at se plochy neprekryvaji
-	local dalsi = { CFrame.new(-1.25, -0.7, 0.5), CFrame.new(1.25, -0.8, -0.5) }
+	local dalsi = { CFrame.new(-1.6, -0.8, 0.6), CFrame.new(1.6, -0.9, -0.6) }
 	for i = 2, math.clamp(pocet or 1, 1, 3) do
 		local cf = misto * dalsi[i - 1] * CFrame.Angles(0, math.rad(90), 0)
-		dil(model, "Extra", cf, Vector3.new(0.34, 1.7, 1.7), zlata, Enum.Material.Metal, Enum.PartType.Cylinder).CanCollide = false
+		dil(model, "Extra", cf, Vector3.new(0.34, 2, 2), rgb(255, 176, 20), Enum.Material.Neon, Enum.PartType.Cylinder).CanCollide = false
 	end
 	-- Neviditelny kvadr kolem mince: at se da trefit mysi i prstem
 	local zasah = Instance.new("Part")
@@ -444,9 +447,21 @@ function Krajina.mince(rodic: Instance, misto: CFrame, pocet: number?): Model
 	zasah.Parent = model
 	local svetlo = Instance.new("PointLight")
 	svetlo.Color = zlata
-	svetlo.Range = 12
-	svetlo.Brightness = 0.24
+	svetlo.Range = 14
+	svetlo.Brightness = 0.9
 	svetlo.Parent = kotouc
+	-- Stale drobne jiskry kolem, at je videt i zdalky, ze je co vybrat
+	local trpyt = Instance.new("ParticleEmitter")
+	trpyt.Name = "Shine"
+	trpyt.Rate = 4
+	trpyt.Lifetime = NumberRange.new(0.7, 1.1)
+	trpyt.Speed = NumberRange.new(1.5, 3)
+	trpyt.SpreadAngle = Vector2.new(180, 180)
+	trpyt.Rotation = NumberRange.new(0, 360)
+	trpyt.LightEmission = 1
+	trpyt.Color = ColorSequence.new(rgb(255, 236, 150))
+	trpyt.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	trpyt.Parent = kotouc
 	model.PrimaryPart = kotouc
 	model.Parent = rodic
 	return model

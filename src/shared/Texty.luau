@@ -1547,7 +1547,6 @@ Texty.RADY = {
 	VYLIHNI = "Your egg is ready!\nOpen Nests and press Hatch!\nmazlicku",
 	BOJUJ = "Win your first trial\nOpen Battle and pick your pet.\npatro",
 	NAKRM = "Feed your baby\nTap its habitat or open Pets.\nvyvoj",
-	NAKRM_DAL = "Level up your pets\nTap a habitat and feed them.\nvyvoj",
 	SKLID = "Harvest your crops\nTap the crop above your farm.\njidlo",
 	ROSTE = "Crops are growing\nCollect your gold meanwhile.\n",
 	ZAHON = "Build a farm house\nPets need food. Open Build.\nfarem",
@@ -1648,7 +1647,7 @@ Texty.UKOLY_PANEL = {
 	nadpis = "Quests",
 	novy = "New quest!",
 	splneno = "Quest done!",
-	pata = "Tap a quest to follow it",
+	pata = "Tap a quest and arrows show the way",
 }
 
 -- Prisery na Farmlandu (Systems/Prisery, Controllers/Prisery)

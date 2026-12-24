@@ -142,10 +142,11 @@ function Odemceni.potrebuje(jmeno: string)
 	end
 end
 
--- Prvni kroky: hrac zacal v teto navsteve a jeste nevyhral prvni souboj. Rady mu drzi dele a vede ho stopa.
+-- Prvni kroky: hrac zacal v teto navsteve a jeste si neprosel cele kolecko vejce, vybeh, farma, krmeni. Konci
+-- prvnim povysenim mazlicka (autor 24. 12.: ukazat zacatek a pak nechat hrace volne hrat). Potom sipky vedou
+-- jen k ukolu, ktery si hrac sam vybere v seznamu (client/HudRada).
 function Odemceni.prvniKroky(): boolean
-	local s = stav
-	return novacek and s ~= nil and s.patro == 0
+	return novacek
 end
 
 -- f se zavola u kazde veci, ktera se od ted ukaze. slavit = false: hrac ji ma odedavna.
@@ -164,6 +165,8 @@ Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 	if hraje then
 		novacek = false
 		vsechno()
+	elseif nejvyssi(novy) >= 2 then
+		novacek = false -- tlacitka se dal objevuji po jednom
 	end
 end)
 
