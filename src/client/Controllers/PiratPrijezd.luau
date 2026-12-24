@@ -139,6 +139,10 @@ function Prijezd.start()
 	captain.model.Name = "CaptainOnDeck" -- CaptainBlackwake je kapitan v clunu, ktereho ma kazdy hrac vlastniho
 	local say = speech(captain.hat)
 	local strip = banner()
+	-- Mimo pristav uz totez rika pruh s tlacitkem Join (Controllers/Lov), dvoji napis by jen prekazel
+	local function vPristavu(): boolean
+		return Players.LocalPlayer:GetAttribute("VPristavu") == true
+	end
 
 	local function sound(file: string, rate: number, volume: number)
 		if not Odemceni.ma("Pristav") then return end -- novacek o lovu jeste nevi, at ho neleka
@@ -332,7 +336,7 @@ function Prijezd.start()
 
 		if crossed(0) then
 			local druh = Druhy.najit(c.egg)
-			strip.show(Text.coming, Text.brings(Text.egg(rarity.jmeno, if druh then druh.jmeno else "")), rarity.barva, 4.5)
+			if vPristavu() then strip.show(Text.coming, Text.brings(Text.egg(rarity.jmeno, if druh then druh.jmeno else "")), rarity.barva, 4.5) end
 			sound("volume_slider.ogg", 0.28, 0.9)
 			sound("volume_slider.ogg", 0.21, 0.9)
 		end
@@ -340,7 +344,7 @@ function Prijezd.start()
 		if crossed(Lov.SAIL - 1) then tide(rarity.barva) end
 		if crossed(LOOK) then startLook(show) end
 		if crossed(Lov.SLAM) then
-			strip.show(Text.spreads(rarity.jmeno), Text.spreadsInfo(Text.courses[c.id].title, Lov.clock(Lov.OPEN - u)), rarity.barva, 5)
+			if vPristavu() then strip.show(Text.spreads(rarity.jmeno), Text.spreadsInfo(Text.courses[c.id].title, Lov.clock(Lov.OPEN - u)), rarity.barva, 5) end
 			sound("impact_explosion_03.mp3", 0.5, 0.6)
 			sound("impact_water.mp3", 0.6, 0.7)
 			slam(rarity.barva)

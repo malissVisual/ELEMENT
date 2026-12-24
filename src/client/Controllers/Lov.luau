@@ -192,7 +192,7 @@ function Lov.start()
 		cas.Text = if os.clock() < varovaniDo then Text.busy elseif stav.phase == "open" then `{Text.open}  {cisloCasu} {Text.left}` else `{Text.opens} {cisloCasu}`
 
 		pozvanka.chci = ukazat and bezi and zavreny ~= stav.nextIndex
-		stitek.Visible = ukazat and not Okna.jeOtevrene() and not pozvanka.videt and sirka >= 150
+		stitek.Visible = ukazat and not Okna.jeOtevrene() and not pozvanka.chci and not pozvanka.videt and sirka >= 150
 	end
 	while true do
 		obnovit()
