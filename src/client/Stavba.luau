@@ -2772,7 +2772,9 @@ function Stavba.start(hlavni: ScreenGui)
 	tlVolba = { presunout, vylepsit, hotovo }
 	for i = 1, 4 do
 		local t = vMenu("Pet_" .. i, "", rgb(124, 92, 170), 341 + (i - 1) * 77, 64, 75, 52)
-		t.TextSize = 16 -- nejdelsi jmeno druhu (Mossback) ma v tomto pismu 66 bodu, popisek 67
+		t.TextSize = 17 -- nejdelsi jmeno druhu (Mossback) ma v tomto pismu 70 bodu, popisek 73
+		;(t:FindFirstChild("Caption") :: TextLabel).Position = UDim2.fromOffset(1, 0)
+		;(t:FindFirstChild("Caption") :: TextLabel).Size = UDim2.new(1, -2, 1, -5)
 		t.TextWrapped = true
 		t.Activated:Connect(function()
 			local id = t:GetAttribute("Tvor")

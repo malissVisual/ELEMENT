@@ -1977,3 +1977,15 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Co se nepovedlo:** samovolnou sklizeň se nepodařilo znovu vyvolat, zralé pole zůstalo ve všech zkouškách netknuté.
 - **Neověřeno:** dva klienti, skutečný telefon, poslech zvuků.
 - **První další krok:** autor si zahraje sestavení 154207 a poslechne si zvuky. Potom [[Testy#T68 Castle by the Sea (0.44.1)|T68]] kroky 14 a 15.
+
+### Zbytek známých chyb, stále 0.44.1 · 24. 12. 16:20 (Claude)
+
+- **Přání autora:** dodělat známé chyby.
+- **Hráč uvidí:** klik na záhon konečně sklízí spolehlivě, Maxe pohladí i z rohu plotu, ocas už neprochází plotem a jména na tlačítkách `Move` jsou na telefonu čitelná. Výběh, pro který na starém plném ostrově není místo, se vrátí jako zlato.
+- **Nová nalezená chyba:** kroužek u kurzoru (`HoldRing`) blokoval sklizeň každým klikem na farmu delším než 0,08 s. Ikona nad farmou a `E` fungovaly.
+- **Kontrola zdroje a sestavení:** `luau_check` 281 souborů bez nálezu, sestavení 161011 (k hraní jako 161600).
+- **Play, 1 klient na PC, zkušební profil:** hlazení ze 12 rohů tří výběhů; osm Max 50 s: plotem 5 % vzorků, nejvýš 0,8 studu (předtím 1,7); sklizeň klikem, ikonou i `E`; mince; budova ve skále a výdělek mimo hru; jména na simulovaném Galaxy A06 11 bodů. V konzoli žádná chyba skriptů hry.
+- **Jen výpočet:** výběh ve skále (6 z 6 ostrovů).
+- **Opravený nález nezávislé kontroly:** pojistka proti kliku, který hru jen probudí, chyběla na ploše mince.
+- **Neověřeno:** klik při návratu do okna hry (okno Studia se při testu nesmí přepínat), dva klienti, skutečný telefon. Příčina sklizně z 20. 12. doložená není.
+- **První další krok:** autor si zahraje sestavení 161600. Potom [[Testy#T68 Castle by the Sea (0.44.1)|T68]] kroky 14 a 15.

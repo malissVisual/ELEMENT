@@ -480,7 +480,7 @@ function Prani.start()
 	vyzva.KeyboardKeyCode = Enum.KeyCode.F
 	vyzva.GamepadKeyCode = Enum.KeyCode.ButtonY
 	vyzva.HoldDuration = 0
-	vyzva.MaxActivationDistance = Pravidla.DOSAH + 6 -- dosah hlida vybratCil
+	vyzva.MaxActivationDistance = Pravidla.DOSAH + 12 -- dosah hlida vybratCil
 	vyzva.RequiresLineOfSight = false
 	vyzva.UIOffset = Vector2.new(0, 104) -- pod mazlickem, at nezakryva jeho ani bublinu
 	vyzva.Enabled = false

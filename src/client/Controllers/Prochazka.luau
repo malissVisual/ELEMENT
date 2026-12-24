@@ -945,6 +945,9 @@ function Prochazka.nejblizsi(misto: Vector3, dosah: number): Vector3?
 	return nej
 end
 
+local U_PLOTU = 5.8 -- od kraje plochy, po ktere mazlicci chodi: 2,8 k plotu a 3 pred nim
+local DAL_OD_PLOTU = 4 -- o kolik dal odtud hrac dosahne
+
 -- Nejblizsi mazlicek ve vybehu, ktereho jde pohladit: nehybe jim scena krmeni a stoji do `dosah` studu od mista
 -- (vodorovne, od kraje jeho pudorysu). Hleda na vsech ostrovech, ktere jsou videt. `prednost` (mazlicek s pranim)
 -- vyhraje nad blizsim, kdyz je sam v dosahu.
@@ -955,7 +958,15 @@ function Prochazka.kPohlazeni(misto: Vector3, dosah: number, prednost: Model?): 
 	for model, stav in chuze do
 		if ted - stav.naposled < 0.5 and stav.kostra and model.Parent then
 			local k = model:GetPivot().Position - misto
-			local d = math.sqrt(k.X * k.X + k.Z * k.Z) - stav.polomer
+			-- Max je sirsi, nez s jakym polomerem chodi: jinak by na nej z rohu plotu hrac nedosahl
+			local telo = model:GetAttribute("Polomer")
+			local d = math.sqrt(k.X * k.X + k.Z * k.Z) - (if typeof(telo) == "number" then math.max(telo, stav.polomer) else stav.polomer)
+			-- Kdo stoji hned u plotu (i v jeho rohu), dosahne na mazlicka i na druhe strane maleho vybehu
+			local vybeh = model.Parent:GetAttribute("Vybeh")
+			local m = stav.podlaha:PointToObjectSpace(misto)
+			if typeof(vybeh) == "number" and math.max(math.abs(m.X), math.abs(m.Z)) < vybeh + U_PLOTU then
+				d -= DAL_OD_PLOTU
+			end
 			if d < (if model == prednost then cely else dosah) and math.abs(k.Y) < 9 then
 				local rezie = model:GetAttribute("Rezie")
 				if typeof(rezie) ~= "number" or ted >= rezie then

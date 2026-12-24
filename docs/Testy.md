@@ -1087,8 +1087,13 @@ Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostř
 - [x] Mapa z Build na malém telefonu (simulovaný Galaxy A06) i na PC: místo useknutých názvů jsou na stavbách obrázky.
 - [x] Zvuky okolí: na louce, na pláži, na moři a v jeskyni hraje správná nahrávka (změřeno v Play).
 - [ ] Poslechni zvuky ušima: moře u břehu, ptáci na louce ve dne, kapky v jeskyni. Nic nesmí být moc hlasité ani se slyšitelně opakovat.
-- [ ] Starý plný ostrov s budovou ve skále (jen výpočet, ne Play): aréna a chovna čekají v Build zdarma, za dojo se vrátí 200 zlata.
-- [ ] Vylepšení habitatu dokončené mimo hru (jen výpočet, ne Play): čas do konce stavby se zaplatí podle staré úrovně.
+- [x] Starý plný ostrov s budovou ve skále (Play, zkušební profil): aréna čeká v Build zdarma, chovna našla místo, za dojo se vrátilo 200 zlata.
+- [x] Vylepšení habitatu dokončené mimo hru (Play, zkušební profil): dokončené 60 s po odchodu 5 400 zlata, 30 s před návratem 1 845, bez vylepšení 1 800.
+- [x] Výběh ve skále na plném ostrově (jen výpočet, 6 ostrovů): když pro něj není místo, zmizí, hráč dostane jeho cenu a zlato z pokladny a mazlíčci se přestěhují. Druhé načtení už nic nezmění.
+- [x] Max jde pohladit ze všech čtyř rohů nejmenšího výběhu.
+- [x] Zralá farma se sklidí krátkým klikem na záhon, klikem na ikonu i klávesou `E`. Mince nad výběhem se vybere klikem.
+- [x] Tlačítka `Move` se jménem mazlíčka mají na simulovaném Galaxy A06 písmo 11 bodů a celá jména.
+- [ ] Přepni se do jiného okna a vrať se klikem přímo na zralou farmu: nesmí se sklidit. Další klik sklidí.
 
 **Gemy až s jeskyní** (Play 24. 12., 1 hráč na PC, zkušební profil)
 

@@ -368,9 +368,10 @@ local function stiskNadGui(): boolean
 	end
 	local okno = kamera.ViewportSize
 	for _, objekt in playerGui:GetGuiObjectsAtPosition(kde.X, kde.Y) do
-		-- Jen GUI na obrazovce (ne ikony nad budovami), ne vlastni prilety a ne celoplosne efekty
+		-- Jen GUI na obrazovce (ne ikony nad budovami), ne vlastni prilety a ne celoplosne efekty. Ani krouzek
+		-- u ukazatele (Stavba.luau): ukaze se pri kazdem stisku stavby delsim nez 0,08 s
 		local celoplosny = objekt.AbsoluteSize.X >= okno.X * 0.9 and objekt.AbsoluteSize.Y >= okno.Y * 0.9
-		if not celoplosny and objekt:FindFirstAncestorWhichIsA("ScreenGui") and not objekt:IsDescendantOf(plochaLetu) and jeVidet(objekt) then
+		if not celoplosny and objekt.Name ~= "HoldRing" and objekt:FindFirstAncestorWhichIsA("ScreenGui") and not objekt:IsDescendantOf(plochaLetu) and jeVidet(objekt) then
 			return true
 		end
 	end
@@ -533,6 +534,9 @@ local function plochaProPrst(klic: string, kotva: Part, sirka: number, vyska: nu
 	t.ZIndex = 2
 	t.Parent = g
 	t.Activated:Connect(function(vstup: InputObject)
+		if Klik.probudil() then
+			return
+		end
 		local cil = podPrstem(klic, vstup)
 		if not minceBliz(cil, vstup) then
 			spustit(cil)
@@ -838,6 +842,9 @@ local function osetritMinci(mince: Model, id: number)
 	end
 	klepnoutMinci[g] = vybrat
 	t.Activated:Connect(function(vstup: InputObject)
+		if Klik.probudil() then
+			return
+		end
 		-- Kdyz se plocha mince kryje s ikonou farmy a klepnuti padlo bliz ikone, plati ikona
 		local ikona = ikonaBliz(zasah.Position, vstup)
 		if ikona then

@@ -289,6 +289,52 @@ local function obyvatel(data: DataHrace, habitat: number): number
 end
 Data.obyvatel = obyvatel
 
+-- Mazlicky bez domova nastehuje do habitatu, kde je pro ne misto
+local function ubytovat(data: DataHrace)
+	for _, tvor in data.tvorove do
+		local druh = Druhy.najit(tvor.druh)
+		if tvor.domov == 0 and druh then
+			for _, h in data.habitaty do
+				if Stavenist.slouzi(h) and Stavby.muzeBydlet(druh, h.element) and obyvatel(data, h.id) < Stavby.kapacita(h.uroven) then
+					tvor.domov = h.id
+					break
+				end
+			end
+		end
+	end
+end
+
+-- Habitat, ktery zustal ve skale hory, protoze pro nej na plnem ostrove neni misto: hrac dostane cenu noveho,
+-- i zlato z jeho pokladny a mazlicci se prestehuji. Cisla habitatu jsou po nacteni jejich poradi, proto se srovnaji.
+local function uklidSkalu(data: DataHrace)
+	for i = #data.habitaty, 1, -1 do
+		local h = data.habitaty[i]
+		if not Obrys.uHory(h.o, h.x, h.z, Stavby.stranaHabitatu(h) / 2) then
+			continue
+		end
+		Vydelek.usadit(data, os.time()) -- vydelek z doby mimo hru patri jeste do stare pokladny
+		local ceny = Config.HABITATY
+		local cena = ceny.CENY[math.min(#data.habitaty, #ceny.CENY)] + h.zlato
+		for uroven = 1, h.uroven - (if h.stavi and Stavenist.slouzi(h) then 0 else 1) do
+			cena += ceny.VYLEPSENI[uroven] or 0
+		end
+		data.zlato += math.floor(cena)
+		table.remove(data.habitaty, i)
+		for _, tvor in data.tvorove do
+			if tvor.domov == i then
+				tvor.domov = 0
+			elseif tvor.domov > i then
+				tvor.domov -= 1
+			end
+		end
+		for n, zbyly in data.habitaty do
+			zbyly.id = n
+		end
+	end
+	data.dalsiHabitat = #data.habitaty + 1
+	ubytovat(data)
+end
+
 -- Habitaty a domovy mazlicku. Vraci, ktere ostrovy hrac ma (ma[ostrov], viz Zony.maVProfilu).
 -- Profil od 0.29.0 ma pole `habitaty`. Starsi profil mel pevne pozemky (jeden vybeh na mazlicka):
 -- z kazdeho vybehu se stane habitat prvni urovne na stejnem miste.
@@ -389,19 +435,7 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 			tvor.domov = 0
 		end
 	end
-	for _, tvor in data.tvorove do
-		local druh = Druhy.najit(tvor.druh)
-		if tvor.domov == 0 and druh then
-			for _, h in data.habitaty do
-				local pocet = obsazeno[h.id] or 0
-				if Stavenist.slouzi(h) and Stavby.muzeBydlet(druh, h.element) and pocet < Stavby.kapacita(h.uroven) then
-					tvor.domov = h.id
-					obsazeno[h.id] = pocet + 1
-					break
-				end
-			end
-		end
-	end
+	ubytovat(data)
 	return ostrovu
 end
 
@@ -687,6 +721,7 @@ local function opravit(ulozene: any): DataHrace
 			data.dojo = nil
 			data.zlato += Config.BUDOVY.DOJO
 		end
+		uklidSkalu(data)
 		Stavby.uvolnitZony(data :: any) -- parcely se 20. 12. zmenily: kde hrac stavi, tam mu zeme patri
 		-- Profil ulozeny pred arenou (pole arenaZdarma v nem neni) nesmi o souboje prijit: kdo uz ma mazlicka
 		-- nebo ve vezi vyhral, dostane arenu zdarma na nejblizsim volnem miste. Kdyz misto neni, ma ji v zasobe

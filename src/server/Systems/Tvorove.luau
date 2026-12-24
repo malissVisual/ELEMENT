@@ -334,6 +334,7 @@ end
 -- `strana` vybehu: do starych malych vybehu (12 a 16 studu) je Max mensi, jinak by dva stali v sobe.
 local STRANA_MAX = 18 -- od tehle strany ma Max plnou velikost
 local VYSKA_PLOTU = 3
+local MAVNUTI = 0.5 -- o kolik klesne ocas, kdyz jim mazlicek mava
 local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance, strana: number)
 	local model = Instance.new("Model")
 	model.Name = "Tvor_" .. tvor.id
@@ -362,7 +363,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		model:SetAttribute("Polomer", math.max(rozmery.X, rozmery.Z) / 2)
 		-- Kam az telo saha od sveho stredu (x = do stran, y = dopredu, z = dozadu s ocasem): podle toho ho
 		-- Controllers/Prochazka drzi uvnitr plotu, at je natoceny jakkoli. Do stran a dozadu se dily vys nez
-		-- plot (kridla) nepocitaji. Dopredu ano: kdyz si lehne nebo ji, hlava a tlapky jdou dolu.
+		-- plot (kridla) nepocitaji, dozadu s rezervou na mavani. Dopredu ano: kdyz si lehne nebo ji, hlava a tlapky jdou dolu.
 		local bok, vpred, vzad = 0, 0, 0
 		for _, p in vzhled:GetDescendants() do
 			if p:IsA("BasePart") then
@@ -372,7 +373,10 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 				local y = math.abs(c.XVector.Y) * pul.X + math.abs(c.YVector.Y) * pul.Y + math.abs(c.ZVector.Y) * pul.Z
 				vpred = math.max(vpred, z - c.Z)
 				if c.Y - y <= VYSKA_PLOTU then
-					bok, vzad = math.max(bok, math.abs(c.X) + x), math.max(vzad, z + c.Z)
+					bok = math.max(bok, math.abs(c.X) + x)
+				end
+				if c.Y - y <= VYSKA_PLOTU + MAVNUTI then
+					vzad = math.max(vzad, z + c.Z)
 				end
 			end
 		end

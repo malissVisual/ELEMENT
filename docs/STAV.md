@@ -1,6 +1,6 @@
 # Stav
 
-**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Sestavení k hraní: `builds/zivot/LocalTest-154207.rbxl`. Rozcestník: [[INDEX]].
+**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Sestavení k hraní: `builds/zivot/LocalTest-161600.rbxl`. Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.
@@ -27,11 +27,8 @@
 - **O cenách, odměnách a výsledku boje rozhoduje server.**
 
 ## Známé chyby
-- Velkému Max u plotu na chvilku přečnívá špička ocasu nebo listu (nejvýš 1,5 studu, dřív 1,9 a mnohem častěji).
-- Maxe v nejmenším výběhu nejde pohladit přesně z rohu plotu, ze stran ano.
-- Výběh (ne aréna, chovna ani dojo) může na plném starém ostrově zůstat ve skále, když pro něj není nikde místo.
-- Zralé pole se jednou samo sklidilo (20. 12.). Znovu se to vyvolat nepodařilo, příčina zůstává neznámá.
-- Jména mazlíčků na tlačítkách `Move` mají na nejmenším telefonu 10 bodů, ostatní texty aspoň 11.
+- Žádná známá chyba hráče nezastaví. Zbývá drobnost: Max v nejmenším výběhu občas přesáhne plot nejvýš o 0,8 studu.
+- Samovolná sklizeň z 20. 12. se nikdy nezopakovala a příčina není doložená. Nejspíš to byl klik, kterým se hráč vrátil do okna hry. Takový klik teď nesklidí, v Play to ale ověřené není.
 
 ## Další krok
-Autor si zahraje sestavení 154207 a poslechne si zvuky moře, louky a jeskyně. Potom [[Testy]] T68 kroky 14 a 15: dva hráči a telefon.
+Autor si zahraje sestavení 161600 a poslechne si zvuky moře, louky a jeskyně. Potom [[Testy]] T68 kroky 14 a 15: dva hráči a telefon.
