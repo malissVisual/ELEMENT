@@ -54,10 +54,11 @@ Při „pokračuj“ ověř nejprve stav v kódu a poslední záznam v deníku. 
 | Oblast | Soubory vzhledem k `src/` |
 |---|---|
 | Pravidla | `shared/Config.luau` limity a ID, `Druhy.luau` statistiky, `Plodiny.luau` ceny, `Boj.luau` souboje a křížení |
-| Ostrov a příjem | `server/Systems/Ostrovy/`, `Tvorove.luau` vejce, výdělek, krmení a křížení, `Farma.luau` plodiny |
+| Ostrov a příjem | `server/Systems/Ostrovy/`, `Tvorove.luau` vejce, krmení a křížení, `Vydelek.luau` výpočet výdělku (i mimo hru), `Farma.luau` plodiny |
 | Stavba | `client/Stavba.luau` kamera, náhled půdorysu a karta stavby, `shared/Stavby.luau` pravidla umístění a velikosti, `shared/Obrys.luau` tvar ostrova, `server/Systems/Budovy.luau` stavba, přesun a vylepšení, `shared/Krajina.luau` vzhled, `client/Controllers/Prochazka.luau` procházení mazlíčků. Profil má `habitaty` (id, živel, úroveň, ostrov, x, z, zlato) a `zahony`. `shared/Pozemky.luau` zůstává kvůli převodu starých profilů a polohám ostrovů. |
 | Profil | `server/Systems/Data.luau` vytváří a opravuje profil v `Hraci_v1`. Nové údaje patří do typu, výchozího profilu i načítání. Po změně označ profil přes `Data.zmeneno`. |
 | Věž a passy | `server/Systems/Souboje.luau` tahy a odměny, `Passy.luau` vlastnictví |
+| Zvuky okolí | `client/Controllers/Okoli.luau` moře, louka a jeskyně podle místa a denní doby |
 | Obrazovky | `client/Controllers/Hud.luau` zobrazuje stav. Události jsou v `shared/Sit.luau`, anglické zprávy v `shared/Texty.luau`. |
 
 **Vejce přiděluje jedno místo.** Nákup, křížení i odměna z věže volají `Tvorove.datVejce`, které vybere první volné hnízdo (`data.lihen`, `lihen2`, `lihen3` přes `Data.hnizdo`) a spočítá čas líhnutí. Odměně z věže stačí i místo, kde se výběh dá teprve postavit. Vejce uložené v `lihen2` zůstává a jde vylíhnout, i když se vlastnictví passu zrovna nepodaří ověřit.

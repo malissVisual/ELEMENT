@@ -165,7 +165,7 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 	local obtah = Styl.obtah(karta, Styl.INK, 2)
 	local DOMA = UDim2.fromOffset(25, 22)
 	local ikona = Obrazky.ikona(karta, p.obrazek, DOMA, 34)
-	local podCislem = Styl.text(karta, "Label", 48, 26, p.sirka - 54, 17, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local podCislem = Styl.text(karta, "Label", 48, 24, p.sirka - 54, 20, 18, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	local cislo = Styl.text(karta, "Cislo", 48, 10, p.sirka - 54, 26, 23, Styl.KREM, Enum.TextXAlignment.Left)
 	cislo.Text = "0"
 	Styl.nastred(cislo)

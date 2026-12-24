@@ -20,6 +20,7 @@ local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
 local Ukoly = require(script.Parent.Ukoly)
+local Vydelek = require(script.Parent.Vydelek)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Staveniste = require(ReplicatedStorage.Shared.Staveniste)
@@ -33,43 +34,11 @@ local posledniZprava: { [Player]: number } = {}
 local zasobaZprav: { [Player]: number } = {}
 
 
--- Zlato za sekundu, ktere vydelavaji mazlicci v jednotlivych habitatech (podle id habitatu).
--- Mazlicek bez domova nevydelava.
-local function prijmy(data: Data.DataHrace): { [number]: number }
-	local podle: { [number]: number } = {}
-	for _, tvor in data.tvorove do
-		local druh = Druhy.najit(tvor.druh)
-		if druh and tvor.domov > 0 then
-			podle[tvor.domov] = (podle[tvor.domov] or 0) + Druhy.prijem(druh, tvor.level, tvor.trenink) / 60
-		end
-	end
-	return podle
-end
+local prijmy, strop = Vydelek.prijmy, Vydelek.strop
 
--- Kolik zlata se vejde do pokladny habitatu pri danem prijmu za sekundu
-local function strop(prijem: number, uroven: number): number
-	return prijem * 60 * Config.HABITATY.MINUT[math.clamp(uroven, 1, #Config.HABITATY.MINUT)]
-end
-
--- Pripocita vydelek od posledniho pocitani do pokladen habitatu (nejvys po jejich strop).
--- Volat pred kazdou zmenou mazlicku nebo habitatu a pred vyberem.
+-- Pripocita vydelek do ted. Volat pred kazdou zmenou mazlicku nebo habitatu a pred vyberem.
 local function usadit(data: Data.DataHrace)
-	local ted = os.time()
-	local sekund = math.clamp(ted - data.vyberOd, 0, Config.TVOROVE.MAX_HODIN_OFFLINE * 3600)
-	if sekund > 0 then
-		if sekund <= 5 then
-			sekund *= Pocasi.nasobekZlata(ted) -- Golden Hour (prototyp); pocita se kazdou vterinu, cas mimo hru bez bonusu
-		end
-		local podle = prijmy(data)
-		for _, h in data.habitaty do
-			local prijem = podle[h.id]
-			if prijem then
-				-- Co uz v pokladne je, nikdy neubude (ani kdyz se mazlicek odstehuje a strop klesne)
-				h.zlato = math.max(h.zlato, math.min(strop(prijem, h.uroven), h.zlato + sekund * prijem))
-			end
-		end
-	end
-	data.vyberOd = ted
+	Vydelek.usadit(data, os.time())
 end
 Tvorove.usadit = usadit
 
@@ -364,6 +333,7 @@ end
 -- Druh bez modelu dostane zalozni vzhled. Pocet sousedu nema vliv na velikost.
 -- `strana` vybehu: do starych malych vybehu (12 a 16 studu) je Max mensi, jinak by dva stali v sobe.
 local STRANA_MAX = 18 -- od tehle strany ma Max plnou velikost
+local VYSKA_PLOTU = 3
 local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance, strana: number)
 	local model = Instance.new("Model")
 	model.Name = "Tvor_" .. tvor.id
@@ -390,6 +360,23 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		stitek(napis, vrch - hlavaVzhledu.Position.Y + 0.74, hlavaVzhledu, zivel)
 		-- Polovina pudorysu: podle ni si mazlicci pri prochazce drzi odstup (Controllers/Prochazka)
 		model:SetAttribute("Polomer", math.max(rozmery.X, rozmery.Z) / 2)
+		-- Kam az telo saha od sveho stredu (x = do stran, y = dopredu, z = dozadu s ocasem): podle toho ho
+		-- Controllers/Prochazka drzi uvnitr plotu, at je natoceny jakkoli. Do stran a dozadu se dily vys nez
+		-- plot (kridla) nepocitaji. Dopredu ano: kdyz si lehne nebo ji, hlava a tlapky jdou dolu.
+		local bok, vpred, vzad = 0, 0, 0
+		for _, p in vzhled:GetDescendants() do
+			if p:IsA("BasePart") then
+				local c, pul = misto:ToObjectSpace(p.CFrame), p.Size / 2
+				local x = math.abs(c.XVector.X) * pul.X + math.abs(c.YVector.X) * pul.Y + math.abs(c.ZVector.X) * pul.Z
+				local z = math.abs(c.XVector.Z) * pul.X + math.abs(c.YVector.Z) * pul.Y + math.abs(c.ZVector.Z) * pul.Z
+				local y = math.abs(c.XVector.Y) * pul.X + math.abs(c.YVector.Y) * pul.Y + math.abs(c.ZVector.Y) * pul.Z
+				vpred = math.max(vpred, z - c.Z)
+				if c.Y - y <= VYSKA_PLOTU then
+					bok, vzad = math.max(bok, math.abs(c.X) + x), math.max(vzad, z + c.Z)
+				end
+			end
+		end
+		model:SetAttribute("Dosah", Vector3.new(bok, vpred, vzad))
 		spocitatDily(model)
 		model.Parent = rodic
 		return

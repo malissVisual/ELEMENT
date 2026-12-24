@@ -73,6 +73,7 @@ type Chuze = {
 	tuli: Model?, -- postava, ktera ho hladi (Controllers/Prani)
 	tuliOd: number,
 	tuliDo: number,
+	uPlotuDo: number, -- bliz k postave ho plot nepusti: do te doby uz zustane, kde stoji
 	naklon: number, -- naklon tela pri mazleni
 	navsteva: Navsteva?,
 	vybrat: boolean, -- az doodpociva, vybere si, kam pujde
@@ -353,6 +354,26 @@ local function polomerChuze(model: Model): number?
 	return if typeof(p) == "number" then math.min(p, POLOMER_NEJVIC) else nil
 end
 
+-- O kolik se ma mazlicek posunout, aby zadnou casti nepresahl plot, kdyz je natoceny smerem `smer`. Dopredu
+-- ma jen hlavu, dozadu dlouhy ocas (atribut Dosah ze serveru), proto na natoceni zalezi. 0, 0 = je uvnitr.
+local PLOT = 2 -- od okraje vybehu k vnitrni strane plotu (atribut Vybeh = pul strany - 2,8, plot ma osu pul - 0,5)
+local ODTAZENI = 5 -- nejvys studu za sekundu, at od plotu odstoupi a neskoci
+local function presah(dosah: Vector3, vybeh: number, x: number, z: number, smer: number): (number, number)
+	local s, c = math.sin(smer), math.cos(smer)
+	local bokX, bokZ = dosah.X * math.abs(c), dosah.X * math.abs(s)
+	-- Osa tela: predek lezi ve smeru (-s, -c), ocas ve smeru (s, c)
+	local xMin, xMax = math.min(-s * dosah.Y, s * dosah.Z) - bokX, math.max(-s * dosah.Y, s * dosah.Z) + bokX
+	local zMin, zMax = math.min(-c * dosah.Y, c * dosah.Z) - bokZ, math.max(-c * dosah.Y, c * dosah.Z) + bokZ
+	local mez = vybeh + PLOT
+	local function osa(kde: number, od: number, do_: number): number
+		if do_ - od >= 2 * mez then
+			return -(od + do_) / 2 - kde -- vetsi nez vybeh: aspon doprostred
+		end
+		return math.clamp(kde, -mez - od, mez - do_) - kde
+	end
+	return osa(x, xMin, xMax), osa(z, zMin, zMax)
+end
+
 local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number, ted: number, clovek: Vector3?, sousede: { Model }, poradi: number, vidi: boolean)
 	local stav = chuze[model]
 	if not stav and not Prochazka.uplny(model) then
@@ -360,6 +381,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	end
 	-- Dospely ma siroka kridla a ocas: drzi se dal od plotu, at nim neprostrci
 	local sirka = polomerChuze(model)
+	local celyVybeh = vybeh
 	if sirka then
 		vybeh = math.max(vybeh - math.max(0, sirka - 1.7), 1)
 	end
@@ -390,6 +412,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			tuli = nil,
 			tuliOd = 0,
 			tuliDo = 0,
+			uPlotuDo = 0,
 			naklon = 0,
 			navsteva = nil,
 			vybrat = true,
@@ -534,7 +557,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		local odstup = stav.polomer + 1.2
 		stav.cilX = math.clamp(hostitel.X - dx / d * odstup, -vybeh, vybeh)
 		stav.cilZ = math.clamp(hostitel.Z - dz / d * odstup, -vybeh, vybeh - 1.8)
-		if d > odstup + 0.4 and (stav.cilX - stav.x) ^ 2 + (stav.cilZ - stav.z) ^ 2 > 0.5 then
+		if d > odstup + 0.4 and ted >= stav.uPlotuDo and (stav.cilX - stav.x) ^ 2 + (stav.cilZ - stav.z) ^ 2 > 0.5 then
 			rychlost = if tuli then BEH else BEH_VEDLE
 		else
 			diva = hostitel
@@ -678,6 +701,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		nalada = stav.cinnost
 	end
 
+	local sel = false
 	if rychlost > 0 then
 		local dx, dz = stav.cilX - stav.x, stav.cilZ - stav.z
 		local zbyva = math.sqrt(dx * dx + dz * dz)
@@ -699,6 +723,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 				local ujde = math.min(zbyva, rychlost * dt)
 				stav.x += dx / zbyva * ujde
 				stav.z += dz / zbyva * ujde
+				sel = true
 			end
 		end
 	elseif diva then
@@ -735,6 +760,24 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			end
 		end
 	end
+	-- Ocas, hlava ani kridla nesmi pres plot: mazlicek od nej odstoupi. Kdo dal nemuze, je u cile.
+	local ven = 0 -- o kolik prave presahuje
+	local dosah = model:GetAttribute("Dosah")
+	if typeof(dosah) == "Vector3" and not drzi then
+		local px, pz = presah(dosah, celyVybeh, stav.x, stav.z, stav.smer)
+		ven = math.sqrt(px * px + pz * pz)
+		if ven > 0.001 then
+			local kus = math.min(1, (ODTAZENI + rychlost) * dt / ven)
+			stav.x += px * kus
+			stav.z += pz * kus
+			if sel and (stav.x - predX) ^ 2 + (stav.z - predZ) ^ 2 < (0.3 * rychlost * dt) ^ 2 then
+				stav.cilX, stav.cilZ = stav.x, stav.z
+				if hostitel then
+					stav.uPlotuDo = if tuli then stav.tuliDo else ted + 0.5
+				end
+			end
+		end
+	end
 	local draha = math.sqrt((stav.x - predX)^2 + (stav.z - predZ)^2)
 	local u = (ted - stav.skokOd) / SKOK_TRVA
 	local nadZemi = if u > 0 and u < 1 and not drzi then 4 * u * (1 - u) * math.clamp(stav.polomer, 0.6, 1.3) else 0
@@ -754,7 +797,9 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		end
 	end
 	if not drzi and (draha > 0 or nadZemi ~= stav.nadZemi or naklon ~= stav.naklon or math.abs(rozdil(stav.smer, cilSmer)) >= 0.01) then
-		stav.smer += rozdil(stav.smer, cilSmer) * math.min(1, dt * (if rychlost > RYCHLOST then 9 else OTACENI))
+		-- Kdo zrovna presahuje plot, od nej nejdriv odstoupi a otaci se pomaleji, at ocasem nemachne ven
+		local otaceni = if ven > 0.3 then 1.5 elseif rychlost > RYCHLOST then 9 else OTACENI
+		stav.smer += rozdil(stav.smer, cilSmer) * math.min(1, dt * otaceni)
 		model:PivotTo(podlaha * CFrame.new(stav.x, nadZemi, stav.z) * CFrame.Angles(0, stav.smer, 0) * CFrame.Angles(0, 0, naklon))
 	end
 	stav.nadZemi = nadZemi

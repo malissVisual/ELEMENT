@@ -1076,9 +1076,19 @@ Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostř
 - [x] Max jako mazlíček u hráče: chodí vedle něj, při **Show pet** stojí před ním a při hlazení mu nestojí v těle (Puddlefin).
 - [x] Souboj s The Ember King s týmem na úrovni 10: oba bojovníci jsou celí mezi lištami, brána arény nepřekáží a po boji se vrátí.
 - [x] Dva Max ve starém malém výběhu (12 studů) jsou menší a stojí uvnitř plotu. Mince visí nízko nad mláďaty a výš nad Max.
-- [ ] Tři Max v jednom výběhu: mají těsno a Bloomtailovi přečnívá ocas přes plot. Rozhodni, jestli to vadí.
+- [x] Tři a čtyři Max ve výběhu, dva v nejmenším (Play 24. 12., 1 hráč na PC, devět Max, 60 s): těla se neprolínají, přes plot přečnívá jen špička ocasu nebo listu, krátce a nejvýš 1,5 studu.
+- [x] Hlazení Maxe v nejmenším výběhu ze stran plotu: mazlíček dojde, otočí se a mazlí se (Mossback, Cindrake).
 - [ ] Křížení a trénink s Max rodiči od začátku do konce (viděné jen postavené modely).
 - [ ] Ostrov plný Max na skutečném telefonu. Na PC 59 FPS, nejdelší snímek 31 ms.
+
+**Opravené známé chyby (24. 12.)**
+
+- [x] Padlá hvězda: 4 000 losování místa ve spuštěné hře, ani jedno v aréně nebo dojo.
+- [x] Mapa z Build na malém telefonu (simulovaný Galaxy A06) i na PC: místo useknutých názvů jsou na stavbách obrázky.
+- [x] Zvuky okolí: na louce, na pláži, na moři a v jeskyni hraje správná nahrávka (změřeno v Play).
+- [ ] Poslechni zvuky ušima: moře u břehu, ptáci na louce ve dne, kapky v jeskyni. Nic nesmí být moc hlasité ani se slyšitelně opakovat.
+- [ ] Starý plný ostrov s budovou ve skále (jen výpočet, ne Play): aréna a chovna čekají v Build zdarma, za dojo se vrátí 200 zlata.
+- [ ] Vylepšení habitatu dokončené mimo hru (jen výpočet, ne Play): čas do konce stavby se zaplatí podle staré úrovně.
 
 **Gemy až s jeskyní** (Play 24. 12., 1 hráč na PC, zkušební profil)
 

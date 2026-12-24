@@ -1965,3 +1965,15 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Opravené nálezy:** klepnutí na zamčenou kartu v Build nic neudělalo, teď napíše proč. Nezávislá kontrola našla nápis sousedova vozíku, gem v nápisu u bedny a radu na třetí úroveň útoku bez jeskyně.
 - **Neověřeno:** dva skuteční klienti, telefon, výsledek souboje a bedna bez jeskyně ve hře.
 - **První další krok:** autor si zahraje sestavení 150951. Potom [[Testy#T68 Castle by the Sea (0.44.1)|T68]] kroky 14 a 15.
+
+### Známé chyby ze STAV, stále 0.44.1 · 24. 12. 15:50 (Claude)
+
+- **Přání autora:** opravit známé chyby.
+- **Hráč uvidí:** velcí mazlíčci se drží uvnitř plotu, padlá hvězda nepřistane na budově, mapa na telefonu má na stavbách obrázky, drobné texty jsou větší a ostrov má zvuky moře, louky a jeskyně. Budova, která po načtení starého ostrova zůstane ve skále, se vrátí do nabídky Build (dojo jako 200 zlata). Vylepšení dokončené mimo hru už neplatí celou nepřítomnost podle nové úrovně.
+- **Kontrola zdroje a sestavení:** `luau_check` 281 souborů bez nálezu, sestavení 154207.
+- **Play, 1 klient na PC, zkušební profil:** devět Max ve třech výbězích: přes plot 5 % vzorků (dřív 12 %), nejvýš 1,5 studu, těla v sobě 3 z 2 260 dvojic. Hvězda 4 000× mimo arénu i dojo. Zvuky podle místa změřené, ne poslechnuté. Na simulovaném Galaxy A06 prošla hlavní okna. V konzoli žádná chyba skriptů hry.
+- **Jen výpočet, ne Play:** budova ve skále (8 z 8 plných ostrovů) a výdělek mimo hru (6 případů).
+- **Opravený nález nezávislé kontroly:** velký Max se kvůli nové hranici u plotu často nezačal mazlit. Teď zůstane, kam došel, a otočí se k hráči.
+- **Co se nepovedlo:** samovolnou sklizeň se nepodařilo znovu vyvolat, zralé pole zůstalo ve všech zkouškách netknuté.
+- **Neověřeno:** dva klienti, skutečný telefon, poslech zvuků.
+- **První další krok:** autor si zahraje sestavení 154207 a poslechne si zvuky. Potom [[Testy#T68 Castle by the Sea (0.44.1)|T68]] kroky 14 a 15.

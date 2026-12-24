@@ -1074,6 +1074,7 @@ function obnovit()
 			elseif p.typ == "chovna" then Texty.CHOVNA
 			elseif p.typ == "dojo" then Texty.DOJO.jmeno
 			else Texty.ZAHON
+		t:SetAttribute("Znak", if h then h.element elseif p.typ == "arena" then "Souboj" elseif p.typ == "chovna" then "Krizeni" elseif p.typ == "dojo" then "Dojo" else "Farma")
 		local barva = if h then (Druhy.BARVY_ELEMENTU[h.element :: Druhy.Element] or modra)
 			elseif p.typ == "arena" then barvaAreny
 			elseif p.typ == "chovna" then barvaChovny
@@ -2359,6 +2360,7 @@ local function kamera(dt: number?)
 			end
 		end
 		videtTl[i].Size = UDim2.fromOffset(math.max(sirka, prst), math.max(sirka * 0.83, prst))
+		OvladaniStavby.naMape(videtTl[i], math.max(sirka, prst), math.max(sirka * 0.83, prst))
 	end
 end
 
@@ -2655,7 +2657,7 @@ function Stavba.start(hlavni: ScreenGui)
 	kartaZlato.Size = UDim2.fromScale(1, 1)
 	kartaZlato.BackgroundTransparency = 1
 	kartaZlato.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	kartaZlato.TextSize = 16
+	kartaZlato.TextSize = 17
 	kartaZlato.TextColor3 = bila
 	kartaZlato.ZIndex = 6
 	kartaZlato.Parent = pokladna
@@ -2769,8 +2771,8 @@ function Stavba.start(hlavni: ScreenGui)
 	end)
 	tlVolba = { presunout, vylepsit, hotovo }
 	for i = 1, 4 do
-		local t = vMenu("Pet_" .. i, "", rgb(124, 92, 170), 343 + (i - 1) * 78, 64, 72, 52)
-		t.TextSize = 15 -- nejdelsi jmeno druhu (Mossback) ma v tomto pismu 62 bodu, popisek 64
+		local t = vMenu("Pet_" .. i, "", rgb(124, 92, 170), 341 + (i - 1) * 77, 64, 75, 52)
+		t.TextSize = 16 -- nejdelsi jmeno druhu (Mossback) ma v tomto pismu 66 bodu, popisek 67
 		t.TextWrapped = true
 		t.Activated:Connect(function()
 			local id = t:GetAttribute("Tvor")
@@ -2787,7 +2789,7 @@ function Stavba.start(hlavni: ScreenGui)
 	for i, info in Config.OSTROVY do
 		local sirka = (SIRKA_MENU - 130) / #Config.OSTROVY
 		local t = vMenu("Island_" .. i, info.jmeno, list, 6 + sirka * (i - 0.5), RADA_OSTROVU, sirka - 12, 50, "Domu")
-		t.TextSize = 16
+		t.TextSize = 17
 		t.Activated:Connect(function()
 			uklidit()
 			vybrany = i

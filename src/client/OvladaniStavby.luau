@@ -61,6 +61,31 @@ function OvladaniStavby.stisk(t: GuiButton)
 end
 
 -- Zatrese prvkem: tohle ted nejde
+-- Tlacitko stavby na mape: kde se nazev nevejde (telefon), ukaze misto nej obrazek stavby (atribut Znak)
+local NAZEV_OD = 84 -- od teto sirky se nazev cte cely
+function OvladaniStavby.naMape(t: TextButton, sirka: number, vyska: number)
+	local napis, klic = t:FindFirstChild("Caption"), t:GetAttribute("Znak")
+	if not napis or not napis:IsA("TextLabel") or type(klic) ~= "string" then
+		return
+	end
+	local maly = sirka < NAZEV_OD
+	napis.Visible = not maly
+	local znak = t:FindFirstChild("MapIcon")
+	if maly and not znak then
+		local novy = Obrazky.ikona(t, klic, UDim2.new(0.5, 0, 0.5, -2), 24)
+		novy.Name = "MapIcon"
+		znak = novy
+	end
+	if znak and znak:IsA("Frame") then
+		znak.Visible = maly
+		if maly then
+			local strana = math.clamp(math.min(sirka, vyska) - 12, 14, 30)
+			znak.Size = UDim2.fromOffset(strana, strana)
+			Obrazky.nastav(znak, klic)
+		end
+	end
+end
+
 function OvladaniStavby.zatrast(prvek: GuiObject)
 	prvek.Rotation = 4
 	TweenService:Create(prvek, TweenInfo.new(0.38, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Rotation = 0 }):Play()

@@ -83,7 +83,7 @@ local function postavitRadek(panel: Frame, i: number, klik: (titul: string) -> (
 	local kostka = Styl.ram(t, "Tile", 5, 5, 40, 40, Styl.PANEL, 9)
 	local obrazek = Obrazky.misto(kostka, UDim2.fromScale(0.5, 0.5), 32)
 	local nadpis = Styl.text(t, "Title", 53, 3, PANEL_W - 78, 23, 20, Styl.KREM, Enum.TextXAlignment.Left)
-	local detail = Styl.text(t, "Detail", 53, 25, PANEL_W - 78, 19, 17, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local detail = Styl.text(t, "Detail", 53, 23, PANEL_W - 78, 21, 20, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	local zlab = Styl.ram(t, "Track", 53, 43, PANEL_W - 82, 4, Styl.INK, 2)
 	local pruh = Styl.ram(zlab, "Fill", 0, 0, 0, 4, Styl.ZLATA, 2)
 	pruh.Size = UDim2.fromScale(0, 1)

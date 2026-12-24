@@ -11,6 +11,7 @@ local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pocasi = require(ReplicatedStorage.Shared.Pocasi)
 local Poklady = require(ReplicatedStorage.Shared.Poklady)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
@@ -85,7 +86,19 @@ local function zalit(sekund: number)
 end
 
 -- Volne misto na trave vlastni zeme nebo na plazi domovskeho ostrova
-local function mistoHvezdy(ostrov: Ostrovy.Ostrov, zony: { number }): Vector3?
+-- Pudorys budov (arena, chovna, dojo) vynecha i s okrajem: sloup svetla by jinak stal v zaberu souboje.
+local OD_BUDOVY = 4
+local function uBudovy(data: Data.DataHrace, x: number, z: number): boolean
+	for typ, m in { arena = data.arena, chovna = data.chovna, dojo = Stavby.dojo(data :: any) } :: { [string]: Stavby.Misto } do
+		local pul = Stavby.strana(typ) / 2 + OD_BUDOVY
+		if m.o == 1 and math.abs(x - m.x) < pul and math.abs(z - m.z) < pul then
+			return true
+		end
+	end
+	return false
+end
+
+local function mistoHvezdy(ostrov: Ostrovy.Ostrov, data: Data.DataHrace): Vector3?
 	local paprsek = RaycastParams.new()
 	paprsek.RespectCanCollide = true
 	local telo = OverlapParams.new()
@@ -94,7 +107,7 @@ local function mistoHvezdy(ostrov: Ostrovy.Ostrov, zony: { number }): Vector3?
 		local uhel, r = nahoda:NextNumber(0, 2 * math.pi), math.sqrt(nahoda:NextNumber()) * Obrys.S_PLAZI
 		local x, z = math.sin(uhel) * r, math.cos(uhel) * r
 		local trava = Obrys.uvnitr(1, x, z, 1)
-		if (trava and not Zony.koupena(zony, Zony.zonaMista(1, x, z))) or r > Obrys.breh(1, x, z) - 2 then
+		if (trava and not Zony.koupena(data.zony, Zony.zonaMista(1, x, z))) or uBudovy(data, x, z) or r > Obrys.breh(1, x, z) - 2 then
 			continue
 		end
 		local ceka = (ostrov.povrch * CFrame.new(x, if trava then Obrys.vyska(1, x, z) else -1, z)).Position
@@ -110,7 +123,7 @@ end
 local function shodit(slozka: Folder)
 	for _, hrac in Players:GetPlayers() do
 		local data, ostrov = Data.data(hrac), Ostrovy.ostrovHrace(hrac)
-		local misto = if data and ostrov and ostrov.platny then mistoHvezdy(ostrov, data.zony) else nil
+		local misto = if data and ostrov and ostrov.platny then mistoHvezdy(ostrov, data) else nil
 		if misto then
 			dalsiId += 1
 			local dopad = workspace:GetServerTimeNow() + PAD

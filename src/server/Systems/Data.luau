@@ -36,6 +36,7 @@ local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Staveniste = require(ReplicatedStorage.Shared.Staveniste)
+local Vydelek = require(script.Parent.Vydelek)
 
 export type Tvor = {
 	id: number, -- jedinecne cislo tvora u hrace
@@ -322,10 +323,24 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 				stavi = misto.stavi,
 			})
 		end
-		-- Co se dostavelo, kdyz hrac nebyl ve hre, je hotove driv, nez se rozdavaji domovy
-		Staveniste.dokoncit(data, os.time())
 		for _, tvor in data.tvorove do
 			tvor.domov = noveId[tvor.domov] or 0
+		end
+		-- Co se dostavelo, kdyz hrac nebyl ve hre, je hotove driv, nez se kontroluji domovy. Kazde vylepseni plati
+		-- az od sveho konce: vydelek do te doby se zapise jeste do mensi pokladny.
+		local ted = os.time()
+		local konce: { number } = {}
+		for _, h in data.habitaty do
+			if h.stavi and h.stavi.konec <= ted then
+				table.insert(konce, h.stavi.konec)
+			end
+		end
+		table.sort(konce)
+		for _, konec in konce do
+			if konec > data.vyberOd then
+				Vydelek.usadit(data, konec)
+			end
+			Staveniste.dokoncit(data, konec)
 		end
 	else
 		local pole = Pozemky.nacist(ulozene.pozemky, id, #data.tvorove)
@@ -465,7 +480,10 @@ local function opravit(ulozene: any): DataHrace
 		if #data.tym == 0 then
 			data.tym = Boj.nejsilnejsi(data.tvorove)
 		end
-		local ostrovu = nacistHabitaty(data, ulozene, id)
+		if typeof(ulozene.vyberOd) == "number" then
+			data.vyberOd = math.min(ulozene.vyberOd, os.time())
+		end
+		local ostrovu = nacistHabitaty(data, ulozene, id) -- muze vyberOd posunout
 		for n, jmeno in HNIZDA do
 			local l = ulozene[jmeno]
 			if typeof(l) == "table" and typeof(l.druh) == "string" and typeof(l.konec) == "number" and Druhy.najit(l.druh) then
@@ -654,6 +672,21 @@ local function opravit(ulozene: any): DataHrace
 		end
 		Stavby.vyhnoutHradu(data :: any) -- hrad se 20. 12. prestehoval: co stalo na jeho novem miste, uhne
 		Stavby.poTerasach(data :: any) -- kopec s terasami (N3): co lezelo pres hranu terasy, uhne do sve rady
+		-- Budova, pro kterou na plnem ostrove misto neni, ve skale hory nezustane. Arena a chovna jdou do zasoby
+		-- (hrac si je v Build postavi za 0), dojo zasobu nema, proto se vrati jeho cena.
+		local function veSkale(m: Stavby.Misto?, typ: string): boolean
+			return m ~= nil and Obrys.uHory(m.o, m.x, m.z, Stavby.strana(typ) / 2)
+		end
+		if veSkale(data.arena, "arena") then
+			data.arena, arenaVZasobe = nil, true
+		end
+		if veSkale(data.chovna, "chovna") then
+			data.chovna, chovnaVZasobe = nil, true
+		end
+		if veSkale(data.dojo, "dojo") then
+			data.dojo = nil
+			data.zlato += Config.BUDOVY.DOJO
+		end
 		Stavby.uvolnitZony(data :: any) -- parcely se 20. 12. zmenily: kde hrac stavi, tam mu zeme patri
 		-- Profil ulozeny pred arenou (pole arenaZdarma v nem neni) nesmi o souboje prijit: kdo uz ma mazlicka
 		-- nebo ve vezi vyhral, dostane arenu zdarma na nejblizsim volnem miste. Kdyz misto neni, ma ji v zasobe
@@ -765,9 +798,6 @@ local function opravit(ulozene: any): DataHrace
 		end
 		for _, tvor in data.tvorove do
 			data.objevene[tvor.druh] = true
-		end
-		if typeof(ulozene.vyberOd) == "number" then
-			data.vyberOd = math.min(ulozene.vyberOd, os.time())
 		end
 		if typeof(ulozene.melodie) == "table" then
 			for _, klic in ulozene.melodie do

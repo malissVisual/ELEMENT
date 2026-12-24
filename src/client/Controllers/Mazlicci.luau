@@ -296,11 +296,11 @@ local function kartaSebou(rodic: Frame): (Tvor?, boolean) -> ()
 	local utok = Styl.text(f, "Hits", 184, 1, 61, 21, 15, Styl.ZLATA, Enum.TextXAlignment.Right)
 	local function dilek(x: number, w: number): (Frame, TextLabel)
 		local d = Styl.ram(f, "Perk", x, 23, w, 22, Styl.VNITREK, 7)
-		return Obrazky.misto(d, UDim2.fromOffset(12, 11), 17), Styl.text(d, "Value", 23, 0, w - 26, 22, 14, Styl.KREM, Enum.TextXAlignment.Left)
+		return Obrazky.misto(d, UDim2.fromOffset(12, 11), 17), Styl.text(d, "Value", 22, 0, w - 23, 22, 16, Styl.KREM, Enum.TextXAlignment.Left)
 	end
-	local mecZnak, mec = dilek(4, 72)
-	local srdceZnak, srdce = dilek(79, 77)
-	local umiZnak, umi = dilek(159, 89)
+	local mecZnak, mec = dilek(4, 50)
+	local srdceZnak, srdce = dilek(57, 73)
+	local umiZnak, umi = dilek(133, 115)
 	Obrazky.nastav(mecZnak, "Souboj")
 	Obrazky.nastav(srdceZnak, "Krizeni")
 	local jdeMinule: number? = nil
@@ -443,7 +443,7 @@ local function postavit()
 	if sPartakem then
 		krmit.t.Size = UDim2.fromOffset(94, 42)
 		krmit.obsah.Size = UDim2.fromOffset(94, 38)
-		krmit.napis.TextSize = 15
+		krmit.napis.TextSize = 17
 		najit.t.Position = UDim2.fromOffset(210, 118)
 		najit.t.Size = UDim2.fromOffset(42, 42)
 		najit.obsah.Size = UDim2.fromOffset(42, 38)

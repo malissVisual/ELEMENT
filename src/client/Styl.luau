@@ -118,7 +118,7 @@ function Styl.volnyText(rodic: Instance, jmeno: string, vyska: number, velikost:
 	t.AutomaticSize = Enum.AutomaticSize.X
 	t.Size = UDim2.fromOffset(0, vyska)
 	t.FontFace = Styl.pismo(velikost)
-	t.TextSize = if velikost <= DROBNE then velikost + 1 else velikost
+	t.TextSize = if velikost <= DROBNE then velikost + 2 else velikost
 	t.TextColor3 = barva or Styl.KREM
 	t.LayoutOrder = poradi or 0
 	t.Text = ""

@@ -20,6 +20,7 @@ local Novinky: { Vydani } = {
 			{ ikona = "Kniha", nazev = "Play your own way", popis = "Arrows only guide your first steps. Later, press Q and pick a quest to follow." },
 			{ ikona = "Build", nazev = "Tidy building", popis = "Press B to build and P for pets. Buildings keep a small gap between them." },
 			{ ikona = "Farma", nazev = "Leafier islands", popis = "Trees, bushes and rocks are made of smaller bricks, and gold coins shine." },
+			{ ikona = "Voda", nazev = "Hear your island", popis = "Waves on the beach, birds in the meadow and dripping water in the cave." },
 		},
 	},
 	{

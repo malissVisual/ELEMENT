@@ -161,7 +161,7 @@ local Texty = {
 		return `{jmeno} egg is ready!`
 	end,
 	zaMinutu = function(zlato: number): string
-		return `+{zlato} gold/min`
+		return `+{zlato}/min`
 	end,
 	level = function(jmeno: string, cislo: number): string
 		return `{jmeno}  Lv.{cislo}`
@@ -1014,10 +1014,10 @@ Texty.PETS_SEBOU = {
 		return `Hits {kolik}`
 	end,
 	mec = function(kolik: number): string
-		return `+{kolik} sword`
+		return `+{kolik}`
 	end,
 	srdce = function(kolik: number, odUrovne: number): string
-		return if kolik <= 0 then `+1 at Lv {odUrovne}` elseif kolik == 1 then "+1 heart" else `+{kolik} hearts`
+		return if kolik <= 0 then `+1 at Lv {odUrovne}` else `+{kolik}`
 	end,
 }
 Texty.PETS_MAX = "Max level"
