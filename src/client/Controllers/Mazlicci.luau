@@ -690,7 +690,7 @@ local function postavit()
 		k.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
 		k.obtah.Thickness = if vybrana then 3 else 2
 		Scenka.prechod(k.podklad, prvni:Lerp(Color3.new(1, 1, 1), 0.3), druha:Lerp(Styl.INK, 0.5))
-		Obrazky.portret(k.portret, druh.id, false, Druhy.faze(tvor.level))
+		Obrazky.portretPozdeji(k.portret, druh.id, Druhy.faze(tvor.level))
 		k.uroven.Text = tostring(tvor.level)
 		k.jmeno.Text = druh.jmeno
 		k.sHracem.Visible = jde

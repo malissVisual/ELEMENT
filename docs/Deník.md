@@ -1989,3 +1989,15 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Opravený nález nezávislé kontroly:** pojistka proti kliku, který hru jen probudí, chyběla na ploše mince.
 - **Neověřeno:** klik při návratu do okna hry (okno Studia se při testu nesmí přepínat), dva klienti, skutečný telefon. Příčina sklizně z 20. 12. doložená není.
 - **První další krok:** autor si zahraje sestavení 161600. Potom [[Testy#T68 Castle by the Sea (0.44.1)|T68]] kroky 14 a 15.
+
+### Rostoucí farma, jeden hrad a rychlejší hra, stále 0.44.1 · 24. 12. 17:30 (Claude)
+
+- **Přání autora:** projít plynulost UI a zkrátit zdlouhavé věci, slepice ať se pasou, kopání bez kroku stranou, viditelná vylepšení se stavbou, hrad jako jedna budova, zarostlá farma na začátku.
+- **Hráč uvidí:** první farma čeká zarostlá na ostrově. Farma s každou úrovní roste a při stavbě je zavřená. Hrad stojí přímo v hradbě u moře. Vejce hlídá jen kohout.
+- **Naměřeno v Play (dřív → teď):** tah v souboji 2,7 až 3,0 → 1,8 s, poražení a střídání 5,8 → 3,4 s, poslední rána až Continue 3,8 → 2,9 s. Nejdelší snímek při prvním otevření Battle 58 → 41 ms. My Pets se nezlepšilo: 61 ms předtím, 46 a 71 ms ve dvou měřeních potom.
+- **Kontrola zdroje a sestavení:** `luau_check` 281 souborů bez nálezu, sestavení 172108.
+- **Play, 1 klient na PC, zkušební profil:** nová hra až po otevřenou farmu, stavba farmy i výběhu, souboj, krmení, křížení, dojo a ozdoby. Na simulovaném iPhonu 16 hlavní okna a začátek souboje. V konzoli žádná chyba skriptů hry.
+- **Opravené nálezy:** nezávislá kontrola našla 9 chyb (2 střední, 7 malých), žádná nebrala farmu ani zlato. V Play se našel ještě nápis kapitána přes otevřené okno.
+- **Jen kontrola zdroje a sestavení:** schování nápisu kapitána a návrat první farmy u nečitelného profilu.
+- **Neověřeno:** přesun mazlíčka mezi výběhy, dva klienti, skutečný telefon, ovladač.
+- **První další krok:** autor rozhodne o dungeonech (N41 v [[Nápady|Nápadech]]) a zahraje si sestavení 172108 od nové hry. Potom [[Testy#T69 Rostoucí farma a rychlejší hra (stále 0.44.1)|T69]] kroky 13 až 16.

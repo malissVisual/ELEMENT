@@ -88,7 +88,7 @@ local function postavitDlazdici(rodic: Frame, p: Polozka, poradi: number): Dlazd
 	Styl.obrys(napis, 2)
 
 	if p.klavesa then
-		Klavesy.stitek(t, p.klavesa, UDim2.fromOffset(4, 3))
+		Klavesy.stitek(t, p.klavesa, UDim2.fromOffset(14, 12)) -- uvnitr dlazdice: pres okraj by lezel na odznaku sousedni
 	end
 
 	local odznak = Styl.ram(t, "Ready", W + 8, -12, 28, 28, Styl.ZLATA, 14)

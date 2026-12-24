@@ -78,17 +78,19 @@ end
 
 -- Model stavby od stejnych stavitelu jako na serveru, takze vypada presne jako ta, ktera na ostrove vyroste.
 -- uroven = uroven vybehu nebo farmy, ostatni stavby ji nemaji. U ozdoby je `element` id druhu (Shared.Dekorace).
-function KartaStavby.model(typ: string, element: string?, uroven: number, misto: CFrame, pruhlednost: number): Model
+function KartaStavby.model(typ: string, element: string?, uroven: number, misto: CFrame, pruhlednost: number, strana: number?): Model
 	local model = Instance.new("Model")
 	model.Name = "BuildPreview"
 	if typ == "habitat" then
 		local vzor: Stavby.Habitat = { id = 0, element = element or "Zeme", uroven = uroven, o = 1, x = 0, z = 0, zlato = 0 }
 		Krajina.habitat(model, misto, vzor, "")
 	elseif typ == "zahon" then
-		Studs.dil(model, "Bed", misto * CFrame.new(0, Uroda.VRCH_ZAHONU / 2, 0), Vector3.new(Stavby.ZAHON - 0.2, Uroda.VRCH_ZAHONU, Stavby.ZAHON - 0.2), HLINA)
-		Ploty.ohrada(model, misto, Stavby.ZAHON, 3, Ploty.ZAHON)
-		Uroda.radky(model, misto)
-		Uroda.domek(model, misto, uroven)
+		-- Bez strany se ukaze farma, jaka na teto urovni ma byt
+		local s = strana or Stavby.strana("zahon", uroven)
+		Studs.dil(model, "Bed", misto * CFrame.new(0, Uroda.VRCH_ZAHONU / 2, 0), Vector3.new(s - 0.2, Uroda.VRCH_ZAHONU, s - 0.2), HLINA)
+		Ploty.ohrada(model, misto, s, 3, Ploty.FARMY[table.find(Stavby.FARMY, s) or 1])
+		Uroda.radky(model, misto, 0, s)
+		Uroda.domek(model, misto, uroven, s)
 	elseif typ == "arena" then
 		Arena.postavit(model, misto)
 	elseif typ == "dojo" then
@@ -186,7 +188,7 @@ function KartaStavby.ukaz(n: Nahled, typ: string, element: string?, uroven: numb
 		if typ == "zahon" then
 			-- Na poli uz neco roste: nejlepsi plodina teto urovne
 			local plodina = Plodiny.odemyka(uroven) or Plodiny.SEZNAM[1]
-			Uroda.osadit(model, CFrame.identity, plodina, 4)
+			Uroda.osadit(model, CFrame.identity, plodina, 4, nil, Stavby.strana("zahon", uroven))
 		end
 		local stred, rozmery = model:GetBoundingBox()
 		n.stred, n.rozmery = stred.Position, rozmery

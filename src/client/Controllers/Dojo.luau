@@ -49,7 +49,7 @@ local vybrany = 0
 local vybranyUtok = "" -- karta, ktera se predvadi
 local vymena: string? = nil -- utok, pro ktery hrac prave vybira slot
 local kreslit: (() -> ())? = nil
-local poUspechu: ((co: string, utok: string) -> ())? = nil
+local poUspechu: ((co: string, utok: string, uroven: number) -> ())? = nil
 local bezi = false -- scena
 
 local function cislo(atribut: string): number
@@ -471,10 +471,10 @@ local function postavit()
 			prekreslit()
 		end
 	end
-	poUspechu = function(co: string, utok: string)
+	poUspechu = function(co: string, utok: string, uroven: number)
 		if okno.jeOtevrene() then
 			local u = Utoky.najit(utok)
-			Styl.vyletet(jeviste, 162, 60, T.hotovo(co, if u then u.jmeno else "", 1), Styl.ZLATA)
+			Styl.vyletet(jeviste, 162, 60, T.hotovo(co, if u then u.jmeno else "", uroven), Styl.ZLATA)
 			for _, sl in sloty do
 				if sl.id == utok then
 					Styl.poskocit(sl.znak, 1.5)
@@ -568,7 +568,7 @@ local function zahratScenu(tvor: Tvor, u: Utoky.Utok, uroven: number, co: string
 	local druhTvora = Druhy.najit(tvor.druh)
 	if bezi or not druhTvora or not model or not panak or not panak:IsA("Model") or not kamera or kamera.CameraType ~= Enum.CameraType.Custom then
 		if poUspechu then
-			poUspechu(co, u.id)
+			poUspechu(co, u.id, uroven)
 		end
 		return
 	end
@@ -782,10 +782,11 @@ function Dojo.start()
 		if not tvor or not u then
 			return
 		end
-		if co == "slot" then
-			Zvuky.hrat("dosed")
+		if co ~= "novy" then
+			-- Scena patri jen nove naucenemu utoku; vylepseni se opakuje a okno zustava otevrene
+			Zvuky.hrat(if co == "vys" then "level" else "dosed")
 			if poUspechu then
-				poUspechu(co, idUtoku)
+				poUspechu(co, idUtoku, uroven)
 			end
 		else
 			zahratScenu(tvor, u, uroven, co)

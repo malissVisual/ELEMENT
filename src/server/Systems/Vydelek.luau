@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Pocasi = require(ReplicatedStorage.Shared.Pocasi)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 
 local Vydelek = {}
 
@@ -17,12 +18,17 @@ type Profil = {
 }
 
 -- Zlato za sekundu, ktere vydelavaji mazlicci v jednotlivych habitatech (podle id habitatu).
--- Mazlicek bez domova nevydelava.
-function Vydelek.prijmy(data: Profil): { [number]: number }
+-- Mazlicek bez domova nevydelava a habitat v prestavbe taky ne (autor 24. 12.). vcetneZavrenych = kolik by to bylo,
+-- kdyby se na nicem nestavelo.
+function Vydelek.prijmy(data: Profil, vcetneZavrenych: boolean?): { [number]: number }
 	local podle: { [number]: number } = {}
+	local zavrene: { [number]: boolean } = {}
+	for _, h in data.habitaty do
+		zavrene[h.id] = not vcetneZavrenych and not Stavenist.otevrena(h)
+	end
 	for _, tvor in data.tvorove do
 		local druh = Druhy.najit(tvor.druh)
-		if druh and tvor.domov > 0 then
+		if druh and tvor.domov > 0 and not zavrene[tvor.domov] then
 			podle[tvor.domov] = (podle[tvor.domov] or 0) + Druhy.prijem(druh, tvor.level, tvor.trenink) / 60
 		end
 	end

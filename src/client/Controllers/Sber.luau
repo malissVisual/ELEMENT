@@ -47,7 +47,7 @@ local TMAVA = rgb(21, 36, 61)
 local PREHLED = 0.25 -- jak casto se ikony porovnaji se svetem (sekundy)
 local PRST = 72 -- plocha pro prst kolem ikony v pixelech
 local DOHLED = 260 -- dal od kamery se ikony nehybou
-local E_DOSAH = 9 -- od stredu zahonu (zahon ma stranu 8)
+local E_DOSAH = 9 -- od stredu zahonu se stranou 8; u vetsi farmy o to dal, o co je jeji plot dal od stredu
 local PLOCHA_DOSAH = 60 -- do jake dalky od postavy plati klepnuti na ikonu nad budovou; ikona sama je videt dal
 local KLIK_DOSAH = 32 -- z jake dalky plati klik primo na farmu (domek, zahon, rostliny); ikona nad ni plati dal
 -- Vyzvy E jinych veci na ostrove. Roblox z vyzev na stejne klavese ukaze jednu a vybira podle pohledu kamery,
@@ -81,6 +81,7 @@ type Chci = {
 	vyzva: string?, -- text vyzvy E
 	objekt: string?,
 	zem: Vector3?, -- kde vyzva E visi
+	dosah: number?, -- z jake dalky od ni plati
 	cislo: number?, -- poradi farmy (stitek s casem)
 }
 
@@ -679,7 +680,7 @@ local function postavit(klic: string, c: Chci): Ikona
 			vyzva.ActionText = c.vyzva
 			vyzva.ObjectText = c.objekt or ""
 			vyzva.HoldDuration = 0
-			vyzva.MaxActivationDistance = E_DOSAH
+			vyzva.MaxActivationDistance = c.dosah or E_DOSAH
 			vyzva.RequiresLineOfSight = false
 			vyzva.Enabled = false -- zapne ji az prehled, kdyz je hraci nejbliz
 			vyzva.Triggered:Connect(function()
@@ -766,7 +767,7 @@ function Sber.dvereSmi(dil: BasePart): boolean
 	end
 	for klic, ik in ikony do
 		local zem = ik.chci.zem
-		if ik.vyzva and zem and not skryte[klic] and (zem - kde).Magnitude < math.min(keDverim, E_DOSAH + 0.01) then
+		if ik.vyzva and zem and not skryte[klic] and (zem - kde).Magnitude < math.min(keDverim, (ik.chci.dosah or E_DOSAH) + 0.01) then
 			return false
 		end
 	end
@@ -897,12 +898,13 @@ local function prohlednout()
 			if not n or not dum:IsA("Model") or not farma then
 				continue
 			end
-			if dum:GetAttribute("StaveniNova") == true then
-				continue -- farmu teprve stavi stavebnik (Shared.Staveniste): neni kam sazet
+			if dum:GetAttribute("Staveni") ~= nil or dum:GetAttribute("Zarostla") == true then
+				continue -- na farme pracuje stavebnik (Shared.Staveniste) nebo je zarostla: neni kam sazet
 			end
 			local klic = `{cislo}/farma/{n}`
 			local zahon = farma:FindFirstChild("Zahon_" .. n)
 			local zem = if zahon and zahon:IsA("BasePart") then zahon.Position + Vector3.new(0, 1.6, 0) else nil
+			local dosah = E_DOSAH + (if zahon and zahon:IsA("BasePart") then math.max(0, zahon.Size.X - 8) / 2 else 0)
 			-- Majitel vi stav hned ze zpravy Stav, host z atributu rostlin (server ho meni do 3 sekund)
 			local id, zrala = "", false
 			local vzacna: string? = nil
@@ -958,7 +960,7 @@ local function prohlednout()
 					end else nil,
 					vyzva = Texty.SKLIDIT,
 					objekt = plodina.jmeno,
-					zem = zem,
+					zem = zem, dosah = dosah,
 				}
 			elseif moje and plodina then
 				chci[klic] = {
@@ -984,7 +986,7 @@ local function prohlednout()
 					end,
 					vyzva = Texty.ZASADIT,
 					objekt = Texty.FARMA,
-					zem = zem,
+					zem = zem, dosah = dosah,
 				}
 			end
 		end
@@ -1063,12 +1065,12 @@ local function prohlednout()
 	local stoji: Vector3? = if postava then postava:GetPivot().Position else nil
 	if jde and postava and ostrovy and typeof(muj) == "number" then
 		local kde = postava:GetPivot().Position
-		local nejbliz = E_DOSAH + 0.01
+		local nejbliz = math.huge
 		for klic, c in chci do
 			local zem = c.zem
 			if c.moje and c.vyzva and zem and not skryte[klic] then
 				local daleko = (zem - kde).Magnitude
-				if daleko < nejbliz then
+				if daleko < nejbliz and daleko < (c.dosah or E_DOSAH) + 0.01 then
 					nejbliz = daleko
 					vyzvaSmi = klic
 				end

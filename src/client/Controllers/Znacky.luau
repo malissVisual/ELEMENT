@@ -295,8 +295,8 @@ local function srovnatLesk(dil: BasePart, z: Znacka, videt: boolean)
 	z.lesk = kotva
 end
 
--- Kostka se zbyvajicimi udery nejblizsi prekazky (zluta = jeste, tmava = hotovo), po uderu nad ni "Step, then hit!"
-local ukazatel: { gui: BillboardGui, napis: TextLabel, rada: Frame, klic: string, dil: BasePart? }? = nil
+-- Kostka se zbyvajicimi udery nejblizsi prekazky (zluta = jeste, tmava = hotovo)
+local ukazatel: { gui: BillboardGui, rada: Frame, klic: string, dil: BasePart? }? = nil
 local UKAZATEL_W = 220
 
 local function ukazatUdery(dil: BasePart?, z: Znacka?)
@@ -318,19 +318,15 @@ local function ukazatUdery(dil: BasePart?, z: Znacka?)
 		gui.LightInfluence = 0
 		gui.ResetOnSpawn = false
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		local napis = Styl.text(gui, "Hint", 0, 0, UKAZATEL_W, 26, 20, Styl.ZLATA)
-		Styl.obrys(napis, 2.5)
-		napis.Text = Texty.KROK_STRANOU
 		local rada = Styl.ram(gui, "Hits", 0, 0, UKAZATEL_W, 72)
 		gui.Parent = hrac:WaitForChild("PlayerGui")
-		u = { gui = gui, napis = napis, rada = rada, klic = "", dil = nil }
+		u = { gui = gui, rada = rada, klic = "", dil = nil }
 		ukazatel = u
 	end
 	assert(u)
 	u.gui.Enabled = true
 	u.gui.Adornee = dil
 	u.gui.StudsOffsetWorldSpace = Vector3.new(0, z.misto.Y - dil.Position.Y + 0.9, 0)
-	u.napis.Visible = dil:GetAttribute("Cekej") == true
 	local klic = `{kroku}|{z.krok}`
 	if klic ~= u.klic or u.dil ~= dil then
 		local uder = u.dil == dil -- po uderu kostka poskoci, u nove prekazky se jen ukaze

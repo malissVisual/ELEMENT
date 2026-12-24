@@ -233,7 +233,7 @@ local function poznat(vec: Instance): Vec?
 		return nil
 	end
 	return {
-		vec = vec, koren = vec, zdroj = farma, stred = deska.CFrame * CFrame.new(0, -Uroda.VRCH_ZAHONU / 2, 0), strana = Stavby.ZAHON,
+		vec = vec, koren = vec, zdroj = farma, stred = deska.CFrame * CFrame.new(0, -Uroda.VRCH_ZAHONU / 2, 0), strana = math.round(deska.Size.X + 0.2),
 		typ = "zahon", uroven = uroven, barva = CIHLA, patri = Vystavba.patriFarme(farma, vec, deska),
 	}
 end
@@ -373,7 +373,7 @@ local function tabule(rodic: Instance, kde: Vector3, jmeno: string, sirka: numbe
 	return g
 end
 
-local function postup(slozka: Folder, kde: Vector3, nova: boolean, uroven: number): (BillboardGui, Frame, TextLabel)
+local function postup(slozka: Folder, kde: Vector3, nova: boolean, uroven: number, co: string?): (BillboardGui, Frame, TextLabel)
 	local W, H = 204, 62
 	local barva = if nova then Styl.ZLATA else Styl.VYLEPSENI
 	local g = tabule(slozka, kde, "BuildProgress", W + 8, H + 14, TABULKA)
@@ -381,7 +381,7 @@ local function postup(slozka: Folder, kde: Vector3, nova: boolean, uroven: numbe
 	Styl.obtah(f, Styl.INK, 2)
 	Styl.vystupky(f, Styl.PANEL, W, 4)
 	local t = Styl.text(f, "Title", 10, 6, W - 74, 22, 16, Styl.KREM, Enum.TextXAlignment.Left)
-	t.Text = if nova then Texty.STAVENISTE.stavi else Texty.STAVENISTE.uroven(uroven + 1)
+	t.Text = if nova then Texty.STAVENISTE.stavi elseif co then Texty.VYBAVA[co] else Texty.STAVENISTE.uroven(uroven + 1)
 	local cas = Styl.text(f, "Time", W - 66, 6, 56, 22, 16, barva, Enum.TextXAlignment.Right)
 	local zlabek = Styl.ram(f, "Track", 10, 34, W - 20, 17, Styl.INK, 5)
 	local pruh = Styl.ram(zlabek, "Fill", 2, 2, 13, 13, if nova then Styl.ZALOZKA else barva, 4)
@@ -395,8 +395,8 @@ local function napisCas(sekund: number): string
 end
 
 -- LEVEL n!: kazde pismeno je kostka, vyskakuji jedna po druhe
-local function napisUrovne(kde: Vector3, uroven: number)
-	local text = Texty.STAVENISTE.hotovo(uroven)
+local function napisUrovne(kde: Vector3, uroven: number, co: string?)
+	local text = if co then Texty.STAVENISTE.vybaveno else Texty.STAVENISTE.hotovo(uroven)
 	local W, H, MEZERA = 32, 38, 3
 	local znaku = #text
 	local g = tabule(rodicVseho, kde, "LevelUp", znaku * (W + MEZERA) + 8, H + 24, 110)
@@ -794,7 +794,8 @@ local function postavitDetail(m: Misto, podil: number, zbyva: number, ted: numbe
 	local px, pz, stred = pul, pul, v.stred
 	local cihly: number? = nil
 	if v.typ == "zahon" then
-		px, pz, stred = 3.8, 1.3, v.stred * CFrame.new(0, 0, 2.3) -- jen domek (Shared.Uroda), pole pred nim zustava volne
+		local plan = Uroda.plan(v.strana)
+		px, pz, stred = 3.8 * plan.dum, 1.3 * plan.dum, v.stred * CFrame.new(plan.dx, 0, 2.3 * plan.dum + plan.dz) -- jen domek, pole pred nim zustava volne
 	elseif v.typ == "habitat" and not m.stavi.nova then
 		pul = Stavby.strana("habitat", v.uroven + 1) / 2
 		px, pz, cihly = pul, pul, pul
@@ -806,7 +807,7 @@ local function postavitDetail(m: Misto, podil: number, zbyva: number, ted: numbe
 	})
 	local sada = RustDilu.nova(leseni.kusy)
 	RustDilu.krok(sada, podil, ted, false) -- co uz stat ma, stoji hned
-	local g, pruh, cas = postup(slozka, v.stred.Position + Vector3.new(0, math.max(vyska, #leseni.patra * Leseni.PATRO) + 3.6, 0), m.stavi.nova, v.uroven)
+	local g, pruh, cas = postup(slozka, v.stred.Position + Vector3.new(0, math.max(vyska, #leseni.patra * Leseni.PATRO) + 3.6, 0), m.stavi.nova, v.uroven, m.stavi.co)
 	local d: Detail = {
 		slozka = slozka, sada = sada, leseni = leseni, zem = zem, px = sx, pz = sz, zastavky = {}, delnik = nil,
 		tabule = g, pruh = pruh, cas = cas, napsano = "",
@@ -895,7 +896,7 @@ local function hotovo(m: Misto, ted: number)
 			end
 			Vystavba.film(m.model, v.vec, stred.Y)
 		else
-			napisUrovne(stred + Vector3.new(0, math.min(m.vyska, 10) + 3.5, 0), v.uroven + 1)
+			napisUrovne(stred + Vector3.new(0, math.min(m.vyska, 10) + 3.5, 0), v.uroven + 1, m.stavi.co)
 		end
 	end
 	if d then

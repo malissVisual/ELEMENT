@@ -28,7 +28,7 @@ local Texty = {
 	VYBEH = "Home",
 	ZDE = "Place",
 	STAVBA = "Tap + to build a free pet home. Select a home to move it.",
-	STAVBA_UKLID = "This land is messy. Go Back, walk to a rock or tree, hit it with E, step and hit again.",
+	STAVBA_UKLID = "This land is messy. Go Back, walk to a rock or tree and hit it with E until it breaks.",
 	STAVBA_KOUPIT = "Buy more land, clear the junk, then build on it.",
 	ZONA_UKLIZENA = "Plot cleared! Open Build to place pet homes.",
 	ZNACKA_UKLIDU = "🧹",
@@ -127,7 +127,7 @@ local Texty = {
 	RADA_LIHEN = "Now open Build and build your tower. It is free!",
 	RADA_ZAHON = "Your baby is hungry! Open Build and add a farm house to grow food.",
 	RADA_LIHNE_SE_ZAHON = "Your egg is hatching. Open Build and add your first farm house meanwhile!",
-	RADA_UKLID = "Tip: walk to a rock or tree and press E. Step and hit again until it breaks. You get gold!",
+	RADA_UKLID = "Tip: walk to a rock or tree and press E until it breaks. You get gold!",
 	UMISTENI = "Pick a home for your pet. Tap + to build one first.",
 	PRESUN = "Pick a free spot to move here. Tap the selected home to cancel.",
 	PLNO = "No free habitat spot. Open Build to add or upgrade one.",
@@ -369,8 +369,6 @@ local Texty = {
 	krokPrace = function(jmeno: string, krok: number, kroku: number): string
 		return `{jmeno}  {krok}/{kroku}`
 	end,
-	-- Kopani: kazde stisknuti je jeden uder, dalsi jde po kroku stranou (Systems/Kopani, Controllers/Naradi)
-	KROK_STRANOU = "Step, then hit!",
 	prekazka = function(jmeno: string, uroven: number): string
 		return `{jmeno}  Lv {uroven}`
 	end,
@@ -386,14 +384,14 @@ local Texty = {
 	kohoutUtec = function(klovnuti: number): string
 		return `Run to your tower! {klovnuti} pecks and it is gone!`
 	end,
-	DVOREK_NADPIS = "Chickens guard the egg!",
+	DVOREK_NADPIS = "The rooster guards the egg!",
 	dvorekPravidla = function(klovnuti: number): string
-		return `Dig it up, then run to your tower. {klovnuti} pecks and they take it back.`
+		return `Dig it up, then run to your tower. {klovnuti} pecks and he takes it back.`
 	end,
 	SLEPICE_KLOV = "Peck!",
-	SLEPICE_VZALY = "They took the egg back!",
+	SLEPICE_VZALY = "He took the egg back!",
 	SLEPICE_ZNOVU = "Dig it up and run again.",
-	SLEPICE_BEZPECI = "Safe! They gave up.",
+	SLEPICE_BEZPECI = "Safe! He gave up.",
 	PODRZ_STAVBU = "Hold to move",
 	BLACKWAKE = {
 		rule = "Stay dry. The captain is watching!",
@@ -952,7 +950,7 @@ Texty.FARMA_VYBAVA = "Upgrades"
 Texty.FARMA_TAHLE = "Growing"
 Texty.FARMA_ODEMKNOUT = "Unlock"
 Texty.FARMA_DUM = "House"
-Texty.FARMA_VETSI_DUM = "Bigger House"
+Texty.FARMA_VETSI_DUM = "Bigger Farm"
 Texty.FARMA_NEJLEPSI = "BEST!"
 Texty.FARMA_VYBER = "Pick a crop"
 Texty.FARMA_VYLEPSIT_DUM = "Upgrade house"
@@ -965,11 +963,15 @@ Texty.FARMA_POSTAVIT = "Build it"
 Texty.FARMA_MAX = "Max"
 Texty.FARMA_MALO_ZLATA = "You need more gold"
 Texty.FARMA_ROSTE = "This farm is already growing"
+Texty.PLEVEL = "Weeds"
+Texty.FARMA_ZAROSTLA = "Overgrown"
+Texty.FARMA_ZAROSTLA_RADA = "Cut all the weeds on your farm first!"
+Texty.FARMA_STAVI_SE = "Under construction"
 function Texty.farmaPotrebaDum(uroven: number): string
 	return `House {uroven}`
 end
 function Texty.farmaPotrebuje(uroven: number): string
-	return `Needs house {uroven}`
+	return `Needs farm Lv {uroven}`
 end
 function Texty.farmaOdemkne(plodina: string): string
 	return `Unlocks {plodina}`
@@ -1551,6 +1553,7 @@ Texty.STAVENISTE = {
 	hotovo = function(uroven: number): string
 		return `LEVEL {uroven}!`
 	end,
+	vybaveno = "READY!",
 }
 Texty.PRILET_VITEJ = "Welcome to"
 Texty.PRILET_CIL = "Find your first egg!"
@@ -1592,11 +1595,12 @@ Texty.MILNIK_KROKY_HOTOVO = "First steps done!"
 -- videt: jmeno citace v Hud (citace), ktery vzroste, kdyz hrac radu splni. "zlato:300" = splneno od 300 zlata.
 Texty.RADY = {
 	VEZMI_VEJCE = "Find your first egg\nDig in the chicken yard!\nnese",
-	UTEC = "Run to your tower!\n3 pecks and they take it back!\nvajec",
+	UTEC = "Run to your tower!\n3 pecks and he takes it back!\nvajec",
 	NES_DONES = "Carry the egg home\nBring it to your tower.\nvajec",
 	NES_PLNO = "Your nests are full\nHatch an egg to make room.\nmazlicku",
 	KUP_VEJCE = "Buy an egg\nOpen the Shop.\nvajec",
 	LIHNE_SE_ZAHON = "Build a farm house\nOpen Build while the egg hatches.\nfarem",
+	PLEVEL = "Clear your old farm\nCut the weeds to open it.\nvypleto",
 	LIHNE = "Your egg is hatching\nAny second now! Clear some junk.\n",
 	VYLIHNI = "Your egg is ready!\nOpen Nests and press Hatch!\nmazlicku",
 	BOJUJ = "Win your first trial\nOpen Battle and pick your team.\npatro",
@@ -1747,6 +1751,7 @@ Texty.STAVBA_UI = {
 		return `Upgrading {Texty.STAVBA_UI.cas(math.max(1, sekund))}`
 	end,
 	pracuje = "The builder is still working here. Wait until it is done.",
+	zavreno = "Under construction. No gold until it is done.",
 	presun = "Drop it here",
 	mapa = "Map",
 	mapaRada = "Your island from above. Buy land or tap a building.",

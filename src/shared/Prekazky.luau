@@ -78,7 +78,7 @@ end
 -- se nikam neuklada. Prvni parcela ma skoro same jednicky, trojky pribyvaji dal od veze a na dalsich ostrovech.
 Prekazky.UDERY = { 2, 3, 5 }
 Prekazky.MERITKO = { 0.8, 1, 1.28 }
-Prekazky.KROK_STRANOU = 2.5 -- o kolik studu hrac popojde, nez smi kopnout znovu
+Prekazky.PAUZA_UDERU = 0.6 -- sekund, nez jde do te same veci kopnout znovu (autor 24. 12.: na miste, bez kroku stranou)
 Prekazky.UDERY_BEDNY = 2
 
 function Prekazky.uroven(zona: number, kus: number): number

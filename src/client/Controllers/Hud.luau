@@ -793,7 +793,7 @@ local function postavitMenu(gui: Frame)
 		lista.odznak("Hrad", if hotovych > 0 then "Hnizdo" else nil, hotovych)
 		lista.odznak("Sbirka", if zbyvaKrizeni() == 0 then "Krizeni" elseif Mazlicci.novinka() then "Kniha" else nil)
 		lista.zamknout("Souboj", not Stavenist.slouzi(s.arena))
-		lista.zamknout("Farma", (s.zahonu or #s.zahony) == 0)
+		lista.zamknout("Farma", not Stavenist.maFarmu(s.zahony))
 		if radiDlazdici then
 			Odemceni.potrebuje(radiDlazdici)
 		end
@@ -899,7 +899,7 @@ function Hud.start()
 		if not s then
 			return {}
 		end
-		local habitatu, farem, osazeno, vyvoj, parcel, uklid, useku, objeveno = 0, 0, 0, 0, 0, 0, 0, 0
+		local habitatu, farem, vypleto, osazeno, vyvoj, parcel, uklid, useku, objeveno = 0, 0, 0, 0, 0, 0, 0, 0, 0
 		for _, ano in s.objevene do
 			objeveno += if ano then 1 else 0
 		end
@@ -908,6 +908,7 @@ function Hud.start()
 		end
 		for _, farma in s.zahony do
 			farem += farma.uroven or 1
+			vypleto += if farma.plevel then 0 else 1
 		end
 		for _, pole in s.farma do
 			if pole.plodina ~= "" then
@@ -930,7 +931,7 @@ function Hud.start()
 		end
 		return {
 			nese = if s.nese ~= nil and s.nese ~= "" then 1 else 0,
-			vajec = vajec(s), mazlicku = #s.tvorove, habitatu = habitatu, farem = farem, osazeno = osazeno,
+			vajec = vajec(s), mazlicku = #s.tvorove, habitatu = habitatu, farem = farem, vypleto = vypleto, osazeno = osazeno,
 			jidlo = s.jidlo, vyvoj = vyvoj, patro = s.patro, zlato = zlato(), parcel = parcel, uklid = uklid,
 			budov = (if s.arena then 1 else 0) + (if s.chovna then 1 else 0),
 			useku = useku, krizeni = if s.krizeni then 1 else 0,
@@ -956,6 +957,7 @@ function Hud.start()
 		[Rady.NES_PLNO] = "Hrad",
 		[Rady.KUP_VEJCE] = "Obchod",
 		[Rady.LIHNE_SE_ZAHON] = "Build",
+		[Rady.PLEVEL] = "Farma",
 		[Rady.VYLIHNI] = "Hrad",
 	}
 	-- Ktera dlazdice radu splni (podle citace). Vejce jen kdyz jde o nakup, ne o noseni k vezi.
@@ -1082,7 +1084,7 @@ function Hud.start()
 			table.insert(casti, `h{h.o}:{h.x}:{h.z}:{h.uroven}`)
 		end
 		for _, m in s.zahony do
-			table.insert(casti, `z{m.o}:{m.x}:{m.z}`)
+			table.insert(casti, `z{m.o}:{m.x}:{m.z}:{(m :: any).s or 0}`)
 		end
 		local arena, chovna = s.arena, s.chovna
 		table.insert(casti, if arena then `a{arena.o}:{arena.x}:{arena.z}` else "a")
@@ -1256,7 +1258,7 @@ function Hud.start()
 		for i = 1, math.min(s.zahonu or #s.zahony, #s.zahony, Plodiny.POCET_POLI) do
 			local pole = s.farma[i]
 			local farma = s.zahony[i]
-			if farma and Stavenist.slouzi(farma) and (not pole or pole.plodina == "") then
+			if farma and Stavenist.otevrena(farma) and (not pole or pole.plodina == "") then
 				local uTeto = farma.o == stojim
 				if naFarme == nil or (uTeto and not tady) then
 					nej, naFarme, tady = Plodiny.SEZNAM[1], farma.o, uTeto
@@ -1582,6 +1584,8 @@ function Hud.start()
 		end
 		if s.zahonu == 0 then
 			return Rady.ZAHON, "Build"
+		elseif not Stavenist.maFarmu(s.zahony) then
+			return Rady.PLEVEL, "Farma"
 		end
 		local _, _, volnaFarma = RadyNovinek.farma(s :: any, os.clock() - stavPrijat) -- rozestavena farma se nepocita
 		if volnaFarma and mam >= Plodiny.SEZNAM[1].cena then
@@ -1631,7 +1635,7 @@ function Hud.start()
 				elseif nese then (if volneHnizdo() then Rady.NES_DONES else Rady.NES_PLNO)
 				elseif #s.habitaty == 0 then Rady.habitat(zivelVejce(s))
 				elseif zbyva == nil then Rady.KUP_VEJCE
-				elseif zbyva > 0 then (if s.zahonu == 0 then Rady.LIHNE_SE_ZAHON else nil)
+				elseif zbyva > 0 then (if s.zahonu == 0 then Rady.LIHNE_SE_ZAHON elseif not Stavenist.maFarmu(s.zahony) then Rady.PLEVEL else nil)
 				else Rady.VYLIHNI
 			if napoveda == nil then -- vejce se lihne a farma stoji: sklidit, zasadit, nebo jen chvili pockat
 				local _, zrale, volno = RadyNovinek.farma(s :: any, os.clock() - stavPrijat)
@@ -1772,6 +1776,19 @@ function Hud.start()
 		for _, funkce in poStavu do
 			funkce()
 		end
+	end)
+	-- Vylihl se znamy druh (bez filmu) a v dalsim hnizde ceka hotove vejce: hnizda se nabidnou znovu sama.
+	-- Az mlade doskoci (RychleLihnuti), a jen kdyz hrac mezitim nikam nejde a nic neotevrel.
+	Sit.zprava("Lihnuti").OnClientEvent:Connect(function(z: { majitel: number, novy: boolean })
+		if z.majitel ~= hrac.UserId or z.novy then
+			return
+		end
+		task.delay(1, function()
+			local telo = hrac.Character and hrac.Character:FindFirstChildOfClass("Humanoid")
+			if zbyvaLihnuti() == 0 and Okna.volno() and not Sceny.beziFilm() and telo and telo.MoveDirection.Magnitude < 0.1 then
+				Hud.otevrit("Hrad")
+			end
+		end)
 	end)
 	Sit.zprava("ChciStav"):FireServer()
 

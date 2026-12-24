@@ -159,7 +159,7 @@ function Porost.podStavbami(porost: { number }, r: Stavby.Rozlozeni): boolean
 		pridat(h, Stavby.stranaHabitatu(h))
 	end
 	for _, m in r.zahony do
-		pridat(m, Stavby.ZAHON)
+		pridat(m, Stavby.stranaFarmy(m))
 	end
 	pridat(r.arena, Stavby.ARENA)
 	pridat(r.chovna, Stavby.CHOVNA)

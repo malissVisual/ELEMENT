@@ -180,14 +180,14 @@ local function poslatStav(hrac: Player)
 		return
 	end
 	usadit(data)
-	local podle = prijmy(data)
+	local podle, plne = prijmy(data), prijmy(data, true) -- pokladna habitatu v prestavbe zustava stejne velka
 	local pocasi = Pocasi.nasobekZlata(os.time())
 	local celkem = 0
 	local habitaty = {}
 	for i, h in data.habitaty do
 		local prijem = podle[h.id] or 0
 		celkem += prijem * pocasi
-		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, puvodni = h.puvodni, o = h.o, x = h.x, z = h.z, r = h.r, zlato = h.zlato, prijem = prijem * pocasi, strop = strop(prijem, h.uroven), stavi = h.stavi }
+		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, puvodni = h.puvodni, o = h.o, x = h.x, z = h.z, r = h.r, zlato = h.zlato, prijem = prijem * pocasi, strop = strop(plne[h.id] or 0, h.uroven), stavi = h.stavi }
 	end
 	local farma = {}
 	for i, pole in data.farma do
@@ -782,7 +782,7 @@ end
 -- Vydelek vsech mazlicku s domovem za minutu (velikost odmeny za prani, Systems/Prani)
 function Tvorove.prijemZaMinutu(data: Data.DataHrace): number
 	local celkem = 0
-	for _, prijem in prijmy(data) do
+	for _, prijem in prijmy(data, true) do
 		celkem += prijem * 60
 	end
 	return celkem

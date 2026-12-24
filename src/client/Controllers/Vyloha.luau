@@ -14,6 +14,8 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
+local Ploty = require(ReplicatedStorage.Shared.Ploty)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -35,7 +37,7 @@ local hex = Color3.fromHex
 local SCENA = 246 -- vyska sceny s farmou v okne
 local DOSAH = 60 -- dal od farmy se okno otevrene klikem na ni samo zavre
 
-type Farma = { uroven: number?, o: number, x: number, z: number, kropeni: number?, puda: number?, strasak: number?, stavi: Stavenist.Stavi? }
+type Farma = { uroven: number?, o: number, x: number, z: number, kropeni: number?, puda: number?, strasak: number?, stavi: Stavenist.Stavi?, s: number?, plevel: number? }
 type Stav = {
 	zahony: { Farma },
 	farma: { { plodina: string, zbyva: number } },
@@ -53,7 +55,7 @@ local stavPrijat = 0
 local okno: Okna.Okno? = nil
 local vybrana = 1 -- cislo farmy v okne
 local zeSveta = false -- otevreno klikem na farmu: po zasazeni nebo odchodu se zavre
-local vsechny = false -- sazi se na vsech prazdnych farmach
+local vsechny = false -- sazi se na vsech prazdnych farmach; zapne se samo, kdyz jsou prazdne aspon dve
 local cekam = 0 -- os.clock(), kdy hrac klepl na plodinu (server zasazeni jeste nepotvrdil)
 local obnovit: (() -> ())? = nil
 
@@ -92,7 +94,8 @@ local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 	for i, k in { { -15, 5, 3 }, { -10, 4, 2 }, { 10, 5, 2.4 }, { 15, 4, 3.4 }, { 20, 6, 2.6 }, { -21, 6, 3.6 } } do
 		Scenka.kvadr(pohled, "Bush", k[1], k[3] / 2, 13, k[2], k[3], 3, if i % 2 == 0 then rgb(88, 170, 86) else rgb(76, 152, 80))
 	end
-	Scenka.kvadr(pohled, "Bed", 0, Uroda.VRCH_ZAHONU / 2, 0, 7.8, Uroda.VRCH_ZAHONU, 7.8, rgb(92, 62, 42))
+	local deska = Scenka.kvadr(pohled, "Bed", 0, Uroda.VRCH_ZAHONU / 2, 0, 7.8, Uroda.VRCH_ZAHONU, 7.8, rgb(92, 62, 42))
+	local strana = 8 -- strana pozemku ukazane farmy
 	local zivot = Instance.new("Model") -- slepice a koure
 	zivot.Name = "Life"
 	zivot.Parent = pohled
@@ -142,7 +145,8 @@ local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 	-- Kamera ustoupi tak, aby se vesel cely domek i zahon
 	local function zamerit(hned: boolean)
 		local dum = casti.House
-		local min, max = Vector3.new(-3.9, 0, -3.9), Vector3.new(3.9, 1, 3.9)
+		local kraj = strana / 2 - 0.1
+		local min, max = Vector3.new(-kraj, 0, -kraj), Vector3.new(kraj, 1, kraj)
 		if dum then
 			for i, misto in dum.s.mista do
 				local p, pul = (dum.s.zaklad * misto).Position, dum.s.velikosti[i] / 2
@@ -172,37 +176,58 @@ local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 		local videna = if faze >= Uroda.ROSTE then vzacna else nil -- vzacna uroda se prozradi az s prvnim plodem
 		local obri = videna == "obri"
 		local uroven = Plodiny.urovenFarmy(kde)
-		cast("Soil", tostring(Plodiny.stupen(kde, "puda")), false, function(m: Model)
-			Uroda.radky(m, MISTO, Plodiny.stupen(kde, "puda"))
+		strana = Stavby.stranaFarmy(kde)
+		deska.Size = Vector3.new(strana - 0.2, Uroda.VRCH_ZAHONU, strana - 0.2)
+		-- Na farme se pracuje nebo je zarostla: misto radku a vybavy je videt proc
+		local stav_ = if kde.stavi and not kde.stavi.nova then "prace" elseif kde.plevel then "plevel" else ""
+		cast("Soil", `{Plodiny.stupen(kde, "puda")}:{strana}:{stav_}:{kde.plevel or 0}`, false, function(m: Model)
+			if stav_ == "prace" then
+				Uroda.staveniste(m, MISTO, strana)
+			elseif stav_ == "plevel" then
+				Uroda.zarostla(m, MISTO)
+				for trs, bod in Stavby.PLEVEL.MISTA do
+					if bit32.btest(kde.plevel or 0, bit32.lshift(1, trs - 1)) then
+						Uroda.trs(CFrame.new(bod.X, Uroda.VRCH_ZAHONU, bod.Y), trs).Parent = m
+					end
+				end
+			else
+				Uroda.radky(m, MISTO, Plodiny.stupen(kde, "puda"), strana)
+			end
+		end)
+		cast("Fence", tostring(strana), false, function(m: Model)
+			Ploty.ohrada(m, MISTO, strana, 3, Ploty.FARMY[Stavby.velikostFarmy(kde)])
 		end)
 		local stary = domek
-		if not casti.House or casti.House.klic ~= tostring(uroven) then
+		local klicDomku = `{uroven}:{strana}`
+		if not casti.House or casti.House.klic ~= klicDomku then
 			if stary then
 				ZivaFarma.zrusit(stary)
 			end
-			cast("House", tostring(uroven), stejna, function(m: Model)
-				Uroda.domek(m, MISTO, uroven)
+			cast("House", klicDomku, stejna, function(m: Model)
+				Uroda.domek(m, MISTO, uroven, strana)
 			end)
-			local novy = ZivaFarma.domek(casti.House.model, MISTO, uroven)
+			local novy = ZivaFarma.domek(casti.House.model, MISTO, uroven, strana)
 			ZivaFarma.podrobne(novy, zivot)
 			domek = novy
 			zamerit(not stejna)
 		end
 		for _, vec in Plodiny.VYBAVA do
-			local nova = cast("Gear_" .. vec.id, `{Plodiny.stupen(kde, vec.id)}:{obri}`, stejna, function(m: Model)
-				Uroda.vybava(m, MISTO, kde, obri, vec.id)
+			local nova = cast("Gear_" .. vec.id, `{Plodiny.stupen(kde, vec.id)}:{obri}:{strana}:{stav_}`, stejna and stav_ == "", function(m: Model)
+				if stav_ == "" then
+					Uroda.vybava(m, MISTO, kde, obri, vec.id, strana)
+				end
 			end)
 			if nova and stejna and domek then
 				ZivaFarma.radost(domek, os.clock(), 1.2)
 			end
 		end
 		local id = if plodina then plodina.id else ""
-		if cast("Crops", `{id}:{faze}:{videna or ""}`, false, function(m: Model)
+		if cast("Crops", `{id}:{faze}:{videna or ""}:{strana}`, false, function(m: Model)
 			if plodina then
-				Uroda.osadit(m, MISTO, plodina, faze, videna)
+				Uroda.osadit(m, MISTO, plodina, faze, videna, strana)
 			end
 		end) then
-			rostliny = ZivaFarma.rostliny(casti.Crops.model, MISTO, videna)
+			rostliny = ZivaFarma.rostliny(casti.Crops.model, MISTO, videna, strana)
 			rosteId, rosteFaze, rosteVzacna = id, faze, videna
 			fazeOd = if stejna then os.clock() else -10
 			utrzeno = 0
@@ -224,14 +249,15 @@ local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 		if domek then
 			ZivaFarma.radost(domek, ted, 1.6)
 		end
-		local mista = Uroda.mistaRostlin(rosteVzacna)
+		local mista = Uroda.mistaRostlin(rosteVzacna, strana)
+		local plan = Uroda.plan(strana)
 		for i = 1, 7 do
 			local model = ZivaFarma.plod(plodina, false, rosteVzacna)
 			model:ScaleTo(if rosteVzacna == "obri" then 0.9 else 0.65)
 			model.Parent = pohled
 			local kde = mista[(i - 1) % #mista + 1]
-			local start = if i % 2 == 1 then Vector3.new(-0.7, 1.4, 1) else Vector3.new(kde.X, 1.6, kde.Z)
-			table.insert(lety, { model = model, start = start, bod = Vector3.new((i - 4) * 1.05, 0.4, -4.2 - (i % 2) * 0.8), ceka = 0.42 + i * 0.05, od = ted })
+			local start = if i % 2 == 1 then Vector3.new(plan.dx - 0.7, 1.4, plan.domekOd) else Vector3.new(kde.X, 1.6, kde.Z)
+			table.insert(lety, { model = model, start = start, bod = Vector3.new((i - 4) * 1.05, 0.4, -strana / 2 - 0.2 - (i % 2) * 0.8), ceka = 0.42 + i * 0.05, od = ted })
 		end
 	end
 
@@ -287,7 +313,7 @@ local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 		end
 		local mera = 1
 		if rosteId ~= "" then
-			mera = Uroda.mera(rosteId, rosteFaze, 1 - (dozraje - t) / trva, rosteVzacna)
+			mera = Uroda.mera(rosteId, rosteFaze, 1 - (dozraje - t) / trva, rosteVzacna, strana)
 			local u = (t - fazeOd) / 0.45
 			if u < 1 then
 				mera *= 0.6 + 0.4 * ZivaFarma.pruzne(u)
@@ -303,7 +329,7 @@ local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 		end
 		if domek then
 			local vrch = if rosteVzacna == "obri" and utrzeno == 0
-				then Uroda.VRCH_ZAHONU + Uroda.HREBEN + Uroda.vyska(rosteId, rosteFaze, rosteVzacna) * mera
+				then Uroda.VRCH_ZAHONU + Uroda.HREBEN + Uroda.vyska(rosteId, rosteFaze, rosteVzacna, strana) * mera
 				else nil
 			ZivaFarma.krokDomku(domek, t, dt, noc, not prichazi, vrch, davka)
 		end
@@ -466,7 +492,7 @@ local function postavit()
 		local n = 0
 		for i, kde in s.zahony do
 			local pole = s.farma[i]
-			if i <= Plodiny.POCET_POLI and pole and pole.plodina == "" and Stavenist.slouzi(kde) and (not plodina or Plodiny.odemcena(plodina, Plodiny.urovenFarmy(kde))) then
+			if i <= Plodiny.POCET_POLI and pole and pole.plodina == "" and Stavenist.otevrena(kde) and (not plodina or Plodiny.odemcena(plodina, Plodiny.urovenFarmy(kde))) then
 				n += 1
 			end
 		end
@@ -560,8 +586,11 @@ local function postavit()
 					rekni(if prazdnych(s, nil) == 0 then Texty.FARMA_ROSTE else Texty.farmaPotrebuje(plodina.uroven))
 					return
 				end
-			elseif kde.stavi and kde.stavi.nova then
-				rekni(Texty.STAVBA_UI.stavi(Stavenist.zbyva(kde.stavi, workspace:GetServerTimeNow())))
+			elseif kde.plevel then
+				rekni(Texty.FARMA_ZAROSTLA_RADA)
+				return
+			elseif kde.stavi then
+				rekni(Texty.STAVBA_UI.pracuje)
 				return
 			elseif not Plodiny.odemcena(plodina, Plodiny.urovenFarmy(kde)) then
 				strana = "vylepsit" -- rovnou tam, kde se dum vylepsuje
@@ -773,6 +802,8 @@ local function postavit()
 		if zralych(s) >= 2 then
 			sklizeno(s)
 			Sit.zprava("Sklidit"):FireServer("vse")
+		elseif prazdnych(s, nil) == 0 then
+			rekni(Texty.FARMA_ROSTE)
 		else
 			vsechny = not vsechny
 			prekreslit()
@@ -781,6 +812,7 @@ local function postavit()
 	for i, z in zalozky do
 		prst(z.b.t, function()
 			vybrana = i
+			vsechny = false -- vybral si jednu farmu
 			zeSveta = false -- hrac prochazi farmy, odchod od te puvodni uz okno nezavre
 			minule = nil
 			prekreslit()
@@ -815,9 +847,9 @@ local function postavit()
 			elseif uroven < potreba then
 				k.koupit.napis.Text = Texty.farmaPotrebaDum(potreba)
 				Styl.zapnout(k.koupit, false, Styl.ZELENA)
-			elseif not Stavenist.slouzi(kde) then
-				k.koupit.napis.Text = Styl.sCarkami(cena)
-				Styl.zapnout(k.koupit, false, Styl.ZELENA) -- farmu teprve stavi stavebnik
+			elseif not Stavenist.otevrena(kde) then
+				k.koupit.napis.Text = if kde.stavi and kde.stavi.co == vec.id then casem(Stavenist.zbyva(kde.stavi, workspace:GetServerTimeNow())) else Styl.sCarkami(cena)
+				Styl.zapnout(k.koupit, false, Styl.ZELENA) -- na farme pracuje stavebnik
 			else
 				-- Na co zlato nestaci, je sede, ale klepnuti rekne proc
 				k.koupit.napis.Text = Styl.sCarkami(cena)
@@ -859,7 +891,7 @@ local function postavit()
 			z.b.obtah.Color = if z.ano then Styl.ZLATA else Styl.INK
 			z.b.napis.TextColor3 = if z.ano then Styl.KREM else Styl.TLUMENA
 		end
-		if stoji < 2 then
+		if stoji < 2 or volnych == 0 then
 			vsechny = false
 		end
 		if zrale >= 2 then
@@ -894,10 +926,10 @@ local function postavit()
 		end
 
 		local uroven = Plodiny.urovenFarmy(kde)
-		local roste_ = Plodiny.najit(pole.plodina)
-		-- Stavebnik na farme pracuje: nova se jeste nepouziva, rekonstruovana jen nejde znovu vylepsit
+		-- Farma, na ktere stavebnik pracuje nebo na ktere roste plevel, je zavrena. Co na ni rostlo, pocka.
 		local stavi = kde.stavi
-		local slouzi = Stavenist.slouzi(kde)
+		local slouzi = Stavenist.otevrena(kde)
+		local roste_ = if slouzi then Plodiny.najit(pole.plodina) else nil
 		local doHotova = if stavi then Stavenist.zbyva(stavi, workspace:GetServerTimeNow()) else 0
 		local zbyva = pole.zbyva - ubehlo
 		local zrala = roste_ ~= nil and zbyva <= 0
@@ -919,8 +951,8 @@ local function postavit()
 			sklidit.napis.Text = Texty.farmaSklidit(Styl.sCarkami(Plodiny.sklizen(roste_, kde, vzacna) * nasobekJidla()))
 		else
 			Obrazky.nastav(rosteZnak, if roste_ then roste_.id else "Farma")
-			rosteJmeno.Text = if roste_ then roste_.jmeno elseif not slouzi then Texty.STAVENISTE.stavi else Texty.FARMA_VYBER
-			rosteCas.Text = if roste_ then casem(zbyva) elseif not slouzi then casem(doHotova) else ""
+			rosteJmeno.Text = if roste_ then roste_.jmeno elseif kde.plevel then Texty.FARMA_ZAROSTLA elseif not slouzi then Texty.FARMA_STAVI_SE else Texty.FARMA_VYBER
+			rosteCas.Text = if roste_ then casem(zbyva) elseif stavi then casem(doHotova) else ""
 			vypln.Size = UDim2.fromOffset(if stavi and not slouzi then 180 * Stavenist.podil(stavi, workspace:GetServerTimeNow()) elseif roste_ then 180 * math.clamp(1 - zbyva / Plodiny.cas(roste_, kde), 0, 1) else 0, 13)
 		end
 
@@ -935,9 +967,12 @@ local function postavit()
 		domekJmeno.Text = if odemkne then Texty.FARMA_VETSI_DUM else Texty.VYBAVA.domek
 		domekUdaj.Text = if odemkne then Texty.farmaOdemkne(odemkne.jmeno) else Texty.FARMA_DUM_MAX
 		dum.znak.Visible = cenaDomu ~= nil and not stavi
-		dum.koupit.t.Active = cenaDomu ~= nil and not stavi
+		dum.koupit.t.Active = cenaDomu ~= nil and slouzi
 		dum.koupit.napis.Text = if stavi then (if stavi.nova then Texty.STAVBA_UI.stavi(doHotova) else Texty.STAVBA_UI.vylepsuje(doHotova)) elseif cenaDomu then Styl.sCarkami(cenaDomu) else Texty.FARMA_MAX
-		dum.koupit.t.BackgroundColor3 = if cenaDomu and not stavi and zlato() >= cenaDomu and not rezerva(s, cenaDomu) then Styl.ZELENA else Styl.VYPNUTA
+		dum.koupit.t.BackgroundColor3 = if cenaDomu and slouzi and zlato() >= cenaDomu and not rezerva(s, cenaDomu) then Styl.ZELENA else Styl.VYPNUTA
+		if stavi and stavi.co then
+			dum.koupit.napis.Text = Texty.STAVBA_UI.vylepsovani
+		end
 
 		-- Plodiny v mrizce. Zamcene jsou jen tmavy obrys, at hrac vi, co ho jeste ceka.
 		for _, p in Plodiny.SEZNAM do
@@ -977,6 +1012,7 @@ local function postavit()
 		local pred = jidloPred
 		if pred and s.jidlo > pred then
 			jidloPred = nil
+			vsechny = prazdnych(s, nil) >= 2
 			Styl.vyletet(levy, 132, 210, Texty.farmaZisk(Styl.sCarkami(s.jidlo - pred)), Styl.ZLATA)
 		end
 		prekreslit()
@@ -1006,6 +1042,7 @@ local function postavit()
 			end
 			vybrana = prvni or math.clamp(vybrana, 1, math.max(1, #s.zahony))
 		end
+		vsechny = s ~= nil and prazdnych(s, nil) >= 2
 		prekreslit()
 		local n = 0
 		for _, p in Plodiny.SEZNAM do

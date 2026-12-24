@@ -437,13 +437,12 @@ local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDe
 local U_DVERI = 6
 local potlacene: { [ProximityPrompt]: boolean } = {}
 local drzena: ProximityPrompt? = nil
--- Do ceho hrac prave kopl a odkud: vyzva se vrati, az popojde o Prekazky.KROK_STRANOU (server to overuje).
--- Dil Hit ma zatim mistni atribut Cekej, podle nej Controllers/Znacky ukaze "Step, then hit!".
-local ceka: { [ProximityPrompt]: Vector3 } = {}
+-- Do ceho hrac prave kopl a kdy: vyzva se vrati za Prekazky.PAUZA_UDERU (server to overuje).
+-- Dil Hit ma zatim mistni atribut Cekej, podle nej Controllers/Znacky schova naradi nad veci.
+local ceka: { [ProximityPrompt]: number } = {}
 -- Vec, do ktere hrac kopl naposled a jeste ji nedokopal. Dokud je v jejim dosahu, sousedni veci vyzvu neukazuji
 -- (autor 24. 12.: "dignu do jedny a prepne mi to na druhou"). Po poslednim uderu dil Hit zmizi a plati zase vsechny.
 local rozdelana: ProximityPrompt? = nil
-local KOPANI_VODOROVNE = Vector3.new(1, 0, 1)
 
 -- Jak daleko jsou nejblizsi dvere vlastni budovy, jejichz vyzva je zapnuta a v dosahu (nil = zadne)
 local function dvereVDosahu(kde: Vector3): number?
@@ -477,9 +476,9 @@ local function prednostBudov()
 	local kde = if postava then postava:GetPivot().Position else nil
 	local dvere = if kde then dvereVDosahu(kde) else nil
 	local vypnout: { [ProximityPrompt]: boolean } = {}
-	for vyzva, odkud in ceka do
+	for vyzva, kdy in ceka do
 		local dil = vyzva.Parent
-		if dil and kde and (kde * KOPANI_VODOROVNE - odkud).Magnitude < Prekazky.KROK_STRANOU then
+		if dil and kde and os.clock() - kdy < Prekazky.PAUZA_UDERU then
 			vypnout[vyzva] = true
 		else
 			ceka[vyzva] = nil
@@ -491,7 +490,7 @@ local function prednostBudov()
 	local prvni: ProximityPrompt? = rozdelana
 	if prvni then
 		local dil = prvni.Parent
-		if not kde or not dil or not dil:IsA("BasePart") or not dil:IsDescendantOf(workspace) or (dil.Position - kde).Magnitude > prvni.MaxActivationDistance + Prekazky.KROK_STRANOU + 1 then
+		if not kde or not dil or not dil:IsA("BasePart") or not dil:IsDescendantOf(workspace) or (dil.Position - kde).Magnitude > prvni.MaxActivationDistance + 3.5 then
 			-- Rezerva: kdo kopl z okraje dosahu, ten po uderu ustoupi kousek za nej
 			rozdelana, prvni = nil, nil
 		end
@@ -552,7 +551,7 @@ function Naradi.start()
 		if typeof(nastroj) == "string" and model and model:IsA("Model") then
 			svihnout(postava, nastroj, model:GetPivot().Position)
 		end
-		ceka[vyzva] = postava:GetPivot().Position * KOPANI_VODOROVNE
+		ceka[vyzva] = os.clock()
 		dil:SetAttribute("Cekej", true)
 		rozdelana = vyzva
 		task.defer(prednostBudov)

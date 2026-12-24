@@ -3,6 +3,7 @@
 local Shared = game:GetService("ReplicatedStorage").Shared
 local StudsPets = require(Shared.StudsPets)
 local Pohyb = require(script.Parent.PohybMazlicka)
+local Davky = require(script.Parent.Davky)
 local Druhy = require(Shared.Druhy)
 local Studs = require(Shared.Studs)
 local Vajicko = require(Shared.Vajicko)
@@ -231,6 +232,43 @@ function Obrazky.portret(f: Frame, id: string, vejce: boolean, faze: number?)
 	pohled.CurrentCamera = kamera
 	model.Parent = pohled
 	pohled.Parent = f
+end
+
+-- Portrety do seznamu: kazdy je maly 3D model a tucet naraz by zasekl otevreni okna. Postavi se po jednom
+-- v pridelu davek (client/Davky), prazdne misto se zaplni behem par snimku.
+local cekaji: { [Frame]: { id: string, faze: number } } = {}
+local rada: { Frame } = {}
+local kresliSe = false
+function Obrazky.portretPozdeji(f: Frame, id: string, faze: number)
+	if f:GetAttribute("Icon") == (if faze ~= StudsPets.JUNIOR then id .. "_" .. faze else id) then
+		cekaji[f] = nil
+		return
+	end
+	f:ClearAllChildren()
+	f:SetAttribute("Icon", nil)
+	cekaji[f] = { id = id, faze = faze }
+	table.insert(rada, f)
+	if kresliSe then
+		return
+	end
+	kresliSe = true
+	task.defer(function()
+		local ok, chyba = pcall(Davky.postavit, function(dech: () -> ())
+			while #rada > 0 do
+				local dalsi = table.remove(rada, 1) :: Frame
+				local co = cekaji[dalsi]
+				cekaji[dalsi] = nil
+				if co and dalsi:IsDescendantOf(game) then
+					Obrazky.portret(dalsi, co.id, false, co.faze)
+				end
+				dech()
+			end
+		end)
+		kresliSe = false
+		if not ok then
+			warn("[Obrazky]", chyba)
+		end
+	end)
 end
 
 export type Scena = {

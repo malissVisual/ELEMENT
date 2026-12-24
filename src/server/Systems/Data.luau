@@ -196,7 +196,7 @@ function Data.vajec(data: DataHrace): number
 end
 
 local function noveData(): DataHrace
-	return {
+	local data: DataHrace = {
 		verze = 3,
 		habitaty = {},
 		dalsiHabitat = 1,
@@ -243,6 +243,8 @@ local function noveData(): DataHrace
 		vzor = "",
 		cil = "",
 	}
+	table.insert(data.zahony, Stavby.prvniFarma(data :: any))
+	return data
 end
 
 local function klic(hrac: Player): string
@@ -386,7 +388,7 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 			if konec > data.vyberOd then
 				Vydelek.usadit(data, konec)
 			end
-			Staveniste.dokoncit(data, konec)
+			Staveniste.dokoncit(data, konec, false, true)
 		end
 	else
 		local pole = Pozemky.nacist(ulozene.pozemky, id, #data.tvorove)
@@ -473,6 +475,7 @@ end
 local function opravit(ulozene: any): DataHrace
 	local data = noveData()
 	if typeof(ulozene) == "table" then
+		data.zahony = {} -- prvni farmu z noveho profilu nahradi ulozene farmy
 		-- Ruiny se urci az podle nactenych staveb (niz): do te doby zadne nestoji, at stavbam ze stareho profilu neprekazi
 		data.ruiny = {}
 		if typeof(ulozene.zlato) == "number" then
@@ -574,6 +577,11 @@ local function opravit(ulozene: any): DataHrace
 					local misto = nacistMisto(m, ostrovu)
 					if misto then
 						misto.uroven = Plodiny.urovenFarmy(m)
+						misto.s = if table.find(Stavby.FARMY, (m :: any).s) then (m :: any).s else nil -- strana pozemku
+						local plevel = (m :: any).plevel
+						if typeof(plevel) == "number" and plevel % 1 == 0 and plevel > 0 and plevel < 2 ^ Stavby.PLEVEL.TRSU then
+							misto.plevel = plevel
+						end
 						-- Vybava farmy (24. 12.): starsi profil ji nema, nula se neuklada
 						for _, v in Plodiny.VYBAVA do
 							local stupen = Plodiny.stupen(m, v.id)
@@ -692,7 +700,7 @@ local function opravit(ulozene: any): DataHrace
 			data.dojo = nacistMisto(ulozene.dojo, ostrovu)
 		end
 		-- Farmy, arena, chovna a dojo dostavene v dobe, kdy hrac nebyl ve hre (habitaty resi nacistHabitaty)
-		Staveniste.dokoncit(data, os.time())
+		Staveniste.dokoncit(data, os.time(), false, true)
 		if starySvet then
 			local arena, chovna = data.arena, data.chovna
 			if arena then
@@ -824,6 +832,10 @@ local function opravit(ulozene: any): DataHrace
 			end
 		end
 		nacistOzdoby(data, ulozene.ozdoby)
+		-- Bez farmy: prvni zarostla uz na ostrove stoji a ceka na vyklizeni (az po ozdobach, at zadnou nevytlaci)
+		if #data.zahony == 0 then
+			table.insert(data.zahony, Stavby.prvniFarma(data :: any))
+		end
 		if typeof(ulozene.objevene) == "table" then
 			for druh, ano in ulozene.objevene do
 				if typeof(druh) == "string" and ano == true and Druhy.najit(druh) then

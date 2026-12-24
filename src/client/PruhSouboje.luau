@@ -672,8 +672,8 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 				if uvod then
 					uvod = false
 					nastup.Visible = false
-					preskocit.Visible = false
 				end
+				preskocit.Visible = true -- klepnuti mimo karty tah zrychli
 				if faze == "ja" then
 					naTahu(Texty.BOJ.mujUtok, Styl.MODRA)
 					rict(Texty.utokZasah(jmeno(z, true, false), jmenoUtoku(z.mujTyp), z.dal or 0, z.mujNasobek or 1))

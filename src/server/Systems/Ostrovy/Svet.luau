@@ -221,7 +221,7 @@ local function oplotit(rodic: Instance, povrch: CFrame, horaOd: number, horaPo: 
 		branka(0, math.max(Ploty.PUL_BRANKY, Obrys.VRCHOL.pul + 1.5)), -- plot konci vedle skaly vrcholu, na vrchol neleze
 		branka(180, Ploty.PUL_BRANKY),
 		{ horaOd + posun, horaPo + posun },
-		{ Dvur.breh() }, -- konce plotu zapadnou do naroznich vezicek
+		{ Dvur.breh() }, -- konce plotu zapadnou do bast hradby
 	}
 	table.sort(mezery, function(a: { number }, b: { number }): boolean
 		return a[1] < b[1]
@@ -332,6 +332,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	Hora.stezka(dekorace, povrch) -- od cesty ke vchodu do jeskyne
 
 	-- Stromy v pruhu u brehu, kde se nestavi. Vpredu u spawnu (uhel 0) a u mostu (uhel 180) zustava volno.
+	local hradOd, hradPo = Dvur.breh()
 	local POCET_STROMU = 9
 	for i = 1, POCET_STROMU do
 		local uhel = math.rad(40 + (i - 1) * 280 / (POCET_STROMU - 1) + nahoda:NextNumber(-7, 7))
@@ -348,8 +349,10 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 			end
 		end
 		local misto = povrch * CFrame.new(tx, Obrys.vyska(1, tx, tz), tz)
+		local stupneStromu = math.deg(math.atan2(tx, tz)) % 360
 		local vyskaStromu = nahoda:NextNumber(7, 10)
-		if not Obrys.vHore(tx, tz, 4) then -- u hory rostou borovice na skale (Shared.Hora)
+		local uHradby = stupneStromu > hradOd - 5 and stupneStromu < hradPo + 5 -- v hradbe strom neroste, koruna by prorostla basty
+		if not uHradby and not Obrys.vHore(tx, tz, 4) then -- u hory rostou borovice na skale (Shared.Hora)
 			strom(misto, vyskaStromu, dekorace, (i - 1) % 3 + 1)
 		end
 	end
@@ -361,7 +364,6 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	for stupne = horaOd, horaPo, 8 do
 		table.insert(branky, stupne)
 	end
-	local hradOd, hradPo = Dvur.breh()
 	for stupne = hradOd + 8, hradPo - 8, 8 do
 		table.insert(branky, stupne)
 	end

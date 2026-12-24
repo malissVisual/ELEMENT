@@ -55,6 +55,7 @@ Co znamená stav: **čeká** = ještě se nezačalo · **dělá se** = někdo na
 | N38 | Lepší celková atmosféra hry. | Jednotné světlo pro ráno, den, západ a noc, nálada podle ostrova, vítr a život na moři. | hotovo (0.44.0) |
 | N39 | Jeskyně má být příjem drahokamů, odemkne se na konci Farmlandu. | Vozík v Crystal Mine dává místo zlata 1 gem za 10 minut, nejvýš 4 najednou. Po koupi parcely 7 čeká plný vozík. | hotovo (0.44.1), ověřeno v Play |
 | N40 | Mazlíčci pořád něco chtějí, zmírnit. Svačina má být něco jiného než jídlo a kupuje se na rohu ostrova. | Přání přijde asi jednou za 6 minut (dřív za 2) a není vidět z dálky. U mola naproti věži stojí Snack Stand, svačina stojí zlato, hráč unese 5 a mazlíček za ni dá dvojnásobnou odměnu. XP nedává. | hotovo (0.44.1), ověřeno v Play |
+| N41 | Souboje jako dungeony ve stylu Shakes & Fidget: první v aréně na Farmlandu, další na jiných ostrovech. | Návrh: tři dungeony po 10 patrech (aréna na Farmlandu, ruina na Blossom, ruina na Frost), boss v 10. patře. Vítězství nad bossem dá vejce, trofej a klíč, tři klíče otevřou krále ve věži. První výhra na patře dá zlato, po prohře se nečeká, staří hráči si poražené bosse nechají. | čeká na tvoje slovo |
 
 ## 🧪 Návrhy k rozhodnutí
 

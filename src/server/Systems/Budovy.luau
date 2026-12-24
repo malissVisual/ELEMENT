@@ -17,7 +17,8 @@
 -- Shared.Ruiny) a hrac je odkryje, kdyz koupi jejich parcelu a odklidi, co na nich lezi (Budovy.objevit,
 -- pravidla Shared.Stavby). Odkrytou ruinu dostavi ctyrmi udery kladiva a teprve potom je to arena nebo chovna. Postavit("arena" | "chovna") plati uz jen pro stavbu v zasobe stareho profilu.
 -- Stavba trva (zadani autora 24. 12., casy v Shared.Stavenist): zaplati se hned, stavebnik ji stavi a hotova je az
--- za chvili. Nova do te doby neslouzi, rekonstruovana slouzi dal na stare urovni. Dokoncuje je smycka ve start()
+-- za chvili. Do te doby je zavrena i rekonstruovana (autor 24. 12.: "v tu chvili se nemuze farmit"): na farme se neseje
+-- a rostouci uroda ceka, habitat nevydelava, jen se v nem dal bydli. Dokoncuje je smycka ve start()
 -- a nacteni profilu. Behem prace se stavba nepresouva ani nevylepsuje. Darovane budovy a ruina dostavena kladivem
 -- stoji hned: na ne si hrac uz pockal nebo je sam postavil.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -41,6 +42,7 @@ local Staveniste = require(ReplicatedStorage.Shared.Staveniste)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Uroda = require(ReplicatedStorage.Shared.Uroda)
 local Data = require(script.Parent.Data)
+local Farma = require(script.Parent.Farma)
 local Kopani = require(script.Parent.Kopani)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
@@ -492,7 +494,7 @@ local function presunout(hrac: Player, typ: unknown, ktery: unknown, o: unknown,
 		h.puvodni = nil
 	elseif typ == "zahon" then
 		local misto = data.zahony[ktery]
-		if not misto or Stavenist.bezi(misto) or not lze(data, "zahon", o, x, z, "zahon", ktery) then
+		if not misto or not Stavenist.otevrena(misto) or not lze(data, "zahon", o, x, z, "zahon", ktery, Stavby.velikostFarmy(misto)) then
 			return
 		end
 		misto.o, misto.x, misto.z = o :: number, x :: number, z :: number
@@ -548,7 +550,7 @@ local function vylepsit(hrac: Player, id: unknown)
 	if not Data.pridatZlato(hrac, -cena) then
 		return
 	end
-	-- Uroven i velikost se zvednou az na konci (Staveniste.dokoncit), do te doby se v nem bydli a vydelava jako dosud
+	-- Uroven i velikost se zvednou az na konci (Staveniste.dokoncit), do te doby se v nem jen bydli a nevydelava
 	h.stavi = Stavenist.zacit(Stavenist.casVylepseni("habitat", h.uroven), false, os.time())
 	if not h.stavi then
 		h.uroven += 1
@@ -556,6 +558,16 @@ local function vylepsit(hrac: Player, id: unknown)
 	end
 	Data.zmeneno(hrac)
 	Tvorove.obnovit(hrac)
+end
+
+-- Na farme se zacne pracovat: zrala uroda se predtim sama sklidi a rostouci po dobu stavby pocka
+local function zavritFarmu(hrac: Player, data: Data.DataHrace, poradi: number, cas: number, co: string?)
+	Farma.sklizet(hrac, data, poradi)
+	local pole = data.farma[poradi]
+	if pole and pole.plodina ~= "" then
+		pole.hotovo += cas
+	end
+	data.zahony[poradi].stavi = Stavenist.zacit(cas, false, os.time(), co)
 end
 
 -- Dalsi stupen vybavy farmy (Plodiny.VYBAVA). Stupen n potrebuje domek aspon urovne n.
@@ -575,8 +587,7 @@ local function vybavitFarmu(hrac: Player, data: Data.DataHrace, poradi: number, 
 		return
 	end
 	local stary = Plodiny.stupen(farma, id)
-	local novy = stary + 1;
-	(farma :: any)[id] = novy
+	local novy = stary + 1 -- zapise se, az ho stavebnik postavi (Staveniste.dokoncit)
 	-- Kropeni zrychli i to, co na farme prave roste: zbyvajici cas se zkrati stejnym pomerem
 	local pole = data.farma[poradi]
 	if id == "kropeni" and pole and pole.plodina ~= "" then
@@ -586,12 +597,13 @@ local function vybavitFarmu(hrac: Player, data: Data.DataHrace, poradi: number, 
 			pole.hotovo = ted + math.ceil(zbyva * Plodiny.ucinek(id, novy) / Plodiny.ucinek(id, stary))
 		end
 	end
+	zavritFarmu(hrac, data, poradi, Stavenist.casVybavy(stary), id)
 	Data.zmeneno(hrac)
 	Tvorove.obnovit(hrac)
 end
 
--- Vylepseni farmy: domecek o uroven vyssi odemkne dalsi plodinu. Pudorys se nemeni
--- a to, co na poli prave roste, zustava (pole `farma` se nemeni).
+-- Vylepseni farmy: domecek o uroven vyssi odemkne dalsi plodinu a pozemek se zvetsi
+-- (Stavby.rustFarmy). Co na poli roste, pocka na konec prestavby (zavritFarmu).
 -- co = nil nebo "domek" vylepsi domek, "kropeni", "puda" a "strasak" koupi dalsi stupen vybavy farmy.
 local function vylepsitFarmu(hrac: Player, poradi: unknown, co: unknown)
 	local data = Tvorove.prijmout(hrac)
@@ -599,8 +611,8 @@ local function vylepsitFarmu(hrac: Player, poradi: unknown, co: unknown)
 		return
 	end
 	local farma = data.zahony[poradi]
-	if not farma or not Stavenist.slouzi(farma) then
-		return
+	if not farma or not Stavenist.otevrena(farma) then
+		return -- nestoji, je zarostla, nebo na ni stavebnik zrovna pracuje
 	end
 	if co ~= nil and co ~= "domek" then
 		if typeof(co) == "string" then
@@ -610,8 +622,8 @@ local function vylepsitFarmu(hrac: Player, poradi: unknown, co: unknown)
 	end
 	local uroven = Plodiny.urovenFarmy(farma)
 	local cena = Plodiny.cenaVylepseni(uroven)
-	if not cena or Stavenist.bezi(farma) then
-		return -- uz je na nejvyssi urovni, nebo na ni stavebnik zrovna pracuje
+	if not cena then
+		return -- uz je na nejvyssi urovni
 	end
 	if chybiNaVejce(data, cena) then
 		return
@@ -619,9 +631,7 @@ local function vylepsitFarmu(hrac: Player, poradi: unknown, co: unknown)
 	if not Data.pridatZlato(hrac, -cena) then
 		return
 	end
-	-- Dalsi plodinu odemkne az hotova farma; co na poli roste, roste dal
-	farma.stavi = Stavenist.zacit(Stavenist.casVylepseni("zahon", uroven), false, os.time())
-	farma.uroven = if farma.stavi then uroven else uroven + 1
+	zavritFarmu(hrac, data, poradi, Stavenist.casVylepseni("zahon", uroven)) -- uroven zvedne az Staveniste.dokoncit
 	Data.zmeneno(hrac)
 	Tvorove.obnovit(hrac)
 end

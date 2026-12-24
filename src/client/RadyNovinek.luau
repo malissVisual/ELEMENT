@@ -88,7 +88,7 @@ function RadyNovinek.farma(s: Stav, ubehlo: number): (boolean, boolean, boolean)
 	for i = 1, #s.zahony do
 		local pole = s.farma[i]
 		if not pole or pole.plodina == "" then
-			volno = volno or Stavenist.slouzi(s.zahony[i]) -- na farmu, kterou stavbar teprve stavi, se neseje
+			volno = volno or Stavenist.otevrena(s.zahony[i]) -- kde stavebnik pracuje nebo roste plevel, se neseje
 		elseif pole.zbyva > ubehlo then
 			roste = true
 		else

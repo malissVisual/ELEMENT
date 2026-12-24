@@ -1,12 +1,16 @@
 # Stav
 
-**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Sestavení k hraní: `builds/zivot/LocalTest-161600.rbxl`. Rozcestník: [[INDEX]].
+**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Sestavení k hraní: `builds/zivot/LocalTest-172108.rbxl`. Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.
 - Krmení na 4 hody s filmem proměny, svačiny ze Snack Standu, méně přání, důl dává gemy.
 - Mazlíček u hráče bojuje na mapě, v aréně tým tří proti třem.
 - Všech deset druhů má nové modely ve čtyřech podobách. Max na úrovni 10 je obr.
+- První farma stojí na ostrově od začátku zarostlá, hráč ji vyseká (šest trsů) a pak je jeho.
+- Farma s úrovní viditelně roste (pole, domek, plot, brána, vybavení). Než ji stavitel dostaví, je zavřená. Ostatní budovy ve stavbě také nevydělávají.
+- Hrad je jedna stavba v hradbě ostrova, bez vlastního plotu. Slepice se volně pasou, vejce hlídá jen kohout. Kope se dál na místě.
+- Kratší čekání v souboji, krmení, líhnutí a dojo, čísla jsou v [[Deník|Deníku]] 24. 12. 17:30. Hlavní okna prošla i na simulovaném iPhonu 16.
 - Starý profil po načtení o nic nepřišel (zkušební profily 0.30 až 0.44, ne skutečné uložení na Roblox).
 
 ## Zbývá do vydání
@@ -15,6 +19,8 @@
 - ID pro pass Collect All a balíčky gemů, konečný název, ikona a náhledy. Zveřejňuje autor.
 
 ## Rozhodnutí
+- **Zavřená farma a budova při stavbě:** přání autora, vylepšení má být vidět a něco stát. Plodina na zavřené farmě neroste ani nezmizí.
+- **Film proměny zůstává dlouhý (6,5 s):** autor ho chtěl „brutální“. Jde přeskočit klepnutím.
 - **XP jen z jídla, 4 hody na úroveň s pevnou cenou:** hráč má vědět, kolik hází. Cena hodu roste s úrovní (5, 20, 45… jídla), aby tempo růstu zůstalo skoro stejné.
 - **Mazlíček u hráče a tým do arény jsou dvě věci:** první pomáhá na mapě, druhý bojuje po jednom. Tím neplatí staré „bez týmů 3 na 3“ ve [[Hra]].
 - **Max je obr, ale zůstává ve svém výběhu:** velikosti jsou jen v `StudsPets.KROK`. Kamera krmení a souboje se výšce přizpůsobí.
@@ -31,4 +37,4 @@
 - Samovolná sklizeň z 20. 12. se nikdy nezopakovala a příčina není doložená. Nejspíš to byl klik, kterým se hráč vrátil do okna hry. Takový klik teď nesklidí, v Play to ale ověřené není.
 
 ## Další krok
-Autor si zahraje sestavení 161600 a poslechne si zvuky moře, louky a jeskyně. Potom [[Testy]] T68 kroky 14 a 15: dva hráči a telefon.
+Autor rozhodne o dungeonech (N41 v [[Nápady|Nápadech]]). Do té doby je nestavět. Zahraje si sestavení 172108 od nové hry a poslechne si zvuky. Potom [[Testy]] T68 kroky 14 a 15: dva hráči a telefon.

@@ -782,7 +782,7 @@ end
 ---------------------------------------------------------------------------------------------------
 
 -- Doskoci pres zed areny na sve misto a zarve
-local function nastoupit(s: Souboj, b: Bojovnik, nahlas: boolean): boolean
+local function nastoupit(s: Souboj, b: Bojovnik, nahlas: boolean, dozneni: number?): boolean
 	local h = s.h
 	b.skryty = false
 	tvarit(b, "leti", 0.42)
@@ -814,7 +814,7 @@ local function nastoupit(s: Souboj, b: Bojovnik, nahlas: boolean): boolean
 		zatrast(s, 0.45 * vaha)
 		UtokEfekt.vlna(zem + Vector3.new(0, 0.1 + i * 0.1, 0), b.barva, (2.6 + i * 1.2) * vaha)
 	end
-	return UtokShow.cekat(h, 0.5)
+	return UtokShow.cekat(h, dozneni or 0.5)
 end
 
 local function nastup(s: Souboj)
@@ -920,7 +920,7 @@ local function vystridat(s: Souboj, muj: boolean, kdo: number, nahlas: boolean):
 	tvarit(vitez, "radost", 0.9)
 	poskocit(vitez, 0.1, 0.6)
 	hlasit(s, if muj then "padlJa" else "padlSouper")
-	if not UtokShow.cekat(s.h, 0.95) then return false end
+	if not UtokShow.cekat(s.h, 0.5) then return false end
 	local novy = postavitClena(s.h, s.model, (if muj then s.tymJa else s.tymSouper)[kdo], if muj then 1 else 2, s.muj)
 	if not novy then
 		return true -- podoba se nepostavila: souboj jde dal, zivoty dozene pruh
@@ -935,7 +935,7 @@ local function vystridat(s: Souboj, muj: boolean, kdo: number, nahlas: boolean):
 	s.zaber, s.hvezda, s.strih = "detail", novy, true
 	hlasit(s, if muj then "dalsiJa" else "dalsiSouper")
 	ukazatZivoty(s, novy, novy.max, true)
-	if not UtokShow.cekat(s.h, 0.12) or not nastoupit(s, novy, nahlas) then return false end
+	if not UtokShow.cekat(s.h, 0.12) or not nastoupit(s, novy, nahlas, if novy.boss then nil else 0.15) then return false end
 	s.zaber = "siroky"
 	return UtokShow.cekat(s.h, 0.2)
 end
@@ -990,7 +990,7 @@ end
 
 -- Jeden utok: jmeno, predstaveni, zasahy jeden po druhem a co se stalo utocnikovi samemu.
 -- posledni = tenhle utok souboj rozhodne, jeho posledni zasah je zpomaleny a zblizka.
-local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysledek, nahlas: boolean, posledni: boolean): boolean
+local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysledek, nahlas: boolean, posledni: boolean, konec: boolean): boolean
 	local h = s.h
 	local u = Utoky.najit(v.id)
 	local zivel = if u then u.zivel or (if u.vsechny then kdo.zivly[1] else nil) elseif v.id == "element" then Boj.zivelUtoku(kdo.zivly, cil.zivly) else nil
@@ -1030,7 +1030,7 @@ local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysl
 		for i, dal in v.zasahy do
 			zbyde -= dal
 			local smrt = posledni and i == pocet
-			if smrt then
+			if smrt and konec then
 				h.pospech = 1
 				h.tempo = POMALU
 				s.zaber, s.hvezda = "dopad", cil
@@ -1044,7 +1044,7 @@ local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysl
 			cil.stit = nil
 		end
 		if posledni then
-			local pokracuje = UtokShow.cekat(h, 0.34)
+			local pokracuje = UtokShow.cekat(h, if konec then 0.34 else 0.2)
 			h.tempo = 1
 			return pokracuje
 		end
@@ -1108,13 +1108,13 @@ local function zeZapisu(tah: Tah): Jevy
 end
 
 -- Horeni na konci kola. Vraci false, kdyz souboj mezitim zmizel.
-local function horet(s: Souboj, b: Bojovnik, kolik: number?, zbyva: number, nahlas: boolean): boolean
+local function horet(s: Souboj, b: Bojovnik, kolik: number?, zbyva: number, nahlas: boolean, konec: boolean): boolean
 	if not kolik or kolik <= 0 then
 		return true
 	end
 	if not UtokShow.cekat(s.h, 0.35) then return false end
 	local dohorel = zbyva <= 0
-	if dohorel then
+	if dohorel and konec then
 		s.h.pospech, s.h.tempo = 1, POMALU
 		s.zaber, s.hvezda = "dopad", b
 		if not UtokShow.cekat(s.h, 0.15) then return false end
@@ -1135,18 +1135,20 @@ local function prehrat(s: Souboj, tah: Tah)
 	local ja, souper = s.ja, s.souper
 	local nahlas = slysim(s)
 	local jevy = tah.jevy or zeZapisu(tah)
-	-- Padl nekdo primo utokem? Pak je jeho posledni zasah zpomaleny a zblizka, i kdyz ho hned vystrida dalsi.
+	-- Zpomaleny a zblizka je jen uplne posledni zasah souboje, pri stridani tymu by zdrzoval
+	local konec = tah.konec ~= ""
+	-- Padl nekdo primo utokem?
 	local padl = (tah.konec == "vyhra" or tah.padl == "souper") and (jevy.ja.zbyva or 0) <= 0
 	local padnu = tah.konec == "prohra" or tah.padl == "ja"
 	hlasit(s, "ja")
-	if not zahratUtok(s, ja, souper, jevy.ja, nahlas, padl) then return end
+	if not zahratUtok(s, ja, souper, jevy.ja, nahlas, padl, konec) then return end
 	if not padl then
-		if not UtokShow.cekat(s.h, 0.55) then return end
+		if not UtokShow.cekat(s.h, 0.3) then return end
 		local jeho = jevy.souper
 		if jeho then
 			hlasit(s, "souper")
-			if not zahratUtok(s, souper, ja, jeho, nahlas, padnu and (jeho.zbyva or 0) <= 0) then return end
-			if not UtokShow.cekat(s.h, 0.35) then return end
+			if not zahratUtok(s, souper, ja, jeho, nahlas, padnu and (jeho.zbyva or 0) <= 0, konec) then return end
+			if not UtokShow.cekat(s.h, 0.2) then return end
 		elseif jevy.vynechal then
 			hlasit(s, "vynechal")
 			poskozeni((souper.zaklad * CFrame.new(0, souper.vyska * 0.8, 0)).Position, Texty.UTOK_VYNECHAL, SEDA, 4)
@@ -1157,7 +1159,7 @@ local function prehrat(s: Souboj, tah: Tah)
 			if not UtokShow.cekat(s.h, 0.8) then return end
 			odtocit(souper)
 		end
-		if not horet(s, souper, jevy.horiSouper, tah.zivotySouper, nahlas) or not horet(s, ja, jevy.horiJa, tah.zivotyJa, nahlas) then return end
+		if not horet(s, souper, jevy.horiSouper, tah.zivotySouper, nahlas, konec) or not horet(s, ja, jevy.horiJa, tah.zivotyJa, nahlas, konec) then return end
 	end
 	-- Smrtici utok nedohraje leceni utocnika (Petal Drain), a ten bojuje dal: pruh viteze se srovna podle serveru
 	if tah.konec ~= "" or tah.padl ~= "" then

@@ -99,10 +99,19 @@ local function najitCil(rada: Hud.RadaTed, ja: Vector3): Cil?
 		end
 	elseif citac == "osazeno" or (citac == "jidlo" and rada.obrazek == "Farma") then
 		for i, farma in s.zahony do
+			if farma.plevel or farma.stavi then
+				continue
+			end
 			local pole = s.farma[i]
 			local prazdne = not pole or pole.plodina == ""
 			if prazdne == (citac == "osazeno") and (prazdne or pole.zbyva <= rada.ubehlo) then
-				zkusit("f" .. i, Stavby.svet(povrch, farma.o, farma.x, farma.z).Position, Stavby.strana("zahon") / 2, 13)
+				zkusit("f" .. i, Stavby.svet(povrch, farma.o, farma.x, farma.z).Position, Stavby.stranaFarmy(farma) / 2, 13)
+			end
+		end
+	elseif citac == "vypleto" then
+		for i, farma in s.zahony do
+			if farma.plevel then
+				zkusit("f" .. i, Stavby.svet(povrch, farma.o, farma.x, farma.z).Position, Stavby.stranaFarmy(farma) / 2, 13)
 			end
 		end
 	elseif citac == "vyvoj" then

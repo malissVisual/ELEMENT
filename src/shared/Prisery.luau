@@ -100,7 +100,7 @@ function Prisery.prekazky(r: Stavby.Rozlozeni): { Prekazka }
 		pridat(h.o, h.x, h.z, Stavby.stranaHabitatu(h))
 	end
 	for _, m in r.zahony do
-		pridat(m.o, m.x, m.z, Stavby.ZAHON)
+		pridat(m.o, m.x, m.z, Stavby.stranaFarmy(m))
 	end
 	local arena, chovna, dojo = r.arena, r.chovna, Stavby.dojo(r)
 	if arena then

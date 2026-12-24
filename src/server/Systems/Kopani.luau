@@ -1,8 +1,8 @@
 --!strict
--- Kopani (zadani autora 24. 12.): kazde stisknuti je jeden uder. Dalsi uder do te same veci jde hned, jakmile hrac
--- o krok popojde, a je jedno kam. Drzet tlacitko na miste tedy nic nedela.
+-- Kopani (zadani autora 24. 12.): kazde stisknuti je jeden uder. Dalsi uder do te same veci jde po kratke pauze
+-- (Prekazky.PAUZA_UDERU) a hrac se pri tom nemusi hnout z mista.
 -- Tady se jen overi, ze hrac smi udelat uder. Co uder zpusobi, rozhoduje volajici (Systems/Uklid, Systems/Poklady).
--- Klient (Controllers/Naradi) podle atributu postavy Nastroj, PraceCil a Kop zahraje svih a vyzvu do kroku schova.
+-- Klient (Controllers/Naradi) podle atributu postavy Nastroj, PraceCil a Kop zahraje svih a vyzvu po dobu pauzy schova.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,7 +13,7 @@ local Kopani = {}
 local PAUZA = 0.3 -- sekund mezi udery jednoho hrace (klient ma svih 0,5 s, ale novy uder ho smi prerusit)
 local DOPAD = 0.24 -- za jak dlouho naradi dopadne
 local REZERVA = 4 -- postava se mezi stisknutim a zpravou muze kousek pohnout
-local KROK = Prekazky.KROK_STRANOU * 0.55 -- server vidi polohu se zpozdenim, proto staci mensi krok
+local PAUZA_STEJNE = Prekazky.PAUZA_UDERU * 0.75 -- zpravy chodi nerovnomerne, proto server ceka o neco min nez klient
 
 local posledni: { [Player]: number } = {}
 
@@ -27,10 +27,6 @@ export type Popis = {
 	uder: (kdo: Player) -> (),
 }
 
-local function naZemi(postava: Model): Vector3
-	return postava:GetPivot().Position * Vector3.new(1, 0, 1)
-end
-
 function Kopani.vyzva(zasah: BasePart, p: Popis): ProximityPrompt
 	local vyzva = Instance.new("ProximityPrompt")
 	vyzva.Name = "Work"
@@ -39,8 +35,8 @@ function Kopani.vyzva(zasah: BasePart, p: Popis): ProximityPrompt
 	vyzva.HoldDuration = 0
 	vyzva.MaxActivationDistance = p.dosah
 	vyzva.RequiresLineOfSight = false
-	-- Odkud kdo udelal posledni uder. Kdo odejde ze hry, zmizi i odtud.
-	local odkud: { [Player]: Vector3 } = setmetatable({}, { __mode = "k" }) :: any
+	-- Kdy kdo udelal posledni uder do teto veci. Kdo odejde ze hry, zmizi i odtud.
+	local minule: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 	vyzva.Triggered:Connect(function(kdo: Player)
 		local postava = kdo.Character
 		local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
@@ -54,12 +50,10 @@ function Kopani.vyzva(zasah: BasePart, p: Popis): ProximityPrompt
 		if (postava:GetPivot().Position - zasah.Position).Magnitude > vyzva.MaxActivationDistance + REZERVA then
 			return
 		end
-		local kde = naZemi(postava)
-		local minule = odkud[kdo]
-		if minule and (kde - minule).Magnitude < KROK then
+		if ted - (minule[kdo] or -math.huge) < PAUZA_STEJNE then
 			return
 		end
-		posledni[kdo], odkud[kdo] = ted, kde
+		posledni[kdo], minule[kdo] = ted, ted
 		postava:SetAttribute("PraceCil", p.stred)
 		postava:SetAttribute("Nastroj", p.nastroj())
 		postava:SetAttribute("Kop", ((postava:GetAttribute("Kop") :: number?) or 0) + 1)

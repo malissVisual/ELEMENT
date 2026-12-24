@@ -86,6 +86,7 @@ local function banner()
 		end,
 		update = function(low: boolean)
 			if not frame.Visible then return end
+			gui.Enabled = not Okna.jeOtevrene() -- pres otevrene okno se neplete
 			local now = os.clock()
 			if now >= till then
 				frame.Visible = false

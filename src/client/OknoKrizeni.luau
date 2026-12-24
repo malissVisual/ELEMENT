@@ -262,6 +262,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 
 	local rezim = "" -- "ruina", "vyber", "ceka" nebo "hotovo"; "" = okno se prave otevrelo
 	local vybrani = { 0, 0 } -- id rodicu vlevo a vpravo, 0 = volne misto
+	local minuli = { 0, 0 } -- posledni dvojice: po vyzvednuti vejce je znovu vybrana, staci klepnout na Breed
 	local naposled = 2 -- kam prisel posledni vyber (treti mazlicek vymeni toho druheho)
 	local karty: { Karta } = {}
 	local minulyStav: Stav? = nil
@@ -568,6 +569,9 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		elseif novy == "vyber" and stary == "hotovo" and vejceKlic ~= "" and vejceKlic ~= "?" then
 			odletet(vejceKlic)
 		end
+		if novy == "vyber" and vybrani[1] == 0 and vybrani[2] == 0 then
+			vybrani[1], vybrani[2] = minuli[1], minuli[2]
+		end
 		if not stoji then
 			obsad(postavy[1], nil, 0)
 			obsad(postavy[2], nil, 0)
@@ -591,6 +595,9 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			return
 		end
 		local k = s.krizeni
+		if k then
+			minuli[1], minuli[2] = k.a, k.b
+		end
 		local druhVejce = if k and k.druh then Druhy.najit(k.druh) else nil
 		local novyRezim = if s.chovna == nil then "ruina" elseif not k then "vyber" elseif druhVejce and sluzby.zbyva() <= 0 then "hotovo" else "ceka"
 		-- Seznam a sance se meni jen s novym stavem nebo vyberem, zbytek (zlato, cas) par krat za sekundu
@@ -716,6 +723,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			elseif duvod == "stavet" then
 				sluzby.stavet()
 			else
+				poslano = os.clock() -- na stejnem miste se hned objevi Breed: dvojklik nesmi utratit zlato
 				Sit.zprava("VyzvednoutVejce"):FireServer()
 			end
 		elseif rezim == "vyber" and vybrani[1] ~= 0 and vybrani[2] ~= 0 and os.clock() - poslano > 1 then

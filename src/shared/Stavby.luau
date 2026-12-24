@@ -26,6 +26,8 @@ export type Misto = {
 	kropeni: number?,
 	puda: number?,
 	strasak: number?,
+	s: number?, -- strana pozemku farmy (nil = 8, viz Stavby.stranaFarmy)
+	plevel: number?, -- jen prvni farma: bity trsu, ktere na ni jeste rostou (nil = vyklizena, viz Stavby.prvniFarma)
 	stavba: number?, -- jen ruiny: dostavovana stavba, bity hotovych casti (nil = ruina je jeste zarostla; viz Stavby.DOSTAVBA)
 	stavi: Stavenist.Stavi?, -- prave se stavi nebo rekonstruuje (nil = hotovo)
 }
@@ -58,7 +60,8 @@ export type Rozlozeni = {
 
 Stavby.STRANY = Config.HABITATY.STRANA -- strana pudorysu habitatu podle urovne
 Stavby.KUS = 6 -- kolik mista zabira lezici kus neporadku
-Stavby.ZAHON = 8 -- strana zahonu
+Stavby.ZAHON = 8 -- strana farmy urovne 1
+Stavby.FARMY = { 8, 10, 12, 14, 16 } -- strana farmy podle urovne domku (vzhled k tomu: Uroda.plan)
 Stavby.ARENA = 22 -- strana areny (stejna jako Arena.STRANA, hlida Budovy.start)
 Stavby.CHOVNA = 20 -- strana chovny (stejna jako Chovna.STRANA, hlida Budovy.start)
 Stavby.DOJO = 16 -- strana doja (stejna jako Dojo.STRANA, hlida Systems/Dojo)
@@ -88,7 +91,7 @@ end
 -- Strana pudorysu. Habitat roste s urovni.
 function Stavby.strana(typ: string, uroven: number?): number
 	if typ == "zahon" then
-		return Stavby.ZAHON
+		return Stavby.FARMY[math.clamp(uroven or 1, 1, #Stavby.FARMY)]
 	elseif typ == "arena" then
 		return Stavby.ARENA
 	elseif typ == "chovna" then
@@ -99,6 +102,17 @@ function Stavby.strana(typ: string, uroven: number?): number
 		return Dekorace.SEZNAM[math.clamp(uroven or 1, 1, #Dekorace.SEZNAM)].strana
 	end
 	return Stavby.STRANY[math.clamp(uroven or 1, 1, #Stavby.STRANY)]
+end
+
+-- Strana stojici farmy. S urovni roste, ale jen kdyz je kolem misto (Stavby.rustFarmy), proto se uklada zvlast.
+function Stavby.stranaFarmy(m: Misto): number
+	local s = m.s
+	return if typeof(s) == "number" and table.find(Stavby.FARMY, s) then s else Stavby.ZAHON
+end
+
+-- Poradi teto velikosti ve FARMY: pro pravidla (lze, volnoPredDvermi) to je "uroven" pudorysu
+function Stavby.velikostFarmy(m: Misto): number
+	return table.find(Stavby.FARMY, Stavby.stranaFarmy(m)) or 1
 end
 
 -- Stojici stavba muze mit puvodni pudorys. Nova stavba, presun i rust uz pouziji novy.
@@ -221,7 +235,7 @@ function Stavby.podHradbami(habitaty: { Habitat }, zahony: { Misto }): boolean
 		if Stavby.uHradu(h.o, h.x, h.z, Stavby.stranaHabitatu(h)) then return true end
 	end
 	for _, m in zahony do
-		if Stavby.uHradu(m.o, m.x, m.z, Stavby.ZAHON) then return true end
+		if Stavby.uHradu(m.o, m.x, m.z, Stavby.stranaFarmy(m)) then return true end
 	end
 	return false
 end
@@ -333,7 +347,7 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 		end
 	end
 	for i, m in r.zahony do
-		if m.o == o and not (vynechatTyp == "zahon" and vynechat == i) and prekryv(x, z, s, m.x, m.z, Stavby.ZAHON) then
+		if m.o == o and not (vynechatTyp == "zahon" and vynechat == i) and prekryv(x, z, s, m.x, m.z, Stavby.stranaFarmy(m)) then
 			return false, "obsazeno"
 		end
 	end
@@ -364,38 +378,74 @@ end
 -- Dalsi duvod je "tesne". Ozdoby smi stat u stavby, stojici stavby a jejich rust se nemeni (na ty je `lze`).
 Stavby.PRUCHOD = 1
 Stavby.PRUCHOD_RUINA = 2
-function Stavby.lzePolozit(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?, strana: number?, otoceni: number?): (boolean, string?)
-	local ok, duvod = Stavby.lze(r, typ, o, x, z, vynechatTyp, vynechat, uroven, strana, otoceni)
-	if not ok or typ == "ozdoba" or typeof(x) ~= "number" or typeof(z) ~= "number" then
-		return ok, duvod
-	end
-	local s = strana or Stavby.strana(typ, uroven)
-	local tesne, naMiste = false, false
+-- Je do pruchodu od nejakeho souseda? Druha hodnota: stavba, ktera se vynechava, stoji presne tady.
+local function tesne(r: Rozlozeni, typ: string, o: number, x: number, z: number, s: number, vynechat: number?): (boolean, boolean)
+	local blizko, naMiste = false, false
 	local function soused(m: { o: number, x: number, z: number }, b: number, pruchod: number, jaSam: boolean)
 		if m.o ~= o then
 			return
 		elseif jaSam then
 			naMiste = m.x == x and m.z == z -- jen se otaci, kde uz stoji
 		elseif prekryv(x, z, s, m.x, m.z, b + 2 * pruchod) then
-			tesne = true
+			blizko = true
 		end
 	end
 	for _, h in r.habitaty do
-		soused(h, Stavby.stranaHabitatu(h), Stavby.PRUCHOD, vynechatTyp == "habitat" and vynechat == h.id)
+		soused(h, Stavby.stranaHabitatu(h), Stavby.PRUCHOD, typ == "habitat" and vynechat == h.id)
 	end
 	for i, m in r.zahony do
-		soused(m, Stavby.ZAHON, Stavby.PRUCHOD, vynechatTyp == "zahon" and vynechat == i)
+		soused(m, Stavby.stranaFarmy(m), Stavby.PRUCHOD, typ == "zahon" and vynechat == i)
 	end
 	for druhy, m in { arena = r.arena, chovna = r.chovna, dojo = Stavby.dojo(r) } :: { [string]: Misto } do
-		soused(m, Stavby.strana(druhy), Stavby.PRUCHOD, vynechatTyp == druhy)
+		soused(m, Stavby.strana(druhy), Stavby.PRUCHOD, vynechat ~= nil and typ == druhy)
 	end
 	for typRuiny, m in r.ruiny or {} do
 		soused(m, Stavby.strana(typRuiny), Stavby.PRUCHOD_RUINA, false)
 	end
-	if tesne and not naMiste then
+	return blizko, naMiste
+end
+
+function Stavby.lzePolozit(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?, strana: number?, otoceni: number?): (boolean, string?)
+	local ok, duvod = Stavby.lze(r, typ, o, x, z, vynechatTyp, vynechat, uroven, strana, otoceni)
+	if not ok or typ == "ozdoba" or typeof(x) ~= "number" or typeof(z) ~= "number" then
+		return ok, duvod
+	end
+	local s = strana or Stavby.strana(typ, uroven)
+	local blizko, naMiste = tesne(r, typ, o :: number, x, z, s, if vynechatTyp == typ then vynechat or 1 else nil)
+	if blizko and not naMiste then
 		return false, "tesne"
 	end
 	return true, nil
+end
+
+-- Farma roste s urovni domku. Zvetsi pozemek na nejvetsi stranu, ktera se kolem ni vejde (nejvys Stavby.FARMY jeji
+-- urovne). Stred se smi posunout jen tak, ze stary pozemek zustane uvnitr noveho: farma se odtahne od cesty nebo
+-- od souseda. K ostatnim stavbam nechava pruchod. Kdyz misto neni, zustane, jak je. Vraci, jestli vyrostla.
+function Stavby.rustFarmy(r: Rozlozeni, m: Misto): boolean
+	local i = table.find(r.zahony, m)
+	local ma = Stavby.velikostFarmy(m)
+	local cil = math.clamp(m.uroven or 1, 1, #Stavby.FARMY)
+	if not i or cil <= ma then
+		return false
+	end
+	for k = cil, ma + 1, -1 do
+		local s = Stavby.FARMY[k]
+		local posun = (s - Stavby.FARMY[ma]) / 2
+		local nx, nz, nejbliz = 0, 0, math.huge
+		for dx = -posun, posun do
+			for dz = -posun, posun do
+				local x, z, d = m.x + dx, m.z + dz, dx * dx + dz * dz
+				if d < nejbliz and Stavby.lze(r, "zahon", m.o, x, z, "zahon", i, k) and Stavby.volnoPredDvermi(r, "zahon", m.o, x, z, k) and not tesne(r, "zahon", m.o, x, z, s, i) then
+					nx, nz, nejbliz = x, z, d
+				end
+			end
+		end
+		if nejbliz < math.huge then
+			m.x, m.z, m.s = nx, nz, s
+			return true
+		end
+	end
+	return false
 end
 
 -- Kdyz stavbe na miste x, z prekazi jina stavba nebo ruina, vrati nejblizsi misto do MAGNET studu, kam polozit jde.
@@ -481,7 +531,7 @@ function Stavby.volnoPredDvermi(r: Rozlozeni, typ: string, o: number, x: number,
 		end
 	end
 	for _, m in r.zahony do
-		if m.o == o and prekryv(xd, zd, d, m.x, m.z, Stavby.ZAHON) then
+		if m.o == o and prekryv(xd, zd, d, m.x, m.z, Stavby.stranaFarmy(m)) then
 			return false
 		end
 	end
@@ -531,7 +581,7 @@ function Stavby.uvolnitZony(r: Rozlozeni)
 		table.insert(stavby, { o = h.o, x = h.x, z = h.z, s = Stavby.stranaHabitatu(h) })
 	end
 	for _, m in r.zahony do
-		table.insert(stavby, { o = m.o, x = m.x, z = m.z, s = Stavby.ZAHON })
+		table.insert(stavby, { o = m.o, x = m.x, z = m.z, s = Stavby.stranaFarmy(m) })
 	end
 	local arena = r.arena
 	if arena then
@@ -648,8 +698,8 @@ function Stavby.vyhnoutHradu(r: Rozlozeni)
 		end
 	end
 	for i, m in r.zahony do
-		if Stavby.uHradu(m.o, m.x, m.z, Stavby.ZAHON) then
-			m.x, m.z = presunout(r, volne, "zahon", m.o, m.x, m.z, i, nil)
+		if Stavby.uHradu(m.o, m.x, m.z, Stavby.stranaFarmy(m)) then
+			m.x, m.z = presunout(r, volne, "zahon", m.o, m.x, m.z, i, Stavby.velikostFarmy(m))
 		end
 	end
 	for typ, m in { arena = r.arena, chovna = r.chovna, dojo = r.dojo } :: { [string]: Misto } do
@@ -687,7 +737,7 @@ function Stavby.poZvetseni(r: Rozlozeni): number
 		srovnat("habitat", h, h.id, h.uroven, Stavby.stranaHabitatu(h))
 	end
 	for i, m in r.zahony do
-		srovnat("zahon", m, i, nil, Stavby.ZAHON)
+		srovnat("zahon", m, i, nil, Stavby.stranaFarmy(m))
 	end
 	local arena = r.arena
 	if arena then
@@ -787,7 +837,7 @@ function Stavby.poTerasach(r: Rozlozeni): number
 		srovnat("habitat", h, h.id, h.uroven, Stavby.stranaHabitatu(h))
 	end
 	for i, m in r.zahony do
-		srovnat("zahon", m, i, nil, Stavby.ZAHON)
+		srovnat("zahon", m, i, nil, Stavby.stranaFarmy(m))
 	end
 	local function srovnatDvere(typ: string, m: Misto, strana: number)
 		local puvodni = Stavby.otoceni(m.r)
@@ -853,7 +903,7 @@ local function maOdstup(r: Rozlozeni, typ: string, o: number, x: number, z: numb
 		end
 	end
 	for _, m in r.zahony do
-		if m.o == o and prekryv(x, z, s, m.x, m.z, Stavby.ZAHON) then
+		if m.o == o and prekryv(x, z, s, m.x, m.z, Stavby.stranaFarmy(m)) then
 			return false
 		end
 	end
@@ -941,6 +991,27 @@ end
 --   ruiny[typ].stavba = nil     zarostla ruina
 --   ruiny[typ].stavba = 0 az 14 odkryta, hotove casti jsou bity
 Stavby.TYPY_RUIN = { "arena", "chovna" }
+-- Prvni farma stoji na ostrove od zacatku, jen je zarostla (autor 24. 12.: "farmu prvni ta uz je na mape, ale je
+-- zarostla"). Hrac z ni srpem poseka PLEVEL.TRSU trsu (Systems/Farma) a potom je jeho.
+Stavby.PLEVEL = {
+	TRSU = 6,
+	DOSAH = 9, -- z jednoho mista u plotu se dosahne na vsechny
+	MISTA = { Vector2.new(-2.5, -2.4), Vector2.new(0.2, -2.7), Vector2.new(2.5, -2.2), Vector2.new(-2.3, 0.2), Vector2.new(0.3, 0), Vector2.new(2.4, 0.3) }, -- od stredu farmy
+}
+local PRVNI_FARMA = { o = 1, x = 16, z = -24, r = 0 }
+
+-- Zarostla prvni farma na svem miste, nebo na nejblizsim volnem. nil = na ostrove neni kam.
+function Stavby.prvniFarma(r: Rozlozeni): Misto?
+	local x, z = PRVNI_FARMA.x, PRVNI_FARMA.z
+	if not Stavby.lze(r, "zahon", PRVNI_FARMA.o, x, z) then
+		x, z = presunout(r, bezNeporadku(r), "zahon", PRVNI_FARMA.o, x, z, 0)
+		if not Stavby.lze(r, "zahon", PRVNI_FARMA.o, x, z) then
+			return nil
+		end
+	end
+	return { o = PRVNI_FARMA.o, x = x, z = z, r = PRVNI_FARMA.r, uroven = 1, plevel = 2 ^ Stavby.PLEVEL.TRSU - 1 }
+end
+
 Stavby.RUINY = {
 	arena = { o = 1, x = 29, z = 6, r = 1 },
 	chovna = { o = 1, x = -28, z = 30, r = 3 },

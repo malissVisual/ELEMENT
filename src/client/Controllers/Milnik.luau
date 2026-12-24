@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Obrazky = require(script.Parent.Parent.Obrazky)
@@ -71,7 +72,7 @@ local function kroky(s: Stav): (number, number)
 	local hotove = {
 		s.startHotov ~= false, -- vejce na vezi
 		#s.habitaty > 0,
-		#s.zahony > 0,
+		Stavenist.maFarmu(s.zahony),
 		#s.tvorove > 0,
 		nakrmeny,
 		junior,

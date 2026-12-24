@@ -5,7 +5,8 @@
 --   habitat                slozka Habitat_<id>
 --   farma                  model Dum_<poradi> v modelu Farma (vsechny farmy sdili jeden model)
 --   arena, chovna, dojo    model budovy
--- Staveni = unixovy cas konce, StaveniCas = delka v sekundach, StaveniNova = nova stavba (jinak rekonstrukce).
+-- Staveni = unixovy cas konce, StaveniCas = delka v sekundach, StaveniNova = nova stavba (jinak rekonstrukce),
+-- StaveniCo = vybava, ktera se na farme pristavuje.
 -- Bez atributu je stavba hotova. Meni se jen na zacatku a na konci, takze se kvuli casu nic nestavi znovu.
 local CollectionService = game:GetService("CollectionService")
 
@@ -23,6 +24,7 @@ function Staveniste.oznacit(vec: Instance, stavi: Stavenist.Stavi?)
 	end
 	vec:SetAttribute("StaveniCas", if stavi then stavi.cas else nil)
 	vec:SetAttribute("StaveniNova", if stavi then stavi.nova else nil)
+	vec:SetAttribute("StaveniCo", if stavi then stavi.co else nil)
 	vec:SetAttribute("Staveni", if stavi then stavi.konec else nil)
 	-- Stitek az nakonec: klient ve chvili, kdy prijde, uz cte atributy
 	if stavi then
@@ -38,7 +40,8 @@ function Staveniste.precist(vec: Instance): Stavenist.Stavi?
 	if typeof(konec) ~= "number" or typeof(cas) ~= "number" then
 		return nil
 	end
-	return { konec = konec, cas = cas, nova = vec:GetAttribute("StaveniNova") == true }
+	local co = vec:GetAttribute("StaveniCo")
+	return { konec = konec, cas = cas, nova = vec:GetAttribute("StaveniNova") == true, co = if typeof(co) == "string" then co else nil }
 end
 
 -- Vsechny stavby, na kterych se prave pracuje: f(typ, zaznam)
@@ -71,8 +74,9 @@ function Staveniste.jeHotovo(r: any, ted: number, hned: boolean?): boolean
 end
 
 -- Dokonci stavby, kterym vyprsel cas: nova se otevre, rekonstruovana ma o uroven vic. Plati i pro cas, kdy
--- hrac nebyl ve hre (vola se po nacteni profilu). Vraci, jestli se neco zmenilo.
-function Staveniste.dokoncit(r: any, ted: number, hned: boolean?): boolean
+-- hrac nebyl ve hre (vola se po nacteni profilu). Vraci, jestli se neco zmenilo. bezRustu = profil se teprve nacita
+-- a ruiny ani ozdoby v nem jeste nejsou: pozemek farmy pak zvetsi Farma, az bude rozlozeni cele.
+function Staveniste.dokoncit(r: any, ted: number, hned: boolean?, bezRustu: boolean?): boolean
 	local zmena = false
 	projit(r, function(typ, stavba)
 		if hned ~= true and ted < stavba.stavi.konec then
@@ -83,7 +87,15 @@ function Staveniste.dokoncit(r: any, ted: number, hned: boolean?): boolean
 				stavba.uroven = math.min(stavba.uroven + 1, Stavby.NEJVIC_UROVEN)
 				stavba.puvodni = nil
 			elseif typ == "zahon" then
-				stavba.uroven = math.min(Plodiny.urovenFarmy(stavba) + 1, Plodiny.NEJVIC_UROVEN)
+				local co = stavba.stavi.co
+				if co == nil then
+					stavba.uroven = math.min(Plodiny.urovenFarmy(stavba) + 1, Plodiny.NEJVIC_UROVEN)
+					if not bezRustu then
+						Stavby.rustFarmy(Staveniste.rozlozeni(r), stavba) -- vetsi dum ma i vetsi pozemek, kdyz je kolem misto
+					end
+				elseif Plodiny.cenaVybavy(stavba, co) then
+					stavba[co] = Plodiny.stupen(stavba, co) + 1
+				end
 			end
 		end
 		stavba.stavi = nil

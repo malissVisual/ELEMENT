@@ -1,9 +1,9 @@
 --!strict
--- Slepice a kohout na dvorku s prvnim vejcem (zadani autora 24. 12.: "budou ho hlidat slepice a kohout, kterym musis
--- utect"). Zobou kolem hromadek. Jakmile hrac vejce vykope, kohout zakokrha a cele hejno ho honi. Jakmile
--- hrac vbehne do dvora u veze (Shared.Dvur), hejno to vzda a jde domu; znovu se rozbehne, jen kdyz se hrac s vejcem
--- vrati k dvorku. Tri klovnuti = slepice si vejce vezmou zpatky (zprava
--- Slepice), po kazdem neuspechu jsou o neco pomalejsi. Jen na klientovi majitele, nic nekoliduje.
+-- Slepice a kohout na dvorku s prvnim vejcem (autor 24. 12.: "slepicky at se volne pasou a jenom kohout hlida
+-- to vajicko"). Slepice se pasou v trave kolem dvorku a hrace si nevsimaji. Kohout obchazi hromadky; jakmile hrac
+-- vejce vykope, zakokrha a honi ho. Kdyz hrac vbehne do dvora u veze (Shared.Dvur), vzda to a jde domu; znovu se
+-- rozbehne, jen kdyz se hrac s vejcem vrati k dvorku. Tri klovnuti = vejce si vezme zpatky (zprava
+-- Slepice), po kazdem neuspechu je o neco pomalejsi. Jen na klientovi majitele, nic nekoliduje.
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,12 +24,13 @@ local Slepice = {}
 local rgb = Color3.fromRGB
 local VODOROVNE = Vector3.new(1, 0, 1)
 local KLOVNUTI = 3 -- kolik klovnuti hrac vydrzi
-local PAUZA = 1.7 -- sekund mezi klovnutimi cele smecky
+local PAUZA = 1.7 -- sekund mezi klovnutimi
 local ROZHLEDNOUT = 2 -- kohout zakokrha a hrac cte, co se stane; teprve potom se bezi
 local RYCHLOST = 13.4 -- hrac bezi 16
 local VYPAD = 19 -- kohout obcas vyrazi
 local DOSAH = 3.1
-local ZTRATA = 75 -- studu od dvorku, dal hejno hrace nehoni
+local ZTRATA = 75 -- studu od dvorku, dal kohout hrace nehoni
+local PASTVA = 19 -- tak daleko od stredu dvorku se pasou slepice
 
 type Ptak = {
 	model: Model,
@@ -152,6 +153,39 @@ local function naDvorku(): Vector3
 	return Vector3.new(Stavby.DVOREK.x + math.cos(uhel) * r, 0, Stavby.DVOREK.z + math.sin(uhel) * r)
 end
 
+-- Da se tudy projit? Trava bez kamenu, stromu, staveb a prken plutku (Systems/Start: osm prken po 45 stupnich)
+local function volnaTrava(k: Vector3): boolean
+	if not Obrys.uvnitr(1, k.X, k.Z, 3) or Obrys.vyska(1, k.X, k.Z) > 0 then
+		return false
+	end
+	local od = Vector3.new(k.X - Stavby.DVOREK.x, 0, k.Z - Stavby.DVOREK.z)
+	if math.abs(od.Magnitude - Stavby.DVOREK.polomer) < 1.5 and math.abs(math.deg(math.atan2(od.X, od.Z)) % 45 - 22.5) < 15 then
+		return false
+	end
+	local filtr = OverlapParams.new()
+	filtr.FilterType = Enum.RaycastFilterType.Exclude
+	filtr.FilterDescendantsInstances = if hrac.Character then { hrac.Character } else {}
+	filtr.MaxParts = 1
+	return #workspace:GetPartBoundsInBox(povrch * CFrame.new(k.X, 2.2, k.Z), Vector3.new(2.4, 2.6, 2.4), filtr) == 0
+end
+
+-- Kam se slepice popase priste: kousek odsud, volnou travou. nil = tentokrat zadne misto nevyslo.
+local function pastva(odkud: Vector3): Vector3?
+	local stred = Vector3.new(Stavby.DVOREK.x, 0, Stavby.DVOREK.z)
+	for _ = 1, 6 do
+		local uhel, dal = nahoda:NextNumber(0, 2 * math.pi), nahoda:NextNumber(4, 11)
+		local smer = Vector3.new(math.cos(uhel), 0, math.sin(uhel))
+		local jde = (odkud + smer * dal - stred).Magnitude < PASTVA
+		for d = 2, math.ceil(dal), 2 do
+			jde = jde and volnaTrava(odkud + smer * math.min(d, dal))
+		end
+		if jde then
+			return odkud + smer * dal
+		end
+	end
+	return nil
+end
+
 local function postavit(m: CFrame)
 	povrch = m
 	local nova = Instance.new("Folder")
@@ -201,14 +235,7 @@ local function klovnout(p: Ptak, h: { od: number, klovnuti: number, dalsi: numbe
 	local kde = svet(p.kde + Vector3.new(0, 2, 0))
 	peri(kde, Color3.new(1, 1, 1))
 	Zvuky.hrat("uder", 1.5)
-	-- Ptak po klovnuti odskoci, at ma hrac cas utect
-	for _, d in ptaci do
-		local od = (d.kde - p.kde) * VODOROVNE
-		d.cekat = if d == p then 0.9 else 0.45
-		if od.Magnitude > 0.1 then
-			d.kde += od.Unit * 0.8
-		end
-	end
+	p.cekat = 0.9 -- po klovnuti chvili stoji, at ma hrac cas utect
 	if h.klovnuti >= KLOVNUTI then
 		pokus += 1
 		honi = nil
@@ -264,13 +291,14 @@ local function krok(dt: number)
 	local pomaleji = 0.88 ^ math.min(pokus, 4)
 	local bezi = h ~= nil and ted - h.od > ROZHLEDNOUT
 	for i, p in ptaci do
+		local h = if p.kohout then h else nil -- slepice si honicky nevsimaji
 		p.cekat -= dt
 		local rychlost = 0
 		local cil = p.cil
 		if h and bezi then
 			cil = ja * VODOROVNE
 			rychlost = RYCHLOST * pomaleji * (1 - (i % 3) * 0.05)
-			if p.kohout and ted > h.vypad then
+			if ted > h.vypad then
 				rychlost = VYPAD * pomaleji
 				if ted > h.vypad + 0.7 then
 					h.vypad = ted + nahoda:NextNumber(2.4, 3.6)
@@ -286,14 +314,14 @@ local function krok(dt: number)
 				end
 			end
 		elseif not h then
-			if ((p.kde - dvorek) * VODOROVNE).Magnitude > Stavby.DVOREK.polomer then
+			if p.kohout and ((p.kde - dvorek) * VODOROVNE).Magnitude > Stavby.DVOREK.polomer then
 				cil = dvorek -- zpatky na dvorek
 				rychlost = 8
 				p.cil = cil
 			elseif (p.cil - p.kde).Magnitude < 0.4 then
 				if p.cekat <= 0 then
-					p.cil = naDvorku()
-					p.cekat = nahoda:NextNumber(1.5, 4)
+					p.cil = if p.kohout then naDvorku() else pastva(p.kde) or p.kde
+					p.cekat = nahoda:NextNumber(2, 6)
 				end
 				cil = p.kde
 			else

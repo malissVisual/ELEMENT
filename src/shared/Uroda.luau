@@ -3,6 +3,9 @@
 -- stylu se ctyrmi fazemi rustu, domecek farmy v peti urovnich (kulna, stodola, statek, panske sidlo,
 -- velkostatek s mlynem) a vybava farmy (kropeni, kompost a strasak, kazda ve trech stupnich).
 -- Pole lezi v predni casti pudorysu farmy (u branky, -Z), domecek stoji u zadni hrany.
+-- Pozemek roste s urovni (Stavby.FARMY, 8 az 16 studu): pribyvaji radky i rostliny, dum je vetsi, stoji vlevo vzadu
+-- a vedle nej vyroste neco noveho (balik slamy, studna, jablon, sklenik). Rozvrzeni pocita Uroda.plan(strana);
+-- bez strany plati 8 a holy domek. Behem prestavby je na poli staveniste (Uroda.staveniste).
 -- Vsechno je jen na pohled: krome zdi domku a sila dily nekoliduji, nejdou zasahnout mysi
 -- ani paprskem a o nicem nerozhoduji. Sazi a sklizi se dal v okne Farm (zpravy Zasadit a Sklidit).
 local Plodiny = require(script.Parent.Plodiny)
@@ -22,18 +25,75 @@ Uroda.OD_PLODU = 0.6
 
 Uroda.VRCH_ZAHONU = 0.4 -- deska zahonu nad travou (stavi ji Farma)
 Uroda.HREBEN = 0.3 -- vyska radku nad deskou
-Uroda.RADKY = { -2.4, 0, 2.4 } -- mistni X tri radku, vedou od branky k domku
-Uroda.SIRKA_RADKU = 2
-Uroda.DELKA_RADKU = 4.2
-Uroda.STRED_RADKU = -1.2 -- mistni Z stredu radku: pole saha od -3,3 po 0,9
--- Na kazdem radku roste jedna rostlina, stridave vpredu a vzadu
-Uroda.MISTA = { Vector3.new(-2.4, 0, -2), Vector3.new(0, 0, -0.5), Vector3.new(2.4, 0, -2) }
--- Obri plodina (Plodiny.VZACNE) roste jedina uprostred pole, mezi cedulkou a strasakem
-Uroda.MISTO_OBRA = Vector3.new(-0.2, 0, -1.5)
 Uroda.MERA_OBRA = 1.9
--- Cedulka stoji na konci leveho radku pred domkem a diva se k brance
-Uroda.CEDULE = Vector3.new(-2.6, 0, 0.5)
-Uroda.DOMEK_OD = 0.9 -- od tohoto mistniho Z dozadu patri pudorys domku (vcetne presahu strechy)
+
+-- Rozvrzeni farmy se stranou `strana` v mistnich souradnicich (stred farmy, -Z je branka)
+export type Plan = {
+	strana: number,
+	radky: { number }, -- X stredu radku, vedou od branky k domku
+	sirka: number, -- sirka radku
+	delka: number,
+	stredZ: number, -- Z stredu radku
+	mezery: { number }, -- X uprostred mezi radky
+	mista: { Vector3 }, -- kde rostou rostliny
+	obr: Vector3, -- kde roste jedina obri plodina
+	meraObra: number,
+	cedule: Vector3,
+	kompost: Vector3,
+	strasak: Vector3,
+	predek: number, -- Z predniho okraje radku
+	domekOd: number, -- Z prednich sten domku: odtud dozadu je dvur
+	dum: number, -- meritko domku
+	dx: number, -- posun domku
+	dz: number,
+	vybava: number, -- meritko vybavy
+}
+
+-- strana -> kolik radku, rostlin na radek, meritko domku a obri plodiny
+local ROZVRH: { [number]: { number } } = { [8] = { 3, 1, 1, 1.9 }, [10] = { 4, 2, 1.1, 2.2 }, [12] = { 4, 3, 1.2, 2.5 }, [14] = { 5, 3, 1.3, 2.9 }, [16] = { 6, 4, 1.4, 3.3 } }
+local plany: { [number]: Plan } = {}
+
+function Uroda.plan(strana: number?): Plan
+	local s = if strana and ROZVRH[strana] then strana else 8
+	local hotovy = plany[s]
+	if hotovy then
+		return hotovy
+	end
+	local n, naRadek, dum = ROZVRH[s][1], ROZVRH[s][2], ROZVRH[s][3]
+	local dz = s / 2 - 0.6 - 3.4 * dum -- zadni stena domku zustava u zadniho plotu, vlevo taky
+	local domekOd, predek = 0.9 * dum + dz, 0.7 - s / 2
+	local roztec = (s - 3.2) / (n - 1)
+	local radky, mezery, mista = {}, {}, {}
+	for i = 1, n do
+		radky[i] = (i - (n + 1) / 2) * roztec
+		if i > 1 then
+			mezery[i - 1] = radky[i] - roztec / 2
+		end
+	end
+	local stredni = (n + 1) // 2
+	if s == 8 then
+		mista = { Vector3.new(-2.4, 0, -2), Vector3.new(0, 0, -0.5), Vector3.new(2.4, 0, -2) }
+	else
+		-- Vpredu ve strednim radku je kompost, vzadu v krajnich cedulka a strasak
+		local od, po = predek + 1, domekOd - 1.3
+		for i, x in radky do
+			for k = 1, naRadek do
+				if not (i == stredni and k == 1) and not ((i == 1 or i == n) and k == naRadek) then
+					table.insert(mista, Vector3.new(x, 0, od + (po - od) * (k - 1) / (naRadek - 1)))
+				end
+			end
+		end
+	end
+	local vybava = 1 + (s - 8) * 0.04
+	local plan: Plan = {
+		strana = s, radky = radky, sirka = if s == 8 then 2 else 1.8, delka = domekOd - predek, stredZ = (domekOd + predek) / 2,
+		mezery = mezery, mista = mista, obr = Vector3.new(-0.2, 0, (domekOd + predek) / 2 - 0.3), meraObra = ROZVRH[s][4],
+		cedule = Vector3.new(radky[1] - 0.2, 0, domekOd - 0.4), kompost = Vector3.new(radky[stredni], 0, predek + 0.05 + 0.6 * vybava),
+		strasak = Vector3.new(radky[n] + 0.05, 0, domekOd - 0.6), predek = predek, domekOd = domekOd, dum = dum, dx = -dz, dz = dz, vybava = vybava,
+	}
+	plany[s] = plan
+	return plan
+end
 
 local RADEK = rgb(128, 90, 58)
 local KUL = rgb(120, 84, 56)
@@ -133,72 +193,86 @@ local function model(id: string, faze: number): { Dil }
 end
 
 -- Kde na poli stoji rostliny (obri je jen jedna)
-function Uroda.mistaRostlin(vzacna: string?): { Vector3 }
-	return if vzacna == "obri" then { Uroda.MISTO_OBRA } else Uroda.MISTA
+function Uroda.mistaRostlin(vzacna: string?, strana: number?): { Vector3 }
+	local plan = Uroda.plan(strana)
+	return if vzacna == "obri" then { plan.obr } else plan.mista
 end
 
 -- Vyska rostliny nad hrebenem radku
-function Uroda.vyska(id: string, faze: number, vzacna: string?): number
+function Uroda.vyska(id: string, faze: number, vzacna: string?, strana: number?): number
 	local vrch = 0
 	for _, dil in model(id, faze) do
 		vrch = math.max(vrch, dil.y + dil.sy)
 	end
-	return vrch * (if vzacna == "obri" and faze >= Uroda.ROSTE then Uroda.MERA_OBRA else 1)
+	return vrch * (if vzacna == "obri" and faze >= Uroda.ROSTE then Uroda.plan(strana).meraObra else 1)
 end
 
 -- Meritko rostliny uvnitr faze, aby rostla plynule: faze zacina tak vysoka, jak skoncila ta predchozi.
 -- podil = kolik casu rustu uz ubehlo (0 az 1).
-function Uroda.mera(id: string, faze: number, podil: number, vzacna: string?): number
+function Uroda.mera(id: string, faze: number, podil: number, vzacna: string?, strana: number?): number
 	if faze >= Uroda.ZRALA then
 		return 1
 	end
 	local od = if faze == Uroda.SEMINKO then 0 elseif faze == Uroda.VYHONEK then Uroda.OD_VYHONKU else Uroda.OD_PLODU
 	local po = if faze == Uroda.SEMINKO then Uroda.OD_VYHONKU elseif faze == Uroda.VYHONEK then Uroda.OD_PLODU else 1
-	local start = if faze == Uroda.SEMINKO then 0.55 else math.clamp(Uroda.vyska(id, faze - 1) / Uroda.vyska(id, faze, vzacna), 0.4, 0.95)
+	local start = if faze == Uroda.SEMINKO then 0.55 else math.clamp(Uroda.vyska(id, faze - 1) / Uroda.vyska(id, faze, vzacna, strana), 0.4, 0.95)
 	return start + (1 - start) * math.clamp((podil - od) / (po - od), 0, 1)
-end
-
--- Kolik dilu ma plodina na jednom zahonu v dane fazi
-function Uroda.dilu(id: string, faze: number): number
-	return #Uroda.MISTA * #model(id, faze)
 end
 
 -- Hlina radku podle stupne vybavy "puda": cim lepsi, tim tmavsi
 local BARVY_RADKU = { rgb(110, 74, 46), rgb(90, 58, 38), rgb(70, 44, 34) }
 
--- Tri radky zorane hliny na desce zahonu. misto = stred zahonu na povrchu travy.
-function Uroda.radky(rodic: Instance, misto: CFrame, puda: number?)
-	local barva = BARVY_RADKU[puda or 0] or RADEK
-	for _, x in Uroda.RADKY do
-		local cf = misto * CFrame.new(x, Uroda.VRCH_ZAHONU + Uroda.HREBEN / 2, Uroda.STRED_RADKU)
-		ozdoba(Studs.dil(rodic, "Row", cf, Vector3.new(Uroda.SIRKA_RADKU, Uroda.HREBEN, Uroda.DELKA_RADKU), barva))
+-- Radky zorane hliny na desce zahonu. misto = stred zahonu na povrchu travy. Pudu je videt i na tvaru: od stupne 2
+-- maji zahony drevene bocnice, na stupni 3 kamenne a vpredu na kazdem kvetinu.
+function Uroda.radky(rodic: Instance, misto: CFrame, puda: number?, strana: number?)
+	local plan = Uroda.plan(strana)
+	local stupen = puda or 0
+	local barva = BARVY_RADKU[stupen] or RADEK
+	local y = Uroda.VRCH_ZAHONU
+	for i, x in plan.radky do
+		ozdoba(Studs.dil(rodic, "Row", misto * CFrame.new(x, y + Uroda.HREBEN / 2, plan.stredZ), Vector3.new(plan.sirka, Uroda.HREBEN, plan.delka), barva))
+		if stupen >= 2 then
+			local bok = if stupen >= 3 then rgb(176, 172, 162) else rgb(170, 128, 84)
+			local vyska = Uroda.HREBEN + (if stupen >= 3 then 0.3 else 0.18)
+			for _, s in { -1, 1 } do
+				ozdoba(Studs.dil(rodic, "BedSide", misto * CFrame.new(x + s * (plan.sirka / 2 + 0.05), y + vyska / 2, plan.stredZ), Vector3.new(0.2, vyska, plan.delka), bok))
+			end
+			ozdoba(Studs.dil(rodic, "BedEnd", misto * CFrame.new(x, y + vyska / 2, plan.predek), Vector3.new(plan.sirka + 0.3, vyska, 0.2), bok))
+			if stupen >= 3 then
+				local kvet = if i % 2 == 0 then rgb(240, 110, 150) else rgb(255, 232, 150)
+				ozdoba(Studs.dil(rodic, "BedFlower", misto * CFrame.new(x + plan.sirka / 2 - 0.25, y + vyska + 0.2, plan.predek), Vector3.new(0.45, 0.4, 0.45), kvet))
+			end
+		end
 	end
 end
 
 -- Cedulka v rohu zahonu. Tabulka ma barvu toho, co na zahonu roste, na prazdnem je drevena.
-function Uroda.cedule(rodic: Instance, misto: CFrame, plodina: Plodiny.Plodina?)
-	local pata = misto * CFrame.new(Uroda.CEDULE + Vector3.new(0, Uroda.VRCH_ZAHONU, 0))
-	ozdoba(Studs.dil(rodic, "SignPost", pata * CFrame.new(0, 1.2, 0), Vector3.new(0.4, 2.4, 0.4), KUL))
+function Uroda.cedule(rodic: Instance, misto: CFrame, plodina: Plodiny.Plodina?, strana: number?)
+	local plan = Uroda.plan(strana)
+	local m = plan.vybava
+	local pata = misto * CFrame.new(plan.cedule + Vector3.new(0, Uroda.VRCH_ZAHONU, 0))
+	ozdoba(Studs.dil(rodic, "SignPost", pata * CFrame.new(0, 1.2 * m, 0), Vector3.new(0.4, 2.4 * m, 0.4), KUL))
 	local barva = if plodina then plodina.barva else PRKNO
-	ozdoba(Studs.dil(rodic, "Sign", pata * CFrame.new(0, 1.9, -0.35), Vector3.new(1.6, 1, 0.3), barva))
+	ozdoba(Studs.dil(rodic, "Sign", pata * CFrame.new(0, 1.9 * m, -0.35), Vector3.new(1.6 * m, m, 0.3), barva))
 end
 
 -- Rostliny jedne plodiny v dane fazi. misto = stred zahonu na povrchu travy.
 -- vzacna = "obri" (jedna velka) nebo "zlata" (zlate plody, zlatave listy a hvezda); ukaze se od faze ROSTE.
-function Uroda.osadit(rodic: Instance, misto: CFrame, plodina: Plodiny.Plodina, faze: number, vzacna: string?)
+function Uroda.osadit(rodic: Instance, misto: CFrame, plodina: Plodiny.Plodina, faze: number, vzacna: string?, strana: number?)
+	local plan = Uroda.plan(strana)
 	local zem = Uroda.VRCH_ZAHONU + Uroda.HREBEN
 	local druh = if faze >= Uroda.ROSTE then vzacna else nil
 	if druh == "obri" then
-		local m = Uroda.MERA_OBRA
+		local m = plan.meraObra
 		for _, dil in model(plodina.id, faze) do
 			local barva = if dil.barva == "plod" then plodina.barva else BARVY[dil.barva] or BARVY.list
-			local cf = misto * CFrame.new(Uroda.MISTO_OBRA.X + dil.x * m, zem + (dil.y + dil.sy / 2) * m, Uroda.MISTO_OBRA.Z + dil.z * m)
+			local cf = misto * CFrame.new(plan.obr.X + dil.x * m, zem + (dil.y + dil.sy / 2) * m, plan.obr.Z + dil.z * m)
 			ozdoba(Studs.dil(rodic, dil.jmeno, cf, Vector3.new(dil.sx, dil.sy, dil.sz) * m, barva))
 		end
 		return
 	elseif druh == "zlata" then
 		local vrch = Uroda.vyska(plodina.id, faze)
-		for _, kde in Uroda.MISTA do
+		for _, kde in plan.mista do
 			for _, dil in model(plodina.id, faze) do
 				local plod = dil.barva == "plod" or dil.barva == "nezraly" or dil.barva == "slupka"
 				local barva = if plod then ZLATY_PLOD else (BARVY[dil.barva] or BARVY.list):Lerp(BARVY.zlata, 0.45)
@@ -213,7 +287,7 @@ function Uroda.osadit(rodic: Instance, misto: CFrame, plodina: Plodiny.Plodina, 
 		end
 		return
 	end
-	for _, kde in Uroda.MISTA do
+	for _, kde in plan.mista do
 		for _, dil in model(plodina.id, faze) do
 			local barva = if dil.barva == "plod"
 				then plodina.barva
@@ -400,9 +474,181 @@ local function slozit(rodic: Instance, misto: CFrame, kusy: { Kus })
 	end
 end
 
+-- Kusy vedle domku a oblouk nad brankou. x a z jsou uz primo v mistnich souradnicich farmy.
+local JABLKO = rgb(222, 58, 62)
+local LISTI = rgb(86, 170, 76)
+local LISTI2 = rgb(66, 146, 66)
+
+-- Dvur vedle domku: s kazdym zvetsenim pozemku tam vyroste neco jineho. x, z = stred volneho mista.
+local function dvur(cislo: number, x: number, z: number): { Kus }
+	if cislo == 1 then
+		-- Baliky slamy
+		return {
+			k("HayBale", x, z + 0.5, 0, 1, 1.2, 1.5, SLAMA), k("HayBand", x, z + 0.5, 0, 1.04, 1.26, 0.2, SUD),
+			k("HayBale", x, z - 0.75, 0, 0.9, 1.2, 0.9, SLAMA), k("HayBale", x, z + 0.4, 1, 1.9, 1, 1.2, SLAMA), k("HayBand", x, z + 0.4, 1, 1.94, 1.06, 0.2, SUD),
+		}
+	elseif cislo == 2 then
+		-- Studna se striskou a vedrem
+		return {
+			k("WellRing", x, z, 0, 1.1, 2.1, 2.1, KAMEN, true), k("WellWater", x, z, 1.1, 1.16, 1.4, 1.4, rgb(70, 160, 232)),
+			k("WellPost", x - 0.9, z, 1.1, 3.4, 0.25, 0.25, TMAVE_DREVO), k("WellPost", x + 0.9, z, 1.1, 3.4, 0.25, 0.25, TMAVE_DREVO),
+			k("WellBeam", x, z, 2.9, 3.1, 1.8, 0.2, TMAVE_DREVO), k("WellRope", x, z, 2.1, 2.9, 0.1, 0.1, KREM), k("WellBucket", x, z, 1.5, 2.1, 0.6, 0.6, SUD),
+			k("WellRoof", x, z, 3.4, 3.8, 2.6, 2.4, TASKY), k("WellRoof", x, z, 3.8, 4.2, 2.6, 1.3, TASKY),
+		}
+	elseif cislo == 3 then
+		-- Jablon s bednou jablek a ulem
+		return {
+			k("AppleTrunk", x, z + 0.2, 0, 3.2, 0.9, 0.9, TMAVE_DREVO, true), k("AppleLeaves", x, z + 0.2, 2.8, 4.6, 3.8, 3.2, LISTI2),
+			k("AppleLeaves", x, z + 0.2, 4.6, 6, 2.8, 2.4, LISTI), k("AppleLeaves", x, z + 0.2, 6, 6.8, 1.5, 1.3, LISTI),
+			k("Apple", x - 1.3, z - 1.45, 3.2, 3.75, 0.5, 0.5, JABLKO), k("Apple", x + 0.7, z - 1.45, 3.9, 4.45, 0.5, 0.5, JABLKO),
+			k("Apple", x + 1.95, z, 3.3, 3.85, 0.5, 0.5, JABLKO), k("Apple", x - 0.3, z - 1.05, 5, 5.5, 0.5, 0.5, JABLKO),
+			k("AppleCrate", x - 1.2, z - 1, 0, 0.8, 1.1, 1.1, BEDNA), k("Apple", x - 1.4, z - 1, 0.8, 1.15, 0.4, 0.4, JABLKO), k("Apple", x - 1, z - 0.8, 0.8, 1.15, 0.4, 0.4, JABLKO),
+			k("Hive", x + 1.3, z - 0.9, 0, 0.5, 1, 1, BILA), k("Hive", x + 1.3, z - 0.9, 0.5, 1, 1.1, 1.1, ZLATO), k("Hive", x + 1.3, z - 0.9, 1, 1.5, 0.8, 0.8, ZLATO),
+		}
+	end
+	-- Sklenik (stena je pruhledna, viz Uroda.domek)
+	local kusy = {
+		k("GreenhouseBase", x, z, 0, 0.6, 4.8, 3.2, KAMEN, true), k("GlassWall", x, z, 0.6, 3.4, 4.5, 2.9, SKLO),
+		k("GreenhouseRoof", x, z, 3.4, 3.7, 4.9, 3.3, BILA), k("GlassRoof", x, z, 3.7, 4.5, 4.4, 2.2, SKLO), k("GreenhouseRidge", x, z, 4.5, 4.75, 4.7, 0.5, ZLATO),
+		k("GreenhousePlant", x - 1.3, z, 0.6, 2.4, 0.9, 1.6, LISTI), k("GreenhousePlant", x, z, 0.6, 1.9, 0.9, 1.6, KVET), k("GreenhousePlant", x + 1.3, z, 0.6, 2.6, 0.9, 1.6, LISTI2),
+		k("GreenhouseDoor", x, z - 1.5, 0.6, 2.9, 1.1, 0.12, BILA),
+	}
+	for _, sx in { -2.25, 2.25 } do
+		for _, sz in { -1.45, 1.45 } do
+			table.insert(kusy, k("GreenhousePost", x + sx, z + sz, 0.6, 3.4, 0.25, 0.25, BILA))
+		end
+	end
+	return kusy
+end
+
+-- Oblouk nad brankou od tretiho zvetseni: dreveny, s kvetinami, zlaty s hvezdou
+local function brana(cislo: number, z: number): { Kus }
+	local barva = if cislo >= 4 then ZLATO elseif cislo == 3 then BILA else TMAVE_DREVO
+	local kusy = {
+		k("GatePost", -1.9, z, -0.4, 5.4, 0.6, 0.6, barva), k("GatePost", 1.9, z, -0.4, 5.4, 0.6, 0.6, barva),
+		k("GateBeam", 0, z, 5.4, 5.95, 5, 0.7, barva), k("GateSign", 0, z - 0.1, 5.95, 7, 2.6, 0.4, CERVENA), k("GateCrop", 0, z - 0.35, 6.15, 6.8, 0.8, 0.2, ZLATO),
+	}
+	if cislo >= 3 then
+		for i, x in { -2.3, -1.2, 1.2, 2.3 } do
+			table.insert(kusy, k("GateLeaves", x, z, 5.95, 6.4, 0.9, 0.9, LISTI))
+			table.insert(kusy, k("GateFlower", x, z - 0.4, 6, 6.4, 0.4, 0.3, if i % 2 == 0 then KVET else SVETLO))
+		end
+	end
+	if cislo >= 4 then
+		table.insert(kusy, k("GateStar", 0, z, 7, 7.5, 1.2, 0.4, ZLATO))
+		table.insert(kusy, k("GateStar", 0, z, 7.5, 8, 0.5, 0.4, ZLATO))
+	end
+	return kusy
+end
+
 -- Domecek farmy dane urovne. misto = stred farmy na povrchu travy, stoji na desce pole.
-function Uroda.domek(rodic: Instance, misto: CFrame, uroven: number)
-	slozit(rodic, misto, DOMKY[math.clamp(uroven, 1, #DOMKY)])
+-- strana = strana pozemku: domek je podle ni vetsi a pribude dvur s brankou. Bez ni jen holy domek (obrazek v okne).
+function Uroda.domek(rodic: Instance, misto: CFrame, uroven: number, strana: number?)
+	local plan = Uroda.plan(strana)
+	local m = plan.dum
+	for _, kus in DOMKY[math.clamp(uroven, 1, #DOMKY)] do
+		local cf = misto * CFrame.new(kus.x * m + plan.dx, Uroda.VRCH_ZAHONU + (kus.y0 + kus.y1) / 2 * m, kus.z * m + plan.dz)
+		local p = Studs.dil(rodic, kus.jmeno, cf, Vector3.new(kus.sx, kus.y1 - kus.y0, kus.sz) * m, kus.barva)
+		p.CanCollide, p.CanTouch, p.CanQuery = kus.pevny, false, false
+	end
+	local cislo = (plan.strana - 8) // 2
+	if cislo >= 1 then
+		local vpravo = plan.strana / 2 - 0.6
+		slozit(rodic, misto, dvur(cislo, vpravo - plan.dz, (plan.domekOd + vpravo) / 2))
+	end
+	if cislo >= 2 then
+		slozit(rodic, misto, brana(cislo, 0.35 - plan.strana / 2))
+	end
+	for _, dil in rodic:GetChildren() do
+		if dil:IsA("BasePart") and string.sub(dil.Name, 1, 5) == "Glass" then
+			dil.Transparency = 0.55
+			dil.Material = Enum.Material.SmoothPlastic
+		end
+	end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Farma v prestavbe
+---------------------------------------------------------------------------------------------------
+
+local PLEVEL = { rgb(74, 132, 58), rgb(96, 154, 66), rgb(58, 112, 54), rgb(120, 168, 74) }
+
+-- Trs plevele: vysoka trava s par kvitky. zeme = kde vyrusta.
+function Uroda.trs(zeme: CFrame, cislo: number): Model
+	local model = Instance.new("Model")
+	for i = 1, 9 do
+		local uhel = i * 2.4 + cislo
+		local dal = 0.18 + 0.1 * i
+		local vyska = 1.3 + ((i * 7 + cislo * 3) % 5) * 0.32
+		local cf = zeme * CFrame.new(math.cos(uhel) * dal, vyska / 2 - 0.1, math.sin(uhel) * dal) * CFrame.Angles(math.sin(uhel) * 0.22, uhel, -math.cos(uhel) * 0.22)
+		ozdoba(Studs.dil(model, "Blade", cf, Vector3.new(0.34, vyska, 0.34), PLEVEL[(i + cislo) % #PLEVEL + 1]))
+	end
+	for i = 1, 2 do
+		local x, z = (i - 1.5) * 1.1, if cislo % 2 == 0 then 0.4 else -0.5
+		ozdoba(Studs.dil(model, "Weed", zeme * CFrame.new(x, 1, z), Vector3.new(0.16, 2, 0.16), PLEVEL[3]))
+		ozdoba(Studs.dil(model, "WeedFlower", zeme * CFrame.new(x, 2.1, z), Vector3.new(0.5, 0.36, 0.5), if (i + cislo) % 2 == 0 then rgb(250, 214, 92) else rgb(206, 170, 232)))
+	end
+	model.WorldPivot = zeme
+	return model
+end
+
+-- Zarostla prvni farma (urovne 1): misto radku drn, popinave rostliny na domku a mech na strese
+function Uroda.zarostla(rodic: Instance, misto: CFrame)
+	local kusy: { Kus } = {
+		k("Turf", 0, -1.2, 0, 0.12, 7.2, 4.6, PLEVEL[1]), k("Turf", -1.6, -1.8, 0.12, 0.24, 2.6, 2.2, PLEVEL[2]), k("Turf", 1.9, -0.6, 0.12, 0.24, 2.4, 2.6, PLEVEL[4]),
+		k("Vines", -2.6, 0.82, 0, 2.6, 0.9, 0.16, PLEVEL[3]), k("Vines", -1.9, 0.8, 0, 1.4, 0.7, 0.2, PLEVEL[2]), k("Vines", 2.5, 0.82, 0, 1.9, 1, 0.16, PLEVEL[1]),
+		k("Bush", -3.1, 1.6, 0, 1.3, 1.1, 1.5, PLEVEL[2]), k("Bush", 3.1, 2.4, 0, 1.6, 1.1, 1.8, PLEVEL[3]), k("Bush", 3, 0.4, 0, 0.9, 0.9, 0.9, PLEVEL[4]),
+		k("OldPlank", 1, -3, 0.12, 0.3, 2.2, 0.5, PRKNA),
+	}
+	slozit(rodic, misto, kusy)
+end
+
+local VYSTRAHA = rgb(255, 196, 40)
+local CERNA = rgb(48, 46, 58)
+
+-- Pole je rozkopane a branka zahrazena: dokud se stavi, neseje se ani nesklizi
+function Uroda.staveniste(rodic: Instance, misto: CFrame, strana: number?)
+	local plan = Uroda.plan(strana)
+	local kraj, m = plan.strana / 2, plan.vybava
+	local kusy: { Kus } = {}
+	-- Hromady hliny misto radku
+	for i, x in plan.radky do
+		local z = plan.stredZ + (if i % 2 == 0 then 0.9 else -0.7) * m
+		table.insert(kusy, k("DirtPile", x, z, 0, 0.45, 1.9, 1.9 * m, rgb(128, 90, 58)))
+		table.insert(kusy, k("DirtPile", x, z, 0.45, 0.85 + 0.2 * (i % 2), 1.1, 1.1 * m, rgb(150, 108, 70)))
+	end
+	-- Prkna a cihly na stavbu
+	local px, pz = plan.radky[1], plan.predek + 0.9
+	for i = 0, 2 do
+		table.insert(kusy, k("Planks", px, pz, i * 0.28, i * 0.28 + 0.24, 1.9 - i * 0.25, 1, PRKNA))
+	end
+	local cx = plan.radky[#plan.radky]
+	table.insert(kusy, k("Bricks", cx, pz, 0, 0.55, 1.6, 1, CERVENA))
+	table.insert(kusy, k("Bricks", cx - 0.2, pz, 0.55, 1.1, 1, 0.9, CERVENA))
+	-- Kuzely v rozich pole
+	for _, sx in { -1, 1 } do
+		local x, z = sx * (kraj - 0.95), plan.domekOd - 0.9
+		table.insert(kusy, k("Cone", x, z, 0, 0.15, 0.9, 0.9, CERNA))
+		table.insert(kusy, k("Cone", x, z, 0.15, 0.6, 0.6, 0.6, rgb(255, 122, 40)))
+		table.insert(kusy, k("Cone", x, z, 0.6, 0.8, 0.45, 0.45, BILA))
+		table.insert(kusy, k("Cone", x, z, 0.8, 1.2, 0.3, 0.3, rgb(255, 122, 40)))
+	end
+	-- Zavora pres branku: pruhovane brevno na dvou kozach
+	local bz = -kraj + 0.35
+	for _, x in { -1.3, 1.3 } do
+		table.insert(kusy, k("BarrierLeg", x, bz, -0.4, 2.6, 0.3, 0.5, CERNA))
+		table.insert(kusy, k("BarrierLamp", x, bz, 2.6, 3, 0.45, 0.45, rgb(255, 150, 40)))
+	end
+	for i = 0, 5 do
+		table.insert(kusy, k("Barrier", -1.75 + i * 0.7, bz - 0.2, 0.35, 0.85, 0.7, 0.25, if i % 2 == 0 then VYSTRAHA else CERNA))
+		table.insert(kusy, k("Barrier", -1.75 + i * 0.7, bz - 0.2, 1.7, 2.2, 0.7, 0.25, if i % 2 == 0 then CERNA else VYSTRAHA))
+	end
+	slozit(rodic, misto, kusy)
+	for _, dil in rodic:GetChildren() do
+		if dil.Name == "BarrierLamp" and dil:IsA("BasePart") then
+			dil.Material = Enum.Material.Neon
+		end
+	end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -419,91 +665,98 @@ local VRANA = rgb(44, 46, 60)
 
 -- Stoji v mezerach mezi radky (x = -1,2 a 1,2), na volnem predku prostredniho radku a za pravou rostlinou.
 -- Vsechno zustava nad deskou 8 x 8 a nic nekoliduje. Stupen je cely obrazek, ne pridavek k nizsimu.
-local VYBAVA: { [string]: { { Kus } } } = {
-	kropeni = {
-		{
-			k("SprinklerPole", -1.2, -0.7, 0, 2.5, 0.25, 0.25, TRUBKA),
-			k("SprinklerHead", -1.2, -0.7, 2.5, 2.8, 1, 0.3, MODRA),
-		},
-		{
-			k("SprinklerPipe", -1.2, -1.2, 0, 0.2, 0.25, 4, TRUBKA),
-			k("SprinklerPole", -1.2, -0.7, 0, 2.7, 0.3, 0.3, TRUBKA),
-			k("SprinklerHead", -1.2, -0.7, 2.7, 3, 1.3, 0.35, MODRA),
-			k("SprinklerPipe", 1.2, -1.2, 0, 0.2, 0.25, 4, TRUBKA),
-			k("SprinklerPole", 1.2, -0.7, 0, 2.7, 0.3, 0.3, TRUBKA),
-			k("SprinklerHead", 1.2, -0.7, 2.7, 3, 1.3, 0.35, MODRA),
-		},
-		{
-			-- Zavlahovy most pres cele pole
-			k("SprinklerPole", -1.2, -1.1, 0, 3.9, 0.35, 0.35, ZLATO),
-			k("SprinklerPole", 1.2, -1.1, 0, 3.9, 0.35, 0.35, ZLATO),
-			k("SprinklerBeam", 0, -1.1, 3.9, 4.2, 6.8, 0.4, MODRA),
-			k("SprinklerHead", -2.4, -1.1, 3.5, 3.9, 0.6, 0.6, TRUBKA),
-			k("SprinklerHead", 0, -1.1, 3.5, 3.9, 0.6, 0.6, TRUBKA),
-			k("SprinklerHead", 2.4, -1.1, 3.5, 3.9, 0.6, 0.6, TRUBKA),
-			k("SprinklerTank", 0, -1.1, 4.2, 5, 1.4, 1.1, MODRA),
-			k("SprinklerBand", 0, -1.1, 4.5, 4.7, 1.5, 1.2, ZLATO),
-		},
-	},
+local VYBAVA: { [string]: { { Kus } } } = { -- x a z jsou od mista vybavy (Plan.kompost, Plan.strasak)
 	puda = {
 		{
-			k("Compost", 0, -2.65, 0.3, 0.65, 1.4, 1, KOMPOST),
-			k("Compost", 0, -2.65, 0.65, 0.95, 0.8, 0.6, KOMPOST),
+			k("Compost", 0, 0, 0.3, 0.65, 1.4, 1, KOMPOST),
+			k("Compost", 0, 0, 0.65, 0.95, 0.8, 0.6, KOMPOST),
 		},
 		{
-			k("CompostCrate", 0, -2.65, 0.3, 1, 1.6, 1.1, BEDNA),
-			k("Compost", 0, -2.65, 1, 1.25, 1.3, 0.8, KOMPOST),
-			k("Sprout", 0.3, -2.65, 1.25, 1.65, 0.3, 0.3, ZELEN),
+			k("CompostCrate", 0, 0, 0.3, 1, 1.6, 1.1, BEDNA),
+			k("Compost", 0, 0, 1, 1.25, 1.3, 0.8, KOMPOST),
+			k("Sprout", 0.3, 0, 1.25, 1.65, 0.3, 0.3, ZELEN),
 		},
 		{
-			k("CompostCrate", 0, -2.65, 0.3, 1.1, 1.8, 1.2, BEDNA),
-			k("CompostTrim", 0, -2.65, 1.1, 1.25, 1.9, 1.3, ZLATO),
-			k("Compost", 0, -2.65, 1.25, 1.5, 1.4, 0.8, KOMPOST),
-			k("Sprout", -0.45, -2.65, 1.5, 2, 0.25, 0.25, ZELEN),
-			k("Flower", -0.45, -2.65, 2, 2.35, 0.5, 0.5, KVET),
-			k("Sprout", 0.4, -2.65, 1.5, 1.8, 0.25, 0.25, ZELEN),
-			k("Flower", 0.4, -2.65, 1.8, 2.15, 0.5, 0.5, SVETLO),
+			k("CompostCrate", 0, 0, 0.3, 1.1, 1.8, 1.2, BEDNA),
+			k("CompostTrim", 0, 0, 1.1, 1.25, 1.9, 1.3, ZLATO),
+			k("Compost", 0, 0, 1.25, 1.5, 1.4, 0.8, KOMPOST),
+			k("Sprout", -0.45, 0, 1.5, 2, 0.25, 0.25, ZELEN),
+			k("Flower", -0.45, 0, 2, 2.35, 0.5, 0.5, KVET),
+			k("Sprout", 0.4, 0, 1.5, 1.8, 0.25, 0.25, ZELEN),
+			k("Flower", 0.4, 0, 1.8, 2.15, 0.5, 0.5, SVETLO),
 		},
 	},
 	strasak = {
 		{
-			k("ScarecrowPole", 2.45, 0.3, 0.3, 2.1, 0.25, 0.25, KUL),
-			k("ScarecrowArms", 2.45, 0.3, 1.5, 1.75, 1.7, 0.25, KUL),
-			k("ScarecrowHead", 2.45, 0.3, 2.1, 2.7, 0.6, 0.6, PLATNO),
-			k("ScarecrowHat", 2.45, 0.3, 2.7, 2.95, 1, 0.9, BEDNA),
+			k("ScarecrowPole", 0, 0, 0.3, 2.1, 0.25, 0.25, KUL),
+			k("ScarecrowArms", 0, 0, 1.5, 1.75, 1.7, 0.25, KUL),
+			k("ScarecrowHead", 0, 0, 2.1, 2.7, 0.6, 0.6, PLATNO),
+			k("ScarecrowHat", 0, 0, 2.7, 2.95, 1, 0.9, BEDNA),
 		},
 		{
-			k("ScarecrowPole", 2.45, 0.3, 0.3, 1.1, 0.25, 0.25, KUL),
-			k("ScarecrowShirt", 2.45, 0.3, 1.1, 2.1, 0.9, 0.5, KOSILE),
-			k("ScarecrowArms", 2.45, 0.3, 1.65, 2, 1.9, 0.4, KOSILE),
-			k("ScarecrowHead", 2.45, 0.3, 2.1, 2.8, 0.7, 0.7, PLATNO),
-			k("ScarecrowHat", 2.45, 0.3, 2.8, 3, 1.3, 1.1, SLAMA),
-			k("ScarecrowHat", 2.45, 0.3, 3, 3.4, 0.7, 0.6, SLAMA),
+			k("ScarecrowPole", 0, 0, 0.3, 1.1, 0.25, 0.25, KUL),
+			k("ScarecrowShirt", 0, 0, 1.1, 2.1, 0.9, 0.5, KOSILE),
+			k("ScarecrowArms", 0, 0, 1.65, 2, 1.9, 0.4, KOSILE),
+			k("ScarecrowHead", 0, 0, 2.1, 2.8, 0.7, 0.7, PLATNO),
+			k("ScarecrowHat", 0, 0, 2.8, 3, 1.3, 1.1, SLAMA),
+			k("ScarecrowHat", 0, 0, 3, 3.4, 0.7, 0.6, SLAMA),
 		},
 		{
-			k("ScarecrowPole", 2.45, 0.3, 0.3, 1.1, 0.3, 0.3, KUL),
-			k("ScarecrowCoat", 2.45, 0.3, 1.1, 2.4, 1, 0.6, KABAT),
-			k("ScarecrowButton", 2.45, -0.03, 1.5, 1.7, 0.2, 0.1, ZLATO),
-			k("ScarecrowButton", 2.45, -0.03, 1.95, 2.15, 0.2, 0.1, ZLATO),
-			k("ScarecrowArms", 2.45, 0.3, 1.95, 2.3, 2, 0.45, KABAT),
-			k("ScarecrowHead", 2.45, 0.3, 2.4, 3.1, 0.75, 0.75, PLATNO),
-			k("ScarecrowHat", 2.45, 0.3, 3.1, 3.3, 1.4, 1.1, ZLATO),
-			k("ScarecrowHat", 2.45, 0.3, 3.3, 3.9, 0.75, 0.65, ZLATO),
-			k("Crow", 1.75, 0.3, 2.3, 2.75, 0.4, 0.55, VRANA),
-			k("CrowBeak", 1.75, -0.05, 2.45, 2.6, 0.15, 0.2, ZLATO),
+			k("ScarecrowPole", 0, 0, 0.3, 1.1, 0.3, 0.3, KUL),
+			k("ScarecrowCoat", 0, 0, 1.1, 2.4, 1, 0.6, KABAT),
+			k("ScarecrowButton", 0, -0.33, 1.5, 1.7, 0.2, 0.1, ZLATO),
+			k("ScarecrowButton", 0, -0.33, 1.95, 2.15, 0.2, 0.1, ZLATO),
+			k("ScarecrowArms", 0, 0, 1.95, 2.3, 2, 0.45, KABAT),
+			k("ScarecrowHead", 0, 0, 2.4, 3.1, 0.75, 0.75, PLATNO),
+			k("ScarecrowHat", 0, 0, 3.1, 3.3, 1.4, 1.1, ZLATO),
+			k("ScarecrowHat", 0, 0, 3.3, 3.9, 0.75, 0.65, ZLATO),
+			k("Crow", -0.7, 0, 2.3, 2.75, 0.4, 0.55, VRANA),
+			k("CrowBeak", -0.7, -0.35, 2.45, 2.6, 0.15, 0.2, ZLATO),
 		},
 	},
 }
 
+-- Zavlaha podle rozvrzeni: postrikovac v kazde druhe mezere, potom v kazde i s trubkou, nakonec mosty pres cele pole
+local function zavlaha(plan: Plan, stupen: number): { Kus }
+	local kusy: { Kus } = {}
+	local n = #plan.mezery
+	if stupen >= 3 then
+		local sirka = plan.strana - 1.2
+		for _, posun in if plan.strana >= 14 then { -0.25, 0.25 } else { 0 } do
+			local z = plan.stredZ + 0.1 + posun * plan.delka
+			table.insert(kusy, k("SprinklerPole", plan.mezery[1], z, 0, 3.9, 0.35, 0.35, ZLATO))
+			table.insert(kusy, k("SprinklerPole", plan.mezery[n], z, 0, 3.9, 0.35, 0.35, ZLATO))
+			table.insert(kusy, k("SprinklerBeam", 0, z, 3.9, 4.2, sirka, 0.4, MODRA))
+			for _, x in plan.radky do
+				table.insert(kusy, k("SprinklerHead", x, z, 3.5, 3.9, 0.6, 0.6, TRUBKA))
+			end
+			table.insert(kusy, k("SprinklerTank", 0, z, 4.2, 5, 1.4, 1.1, MODRA))
+			table.insert(kusy, k("SprinklerBand", 0, z, 4.5, 4.7, 1.5, 1.2, ZLATO))
+		end
+		return kusy
+	end
+	for i, x in plan.mezery do
+		if stupen >= 2 then
+			table.insert(kusy, k("SprinklerPipe", x, plan.stredZ, 0, 0.2, 0.25, plan.delka - 0.2, TRUBKA))
+		elseif i % 2 == 0 then
+			continue
+		end
+		local vrch, sirka = if stupen >= 2 then 2.7 else 2.5, if stupen >= 2 then 1.3 else 1
+		table.insert(kusy, k("SprinklerPole", x, plan.stredZ + 0.5, 0, vrch, 0.3, 0.3, TRUBKA))
+		table.insert(kusy, k("SprinklerHead", x, plan.stredZ + 0.5, vrch, vrch + 0.3, sirka, 0.35, MODRA))
+	end
+	return kusy
+end
+
 -- Kapky z postrikovace. V nahledech (ViewportFrame) se castice nekresli, vadit tam nemuzou.
-local function kapky(hlavice: Instance, stupen: number)
+local function kapky(hlavice: Instance, stupen: number, hlavic: number)
 	local zdroj = Instance.new("ParticleEmitter")
 	zdroj.Name = "Water"
 	zdroj.Color = ColorSequence.new(rgb(150, 214, 255))
 	zdroj.Size = NumberSequence.new(0.14)
 	zdroj.Transparency = NumberSequence.new(0.2, 0.7)
 	zdroj.Lifetime = NumberRange.new(0.5, 0.8)
-	zdroj.Rate = 4 + 2 * stupen
+	zdroj.Rate = (4 + 2 * stupen) * math.min(1, 3 / hlavic)
 	zdroj.Speed = NumberRange.new(2, 3.5)
 	zdroj.EmissionDirection = Enum.NormalId.Bottom
 	zdroj.SpreadAngle = Vector2.new(55, 55)
@@ -513,22 +766,32 @@ end
 
 -- Vybava jedne farmy. farma = zaznam ze zahony (stupne v polich kropeni, puda a strasak).
 -- obri = na poli roste obri plodina: postrikovac a kompost jsou pod ni a nekresli se. jen = id jedine vybavy.
-function Uroda.vybava(rodic: Instance, misto: CFrame, farma: any, obri: boolean?, jen: string?)
-	for id, stupne in VYBAVA do
-		if (jen and jen ~= id) or (obri and id ~= "strasak") then
+function Uroda.vybava(rodic: Instance, misto: CFrame, farma: any, obri: boolean?, jen: string?, strana: number?)
+	local plan = Uroda.plan(strana)
+	for _, v in Plodiny.VYBAVA do
+		local id = v.id
+		local stupen = Plodiny.stupen(farma, id)
+		if stupen == 0 or (jen and jen ~= id) or (obri and id ~= "strasak") then
 			continue
 		end
-		local stupen = Plodiny.stupen(farma, id)
-		local kusy = stupne[stupen]
-		if kusy then
-			slozit(rodic, misto, kusy)
-			if id == "kropeni" then
-				for _, dil in rodic:GetChildren() do
-					if dil.Name == "SprinklerHead" then
-						kapky(dil, stupen)
-					end
+		if id == "kropeni" then
+			slozit(rodic, misto, zavlaha(plan, stupen))
+			local hlavice: { Instance } = {}
+			for _, dil in rodic:GetChildren() do
+				if dil.Name == "SprinklerHead" then
+					table.insert(hlavice, dil)
 				end
 			end
+			for _, dil in hlavice do
+				kapky(dil, stupen, #hlavice)
+			end
+		elseif VYBAVA[id] then
+			local kde, m = if id == "puda" then plan.kompost else plan.strasak, plan.vybava
+			local kusy: { Kus } = {}
+			for _, kus in VYBAVA[id][stupen] or {} do
+				table.insert(kusy, k(kus.jmeno, kde.X + kus.x * m, kde.Z + kus.z * m, kus.y0 * m, kus.y1 * m, kus.sx * m, kus.sz * m, kus.barva))
+			end
+			slozit(rodic, misto, kusy)
 		end
 	end
 end

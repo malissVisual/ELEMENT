@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Okna = require(script.Parent.Okna)
 local Sceny = require(script.Parent.Sceny)
@@ -71,7 +72,7 @@ end
 local VECI: { Vec } = {
 	{ jmeno = "Build", kdy = function(s) return s.startHotov ~= false end },
 	{ jmeno = "Hrad", kdy = function(s) return #s.habitaty > 0 or #s.tvorove > 0 end },
-	{ jmeno = "Farma", kdy = function(s) return #s.zahony > 0 end },
+	{ jmeno = "Farma", kdy = function(s) return Stavenist.maFarmu(s.zahony) end },
 	{ jmeno = "Sbirka", kdy = function(s) return #s.tvorove > 0 end },
 	{ jmeno = "Pocasi", kdy = function(s) return #s.tvorove > 0 end, tise = true },
 	{ jmeno = "Obchod", kdy = function(s) return nejvyssi(s) >= 2 end },

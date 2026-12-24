@@ -621,7 +621,7 @@ local function farma(o: Ostrov, model: Instance, ticho: boolean): boolean
 		end
 		nejaky = true
 		local deska = model:FindFirstChild("Zahon_" .. cislo)
-		local urovenAtribut = dum:GetAttribute("Uroven")
+		local urovenAtribut = dum:GetAttribute("Pokrok") -- uroven, velikost a vybava dohromady (Systems/Farma)
 		if not deska or not deska:IsA("BasePart") or typeof(urovenAtribut) ~= "number" then
 			continue
 		end
@@ -635,16 +635,14 @@ local function farma(o: Ostrov, model: Instance, ticho: boolean): boolean
 		if naStavenisti(dum) then
 			continue
 		elseif udalost == "prestavba" then
-			-- Vylepseni: prestavi se jen domek, zahon s plotem zustava
-			spustit(o, klic, udalost, dum, dum, vsechno)
+			-- Vylepseni: farma je vetsi, proto se prestavi cela
+			spustit(o, klic, udalost, dum, model, patri)
 		elseif udalost then
 			spustit(o, klic, udalost, dum, model, patri)
 		else
 			-- Farma se prestavela uprostred efektu: ten pokracuje na novem modelu se stejnym casem
 			local a = animace[`{o.id}/{klic}`]
-			if a and a.druh == "prestavba" then
-				pripojit(a, dum, dum, vsechno)
-			elseif a then
+			if a then
 				pripojit(a, dum, model, patri)
 			end
 		end

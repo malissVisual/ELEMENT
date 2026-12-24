@@ -110,6 +110,7 @@ local lista = {
 	-- Ozdoby: karta Decor v hlavni rade otevre dalsi radu karet se sipkou zpet, po `kusu` kartach
 	ozdoby = false,
 	kusu = 4,
+	otoceni = { id = "", r = 0 }, -- jak hrac otocil posledni ozdobu: dalsi stejna zacne stejne
 	stranka = 1,
 	kartaOzdob = nil :: KartaStavby.Karta?,
 	kartyOzdob = {} :: { KartaStavby.Karta },
@@ -490,6 +491,9 @@ local function urovenUmisteni(s: Stav, u: Umisteni): number
 		local h = najitHabitat(s, u.presun)
 		return if h then h.uroven else 1
 	end
+	if u.typ == "zahon" and u.presun and s.zahony[u.presun] then
+		return Stavby.velikostFarmy(s.zahony[u.presun] :: any) -- farma zabira tolik, kolik uz vyrostla
+	end
 	return if u.typ == "ozdoba" then Dekorace.index(u.element) or 1 else 1
 end
 
@@ -692,7 +696,7 @@ local function postavitNahled(s: Stav, u: Umisteni, misto: CFrame, uroven: numbe
 	local h = if u.typ == "habitat" and u.presun then najitHabitat(s, u.presun) else nil
 	local farma = if u.typ == "zahon" and u.presun then s.zahony[u.presun] else nil
 	-- Presouvana stavba je skoro plna: vypada, ze ji hrac opravdu drzi
-	local model = KartaStavby.model(u.typ, if h then h.element else u.element, if farma then Plodiny.urovenFarmy(farma) else uroven, misto, if u.presun then 0.08 else PRUHLEDNOST_NAHLEDU)
+	local model = KartaStavby.model(u.typ, if h then h.element else u.element, if farma then Plodiny.urovenFarmy(farma) else uroven, misto, if u.presun then 0.08 else PRUHLEDNOST_NAHLEDU, if farma then Stavby.stranaFarmy(farma :: any) else nil)
 	-- Sipka pred vchodem: tri stupne od nejsirsiho, miri ven ze stavby
 	local pul = Stavby.strana(u.typ, uroven) / 2
 	table.clear(sipkaDveri)
@@ -1042,7 +1046,7 @@ function obnovit()
 			if h.o == vybrany then table.insert(potreba, { typ = "habitat", id = h.id, x = h.x, z = h.z, strana = Stavby.stranaHabitatu(h) }) end
 		end
 		for i, m in s.zahony do
-			if m.o == vybrany then table.insert(potreba, { typ = "zahon", id = i, x = m.x, z = m.z, strana = Stavby.ZAHON }) end
+			if m.o == vybrany and not (m :: any).plevel then table.insert(potreba, { typ = "zahon", id = i, x = m.x, z = m.z, strana = Stavby.stranaFarmy(m :: any) }) end
 		end
 		local a = s.arena
 		if a and a.o == vybrany then table.insert(potreba, { typ = "arena", id = 1, x = a.x, z = a.z, strana = Stavby.ARENA }) end
@@ -1288,7 +1292,7 @@ function obnovit()
 			kartaPruh.BackgroundColor3 = Druhy.BARVY_ELEMENTU[zivel] or list
 			kartaJmeno.Text = Texty.habitatZivlu(Druhy.JMENA_ELEMENTU[zivel] or ozHabitat.element)
 			hvezd, zHvezd = ozHabitat.uroven, Stavby.NEJVIC_UROVEN
-			kartaPopis.Text = Texty.kartaHabitatu(obyvatel(s, ozHabitat.id), Stavby.kapacita(ozHabitat.uroven), math.floor(ozHabitat.prijem * 60 + 0.5))
+			kartaPopis.Text = if lista.stavi and not lista.stavi.nova then Texty.STAVBA_UI.zavreno else Texty.kartaHabitatu(obyvatel(s, ozHabitat.id), Stavby.kapacita(ozHabitat.uroven), math.floor(ozHabitat.prijem * 60 + 0.5))
 		elseif oz.typ == "arena" then
 			kartaPruh.BackgroundColor3 = barvaAreny
 			kartaJmeno.Text = Texty.ARENA
@@ -1481,7 +1485,7 @@ local function nastehovat(id: number)
 	Sit.zprava("Presadit"):FireServer(kdo, h.id)
 	VyberDomova.usadit()
 	zvuk(0.85)
-	task.delay(0.6, function()
+	task.delay(0.4, function() -- dyl nez DOSEDNUTI ve VyberDomova
 		if presazuji == kdo then
 			presazuji = nil
 			VyberDomova.schovat()
@@ -1502,7 +1506,7 @@ local function zacitUmisteni(u: Umisteni)
 	vyberZivlu = u.typ == "habitat" and u.element ~= nil -- pri pokladani habitatu zustava videt vyber zivlu, potom zase hlavni rada
 	lista.ozdoby = lista.ozdoby and u.typ == "ozdoba" -- rada ozdob zustava otevrena i po postaveni: hrac jich stavi vic za sebou
 	odkrytStavbu()
-	u.r = 0
+	u.r = if u.typ == "ozdoba" and u.element == lista.otoceni.id then lista.otoceni.r else 0
 	if u.presun then
 		-- Presun zacina tam, kde stavba stoji, a s jejim otocenim
 		if u.typ == "habitat" then
@@ -1614,6 +1618,9 @@ local function potvrdit()
 		-- Stara podoba zustane schovana, dokud neprijde novy stav (jinak by na okamzik problikla na starem miste)
 		skrytoDo = os.clock() + 1.5
 	else
+		if u.typ == "ozdoba" then
+			lista.otoceni = { id = u.element or "", r = Stavby.otoceni(u.r) }
+		end
 		Sit.zprava("Postavit"):FireServer(u.typ, u.element, vybrany, u.x, u.z, Stavby.otoceni(u.r))
 	end
 	umisteni = nil
@@ -1719,7 +1726,7 @@ local function napovedaPresunu()
 				if not h.stavi then zkusit("habitat", h, Stavby.stranaHabitatu(h)) end
 			end
 			for i, m in s.zahony do
-				if not staviSe(s, "zahon", i) then zkusit("zahon", m, Stavby.ZAHON) end
+				if not staviSe(s, "zahon", i) and not (m :: any).plevel then zkusit("zahon", m, Stavby.stranaFarmy(m :: any)) end
 			end
 		end
 		bublina.Enabled = kde ~= nil and vyzev == 0
@@ -1766,7 +1773,7 @@ local function stavbaPod(pozice: Vector3): (string?, number, number)
 		end
 	end
 	for _, h in s.habitaty do zkusit("habitat", h.id, h, Stavby.stranaHabitatu(h)) end
-	for i, m in s.zahony do zkusit("zahon", i, m, Stavby.ZAHON) end
+	for i, m in s.zahony do if not (m :: any).plevel then zkusit("zahon", i, m, Stavby.stranaFarmy(m :: any)) end end
 	if s.arena then zkusit("arena", 1, s.arena, Stavby.ARENA) end
 	if s.chovna then zkusit("chovna", 1, s.chovna, Stavby.CHOVNA) end
 	if Stavby.dojo(s) then zkusit("dojo", 1, s.dojo, Stavby.DOJO) end

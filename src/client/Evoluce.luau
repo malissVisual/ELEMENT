@@ -680,7 +680,7 @@ function Evoluce.naJevisti(p: PopisJeviste): NaJevisti?
 			elseif cas < CAS.DOPAD then
 				hra.ztichnout()
 				cas = CAS.DOPAD
-			elseif cas > CAS.DOPAD + 1 then
+			elseif cas > CAS.DOPAD + 0.5 then
 				cas = math.max(cas, CAS.KONEC - NAVRAT)
 			end
 		end,

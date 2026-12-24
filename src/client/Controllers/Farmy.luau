@@ -35,7 +35,7 @@ local FAREM = 8
 local BLIZKO = 55
 local PODROBNYCH = 4
 local PREHLED = 0.5
-local POLOMER = 11 -- koule kolem farmy i s domkem a kourem
+local POLOMER = 15 -- koule kolem farmy i s domkem a kourem
 local KLID = 0.6 -- jak dlouho po objeveni se domek jeste nehybe (Vystavba si nejdriv zapise jeho dily)
 local LETU = 24 -- kolik plodu smi letet naraz
 local KOLIK: { [string]: number } = { bobule = 4, meloun = 4, dyne = 5, kukurice = 6, hvezda = 7 }
@@ -46,6 +46,7 @@ type Farma = {
 	ostrov: Instance,
 	zahon: BasePart,
 	misto: CFrame,
+	strana: number, -- strana pozemku (roste s urovni)
 	uroda: Instance,
 	dum: Instance,
 	stav: string,
@@ -120,7 +121,7 @@ local function zapsat(klic: string, ostrov: Instance, zahon: BasePart, uroda: In
 	local id, faze, vzacna = precist(stav)
 	local f: Farma = {
 		klic = klic, ostrov = ostrov, zahon = zahon, uroda = uroda, dum = dum,
-		misto = zahon.CFrame * CFrame.new(0, -Uroda.VRCH_ZAHONU / 2, 0),
+		misto = zahon.CFrame * CFrame.new(0, -Uroda.VRCH_ZAHONU / 2, 0), strana = math.round(zahon.Size.X + 0.2),
 		stav = stav, id = id, faze = faze, vzacna = vzacna,
 		rostliny = {}, spinavy = true, spojeni = {}, zmena = -10, videnOd = os.clock(),
 		domek = nil, kotva = nil, jiskry = nil, svetlo = nil, utrzeno = 0, skryta = false, dal = 0, prehled = 0, novy = false, mimo = false,
@@ -146,8 +147,9 @@ local function ozdobit(f: Farma, noc: number, podrobne: boolean)
 		dil.Name = "FarmGlow"
 		dil.Anchored, dil.CanCollide, dil.CanTouch, dil.CanQuery, dil.CastShadow = true, false, false, false, false
 		dil.Transparency = 1
-		dil.Size = Vector3.new(6.4, 1.6, 3.4)
-		dil.CFrame = f.misto * CFrame.new(0, 2.2, -1.3)
+		local plan = Uroda.plan(f.strana)
+		dil.Size = Vector3.new(f.strana - 1.6, 1.6, plan.delka - 0.8)
+		dil.CFrame = f.misto * CFrame.new(0, 2.2, plan.stredZ)
 		local jiskry = Instance.new("ParticleEmitter")
 		jiskry.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		jiskry.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 0) })
@@ -197,15 +199,16 @@ local function vyhodit(f: Farma, komu: Player?, kolik: number?, dolet: ((Vector3
 	local pocet = kolik or (KOLIK[f.id] or 4) + (if f.vzacna then 3 else 0)
 	pocet = math.min(pocet, LETU - #lety)
 	local stred = f.misto.Position
+	local plan = Uroda.plan(f.strana)
 	for i = 1, pocet do
 		local model = ZivaFarma.plod(f.id, false, f.vzacna)
 		model:ScaleTo(if f.vzacna == "obri" then 0.95 else 0.7)
 		-- Strida se: ze dveri domku a z radku na poli
-		local mista = Uroda.mistaRostlin(f.vzacna)
+		local mista = Uroda.mistaRostlin(f.vzacna, f.strana)
 		local kde = mista[(i - 1) % #mista + 1]
-		local start = if i % 2 == 1 then f.misto * CFrame.new(-0.7, 1.4, 1) else f.misto * CFrame.new(kde.X, 1.6, kde.Z)
+		local start = if i % 2 == 1 then f.misto * CFrame.new(plan.dx - 0.7, 1.4, plan.domekOd) else f.misto * CFrame.new(kde.X, 1.6, kde.Z)
 		local uhel = (i / pocet) * 2 * math.pi + nahoda:NextNumber(-0.3, 0.3)
-		local bod = f.misto * CFrame.new(math.cos(uhel) * 2.9, 1.2, -2.6 + math.sin(uhel) * 1.9)
+		local bod = f.misto * CFrame.new(math.cos(uhel) * 2.9, 1.2, plan.predek + 0.7 + math.sin(uhel) * 1.9)
 		model:PivotTo(start)
 		model.Parent = slozka
 		table.insert(lety, {
@@ -318,7 +321,7 @@ local function prohlednout(oko: Vector3)
 		local stavi = k.dum:GetAttribute("Efekt") ~= nil and k.dum:GetAttribute("EfektHotov") ~= true
 		if not ted.domek and not stavi and os.clock() - ted.videnOd > KLID then
 			local uroven = k.dum:GetAttribute("Uroven")
-			ted.domek = ZivaFarma.domek(k.dum, ted.misto, if typeof(uroven) == "number" then uroven else 1)
+			ted.domek = ZivaFarma.domek(k.dum, ted.misto, if typeof(uroven) == "number" then uroven else 1, ted.strana)
 		end
 		local domek = ted.domek
 		if domek then
@@ -382,7 +385,7 @@ local function krokFarmy(f: Farma, ted: number, dt: number, noc: number)
 	if f.spinavy then
 		f.spinavy = false
 		vratitRostliny(f)
-		f.rostliny = ZivaFarma.rostliny(f.uroda, f.misto, f.vzacna)
+		f.rostliny = ZivaFarma.rostliny(f.uroda, f.misto, f.vzacna, f.strana)
 	end
 	local skryta = f.zahon.LocalTransparencyModifier > 0.5 -- hrac farmu prave prenasi
 	f.skryta = skryta
@@ -395,7 +398,7 @@ local function krokFarmy(f: Farma, ted: number, dt: number, noc: number)
 		if f.faze < Uroda.ZRALA then
 			local do_, cas = f.uroda:GetAttribute("Do"), f.uroda:GetAttribute("Cas")
 			if typeof(do_) == "number" and typeof(cas) == "number" and cas > 0 then
-				mera = Uroda.mera(f.id, f.faze, 1 - (do_ - workspace:GetServerTimeNow()) / cas, f.vzacna)
+				mera = Uroda.mera(f.id, f.faze, 1 - (do_ - workspace:GetServerTimeNow()) / cas, f.vzacna, f.strana)
 			end
 		end
 		local u = (ted - f.zmena) / 0.45
@@ -414,7 +417,7 @@ local function krokFarmy(f: Farma, ted: number, dt: number, noc: number)
 	if domek then
 		local vrch: number? = nil
 		if f.vzacna == "obri" and f.utrzeno == 0 then
-			vrch = Uroda.VRCH_ZAHONU + Uroda.HREBEN + Uroda.vyska(f.id, f.faze, f.vzacna) * mera
+			vrch = Uroda.VRCH_ZAHONU + Uroda.HREBEN + Uroda.vyska(f.id, f.faze, f.vzacna, f.strana) * mera
 		end
 		ZivaFarma.krokDomku(domek, ted, dt, noc, true, vrch, davka)
 	end

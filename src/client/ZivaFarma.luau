@@ -111,8 +111,8 @@ export type Rostlina = { s: Skupina, faze: number, plody: { number }, svit: numb
 local PLOD: { [string]: boolean } = { Fruit = true, Glow = true }
 
 -- misto = stred farmy na povrchu travy. Dily rozdeli k nejblizsi rostline.
-function ZivaFarma.rostliny(uroda: Instance, misto: CFrame, vzacna: string?): { Rostlina }
-	local mista = Uroda.mistaRostlin(vzacna)
+function ZivaFarma.rostliny(uroda: Instance, misto: CFrame, vzacna: string?, strana: number?): { Rostlina }
+	local mista = Uroda.mistaRostlin(vzacna, strana)
 	local hromadky: { { BasePart } } = {}
 	for i in mista do
 		hromadky[i] = {}
@@ -254,7 +254,11 @@ type Slepice = {
 }
 
 -- Kudy se da po farme chodit: pruh pred radky a dve mezery mezi nimi
-local BODY = { Vector2.new(-2.6, -3.5), Vector2.new(-1.2, -3.5), Vector2.new(1.2, -3.5), Vector2.new(2.6, -3.5), Vector2.new(-1.2, -2.1), Vector2.new(1.2, -2.1) }
+local function body(plan: Uroda.Plan): { Vector2 }
+	local kraj, vlevo, vpravo = plan.radky[#plan.radky] + 0.2, plan.mezery[1], plan.mezery[#plan.mezery]
+	local pruh, vmezere = plan.predek - 0.2, plan.predek + 1.2 + (plan.delka - 4.2) * 0.5
+	return { Vector2.new(-kraj, pruh), Vector2.new(vlevo, pruh), Vector2.new(vpravo, pruh), Vector2.new(kraj, pruh), Vector2.new(vlevo, vmezere), Vector2.new(vpravo, vmezere) }
+end
 local SOUSEDE = { { 2 }, { 1, 3, 5 }, { 2, 4, 6 }, { 3 }, { 2 }, { 3 } }
 local KRK = CFrame.new(0, 0.8, -0.2)
 -- Hejno podle urovne domku: "kure", nebo barva slepice
@@ -266,12 +270,12 @@ local HEJNO: { { Color3 | string } } = {
 	{ rgb(255, 206, 84), "kure", "kure" },
 }
 
-local function slepice(rodic: Instance, druh: Color3 | string, bod: number): Slepice
+local function slepice(rodic: Instance, druh: Color3 | string, bod: number, kde: Vector2): Slepice
 	local kure = typeof(druh) == "string"
 	local telo = if typeof(druh) == "Color3" then druh else rgb(255, 224, 96)
 	local s: Slepice = {
 		dily = {}, mista = {}, hlava = {}, kure = kure,
-		x = BODY[bod].X, y = 0.4, z = BODY[bod].Y, uhel = 0, bod = bod, cil = bod, doKdy = 0, zobe = false, faze = nahoda:NextNumber(0, 6),
+		x = kde.X, y = 0.4, z = kde.Y, uhel = 0, bod = bod, cil = bod, doKdy = 0, zobe = false, faze = nahoda:NextNumber(0, 6),
 	}
 	local m = if kure then 0.55 else 1
 	local function dil(jmeno: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, barva: Color3, hlava: boolean)
@@ -298,11 +302,11 @@ local function slepice(rodic: Instance, druh: Color3 | string, bod: number): Sle
 end
 
 -- vrchObra = vyska vrsku obri plodiny nad travou: slepice si na ni sedne, kurata zustanou v rohu
-local function krokSlepice(s: Slepice, misto: CFrame, t: number, dt: number, spi: boolean, raduje: boolean, vrchObra: number?, d: Davka)
+local function krokSlepice(s: Slepice, plan: Uroda.Plan, mista: { Vector2 }, misto: CFrame, t: number, dt: number, spi: boolean, raduje: boolean, vrchObra: number?, d: Davka)
 	local cx: number, cz: number, cy: number
 	local chuze = false
 	if vrchObra and not s.kure then
-		cx, cz, cy = Uroda.MISTO_OBRA.X, Uroda.MISTO_OBRA.Z, vrchObra
+		cx, cz, cy = plan.obr.X, plan.obr.Z, vrchObra
 		s.x += (cx - s.x) * math.min(1, dt * 5)
 		s.z += (cz - s.z) * math.min(1, dt * 5)
 		s.uhel += (0 - s.uhel) * math.min(1, dt * 4)
@@ -316,7 +320,7 @@ local function krokSlepice(s: Slepice, misto: CFrame, t: number, dt: number, spi
 			s.cil = volby[nahoda:NextInteger(1, #volby)]
 			s.zobe = false
 		end
-		cx, cz = BODY[s.cil].X, BODY[s.cil].Y
+		cx, cz = mista[s.cil].X, mista[s.cil].Y
 		local dx, dz = cx - s.x, cz - s.z
 		local dal = math.sqrt(dx * dx + dz * dz)
 		if dal > 0.05 then
@@ -331,7 +335,7 @@ local function krokSlepice(s: Slepice, misto: CFrame, t: number, dt: number, spi
 			s.doKdy = t + nahoda:NextNumber(1.2, 4)
 			s.zobe = nahoda:NextNumber() < 0.75
 		end
-		cy = if s.z > -3.2 then Uroda.VRCH_ZAHONU + Uroda.HREBEN else Uroda.VRCH_ZAHONU
+		cy = if s.z > plan.predek + 0.1 then Uroda.VRCH_ZAHONU + Uroda.HREBEN else Uroda.VRCH_ZAHONU
 	end
 	s.y += (cy - s.y) * math.min(1, dt * 10)
 	local skok, klop, zob = 0, 0, 0
@@ -366,6 +370,8 @@ type Okno = { dil: BasePart, barva: Color3, material: Enum.Material, prah: numbe
 export type Domek = {
 	misto: CFrame,
 	uroven: number,
+	plan: Uroda.Plan,
+	body: { Vector2 }, -- kudy chodi slepice
 	dily: { BasePart }, -- nehybne dily, posunou se jen pri radostnem poskoku
 	cile: { CFrame },
 	tocne: { Tocna },
@@ -384,9 +390,10 @@ local OSY: { [string]: { string } } = { MillSail = { "MillAxle", "mlyn" }, PumpS
 local SVIT = rgb(255, 214, 120)
 local KOURE = 4
 
-function ZivaFarma.domek(dum: Instance, misto: CFrame, uroven: number): Domek
+function ZivaFarma.domek(dum: Instance, misto: CFrame, uroven: number, strana: number?): Domek
+	local plan = Uroda.plan(strana)
 	local dm: Domek = {
-		misto = misto, uroven = uroven, dily = {}, cile = {}, tocne = {}, okna = {}, komin = nil, koure = {}, slepice = {},
+		misto = misto, uroven = uroven, plan = plan, body = body(plan), dily = {}, cile = {}, tocne = {}, okna = {}, komin = nil, koure = {}, slepice = {},
 		skokOd = -10, raduje = 0, skace = false, skryto = false,
 	}
 	for _, dil in dum:GetChildren() do
@@ -420,7 +427,8 @@ function ZivaFarma.podrobne(dm: Domek, rodic: Instance)
 	end
 	if #dm.slepice == 0 then
 		for i, druh in HEJNO[math.clamp(dm.uroven, 1, #HEJNO)] do
-			table.insert(dm.slepice, slepice(rodic, druh, ({ 2, 4, 1 })[i] or 1))
+			local bod = ({ 2, 4, 1 })[i] or 1
+			table.insert(dm.slepice, slepice(rodic, druh, bod, dm.body[bod]))
 		end
 	end
 	local komin = dm.komin
@@ -520,7 +528,7 @@ function ZivaFarma.krokDomku(dm: Domek, t: number, dt: number, noc: number, hyba
 		end
 	end
 	for _, s in dm.slepice do
-		krokSlepice(s, dm.misto, t, dt, noc > 0.6, t < dm.raduje, vrchObra, d)
+		krokSlepice(s, dm.plan, dm.body, dm.misto, t, dt, noc > 0.6, t < dm.raduje, vrchObra, d)
 	end
 end
 

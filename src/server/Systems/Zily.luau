@@ -1,5 +1,5 @@
 --!strict
--- Krystalove zily v jeskyni Crystal Mine (zadani autora 24. 12.): majitel je kope krumpacem, uder - krok - uder
+-- Krystalove zily v jeskyni Crystal Mine (zadani autora 24. 12.): majitel je kope krumpacem, uder - pauza - uder
 -- (Systems/Kopani). Kolik daji a kdy dorostou, urcuje Shared.Dul, modely jsou v Shared.Jeskyne.
 -- Casy dorusteni jsou v profilu (data.zily), takze je odchod ze hry nezrychli. Rozdelana zila (udery) se nepamatuje.
 -- Zlata zila da trikrat tolik. Po vytezeni obcas vyleti krystalovy netopyr: kdo ho chytne, ma krystaly navic.

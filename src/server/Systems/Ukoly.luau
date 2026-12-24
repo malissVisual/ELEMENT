@@ -16,6 +16,7 @@ local Nastenka = require(ReplicatedStorage.Shared.Nastenka)
 local Pravidla = require(ReplicatedStorage.Shared.Ukoly)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Brzda = require(script.Parent.Parent.Brzda)
@@ -59,11 +60,11 @@ local function jde(data: Data.DataHrace, p: Pravidla.Predloha): boolean
 	if druh == "coins" then
 		return prijem(data) > 0
 	elseif druh == "harvest" then
-		return #data.zahony > 0
+		return Stavenist.maFarmu(data.zahony)
 	elseif druh == "feed" then
 		for _, tvor in data.tvorove do
 			if tvor.level < Config.TVOROVE.MAX_LEVEL then
-				return #data.zahony > 0
+				return Stavenist.maFarmu(data.zahony)
 			end
 		end
 		return false

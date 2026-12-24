@@ -1,8 +1,9 @@
 --!strict
 -- Vez v pravem rohu ostrova a jeji dvur (zadani autora 24. 12.: "hrad na zacatku ostrova na pravy roh, zezadu
 -- k nemu nebude pristup a u nej bude ctverec ohraniceni, kde jsem v safe zone").
--- Vez stoji zady k brehu a vraty (mistni -Z veze) k ceste. Kolem ni je hradba, jeji bocni zdi vedou
--- az ke brehu a tam je spojuje nizsi pobrezni hradba misto bileho plotu (autor 24. 12.). Ctverec pred vraty je jen vyznaceny na zemi (autor 24. 12.:
+-- Vez stoji zady k brehu a vraty (mistni -Z veze) k ceste. Hradba je jen jedna: na brehu nahrazuje bily plot ostrova
+-- od branky u clunu az za vez, takze vez stoji v ni a zadne zdi mezi vezi a hradbou nejsou (autor 24. 12.: "ten hrad
+-- at je jakoby v plotu, a ne ze hrad ma svuj vlastni plot"). Ctverec pred vraty je jen vyznaceny na zemi (autor 24. 12.:
 -- "safe zona tak tu jenom ohranic bez hradeb") a da se do nej vejit odkudkoli. Uvnitr ctverce a pod vezi hrace
 -- nic nehoni: ptaji se na to slepice (Controllers/Slepice) i prisery (Systems/Prisery).
 -- Souradnice jsou mistni souradnice Farmlandu (Obrys): -Z k clunu. Hrac od mola hledi k +Z, takze vpravo ma -X.
@@ -51,17 +52,16 @@ function Dvur.vchod(): Vector3
 	return Vector3.new(Dvur.X0, 0, STRED_Z)
 end
 
--- Bocni zdi hradby (mistni souradnice Farmlandu): jedna jde ke clunu po x = KRIDLO_X, druha k brehu po z = KRIDLO_Z
-local KRIDLO_X, KRIDLO_Z = -26, -28.3
+-- Konce hradby (mistni souradnice Farmlandu): u branky ke clunu a za vezi, kde zacina parcela a pokracuje bily plot
+local KONEC_X, KONEC_Z = -12.4, -28.3
 
--- Od kolika do kolika stupnu (jako Ploty.bod) stoji na care plotu pobrezni hradba. Konce jsou tam, kde caru
--- protnou bocni zdi, stoji v nich narozni vezicky.
+-- Od kolika do kolika stupnu (jako Ploty.bod) stoji na care plotu hradba. Na obou koncich je basta.
 function Dvur.breh(): (number, number)
 	local od, po = 180, 270
-	while Ploty.bod(od).X > KRIDLO_X do
+	while Ploty.bod(od).X > KONEC_X do
 		od += 0.25
 	end
-	while Ploty.bod(po).Y > KRIDLO_Z do
+	while Ploty.bod(po).Y > KONEC_Z do
 		po -= 0.25
 	end
 	return od, po
@@ -148,55 +148,20 @@ function Dvur.postavit(rodic: Instance, povrch: CFrame)
 			kus("RampartIvy", 0.6, v * 0.55, podel * 0.4, 2.16, podel * 0.2, MECH)
 		end
 	end
-	-- Rovna zed z bodu do bodu. Vyska jde plynule od `v0` k `v1`.
-	local function hradba(ax: number, az: number, bx: number, bz: number, v0: number, v1: number)
-		local podelX = ax ~= bx
-		local delka = math.abs(bx - ax) + math.abs(bz - az)
-		local kusu = math.max(1, math.round(delka / 3.6))
-		local podel = delka / kusu
-		for i = 1, kusu do
-			local t = (i - 0.5) / kusu
-			local x, z = ax + (bx - ax) * t, az + (bz - az) * t
-			local v = math.floor((v0 + (v1 - v0) * t) * 2 + 0.5) / 2
-			kusHradby(CFrame.new(-x, 0, z) * CFrame.Angles(0, if podelX then math.pi else -math.pi / 2, 0), podel, v, i, 1.5)
-		end
-	end
-	-- Narozni vezicka hradby s modrym praporem
-	local function naroz(x: number, z: number, v: number)
-		dil("RampartTower", x, -1.5, z, 5, 3, 5, KAMEN_TMAVY, true)
-		dil("RampartTower", x, 1.5, z, 4.4, v - 1.5, 4.4, KAMEN, true)
-		dil("RampartTowerTop", x, v, z, 5.4, 0.7, 5.4, KAMEN_SVETLY, true)
-		for _, r in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			dil("RampartMerlon", x + r[1] * 1.95, v + 0.7, z + r[2] * 1.95, 1.4, 1.2, 1.4, KAMEN, true)
-		end
-		dil("YardBanner", x - 2.3, v - 5, z, 0.2, 4, 1.8, MODRA)
-		dil("YardBanner", x - 2.4, v - 3.4, z, 0.2, 1, 1, ZLATA)
-	end
-	local ZADNI, LEVA, PRAVA = 40, KRIDLO_Z, -57.6 -- hradba za vezi a po jejich bocich, tesne za rezervou hradu
-	local KRIDLO = -KRIDLO_X
-	hradba(27, LEVA, ZADNI - 2.2, LEVA, 7, 8)
-	hradba(ZADNI, LEVA - 2.4, ZADNI, PRAVA + 2.2, 8, 8)
-	hradba(ZADNI - 2.2, PRAVA, KRIDLO + 2.2, PRAVA, 8, 7)
-	naroz(ZADNI, LEVA - 1.6, 10.5)
-	naroz(ZADNI, PRAVA, 10.5)
-	naroz(KRIDLO, PRAVA, 9)
-	-- Pobrezni hradba na care plotu: nizsi nez hradba u veze, at je pres ni videt more a da se preskocit
+	-- Hradba na care plotu: da se pres ni preskocit a je pres ni videt more
 	local od, po = Dvur.breh()
-	local V_BREH, V_ROH, V_PROSTRED = 4, 7, 6
-	local a, b, prostred = Ploty.bod(od), Ploty.bod(po), Ploty.bod((od + po) / 2)
-	hradba(-b.X, LEVA, ZADNI + 2.2, LEVA, 5, 7)
-	hradba(KRIDLO, PRAVA - 2.2, KRIDLO, a.Y, 6.5, 5)
-	naroz(KRIDLO, a.Y + 0.6, V_ROH)
-	naroz(-b.X - 0.6, LEVA, V_ROH)
-	naroz(-prostred.X - 0.6, prostred.Y + 0.6, V_PROSTRED)
-	local delka, minuly = 0, a
-	for k = 1, 64 do
-		local bod = Ploty.bod(od + (po - od) * k / 64)
+	local V_BREH = 5
+	local KROKU = 128
+	local delka, minuly = 0, Ploty.bod(od)
+	local ujeto = { 0 } -- delka hradby od zacatku k bodu k
+	for k = 1, KROKU do
+		local bod = Ploty.bod(od + (po - od) * k / KROKU)
 		delka += (bod - minuly).Magnitude
+		ujeto[k + 1] = delka
 		minuly = bod
 	end
 	local kusu = math.round(delka / 4.2)
-	minuly = a
+	minuly = Ploty.bod(od)
 	for i = 1, kusu do
 		local bod = Ploty.bod(od + (po - od) * i / kusu)
 		local stred, smer = (minuly + bod) / 2, bod - minuly
@@ -204,6 +169,40 @@ function Dvur.postavit(rodic: Instance, povrch: CFrame)
 		kusHradby(CFrame.new(stred.X, 0, stred.Y) * CFrame.Angles(0, math.atan2(-smer.Y, smer.X), 0), smer.Magnitude + 0.7, V_BREH + i % 2 * 0.06, i, 3)
 		minuly = bod
 	end
+	-- Basta na hradbe natocena podle brehu, s modrym praporem do nadvori i k mori. v = vyska.
+	local function basta(stupne: number, v: number)
+		local bod = Ploty.bod(stupne)
+		local misto = CFrame.lookAt(Vector3.new(bod.X, 0, bod.Y), Vector3.new(bod.X * 2, 0, bod.Y * 2)) * CFrame.new(0, 0, -0.6) -- -Z miri k mori
+		local function kus(jmeno: string, x: number, spodek: number, z: number, sx: number, sy: number, sz: number, barva: Color3, pevny: boolean?)
+			local p = Studs.dil(model, jmeno, povrch * misto * CFrame.new(x, spodek + sy / 2, z), Vector3.new(sx, sy, sz), barva)
+			if not pevny then
+				p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+			end
+		end
+		kus("RampartTower", 0, -3, 0, 5, 4.5, 5, KAMEN_TMAVY, true)
+		kus("RampartTower", 0, 1.5, 0, 4.4, v - 1.5, 4.4, KAMEN, true)
+		kus("RampartTowerTop", 0, v, 0, 5.4, 0.7, 5.4, KAMEN_SVETLY, true)
+		for _, r in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			kus("RampartMerlon", r[1] * 1.95, v + 0.7, r[2] * 1.95, 1.4, 1.2, 1.4, KAMEN, true)
+		end
+		for _, s in { -1, 1 } do
+			kus("YardBanner", 0, v - 4.4, s * 2.3, 1.8, 4, 0.2, MODRA)
+			kus("YardBanner", 0, v - 2.8, s * 2.4, 1, 1, 0.2, ZLATA)
+		end
+	end
+	-- Uhel, ve kterem je za sebou dany podil delky hradby
+	local function uhel(podil: number): number
+		for k = 1, KROKU do
+			if ujeto[k + 1] >= delka * podil then
+				return od + (po - od) * k / KROKU
+			end
+		end
+		return po
+	end
+	basta(od, 6.5) -- u branky nizsi, at z mista, kde se hrac objevi, je videt vez
+	basta(uhel(1 / 3), 8.5)
+	basta(uhel(2 / 3), 8.5)
+	basta(po, 7.5)
 
 	-- Hrad srostly s ostrovem (autor 24. 12.): hradba vyrusta ze skaly, ta klesa do pisku a porusta travou.
 	-- Jen vzhled, nahoda ma pevne seminko, takze vsechny ostrovy vypadaji stejne.
@@ -252,36 +251,20 @@ function Dvur.postavit(rodic: Instance, povrch: CFrame)
 			kvadr("CastleIvy", zaklad * CFrame.new(1.2, 0, 1.12), V_BREH - 1.9, Vector3.new(1.5, 2, 0.5), MECH)
 		end
 	end
-	-- Travnaty nasep s drny a kameny podel rovne zdi. strana = na kterou stranu od zdi (+1 / -1).
-	local function nasep(ax: number, az: number, bx: number, bz: number, strana: number)
-		local podelX = ax ~= bx
-		local dlouha = math.abs(bx - ax) + math.abs(bz - az)
-		local kusu_ = math.max(1, math.round(dlouha / 2.6))
-		for i = 1, kusu_ do
-			local t = (i - 0.5) / kusu_
-			local x, z = ax + (bx - ax) * t, az + (bz - az) * t
-			local siroky, vysoky = mezi(1, 2), mezi(0.5, 1.5)
-			local posun = strana * (1.2 + siroky / 2 - 0.2)
-			local misto = if podelX then CFrame.new(-x, 0, z + posun) else CFrame.new(-x - posun, 0, z)
-			local dal = dlouha / kusu_ + 0.2
-			local kamenny = i % 4 == 2
-			kvadr(if kamenny then "CastleRock" else "CastleGrass", misto, -0.2, if podelX then Vector3.new(dal, vysoky + 0.2, siroky) else Vector3.new(siroky, vysoky + 0.2, dal), if kamenny then SKALA[i % #SKALA + 1] elseif i % 2 == 0 then TRAVA else TRAVA_TMAVA)
-		end
+	-- Jedno nadvori: dlazba dvora obchazi vez a pokracuje za ni az k hradbe. U hradby zbyva pruh travy.
+	local VEZ_X, VEZ_Z = -Config.HRAD.X + Config.HRAD.PUL_HLOUBKY, Dvur.Z0 - dz -- zadni stena veze, rada dlazdic hned vedle ni
+	local function vHradbe(x: number, z: number): boolean
+		return math.sqrt(x * x + z * z) < Ploty.bod(math.deg(math.atan2(-x, z))).Magnitude - 1.6
 	end
-	nasep(27, LEVA, -b.X - 3, LEVA, 1) -- ven k arene
-	nasep(ZADNI + 3, LEVA, -b.X - 3, LEVA, -1)
-	nasep(KRIDLO, PRAVA - 3, KRIDLO, a.Y + 3, -1) -- ven k molu
-	nasep(KRIDLO, PRAVA - 3, KRIDLO, a.Y + 3, 1)
-	nasep(ZADNI, LEVA - 5, ZADNI, PRAVA + 3, 1)
-	nasep(ZADNI - 3, PRAVA, KRIDLO + 3, PRAVA, -1)
-	-- Osslapana dlazba v nadvorich mezi hradbami: u zdi husta, ke stredu ridne do travy
-	for i = 1, 26 do
-		local uKridla = i % 2 == 0
-		local x = if uKridla then nahoda:NextNumber(KRIDLO + 3, ZADNI - 1) else nahoda:NextNumber(ZADNI + 3, ZADNI + 12)
-		local z = if uKridla then nahoda:NextNumber(PRAVA - 9, PRAVA - 3) else nahoda:NextNumber(PRAVA + 4, LEVA - 4)
-		local r = math.sqrt(x * x + z * z)
-		if r < Ploty.bod(math.deg(math.atan2(-x, z))).Magnitude - 2.5 then
-			kvadr("CastlePaving", CFrame.new(-x, 0, z), -0.1, Vector3.new(mezi(1.5, 3), 0.2 + i % 3 * 0.03, mezi(1.5, 3)), if i % 3 == 0 then DLAZBA_2 else DLAZBA)
+	for i = -2, 6 do
+		for j = -4, 5 do
+			local x, z = VEZ_X + (i - 0.5) * dx, Dvur.Z0 + (j - 0.5) * dz
+			local zaVezi = i >= 1
+			local vedleVeze = z < VEZ_Z or (i == -2 and z < Dvur.Z0) -- rada u boku veze a jedna dlazdice, ktera ji spoji s dvorem
+			if (zaVezi or vedleVeze) and vHradbe(x - dx / 2, z - dz / 2) and vHradbe(x + dx / 2, z - dz / 2) and vHradbe(x - dx / 2, z + dz / 2) and vHradbe(x + dx / 2, z + dz / 2) then
+				local p = dil("YardFloor", x, 0, z, dx, 0.2, dz, if (i + j) % 2 == 0 then DLAZBA else DLAZBA_2)
+				p.CastShadow = false
+			end
 		end
 	end
 	model.Parent = rodic

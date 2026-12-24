@@ -52,7 +52,7 @@ local T = {
 local NEJVIC = Config.TVOROVE.MAX_LEVEL
 local JW, JH = 470, 242 -- jeviste
 local PX, PW = 494, 252 -- pravy sloupec
-local RYTMUS = 0.42 -- hazeni pri drzeni
+local RYTMUS = 0.3 -- hazeni pri drzeni (musi byt delsi nez ODSTUP)
 local PODRZENI = 0.35 -- po teto dobe drzeni zacne hazet samo
 local NARAZ = 4 -- kolik soust smi letet najednou
 local ODSTUP = 0.22 -- mezi zpravami serveru (ten bere jednu za 0,15 s)
@@ -455,7 +455,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 				ukazatOdhaleni(druh, pred)
 			end, function()
 				promenuje = false
-				poPromene = os.clock() + 0.6
+				poPromene = os.clock() + 0.3
 				schovatOdhaleni()
 				videnyLevel = ukazLevel
 				novyStav() -- behem promeny mohla prijit dalsi uroven

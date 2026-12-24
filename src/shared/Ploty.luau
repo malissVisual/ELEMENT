@@ -35,6 +35,15 @@ Ploty.PRAPOREK = rgb(232, 72, 72)
 -- Nizka ohradka kolem zahonu
 Ploty.ZAHON = { kul = DREVO, prkno = rgb(214, 170, 110), sirka = 0.6, vrch = 1.5, spodek = 0, prkna = { 0.6, 1.2 }, tloustka = 0.25, vyska = 0.3, roztec = 8 } :: Vzhled
 
+-- Ohradka roste s farmou (24. 12.): jedno prkno, dve prkna, bily plot, kamenna zidka a bila zidka se zlatymi sloupky
+Ploty.FARMY = {
+	{ kul = DREVO, prkno = rgb(188, 146, 96), sirka = 0.6, vrch = 1.3, spodek = 0, prkna = { 0.85 }, tloustka = 0.25, vyska = 0.3, roztec = 8 },
+	Ploty.ZAHON,
+	{ kul = rgb(250, 246, 234), prkno = rgb(244, 238, 222), sirka = 0.6, vrch = 1.9, spodek = 0, prkna = { 0.45, 0.95, 1.45 }, tloustka = 0.25, vyska = 0.32, roztec = 3.6 },
+	{ kul = rgb(128, 124, 118), prkno = rgb(164, 160, 150), sirka = 0.7, vrch = 1.9, spodek = 0, prkna = { 0.6 }, tloustka = 0.5, vyska = 1.2, roztec = 4.8 },
+	{ kul = rgb(255, 206, 84), prkno = rgb(244, 242, 232), sirka = 0.7, vrch = 2.2, spodek = 0, prkna = { 0.65 }, tloustka = 0.5, vyska = 1.3, roztec = 4.8 },
+} :: { Vzhled }
+
 Ploty.OD_BREHU = 1.5 -- plot stoji takhle daleko od okraje travy (stromy rostou az za nim)
 Ploty.PUL_BRANKY = 7 -- pul sirky mezery v plotu (most ma sirku 10)
 
@@ -322,14 +331,16 @@ end
 function Ploty.ohrada(rodic: Instance, misto: CFrame, strana: number, branka: number, vzhled: Vzhled)
 	local r = strana / 2 - vzhled.sirka / 2
 	local g = branka / 2
-	Ploty.cara(rodic, misto, {
-		Vector2.new(-g, -r),
-		Vector2.new(-r, -r),
-		Vector2.new(-r, r),
-		Vector2.new(r, r),
-		Vector2.new(r, -r),
-		Vector2.new(g, -r),
-	}, vzhled, false, false)
+	local rohy = { Vector2.new(-g, -r), Vector2.new(-r, -r), Vector2.new(-r, r), Vector2.new(r, r), Vector2.new(r, -r), Vector2.new(g, -r) }
+	local body: { Vector2 } = { rohy[1] }
+	for i = 2, #rohy do
+		local a, b = rohy[i - 1], rohy[i]
+		local kusu = math.max(1, math.ceil((b - a).Magnitude / vzhled.roztec - 0.01))
+		for k = 1, kusu do
+			table.insert(body, a:Lerp(b, k / kusu))
+		end
+	end
+	Ploty.cara(rodic, misto, body, vzhled, false, false)
 end
 
 return Ploty

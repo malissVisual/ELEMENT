@@ -231,7 +231,9 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	type Herec = { h: Scenka.Herec, klic: string, od: number }
 	type Role = { klic: string, druh: string, faze: number, vyska: number }
 	local herci: { [number]: { [number]: Herec } } = { [1] = {}, [-1] = {} }
+	local obsazeni: { [number]: { Role } } = { [1] = {}, [-1] = {} }
 	local function obsadit(strana: number, role: { Role })
+		obsazeni[strana] = role
 		local na = herci[strana]
 		for i = 1, Boj.TYM do
 			local chce = role[i]
@@ -239,12 +241,20 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			if ma and (not chce or ma.klic ~= chce.klic) then
 				ma.h.model:Destroy()
 				na[i] = nil
-				ma = nil :: any
 			end
-			if chce and not ma then
-				local h = Scenka.tvor(pohled, chce.druh, chce.faze, chce.vyska)
-				if h then
-					na[i] = { h = h, klic = chce.klic, od = os.clock() + (i - 1) * 0.12 }
+		end
+	end
+	-- Chybejici postavu postavi po jedne na snimek: sest modelu naraz by zaseklo otevreni okna
+	local function dostavit()
+		for i = 1, Boj.TYM do
+			for strana, role in obsazeni do
+				local chce = role[i]
+				if chce and not herci[strana][i] then
+					local h = Scenka.tvor(pohled, chce.druh, chce.faze, chce.vyska)
+					if h then
+						herci[strana][i] = { h = h, klic = chce.klic, od = os.clock() + (i - 1) * 0.08 }
+						return
+					end
 				end
 			end
 		end
@@ -353,7 +363,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 					local faze = if strazce then math.max(3, Druhy.faze(o.level)) else Druhy.faze(o.level)
 					-- Karty soupere drzi u praveho kraje, poradi jde zleva
 					m.f.Position = UDim2.fromOffset(W - 84 - (#souperi - i) * 78, 147)
-					Obrazky.portret(m.portret, o.druh, false, faze)
+					Obrazky.portretPozdeji(m.portret, o.druh, faze)
 					m.urovenText.Text = tostring(o.level)
 					m.prazdne.Text = ""
 					m.obtah.Color = if strazce then Styl.ZLATA else Styl.INK
@@ -418,7 +428,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				b.Parent = seznam
 				Styl.zaoblit(b, 12)
 				local obtah = Styl.obtah(b, Styl.INK, 2)
-				Obrazky.portret(Obrazky.misto(b, UDim2.fromOffset(47, 34), 66), radek.druh.id, false, Druhy.faze(radek.level))
+				Obrazky.portretPozdeji(Obrazky.misto(b, UDim2.fromOffset(47, 34), 66), radek.druh.id, Druhy.faze(radek.level))
 				local uroven = Styl.ram(b, "Level", 64, 3, 27, 21, Styl.INK, 7)
 				uroven.ZIndex = 4
 				local urovenText = Styl.text(uroven, "Text", 0, 1, 27, 19, 15)
@@ -475,7 +485,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			if radek then
 				local faze = Druhy.faze(radek.level)
 				bojovnici[i] = radek.b
-				Obrazky.portret(m.portret, radek.druh.id, false, faze)
+				Obrazky.portretPozdeji(m.portret, radek.druh.id, faze)
 				m.urovenText.Text = tostring(radek.level)
 				m.prazdne.Text = ""
 				vyhody(m.spodek, radek.druh, souperi, 22)
@@ -568,6 +578,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			return
 		end
 		local t = os.clock()
+		dostavit()
 		if bezAreny.Visible then
 			-- Prochazi ruinu od kraje ke kraji, na koncich se rozhledne a zaraduje
 			znakAreny.Rotation = math.sin(t * 1.6) * 5

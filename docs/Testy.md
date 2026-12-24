@@ -933,7 +933,7 @@ Místní sestavení, tlačítko **TEST**.
 
 1. **Čistý profil:** kamera ukáže slepičí dvorek vlevo a věž v pravém rohu. V panelu vlevo je úkol „Find your first egg“.
 2. **Hromádky:** kopni, popojdi, kopni. Držení klávesy nestačí. Prázdná hromádka napíše „Just worms! Try another pile.“, vejce je ve druhé nebo třetí.
-3. **Honička:** kohout zakokrhá a hejno běží za hráčem. Ve dvoře u věže je `Safe! They gave up.` a slepice to vzdají. Třetí klovnutí vrátí vejce do hlíny, další pokus je pomalejší. Vejce donesené k vratům věže se uloží do hnízda.
+3. **Honička:** kohout zakokrhá a běží za hráčem jen on, slepice se dál pasou (od 24. 12. 17:30). Ve dvoře u věže je `Safe! They gave up.` a kohout to vzdá. Třetí klovnutí vrátí vejce do hlíny, další pokus je pomalejší. Vejce donesené k vratům věže se uloží do hnízda.
 4. **Věž:** zezadu ke dveřím nevede cesta, dvůr má jeden vchod. Lucerny v noci nepřepalují.
 5. **Překážky:** úrovně 1 až 3 se liší velikostí i rudou, pod některými je bedna.
 6. **Příšery:** TEST → **Monster wave**. Hlína se třese, pak vylezou. Útok je F, levý klik, klepnutí nebo tlačítko s mečem. Parťák kouše sám. Zlato přijde po poslední ráně.
@@ -1011,8 +1011,8 @@ Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostř
 **Svět**
 
 1. [ ] **Kamenná hradba:** obejdi věž zezadu podél břehu. Místo bílého plotu tam stojí kamenná hradba s vežičkami, k moři nižší než u věže. Navazuje na boční zdi i na plot, nikde není díra, kterou by šlo projít nebo prokouknout.
-2. [ ] **Rozkopaná hromada:** postav se mezi dvě hromady nebo překážky a jednou udeř. Popojdi, kam tě pošle `Step, then hit!`, a kopej dál. Výzva zůstane na té rozkopané, dokud ji nedokopeš, teprve potom se nabídne sousední. Když od rozkopané odejdeš z dosahu, nabídne se zase nejbližší.
-3. [ ] **Bezpečný dvůr:** vykopej první vejce a vběhni do dvora u věže. Ukáže se `Safe! They gave up.` a slepice jdou domů. Potom TEST → **Monster wave**, nech se honit a vběhni do dvora: stejná hláška a všechny příšery se hned zahrabou, žádná nečeká u vchodu.
+2. [ ] **Rozkopaná hromada:** postav se mezi dvě hromady nebo překážky a jednou udeř. Zůstaň stát a po krátké pauze udeř znovu, krok stranou už potřeba není. Výzva zůstane na té rozkopané, dokud ji nedokopeš, teprve potom se nabídne sousední. Když od rozkopané odejdeš z dosahu, nabídne se zase nejbližší.
+3. [ ] **Bezpečný dvůr:** vykopej první vejce a vběhni do dvora u věže. Ukáže se `Safe! They gave up.` a kohout jde domů. Potom TEST → **Monster wave**, nech se honit a vběhni do dvora: stejná hláška a všechny příšery se hned zahrabou, žádná nečeká u vchodu.
 
 **Hlavní obrazovka**
 
@@ -1117,3 +1117,24 @@ Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostř
 14. [ ] **Dva hráči:** druhý hráč vidí hradbu, cizího mazlíčka i jeho útoky na příšery. Každý má vlastní úkoly, tým i keře pod svým náhledem. Dva souboje týmů naráz se nepletou a odchod jednoho hráče uprostřed boje druhému nic nepokazí.
 15. [ ] **Telefon:** simulovaný iPhone 16 na šířku, potom skutečný telefon. Projdi panel úkolů, krmení, kartu mazlíčka, výběr týmu, střídání v aréně a srdce nad tlačítkem útoku. Texty se vejdou, nic se nepřekrývá, tlačítka mají aspoň 44 × 44 px a otevřený seznam úkolů nezakrývá joystick ani skok.
 16. [ ] **Konzole:** po celém průchodu žádná nová chyba skriptu hry.
+
+## T69 Rostoucí farma a rychlejší hra (stále 0.44.1)
+
+Zaškrtnuté kroky prošly v Play 24. 12. s jedním hráčem na PC a zkušebním profilem.
+
+1. [x] **Zarostlá farma:** nová hra ukáže úkol `Clear your old farm`. Šest trsů jde vysekat z jednoho místa, potom se odemkne Farm a přijde úkol `Plant Berries`.
+2. [x] **Druhá farma při zarostlé první:** dlaždice Farm zůstane odemčená.
+3. [x] **Růst farmy:** úrovně 2 až 5 mají jiné pole, domek, plot a vybavení.
+4. [x] **Stavba zavírá:** farma ve stavbě nejde osít ani sklidit a plodina na ní neroste, ani při Growth Spurt. Výběh ve stavbě nevydělává.
+5. [x] **Dostavba mimo hru:** po načtení se farma dostaví a doroste, sousední ruina zůstane na místě.
+6. [x] **Kopání na místě:** překážka se rozbije bez kroku stranou.
+7. [x] **Hrad:** od moře i zevnitř jedna hradba, žádný druhý plot.
+8. [x] **Souboj:** tah asi 1,8 s, klepnutím 1,3 s. Po Continue se vrátí okno Battle s další zkouškou.
+9. [x] **Křížení:** po vyzvednutí vejce je vybraná stejná dvojice, rychlé druhé klepnutí neutratí zlato.
+10. [x] **Dojo:** nový útok má scénu, vylepšení proběhne přímo v okně.
+11. [x] **Ozdoby:** druhá stejná ozdoba začne se stejným otočením.
+12. [x] **Simulovaný iPhone 16:** hlavní obrazovka, Farm, Battle, souboj, Build, pokládání ozdoby a My Pets bez překryvů.
+13. [ ] **Nápis kapitána Blackwakea** se neobjeví přes otevřené okno, po zavření okna ano.
+14. [ ] **Přesun mazlíčka** mezi dvěma výběhy stejného živlu: přistání se neusekne.
+15. [ ] **Dva hráči:** druhý vidí zarostlou i rozestavěnou farmu souseda a nemůže na ní nic dělat.
+16. [ ] **Skutečný telefon.**

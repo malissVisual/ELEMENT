@@ -12,6 +12,7 @@ local Pocasi = require(ReplicatedStorage.Shared.Pocasi)
 local Poklady = require(ReplicatedStorage.Shared.Poklady)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
@@ -66,8 +67,9 @@ local function zalit(sekund: number)
 		local data = Data.data(hrac)
 		local zmena, dozralo = false, false
 		if data then
-			for _, pole in data.farma do
-				if pole.plodina ~= "" and pole.hotovo > ted then
+			for i, pole in data.farma do
+				-- Na farme, kde pracuje stavebnik, plodina ceka (Budovy.zavritFarmu)
+				if pole.plodina ~= "" and pole.hotovo > ted and Stavenist.otevrena(data.zahony[i]) then
 					pole.hotovo = math.max(ted, pole.hotovo - sekund * (Pocasi.RUST - 1))
 					zmena = true
 					dozralo = dozralo or pole.hotovo <= ted
