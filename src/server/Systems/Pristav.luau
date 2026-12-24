@@ -1,5 +1,5 @@
 --!strict
--- Verejny pristav, pristani pred parkourem a cesty k ostatnim hracum.
+-- Verejny pristav (lobby Egg Huntu s branami tri parkouru) a cesty k ostatnim hracum.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

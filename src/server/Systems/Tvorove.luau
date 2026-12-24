@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Pocasi = require(ReplicatedStorage.Shared.Pocasi)
 local Skalky = require(ReplicatedStorage.Shared.Skalky)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Boj = require(ReplicatedStorage.Shared.Boj)
@@ -16,6 +17,7 @@ local Hrad = require(ReplicatedStorage.Shared.Hrad)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
+local Ukoly = require(script.Parent.Ukoly)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 
@@ -51,6 +53,9 @@ local function usadit(data: Data.DataHrace)
 	local ted = os.time()
 	local sekund = math.clamp(ted - data.vyberOd, 0, Config.TVOROVE.MAX_HODIN_OFFLINE * 3600)
 	if sekund > 0 then
+		if sekund <= 5 then
+			sekund *= Pocasi.nasobekZlata(ted) -- Golden Hour (prototyp); pocita se kazdou vterinu, cas mimo hru bez bonusu
+		end
 		local podle = prijmy(data)
 		for _, h in data.habitaty do
 			local prijem = podle[h.id]
@@ -202,12 +207,13 @@ local function poslatStav(hrac: Player)
 	end
 	usadit(data)
 	local podle = prijmy(data)
+	local pocasi = Pocasi.nasobekZlata(os.time())
 	local celkem = 0
 	local habitaty = {}
 	for i, h in data.habitaty do
 		local prijem = podle[h.id] or 0
-		celkem += prijem
-		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, puvodni = h.puvodni, o = h.o, x = h.x, z = h.z, r = h.r, zlato = h.zlato, prijem = prijem, strop = strop(prijem, h.uroven) }
+		celkem += prijem * pocasi
+		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, puvodni = h.puvodni, o = h.o, x = h.x, z = h.z, r = h.r, zlato = h.zlato, prijem = prijem * pocasi, strop = strop(prijem, h.uroven) }
 	end
 	local farma = {}
 	for i, pole in data.farma do
@@ -221,6 +227,7 @@ local function poslatStav(hrac: Player)
 		arenaZdarma = data.arenaZdarma,
 		chovna = data.chovna,
 		chovnaZdarma = data.chovnaZdarma,
+		dojo = data.dojo,
 		ruiny = data.ruiny,
 		krizeni = stavKrizeni(data),
 		zony = data.zony,
@@ -505,6 +512,10 @@ local function obnovitOstrov(hrac: Player)
 				local mista = Stavby.mistaTvoru(#doma, h)
 				for i, tvor in doma do
 					local stary = minuly:FindFirstChild("Tvor_" .. tvor.id)
+					if Config.PROTOTYP.PARTAK and tvor.id == data.partak then
+						if stary then stary:Destroy() end -- je s hracem (Systems/Partak), doma jen bydli a vydelava
+						continue
+					end
 					if stary and stary:GetAttribute("Level") == tvor.level then
 						continue
 					end
@@ -532,7 +543,7 @@ local function obnovitOstrov(hrac: Player)
 		slozka:SetAttribute("Vybeh", Stavby.vybeh(h))
 		for i, tvor in doma do
 			local druh = Druhy.najit(tvor.druh)
-			if druh then
+			if druh and not (Config.PROTOTYP.PARTAK and tvor.id == data.partak) then
 				postavitTvora(tvor, druh, podlaha * CFrame.new(mista[i] or Vector3.zero), slozka)
 			end
 		end
@@ -623,6 +634,7 @@ local function vylihnout(hrac: Player, cislo: unknown, ktera: unknown)
 	end
 	Data.doHnizda(data, hnizdo, nil)
 	Data.zmeneno(hrac)
+	Ukoly.pripsat(hrac, "hatch")
 	-- Jen na pohled: klienti podle toho prehraji scenu u veze (Controllers/Lihnuti). Posila se pred
 	-- prestavbou veze, at scena zacne drive, nez vejce z hnizda zmizi.
 	Sit.zprava("Lihnuti"):FireAllClients({
@@ -665,6 +677,7 @@ function vybrat(hrac: Player, habitat: unknown)
 	celkem += zbytek
 	if celkem > 0 then
 		Data.pridatZlato(hrac, celkem)
+		Ukoly.pripsat(hrac, "coins")
 	end
 	local ostrov = Ostrovy.ostrovHrace(hrac)
 	if ostrov and ostrov.platny then
@@ -695,6 +708,19 @@ local function presadit(hrac: Player, idTvora: unknown, idHabitatu: unknown)
 	end
 end
 
+-- Prida mazlickovi XP a zvedne uroven, kdyz jich ma dost (krmeni i Systems/Partak)
+function Tvorove.pridatXp(data: Data.DataHrace, tvor: Data.Tvor, kolik: number)
+	usadit(data) -- vydelek do ted se pocita jeste se starym levelem
+	tvor.xp += kolik
+	while tvor.level < Config.TVOROVE.MAX_LEVEL and tvor.xp >= Druhy.xpNaDalsi(tvor.level) do
+		tvor.xp -= Druhy.xpNaDalsi(tvor.level)
+		tvor.level += 1
+	end
+	if tvor.level >= Config.TVOROVE.MAX_LEVEL then
+		tvor.xp = 0
+	end
+end
+
 -- Nakrmi tvora: jidlo se zmeni na XP, dost XP zvedne level
 local function nakrmit(hrac: Player, idTvora: unknown)
 	local data = prijmout(hrac)
@@ -715,18 +741,17 @@ local function nakrmit(hrac: Player, idTvora: unknown)
 	if davka <= 0 then
 		return
 	end
-	usadit(data) -- vydelek do ted se pocita jeste se starym levelem
 	local pred = tvor.level
 	data.jidlo -= davka
-	tvor.xp += davka
-	while tvor.level < Config.TVOROVE.MAX_LEVEL and tvor.xp >= Druhy.xpNaDalsi(tvor.level) do
-		tvor.xp -= Druhy.xpNaDalsi(tvor.level)
-		tvor.level += 1
-	end
-	if tvor.level >= Config.TVOROVE.MAX_LEVEL then
-		tvor.xp = 0
-	end
+	Tvorove.pridatXp(data, tvor, davka)
 	Data.zmeneno(hrac)
+	Ukoly.pripsat(hrac, "feed")
+	if Config.PROTOTYP.PARTAK and tvor.id == data.partak then
+		-- Partak neni ve vybehu: radost z jidla ukaze Controllers/Partak u hrace
+		Sit.zprava("Partak"):FireAllClients(hrac, "krmeni", davka)
+		obnovit(hrac)
+		return
+	end
 	-- Jen na pohled: klienti podle toho ve vybehu prehraji krmeni, povyseni a dorustani (Controllers/Krmeni).
 	-- mera = kolikrat mensi byl model pred krmenim (po zmene urovne ho server stavi znovu a vetsi).
 	Sit.zprava("Krmeni"):FireAllClients({
@@ -784,6 +809,7 @@ local function krizit(hrac: Player, idA: unknown, idB: unknown)
 	local cas = Krizeni.cas(vysledek)
 	data.krizeni = { a = idA :: number, b = idB :: number, druh = vysledek, konec = os.time() + cas, cas = cas }
 	Data.zmeneno(hrac)
+	Ukoly.pripsat(hrac, "breed")
 	obnovit(hrac)
 end
 

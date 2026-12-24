@@ -788,3 +788,37 @@ Automatická zkouška v `tools/blackwake-test.luau` je určená výhradně pro l
 **Kapitán při hlídkování a chycení** · Náhledy v Blenderu používají polohu, tvar a barvu 239 částí herního modelu ze Studia. Světlo a pozadí patří k náhledu.
 
 ![[T51-kapitan.png|300]] ![[T51-chyceni.png|460]]
+
+## T52 Přesun staveb přímo ve hře
+
+Původní stav: farmu šlo přesunout jen přes **Build**, kde kamera odletěla nad ostrov a hráč se v nabídce ztratil.
+
+1. Přijď k vlastní farmě. Nad ní je **Hold to move**. Podrž na ní levé tlačítko nebo prst. Kroužek u ukazatele se stáhne a asi po třetině sekundy se stavba zvedne. Kamera zůstane u postavy.
+2. Táhni. Stavba jede po mřížce za ukazatelem, zelený podklad znamená volno, červený s důvodem ne. U kraje obrazovky se pohled posouvá. Kolečko nebo **R** stavbu otočí, na telefonu tlačítko otočení druhým prstem.
+3. Pusť. U stavby jsou tři tlačítka: zrušit, otočit, potvrdit. Stavbu jde chytit znovu. Potvrzení ji položí a všechno ostatní zmizí, zrušení ji vrátí na původní místo.
+4. Zopakuj s výběhem, arénou a chovnou, i na dalším ostrově. Krátký klik dál otevírá panel stavby, puštění po tažení ne.
+5. Otevři **Build**. Hráč chodí dál, dole je jen řada staveb. Nová stavba se nabídne před hráčem. Pohled shora zůstává jen při výběru domova pro vejce nebo stěhovaného mazlíčka.
+6. Na telefonu: prst, který hned jede, otáčí kamerou. Prst, který stojí, zvedá stavbu.
+
+## T53 Úklid překážek po krocích
+
+Původní stav: nad každou překážkou se zdálky točilo nářadí v plné velikosti a stačilo jedno podržení.
+
+1. Zdálky nad překážkami nic není. Asi 11 studů od nejbližší vyskočí jedno malé nářadí, při odchodu zmizí.
+2. Kámen: podrž **E**. Kámen se zmenší a zlatý kruh s **Now this side!** ukáže protější stranu. Odjinud práce nejde. Potom ještě jednou z boku.
+3. Strom: zásek ho nakloní, druhý krok je z protější strany. Strom spadne směrem od hráče a zmizí. Hlína má tři místa kolem dokola.
+4. Odměna přijde jednou, až po posledním kroku. Překážka u plotu, u vody a na mostě nabídne místo, kam se dá dojít.
+5. Se dvěma hráči: druhý může pokračovat v rozdělané práci.
+
+## T54 Prototyp novinek (24. 12.)
+
+Zkušební sestavení má vlevo tlačítko **TEST** (klávesa T). Každá novinka má vypínač v `Config.PROTOTYP`. Co si autor nechá, to se zpevní, zbytek se smaže.
+
+1. **Egg Hunt** · TEST → Hunt: Kraken Climb. Nahoře se ukáže pozvánka, Join tě vezme do přístavu. Otevřená je jen brána vybrané trati, na tabuli běží odpočet a pořadí. Dobíhá se do minuty po zavření. Za jeden lov je jedno vejce. Nový hráč bez mazlíčka pozvánku nevidí.
+2. **Parťák** · My Pets → Take along. Mazlíček jde za tebou, vidí ho i ostatní, po kliknutí udělá trik. Za úklid, sklizeň, výhry, hnízda, lov a chůzi dostává XP, ukáže se „+8 XP“ a pruh u jména.
+3. **Poklad** · TEST → Treasure map. Na ostrově svítí X, vykope se třemi kroky z různých stran, truhla dá zlato a gemy jednou.
+4. **Počasí** · TEST → Golden Hour, Rainbow Rain, Shooting Stars. Obloha se změní všem, štítek odpočítává, po vypnutí se vše vrátí.
+5. **Denní úkoly** · TEST → Finish daily tasks. Vyzvedni tři odměny, otevři truhlu a vezmi razítko. Podruhé už nic nepřibude.
+6. **Training Dojo** · TEST → Training Dojo. U dveří Train otevře okno mazlíčka. Nauč útok, vylepši ho a vyměň třetí za jeden ze dvou naučených. Cena se odečte jednou. V souboji jsou až čtyři tlačítka, soupeř ohlásí zvláštní útok kolo předem.
+7. **Update log** · Po nové verzi se hráči s mazlíčkem jednou samo otevře What's new. Potom je pod tlačítkem s knihou vpravo.
+8. **Farma** · Okno Farm: domek úrovně 1 až 5, Corn a Starfruit, Sprinkler, Rich Soil a Scarecrow. Cena se odečte jednou a čísla u plodin se změní.

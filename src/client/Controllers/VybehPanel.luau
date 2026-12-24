@@ -19,6 +19,8 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Klik = require(script.Parent.Parent.Klik)
+local Okna = require(script.Parent.Parent.Okna)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Krmeni = require(script.Parent.Krmeni)
 local Vyloha = require(script.Parent.Vyloha)
@@ -152,8 +154,11 @@ local function davka(tvor: Tvor): number
 	return Config.TVOROVE.JIDLA_NA_KRMENI * tvor.level
 end
 
--- Smi hrac prave otevrit panel? Ne pri stavbe (Hud je vypnuty), scene, otevrenem okne a vyloze farmy.
+-- Smi hrac prave otevrit panel? Ne pri stavbe (Hud je vypnuty) a tazeni stavby, scene, otevrenem okne a vyloze farmy.
 local function povoleno(): boolean
+	if Stavba.poklada() or Okna.jeOtevrene() then
+		return false
+	end
 	local playerGui = hrac:FindFirstChildOfClass("PlayerGui")
 	local hud = playerGui and playerGui:FindFirstChild("Hud")
 	if not hud or not hud:IsA("ScreenGui") or not hud.Enabled then
@@ -620,9 +625,12 @@ local function osetritVybehy()
 			klik.Name = JMENO_KLIKU
 			klik.MaxActivationDistance = 90
 			klik.MouseClick:Connect(function()
-				if povoleno() and not Vyloha.jeOtevrena() then
-					VybehPanel.otevrit(id)
-				end
+				-- Jen kratky klik: podrzeny vybeh se zveda a tahne (Stavba)
+				Klik.kratky(function()
+					if povoleno() and not Vyloha.jeOtevrena() then
+						VybehPanel.otevrit(id)
+					end
+				end)
 			end)
 			klik.Parent = slozka
 		end

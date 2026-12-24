@@ -14,6 +14,7 @@
 -- a nic se neposila serveru. Za snimek se hybe jen se dvema modely a jen kdyz je souboj blizko.
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,6 +23,9 @@ local TweenService = game:GetService("TweenService")
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Utoky = require(ReplicatedStorage.Shared.Utoky)
+local Obrazky = require(script.Parent.Parent.Obrazky)
+local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
 local Zvuky = require(script.Parent.Zvuky)
 
 local Zapas = {}
@@ -63,6 +67,20 @@ type Bojovnik = {
 	max: number,
 	barva: Color3, -- barva zivlu pro cisla jeho zivlovych utoku
 	kostky: { Color3 },
+	stavy: Frame, -- znacky nad pruhem zivotu (hori, stit, posila)
+	stit: Part?, -- bublina kolem bojovnika
+}
+
+-- Prubeh kola s naucenymi utoky (Systems/Souboje, atribut Jevy)
+type StavBojovnika = { hori: number?, stit: number?, posila: number? }
+type Jevy = {
+	ja: Utoky.Vysledek,
+	souper: Utoky.Vysledek?,
+	vynechal: boolean?, -- omraceny souper nehral
+	horiSouper: number?,
+	horiJa: number?,
+	stavJa: StavBojovnika?,
+	stavSouper: StavBojovnika?,
 }
 
 -- Jeden tah, jak ho server zapsal do atributu
@@ -76,6 +94,7 @@ type Tah = {
 	konec: string,
 	zivotyJa: number,
 	zivotySouper: number,
+	jevy: Jevy?,
 }
 
 type Souboj = {
@@ -103,7 +122,7 @@ local pohled: Tween? = nil
 -- Schovava se pres PlayerToHideFrom, ne pres Enabled: Enabled si prepinaji vlastnici jmenovek sami
 -- (Sber, Vyloha, Krmeni), takze po souboji maji presne stav, jaky by mely bez nej. Zmena je jen
 -- na tomto klientovi; kdyz hrac uprostred souboje odejde, neni co vracet.
-local NECHAT = { Health = true, Damage = true, Float = true } -- napisy souboje a letajici cisla (Efekty)
+local NECHAT = { Health = true, Damage = true, Status = true, Float = true } -- napisy souboje a letajici cisla (Efekty)
 local schovaneCedule: { [BillboardGui]: Player | false } = {} -- komu byla jmenovka schovana predtim
 local noveCedule: { RBXScriptConnection } = {}
 
@@ -373,6 +392,67 @@ local function stitekZivotu(misto: Vector3, jmeno: string, boss: boolean, sirka:
 	return dil, pruh, zivoty
 end
 
+-- Rada znacek nad pruhem zivotu: co na bojovnikovi prave je
+local function stitekStavu(kde: Part, sirka: number): Frame
+	local stitek = Instance.new("BillboardGui")
+	stitek.Name = "Status"
+	stitek.Size = UDim2.fromScale(sirka, sirka * 0.24)
+	stitek.StudsOffsetWorldSpace = Vector3.new(0, sirka * (POMER_STITKU + 0.24) / 2 + 0.1, 0)
+	stitek.LightInfluence = 0
+	stitek.MaxDistance = DOSAH
+	stitek.Adornee = kde
+	local radek = Instance.new("Frame")
+	radek.Size = UDim2.fromScale(1, 1)
+	radek.BackgroundTransparency = 1
+	radek.Parent = stitek
+	local rada = Instance.new("UIListLayout")
+	rada.FillDirection = Enum.FillDirection.Horizontal
+	rada.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rada.Padding = UDim.new(0.03, 0)
+	rada.Parent = radek
+	stitek.Parent = kde
+	return radek
+end
+
+local function ukazatStavy(b: Bojovnik, stav: StavBojovnika?)
+	for _, stary in b.stavy:GetChildren() do
+		if stary:IsA("Frame") then
+			stary:Destroy()
+		end
+	end
+	local function znacka(klic: string)
+		local f = Instance.new("Frame")
+		f.Name = klic
+		f.BackgroundColor3 = TMAVA
+		f.BackgroundTransparency = 0.25
+		f.Size = UDim2.fromScale(1, 1)
+		f.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		local roh = Instance.new("UICorner")
+		roh.CornerRadius = UDim.new(0.25, 0)
+		roh.Parent = f
+		local art = Instance.new("Frame")
+		art.BackgroundTransparency = 1
+		art.Position = UDim2.fromScale(0.12, 0.12)
+		art.Size = UDim2.fromScale(0.76, 0.76)
+		art.Parent = f
+		Obrazky.nastav(art, klic)
+		f.Parent = b.stavy
+	end
+	if stav and (stav.hori or 0) > 0 then
+		znacka("Plamen")
+	end
+	if stav and (stav.stit or 0) > 0 then
+		znacka("Stit")
+	end
+	if stav and stav.posila then
+		znacka("Posila")
+	end
+	if b.stit and not (stav and (stav.stit or 0) > 0) then
+		b.stit:Destroy()
+		b.stit = nil
+	end
+end
+
 local function ukazatZivoty(b: Bojovnik, kolik: number, hned: boolean)
 	local pomer = math.clamp(kolik / math.max(b.max, 1), 0, 1)
 	local cil = UDim2.fromScale(pomer, 1)
@@ -425,6 +505,8 @@ local function novyBojovnik(model: Model, jmeno: string, max: number, druhId: st
 		max = max,
 		barva = (barva or BILA):Lerp(BILA, 0.35),
 		kostky = kostky,
+		stavy = stitekStavu(dil, sirka),
+		stit = nil,
 	}
 end
 
@@ -473,17 +555,17 @@ local function poskocit(b: Bojovnik, zaJak: number, vyska: number)
 end
 
 -- Zasah: otres, bliknuti, cislo a pruh zivotu. Vraci nic, jen ukaze.
-local function zasah(utocnik: Bojovnik, cil: Bojovnik, kolik: number, nasobek: number, zivel: boolean, zbyva: number, nahlas: boolean)
+local function zasah(utocnik: Bojovnik, cil: Bojovnik, kolik: number, nasobek: number, zivel: boolean, zbyva: number, nahlas: boolean, barvaUtoku: Color3?)
 	if nahlas then
 		Zvuky.hrat(if nasobek > 1 then "uderSilny" elseif nasobek < 1 then "uderSlaby" else "uder")
 	end
 	otrest(cil, if nasobek > 1 then 1.5 elseif nasobek < 1 then 0.6 else 1)
-	local barva = if nasobek < 1 then SEDA elseif zivel then utocnik.barva else BILA
+	local barva = if nasobek < 1 then SEDA elseif barvaUtoku then barvaUtoku elseif zivel then utocnik.barva else BILA
 	local sirka = if nasobek > 1 then 5.4 elseif nasobek < 1 then 2.6 else 3.6
 	local nad = (cil.zaklad * CFrame.new(0, cil.vyska * 0.75, 0)).Position
 	poskozeni(nad, if nasobek > 1 then `-{kolik}!` else `-{kolik}`, barva, sirka)
 	vypustit(nad, {
-		barva = if zivel then utocnik.barva else BILA,
+		barva = barvaUtoku or (if zivel then utocnik.barva else BILA),
 		barva2 = BILA,
 		pocet = if nasobek > 1 then 16 else 8,
 		velikost = 0.5,
@@ -499,9 +581,14 @@ local function schovat(b: Bojovnik)
 	b.pryc = true
 	b.pohyby = {}
 	b.model:PivotTo(b.zaklad * CFrame.new(0, -400, 0))
-	local stitek = b.kotva:FindFirstChild("Health")
-	if stitek and stitek:IsA("BillboardGui") then
-		stitek.Enabled = false
+	for _, stitek in b.kotva:GetChildren() do
+		if stitek:IsA("BillboardGui") then
+			stitek.Enabled = false
+		end
+	end
+	if b.stit then
+		b.stit:Destroy()
+		b.stit = nil
 	end
 end
 
@@ -599,6 +686,121 @@ local function slysim(s: Souboj): boolean
 	return kamera ~= nil and (kamera.CFrame.Position - s.stred).Magnitude <= 70
 end
 
+local function stredTela(b: Bojovnik): Vector3
+	return (b.zaklad * CFrame.new(0, b.vyska * 0.5, 0)).Position
+end
+
+-- Jeden utok s naucenymi ucinky: pohyb utocnika, strela, zasahy jeden po druhem a co se stalo jemu samemu
+local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysledek, nahlas: boolean, zrychlit: number)
+	local u = Utoky.najit(v.id)
+	local mezera = (kdo.zaklad.Position - cil.zaklad.Position).Magnitude
+	local skok = math.max(0.8, mezera - kdo.nos - cil.nos + 0.25)
+	local barva: Color3? = nil
+	local jak = ""
+	if u then
+		jak = u.jak
+		local zakladBarvy = if u.zivel then Druhy.BARVY_ELEMENTU[u.zivel]:Lerp(BILA, 0.2) elseif u.vsechny then kdo.barva else UtokEfekt.OBECNA
+		barva = zakladBarvy
+		-- Jmeno utoku nad utocnikem
+		poskozeni((kdo.zaklad * CFrame.new(0, kdo.vyska * 0.55, 0)).Position, u.jmeno, zakladBarvy, 5)
+		task.wait(0.22 * zrychlit)
+		if s.zrusen then return end
+	end
+	if #v.zasahy > 0 then
+		if u and jak ~= "vic" then
+			poskocit(kdo, 0, 0.8)
+			task.wait(UtokEfekt.strela(jak, stredTela(kdo), stredTela(cil), cil.zaklad.Position, barva or BILA))
+		else
+			vyrazit(kdo, skok)
+			task.wait(NARAZ)
+		end
+		if s.zrusen then return end
+		local zbyde = 0
+		for _, dal in v.zasahy do
+			zbyde += dal
+		end
+		for i, dal in v.zasahy do
+			zbyde -= dal
+			if i > 1 then
+				task.wait(0.13)
+				if s.zrusen then return end
+			end
+			if u and jak == "vic" then
+				UtokEfekt.strela("vic", stredTela(kdo), stredTela(cil), cil.zaklad.Position, barva or BILA)
+			end
+			zasah(kdo, cil, dal, v.nasobek, v.id == "element", math.min(cil.max, v.zbyva + zbyde), nahlas, barva)
+		end
+		if v.kryto and cil.stit then
+			UtokEfekt.prasknout(cil.stit)
+			cil.stit = nil
+		end
+	end
+	local nadCilem = (cil.zaklad * CFrame.new(0, cil.vyska + 0.6, 0)).Position
+	if v.omracil then
+		task.wait(0.2 * zrychlit)
+		if s.zrusen then return end
+		poskozeni(nadCilem, Texty.UTOK_OMRACEN, ZLATA, 4.4)
+	end
+	local sirka = math.max(kdo.vyska, kdo.nos * 2)
+	if v.vyleceno > 0 then
+		UtokEfekt.leceni(stredTela(kdo), sirka * 0.55)
+		poskozeni((kdo.zaklad * CFrame.new(0, kdo.vyska, 0)).Position, `+{v.vyleceno}`, ZELENA, 3.8)
+		ukazatZivoty(kdo, v.moje, false)
+		if nahlas then
+			Zvuky.hrat("krmeni")
+		end
+	end
+	if v.stit then
+		if kdo.stit then
+			kdo.stit:Destroy()
+		end
+		kdo.stit = UtokEfekt.bublina(stredTela(kdo), sirka * 1.25 + 0.6)
+		if nahlas then
+			Zvuky.hrat("dosed")
+		end
+	end
+	if v.posila then
+		UtokEfekt.posila(kdo.zaklad.Position, sirka * 0.6)
+		poskocit(kdo, 0, 0.6)
+		if nahlas then
+			Zvuky.hrat("level")
+		end
+	end
+end
+
+-- Kolo s naucenymi utoky: hrac, souper (nebo vynecha), horeni a znacky stavu
+local function prehratJevy(s: Souboj, tah: Tah, jevy: Jevy, nahlas: boolean, zrychlit: number)
+	local ja, souper = s.ja, s.souper
+	zahratUtok(s, ja, souper, jevy.ja, nahlas, zrychlit)
+	if s.zrusen or (tah.konec == "vyhra" and not jevy.souper and not jevy.vynechal) then
+		return
+	end
+	task.wait(0.55 * zrychlit)
+	if s.zrusen then return end
+	if jevy.souper then
+		zahratUtok(s, souper, ja, jevy.souper, nahlas, zrychlit)
+		if s.zrusen then return end
+	elseif jevy.vynechal then
+		poskozeni((souper.zaklad * CFrame.new(0, souper.vyska * 0.8, 0)).Position, Texty.UTOK_VYNECHAL, SEDA, 4)
+		otrest(souper, 0.5)
+	end
+	local function horet(b: Bojovnik, kolik: number?, zbyva: number)
+		if kolik and kolik > 0 then
+			poskozeni((b.zaklad * CFrame.new(0, b.vyska * 0.75, 0)).Position, `-{kolik}`, UtokEfekt.POSILA, 3)
+			UtokEfekt.jiskry(stredTela(b), UtokEfekt.POSILA, 14, 0.6, 7, -12)
+			ukazatZivoty(b, zbyva, false)
+		end
+	end
+	if (jevy.horiSouper or 0) > 0 or (jevy.horiJa or 0) > 0 then
+		task.wait(0.4 * zrychlit)
+		if s.zrusen then return end
+		horet(souper, jevy.horiSouper, tah.zivotySouper)
+		horet(ja, jevy.horiJa, tah.zivotyJa)
+	end
+	ukazatStavy(ja, jevy.stavJa)
+	ukazatStavy(souper, jevy.stavSouper)
+end
+
 -- Prehraje jeden tah. `rychle` zkrati cekani, kdyz uz ceka dalsi tah.
 local function prehrat(s: Souboj, tah: Tah)
 	local function cekat(kolik: number)
@@ -608,7 +810,11 @@ local function prehrat(s: Souboj, tah: Tah)
 	local nahlas = slysim(s)
 	local mezera = (ja.zaklad.Position - souper.zaklad.Position).Magnitude
 	local skok = math.max(0.8, mezera - ja.nos - souper.nos + 0.25)
-	if tah.dal > 0 or tah.konec == "vyhra" then
+	local jevy = tah.jevy
+	if jevy then
+		prehratJevy(s, tah, jevy, nahlas, if #s.fronta > 0 then 0.45 else 1)
+		if s.zrusen then return end
+	elseif tah.dal > 0 or tah.konec == "vyhra" then
 		vyrazit(ja, skok)
 		task.wait(NARAZ)
 		if s.zrusen then return end
@@ -624,9 +830,11 @@ local function prehrat(s: Souboj, tah: Tah)
 		end
 		return
 	end
-	cekat(0.55)
-	if s.zrusen then return end
-	if tah.dostal > 0 or tah.konec == "prohra" then
+	if not jevy then
+		cekat(0.55)
+		if s.zrusen then return end
+	end
+	if not jevy and (tah.dostal > 0 or tah.konec == "prohra") then
 		vyrazit(souper, skok)
 		task.wait(NARAZ)
 		if s.zrusen then return end
@@ -645,7 +853,18 @@ local function prehrat(s: Souboj, tah: Tah)
 end
 
 local function precistTah(model: Model): Tah
+	local jevy: Jevy? = nil
+	local zapis = retezec(model:GetAttribute("Jevy"))
+	if zapis ~= "" then
+		local ok, vysledek = pcall(function(): any
+			return HttpService:JSONDecode(zapis)
+		end)
+		if ok then
+			jevy = vysledek
+		end
+	end
 	return {
+		jevy = jevy,
 		dal = cislo(model:GetAttribute("Dal"), 0),
 		mujNasobek = cislo(model:GetAttribute("MujNasobek"), 1),
 		mujTyp = retezec(model:GetAttribute("MujTyp")),
@@ -678,6 +897,10 @@ local function zrusit(model: Model)
 			})
 		end
 		b.kotva:Destroy()
+		if b.stit then
+			b.stit:Destroy()
+			b.stit = nil
+		end
 	end
 end
 

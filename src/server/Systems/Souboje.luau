@@ -7,6 +7,7 @@
 -- zapise server do atributu modelu a zvysi Tah; pohyb, cisla poskozeni a pruhy zivotu z nich dela
 -- klient (Controllers/Zapas), takze za snimek nic po siti neleti. Podoby zmizi, az hrac souboj zavre
 -- (SoubojKonec), zacne dalsi, nebo odejde. Skutecny mazlicek zustava ve svem vybehu.
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,17 +16,24 @@ local Boj = require(ReplicatedStorage.Shared.Boj)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
+local Ukoly = require(script.Parent.Ukoly)
+local Partak = require(script.Parent.Partak)
 
 local Souboje = {}
 
 type Souboj = {
 	patro: number,
 	koruna: number, -- odveta krale: o kterou korunu se hraje (0 = bezny pribeh)
-	ja: Boj.Bojovnik,
-	souper: Boj.Bojovnik,
+	ja: Utoky.Bojovnik,
+	souper: Utoky.Bojovnik,
+	-- Naucene utoky (Config.PROTOTYP.UTOKY): co souper udela pristi tah (hrac se na zvlastni utok muze
+	-- pripravit) a za kolik jeho tahu bude zvlastni utok zase nabity
+	priste: string,
+	nabiji: number,
 }
 
 local souboje: { [Player]: Souboj } = {}
@@ -63,6 +71,8 @@ local function zapsat(model: Model, souboj: Souboj, zprava: { [string]: any }?)
 		model:SetAttribute("JehoNasobek", zprava.jehoNasobek or 1)
 		model:SetAttribute("JehoTyp", zprava.jehoTyp or "")
 		model:SetAttribute("Konec", zprava.konec or "")
+		-- Prubeh tahu s naucenymi utoky (co kdo udelal, leceni, stity, horeni); bez nich zustava prazdny
+		model:SetAttribute("Jevy", if zprava.jevy then HttpService:JSONEncode(zprava.jevy) else "")
 		model:SetAttribute("Tah", ((model:GetAttribute("Tah") :: number?) or 0) + 1)
 	end
 end
@@ -122,6 +132,16 @@ local function dalsiPatro(data: Data.DataHrace): number
 	return math.min(data.patro + 1, Boj.POCET_PATER)
 end
 
+-- Co souper udela pristi tah: jeho zvlastni utok, kdyz je nabity a padne, jinak jeden ze dvou beznych
+local function vybratPristi(souboj: Souboj)
+	local zvlastni = Utoky.soupere(souboj.patro)
+	if zvlastni and souboj.nabiji <= 0 and nahoda:NextNumber() < Utoky.SANCE_SOUPERE then
+		souboj.priste = zvlastni
+	else
+		souboj.priste = if nahoda:NextNumber() < 0.5 then "zakladni" else "element"
+	end
+end
+
 local function poslat(hrac: Player, souboj: Souboj, zprava: { [string]: any })
 	zprava.patro = souboj.patro
 	zprava.ja = souboj.ja
@@ -148,13 +168,19 @@ local function zacit(hrac: Player, idTvora: unknown)
 					koruna = koruna,
 					ja = Boj.bojovnik(druh, tvor.level),
 					souper = Boj.souper(patro, if koruna > 0 then koruna else nil),
+					priste = "zakladni",
+					nabiji = 0,
 				}
+				if Utoky.zapnuto() then
+					souboj.ja.utoky = Utoky.doSouboje(tvor.utoky, tvor.sloty)
+					vybratPristi(souboj)
+				end
 				souboje[hrac] = souboj
 				uklidit(hrac) -- podoby z minuleho souboje, ktery hrac nezavrel
 				local zaznam: Podoby = { model = nil, souboj = souboj, konec = "" }
 				podoby[hrac] = zaznam
 				ukazat(hrac, zaznam)
-				poslat(hrac, souboj, { udalost = "zacatek" })
+				poslat(hrac, souboj, { udalost = "zacatek", chysta = if Utoky.najit(souboj.priste) then souboj.priste else nil })
 			end
 			return
 		end
@@ -175,67 +201,156 @@ local function zapsatTah(hrac: Player, souboj: Souboj, zprava: { [string]: any }
 	end
 end
 
+-- Souper padl: odmeny, zaznam postupu a posledni tah pro klienty
+local function vyhrat(hrac: Player, data: Data.DataHrace, souboj: Souboj, zprava: { [string]: any })
+	souboje[hrac] = nil
+	local odmena = Boj.odmena(souboj.patro)
+	local poprve = souboj.patro > data.patro
+	-- Odveta krale: korunu a plnou odmenu da jen prvni vyhra v dane odvete
+	local odveta = if not poprve and souboj.koruna == data.kral + 1 then Boj.odveta(souboj.koruna) else nil
+	if odveta then
+		odmena = odveta.zlato
+	elseif not poprve then
+		odmena = math.floor(odmena / 4) -- opakovana vyhra dava min
+	end
+	Data.pridatZlato(hrac, odmena)
+	zprava.konec = "vyhra"
+	zprava.odmena = odmena
+	if poprve then
+		data.patro = souboj.patro
+		-- Gemy jsou vzacne: jen za etapu vyhranou poprve
+		local etapa = Boj.etapa(souboj.patro)
+		local gemy = if etapa.kral then Config.GEMY.ZA_BOSSE elseif etapa.strazce then GEMY_ZA_STRAZCE else Config.GEMY.ZA_PATRO
+		Data.pridatGemy(hrac, gemy)
+		zprava.gemy = gemy
+		zprava.titul = etapa.porazen
+		-- Porazeny strazce da vejce sveho druhu. Odmena nesmi propadnout: s plnymi hnizdy ho hrac dostane
+		-- do naruce (data.nese, do veze ho polozi Systems/Start, az bude misto) a s plnou naruci gemy navic.
+		if etapa.strazce then
+			local druh = Druhy.najit(etapa.druh)
+			if druh and Tvorove.datVejce(hrac, data, druh, true) then
+				zprava.vejce = druh.jmeno
+			elseif druh and data.startHotov and data.nese == "" then
+				data.nese = druh.id
+				zprava.vejce = druh.jmeno
+				zprava.vRuce = true
+			else
+				Data.pridatGemy(hrac, GEMY_MISTO_VEJCE)
+				zprava.gemy = gemy + GEMY_MISTO_VEJCE
+			end
+		end
+	elseif odveta then
+		data.kral = souboj.koruna
+		Data.pridatGemy(hrac, odveta.gemy)
+		zprava.gemy = odveta.gemy
+		zprava.koruna = souboj.koruna
+	end
+	Data.zmeneno(hrac)
+	Ukoly.pripsat(hrac, "win")
+	Partak.xp(hrac, Partak.XP.vyhra, "vyhra")
+	poslat(hrac, souboj, zprava)
+	Tvorove.obnovit(hrac)
+	zapsatTah(hrac, souboj, zprava)
+end
+
+-- Jedno kolo s naucenymi utoky (Shared.Utoky): hrac, souper, nakonec horeni obou
+local function koloUtoku(hrac: Player, data: Data.DataHrace, souboj: Souboj, typ: string)
+	local ja, souper = souboj.ja, souboj.souper
+	local uroven = 1
+	local nabite = ja.utoky or {}
+	if typ ~= "zakladni" and typ ~= "element" then
+		local naucene: Utoky.Naucene? = nil
+		for _, n in nabite do
+			if n.id == typ then
+				naucene = n
+			end
+		end
+		if not naucene or naucene.ceka > 0 then
+			return
+		end
+		uroven = naucene.uroven
+	end
+	local popis = Utoky.najit(typ)
+	for _, n in nabite do
+		n.ceka = if n.id == typ and popis then popis.ceka else math.max(0, n.ceka - 1)
+	end
+
+	local function celkem(v: Utoky.Vysledek): number
+		local soucet = 0
+		for _, z in v.zasahy do
+			soucet += z
+		end
+		return soucet
+	end
+	local muj = Utoky.provest(ja, souper, typ, uroven, nahoda, false)
+	local jevy: { [string]: any } = { ja = muj }
+	local zprava: { [string]: any } = { udalost = "tah", mujTyp = typ, dal = celkem(muj), mujNasobek = muj.nasobek, jevy = jevy }
+	if souper.zivoty <= 0 then
+		vyhrat(hrac, data, souboj, zprava)
+		return
+	end
+
+	if souper.omracen then
+		souper.omracen = nil
+		jevy.vynechal = true
+	else
+		local jeho = Utoky.provest(souper, ja, souboj.priste, 1, nahoda, true)
+		jevy.souper = jeho
+		zprava.dostal = celkem(jeho)
+		zprava.jehoTyp = souboj.priste
+		zprava.jehoNasobek = jeho.nasobek
+		local jehoPopis = Utoky.najit(souboj.priste)
+		souboj.nabiji = if jehoPopis then jehoPopis.ceka else math.max(0, souboj.nabiji - 1)
+		vybratPristi(souboj)
+		if ja.zivoty <= 0 then
+			souboje[hrac] = nil
+			zprava.konec = "prohra"
+			poslat(hrac, souboj, zprava)
+			zapsatTah(hrac, souboj, zprava)
+			return
+		end
+	end
+
+	jevy.horiSouper = Utoky.horet(souper)
+	if souper.zivoty <= 0 then
+		vyhrat(hrac, data, souboj, zprava)
+		return
+	end
+	jevy.horiJa = Utoky.horet(ja)
+	if ja.zivoty <= 0 then
+		souboje[hrac] = nil
+		zprava.konec = "prohra"
+	end
+	-- Znacky nad bojovniky po konci kola
+	jevy.stavJa = { hori = ja.hori, stit = ja.stit, posila = ja.posila }
+	jevy.stavSouper = { hori = souper.hori, stit = souper.stit, posila = souper.posila }
+	zprava.chysta = if Utoky.najit(souboj.priste) then souboj.priste else nil
+	poslat(hrac, souboj, zprava)
+	zapsatTah(hrac, souboj, zprava)
+end
+
 local function utok(hrac: Player, typ: unknown)
 	local data = Tvorove.prijmout(hrac)
 	local souboj = souboje[hrac]
-	if not data or not souboj or (typ ~= "zakladni" and typ ~= "element") then
+	if not data or not souboj or typeof(typ) ~= "string" then
+		return
+	end
+	if Utoky.zapnuto() then
+		koloUtoku(hrac, data, souboj, typ)
+		return
+	end
+	if typ ~= "zakladni" and typ ~= "element" then
 		return
 	end
 	local zprava: { [string]: any } = { udalost = "tah", mujTyp = typ }
 
-	local dal, nasobek = Boj.poskozeni(souboj.ja, souboj.souper, typ :: string, nahoda:NextNumber(0.9, 1.1))
+	local dal, nasobek = Boj.poskozeni(souboj.ja, souboj.souper, typ, nahoda:NextNumber(0.9, 1.1))
 	souboj.souper.zivoty = math.max(0, souboj.souper.zivoty - dal)
 	zprava.dal = dal
 	zprava.mujNasobek = nasobek
 
 	if souboj.souper.zivoty <= 0 then
-		-- Vyhra
-		souboje[hrac] = nil
-		local odmena = Boj.odmena(souboj.patro)
-		local poprve = souboj.patro > data.patro
-		-- Odveta krale: korunu a plnou odmenu da jen prvni vyhra v dane odvete
-		local odveta = if not poprve and souboj.koruna == data.kral + 1 then Boj.odveta(souboj.koruna) else nil
-		if odveta then
-			odmena = odveta.zlato
-		elseif not poprve then
-			odmena = math.floor(odmena / 4) -- opakovana vyhra dava min
-		end
-		Data.pridatZlato(hrac, odmena)
-		zprava.konec = "vyhra"
-		zprava.odmena = odmena
-		if poprve then
-			data.patro = souboj.patro
-			-- Gemy jsou vzacne: jen za etapu vyhranou poprve
-			local etapa = Boj.etapa(souboj.patro)
-			local gemy = if etapa.kral then Config.GEMY.ZA_BOSSE elseif etapa.strazce then GEMY_ZA_STRAZCE else Config.GEMY.ZA_PATRO
-			Data.pridatGemy(hrac, gemy)
-			zprava.gemy = gemy
-			zprava.titul = etapa.porazen
-			-- Porazeny strazce da vejce sveho druhu. Odmena nesmi propadnout: s plnymi hnizdy ho hrac dostane
-			-- do naruce (data.nese, do veze ho polozi Systems/Start, az bude misto) a s plnou naruci gemy navic.
-			if etapa.strazce then
-				local druh = Druhy.najit(etapa.druh)
-				if druh and Tvorove.datVejce(hrac, data, druh, true) then
-					zprava.vejce = druh.jmeno
-				elseif druh and data.startHotov and data.nese == "" then
-					data.nese = druh.id
-					zprava.vejce = druh.jmeno
-					zprava.vRuce = true
-				else
-					Data.pridatGemy(hrac, GEMY_MISTO_VEJCE)
-					zprava.gemy = gemy + GEMY_MISTO_VEJCE
-				end
-			end
-		elseif odveta then
-			data.kral = souboj.koruna
-			Data.pridatGemy(hrac, odveta.gemy)
-			zprava.gemy = odveta.gemy
-			zprava.koruna = souboj.koruna
-		end
-		Data.zmeneno(hrac)
-		poslat(hrac, souboj, zprava)
-		Tvorove.obnovit(hrac)
-		zapsatTah(hrac, souboj, zprava)
+		vyhrat(hrac, data, souboj, zprava)
 		return
 	end
 

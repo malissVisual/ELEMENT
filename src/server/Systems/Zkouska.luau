@@ -1,0 +1,94 @@
+--!strict
+-- Zkusebni nabidka prototypu (jen ve Studiu): spusti kteroukoli novinku hned, bez cekani na rozvrh.
+-- Mimo Studio se nic nevytvori. Po rozhodnuti autora, co zustane, se smaze i s Controllers/Zkouska.
+local RunService = game:GetService("RunService")
+
+local Sit = require(game:GetService("ReplicatedStorage").Shared.Sit)
+local Data = require(script.Parent.Data)
+local Pisen = require(script.Parent.Pisen)
+local Tvorove = require(script.Parent.Tvorove)
+
+local Zkouska = {}
+
+-- Hotovy ostrov se vsemi druhy (stejny jako v tools/studio_test.py --pets)
+local function ukazkovyOstrov(): any
+	return {
+		verze = 3, startHotov = true, zony = { 0, 0, 0 }, hrad = 2, zahony = {}, jidlo = 5000, zlato = 20000, gemy = 50,
+		lihen = { druh = "zemni", konec = os.time(), cas = 45 },
+		habitaty = {
+			{ id = 1, element = "Ohen", uroven = 2, o = 1, x = -16, z = -19 },
+			{ id = 2, element = "Voda", uroven = 2, o = 1, x = 16, z = -19 },
+			{ id = 3, element = "Zeme", uroven = 3, o = 1, x = 18, z = 20 },
+			{ id = 4, element = "Vzduch", uroven = 1, o = 1, x = -15, z = 17 },
+		},
+		tvorove = {
+			{ id = 1, druh = "ohnivy", level = 1, domov = 1 },
+			{ id = 2, druh = "ohnivy", level = 10, domov = 1 },
+			{ id = 3, druh = "para", level = 5, domov = 1 },
+			{ id = 4, druh = "vodni", level = 1, domov = 2 },
+			{ id = 5, druh = "priroda", level = 6, domov = 2 },
+			{ id = 6, druh = "led", level = 10, domov = 2 },
+			{ id = 7, druh = "zemni", level = 4, domov = 3 },
+			{ id = 8, druh = "lava", level = 7, domov = 3 },
+			{ id = 9, druh = "pisek", level = 10, domov = 3 },
+			{ id = 10, druh = "vzdusny", level = 2, domov = 4 },
+			{ id = 11, druh = "blesk", level = 8, domov = 4 },
+		},
+	}
+end
+
+-- Novinky jsou volitelne: system, ktery ve hre neni nebo je vypnuty, se preskoci
+local function zavolat(system: string, hrac: Player)
+	local modul = script.Parent:FindFirstChild(system)
+	local funkce = if modul then (require :: any)(modul).zkusebne else nil
+	if funkce then
+		funkce(hrac)
+	else
+		warn(`[Zkouska] {system} zkusebni funkci nema`)
+	end
+end
+
+function Zkouska.start()
+	if not RunService:IsStudio() then
+		return
+	end
+	Sit.zprava("Zkouska").OnServerEvent:Connect(function(hrac: Player, co: unknown, hodnota: unknown)
+		local data = Data.data(hrac)
+		if not data or typeof(co) ~= "string" then
+			return
+		end
+		if co == "bohatstvi" then
+			data.zlato += 10000
+			data.jidlo += 5000
+			data.gemy += 50
+			Tvorove.obnovit(hrac)
+		elseif co == "ostrov" then
+			local nova = Data.zkusebniProfil(hrac, ukazkovyOstrov())
+			if nova then
+				Tvorove.obnovit(hrac)
+				Pisen.ukazatHrace(hrac, nova)
+			end
+		elseif co == "lov" and typeof(hodnota) == "string" then
+			if hodnota == "" then
+				workspace:SetAttribute("LovFaze", nil)
+				workspace:SetAttribute("LovTrat", nil)
+			else
+				workspace:SetAttribute("LovTrat", hodnota)
+				workspace:SetAttribute("LovFaze", "open")
+			end
+		elseif co == "pocasi" and typeof(hodnota) == "string" then
+			workspace:SetAttribute("PocasiTed", hodnota)
+		elseif co == "poklad" then
+			zavolat("Poklady", hrac)
+		elseif co == "ukoly" then
+			zavolat("Ukoly", hrac)
+		elseif co == "dojo" then
+			zavolat("Dojo", hrac)
+		elseif co == "novinky" then
+			data.novinky = nil
+			Sit.zprava("Novinky"):FireClient(hrac, true)
+		end
+	end)
+end
+
+return Zkouska

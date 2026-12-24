@@ -46,6 +46,7 @@ type Stav = {
 	zahony: { Misto }?,
 	arena: Misto?,
 	chovna: Misto?,
+	dojo: Misto?,
 	mosty: { number }?,
 	krizeni: { druh: string? }?, -- druh je znamy az u hotoveho vejce
 	zony: { number }?,
@@ -162,7 +163,7 @@ end
 
 -- Presunul hrac nekterou stavbu?
 local function presunuto(stary: Stav, novy: Stav): boolean
-	if jinde(stary.arena, novy.arena) or jinde(stary.chovna, novy.chovna) then
+	if jinde(stary.arena, novy.arena) or jinde(stary.chovna, novy.chovna) or jinde(stary.dojo, novy.dojo) then
 		return true
 	end
 	local farmy = stary.zahony or {}
@@ -267,6 +268,7 @@ function Zvuky.start()
 			or (novy.lihenStoji == true and stary.lihenStoji == false)
 			or (novy.arena ~= nil and stary.arena == nil)
 			or (novy.chovna ~= nil and stary.chovna == nil)
+			or (novy.dojo ~= nil and stary.dojo == nil)
 		then
 			Zvuky.hrat("stavba")
 		elseif (novy.zahonu or 0) == (stary.zahonu or 0) and urovniFarem(novy.zahony) > urovniFarem(stary.zahony) then

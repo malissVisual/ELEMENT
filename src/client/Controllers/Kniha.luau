@@ -17,19 +17,15 @@ local Obrazky = require(script.Parent.Parent.Obrazky)
 
 local Kniha = {}
 
--- Co Hud dava oknum, ktera bydli v jeho zalozce (Controllers/Mazlicci a tato kniha)
+-- Co kniha dostane od okna My Pets (Controllers/Mazlicci)
 export type Okno = {
 	stav: () -> any, -- posledni Stav ze serveru nebo nil
 	poStavu: (f: () -> ()) -> (), -- zavolat po kazdem novem stavu
 	liny: (rodic: GuiObject, kreslit: () -> (), podpis: (() -> string)?) -> (() -> ()), -- kreslit, jen kdyz je videt
-	obnovovat: (f: () -> ()) -> (), -- zavolat petkrat za sekundu
 	text: (rodic: Instance, velikost: number, zarovnani: Enum.TextXAlignment?) -> TextLabel,
 	tlacitko: (rodic: Instance, popis: string, barva: Color3) -> TextButton,
 	prst: (t: GuiButton, akce: () -> (), nejvicDole: number?) -> (), -- klik s plochou pro prst
 	zaoblit: (prvek: GuiObject, polomer: number) -> (),
-	otevritKrizeni: () -> (),
-	zavrit: () -> (), -- zavre cele okno
-	vejceVChovne: () -> boolean,
 }
 export type Stav = {
 	habitaty: { { id: number, element: string, uroven: number, o: number } },
@@ -196,7 +192,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		jak.TextWrapped = true
 		jak.TextYAlignment = Enum.TextYAlignment.Top
 		Obrazky.limit(jak, 17)
-		local cisla = text(ramecek, 14, Enum.TextXAlignment.Left)
+		local cisla = text(ramecek, 15, Enum.TextXAlignment.Left)
 		cisla.Name = "Stats"
 		cisla.AnchorPoint = Vector2.new(0, 1)
 		-- V dolnim vnejsim rohu stranky stoji sipka listovani, cisla ji proto uhybaji
@@ -205,7 +201,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		cisla.TextColor3 = SEDY_INKOUST
 		cisla.TextWrapped = true
 		cisla.TextYAlignment = Enum.TextYAlignment.Bottom
-		Obrazky.limit(cisla, 14)
+		Obrazky.limit(cisla, 15)
 		local novy = text(ram, 17)
 		novy.Name = "New"
 		novy.Position = UDim2.fromOffset(4, 4)

@@ -1,5 +1,6 @@
 --!strict
--- Sledovani z clunu a animace patri kazdemu hraci zvlast. Zadna zprava odsud nejde na server.
+-- Lobby Egg Huntu na mole, kapitan v clunu a honicka. Kapitan patri kazdemu hraci zvlast.
+-- Zadna zprava odsud nejde na server. Pohyb trati je v client/BlackwakeMotion.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,10 +8,14 @@ local Lighting = game:GetService("Lighting")
 local Debris = game:GetService("Debris")
 
 local Course = require(ReplicatedStorage.Shared.Blackwake)
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
+local Lov = require(ReplicatedStorage.Shared.Lov)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Text = require(ReplicatedStorage.Shared.Texty).BLACKWAKE
 local Pirate = require(script.Parent.Parent.BlackwakePirate)
 local Gui = require(script.Parent.Parent.BlackwakeGui)
+local Motion = require(script.Parent.Parent.BlackwakeMotion)
 local Controller = {}
 local player = Players.LocalPlayer
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
@@ -67,6 +72,32 @@ local function speech(head: Model)
 	return gui, label
 end
 
+-- Velka tabule na mole a stitky nad branami. Odpocet si pocita kazdy klient sam, poradi pise server.
+local function boards(harbor: Instance): (Lov.State) -> ()
+	local hunt = (harbor:WaitForChild("HuntBoard") :: any):WaitForChild("Panel"):WaitForChild("Gui"):WaitForChild("Hunt")
+	local signs: {[string]: TextLabel} = {}
+	for _, c in Course.COURSES do
+		local step = harbor:WaitForChild("Track_"..c.id):WaitForChild("Step_1")
+		signs[c.id] = (step:WaitForChild("GateSign") :: any):WaitForChild("Gui"):WaitForChild("Status")
+	end
+	return function(state: Lov.State)
+		local c = Course.find(state.next)
+		if not c then return end
+		local druh, rarity = Druhy.najit(c.egg), Krizeni.popis(c.egg)
+		local time = Lov.clock(state.left)
+		hunt.Course.Text = Text.courses[c.id].title
+		hunt.Egg.Text = Text.egg(rarity.jmeno, if druh then druh.jmeno else "")
+		hunt.Egg.TextColor3 = rarity.barva:Lerp(white, 0.25)
+		hunt.State.Text = if state.phase == "open" then Text.open else Text.opens
+		hunt.Clock.Text = time
+		for id, label in signs do
+			local mine = id == state.next
+			label.Text = if not mine then Text.shut elseif state.phase == "open" then `{Text.open}  {time}` else `{Text.opens} {time}`
+			label.TextColor3 = if mine then gold else Color3.fromRGB(176, 186, 198)
+		end
+	end
+end
+
 function Controller.start()
 	local hud = Gui.new(player:WaitForChild("PlayerGui"))
 	local pirate, boat, arrow = Pirate.new(), Pirate.skiff(), marker()
@@ -80,21 +111,27 @@ function Controller.start()
 	tint.Enabled = false
 	tint.Parent = Lighting
 
+	local harbor = workspace:WaitForChild("Harbor")
+	local writeBoards = boards(harbor)
+	Motion.start(harbor, { sound = function(file, rate, volume) sound(hud.panel, file, rate, volume) end })
+
 	local step, mode, lastHud = 0, "idle", ""
+	local course = Course.COURSES[1] -- trat, po ktere hrac bezi nebo na kterou ceka
+	local begun, result, noteUntil, note = 0, "", 0, ""
 	local sayUntil, wonUntil = 0, 0
 	local start, target, position = Vector3.zero, Vector3.zero, Vector3.zero
 	local direction = Vector3.zAxis
 	local chasing, grabbed, dead, wonSail = false, false, false, false
 	local chaseAt, grabAt, nextFoot = 0, 0, 0
-	local function show(modeName: string)
-		local key = modeName..step
+	local function show(modeName: string, info: string?)
+		local key = modeName..step..course.id..(info or "")
 		if key == lastHud then return end
 		lastHud = key
-		hud.update(modeName, step, wonSail)
+		hud.update(modeName, step, course, info or "", wonSail)
 	end
 	local function reset()
 		chasing, grabbed, dead = false, false, false
-		mode, step, sayUntil, wonUntil = "idle", 0, 0, 0
+		mode, step, sayUntil, wonUntil, noteUntil = "idle", 0, 0, 0, 0
 		hud.capture.screen.Enabled = false
 		tint.Enabled = false
 		pirate.model.Parent, boat.Parent, arrow.Parent = nil, nil, nil
@@ -106,26 +143,40 @@ function Controller.start()
 		if not dead then reset() end
 	end)
 
-	Sit.zprava("Blackwake").OnClientEvent:Connect(function(action: string, value: any)
+	Sit.zprava("Blackwake").OnClientEvent:Connect(function(action: string, value: any, id: string?, since: number?)
 		local now = os.clock()
 		if action == "reset" then
 			if not dead then reset() end
 		elseif action == "step" then
+			course = Course.find(id or "") or course
+			begun = since or begun
+			local fresh = value ~= step
 			mode, step, wonUntil = "run", value, 0
+			if not fresh then return end
 			sound(hud.panel, "action_jump_land.mp3", 1.1 + step*0.055, 0.3)
-			local kind = Course.PADS[step].kind
-			if kind == "Duck" then
+			if course.pads[step].kind == "Duck" then
 				sound(hud.panel, "oof.ogg", 1.85, 0.35)
 			end
-			local taunt = Text.taunts[step]
+			local taunt = Text.courses[course.id].taunts[step]
 			if taunt then
 				line.Text = taunt
 				sayUntil = now + 2.25
 			end
 		elseif action == "hold" or action == "full" then
 			mode = action
-		elseif action == "win" then
-			wonSail, wonUntil = value, now + 5.2
+		elseif action == "check" then
+			note, noteUntil = "check", now + 2.6
+			sound(hud.panel, "volume_slider.ogg", 1.2, 0.4)
+		elseif action == "over" then
+			if dead or chasing then return end
+			reset()
+			note, noteUntil = "over", now + 4
+		elseif action == "win" or action == "again" then
+			course = Course.find(id or "") or course
+			local time = if action == "win" then value.time else value
+			wonSail = action == "win" and value.sail == true
+			note, noteUntil = "", 0
+			mode, result, wonUntil = action, Lov.time(time), now + 5.2
 			sound(hud.panel, "volume_slider.ogg", 1.45, 0.37)
 		elseif action == "chase" then
 			chasing, chaseAt, nextFoot = true, now, now + Course.LUNGE_TIME
@@ -189,9 +240,12 @@ function Controller.start()
 		camera.CFrame = CFrame.lookAt(eye, mid) * rot(0, 0, math.sin(age*15)*0.024*run)
 	end
 
-	local function watch(camera: Camera, root: BasePart, now: number)
+	local function watch(camera: Camera, root: BasePart, now: number, shared: number, state: Lov.State)
 		local p = root.Position
-		local origin = Course.watch(p)
+		local running = step > 0
+		if not running and now >= wonUntil then course = Course.find(state.next) or course end
+		-- Pred behem kapitan ceka u brany, ktera se otevre
+		local origin = course.watch(if running then p else course.pads[1].top)
 		local buoy = cf(origin) * cf(0, 0.19*math.sin(now*2.75), 0) * rot(0.035*math.cos(now*2), 0, 0.025*math.sin(now*2))
 		boat.Parent, pirate.model.Parent = workspace, workspace
 		boat:PivotTo(buoy * cf(0, -1.65, 0))
@@ -200,11 +254,12 @@ function Controller.start()
 		pirate.pose(buoy * yaw, p + v(0, 1, 0), now, 0, 0, false)
 		bubble.Enabled = now < sayUntil
 
-		local nextPad = Course.PADS[step+1]
-		if nextPad and now >= wonUntil then
-			local goal = Course.PADS[step+2]
-			local here = Course.PADS[step]
-			local center = if here and here.exit then here.exit else nextPad.top
+		local pads = course.pads
+		local nextPad = pads[step+1]
+		if nextPad and now >= wonUntil and (running or state.phase == "open") then
+			local goal = pads[step+2]
+			local here = pads[step]
+			local center = if here and here.exit then here.exit else Course.place(nextPad, shared).Position
 			local point = center + v(0, 0.31 + 0.09*math.sin(now*4), 0)
 			local angle = if nextPad.exit then nextPad.angle elseif goal then math.atan2(nextPad.top.Z - goal.top.Z, goal.top.X - nextPad.top.X) else 0
 			arrow:PivotTo(cf(point) * rot(0, angle, 0))
@@ -213,7 +268,33 @@ function Controller.start()
 			arrow.Parent = nil
 		end
 		local away = (camera.CFrame.Position - p).Magnitude > 100
-		show(if away then "hide" elseif now < wonUntil then "win" elseif step > 0 then mode elseif p.X > 5 then "ready" else "hide")
+		if away then
+			show("hide")
+		elseif now < wonUntil then
+			show(mode, result)
+		elseif now < noteUntil then
+			show(note)
+		elseif running then
+			show(mode, Lov.time(shared - begun))
+		else
+			show(state.phase, Lov.clock(state.left))
+		end
+	end
+
+	-- Otevreni a zavreni brany je slyset po celem pristavu
+	local lastPhase, nextBoard = "", 0
+	local function horn(state: Lov.State)
+		if state.phase == lastPhase then return end
+		local before = lastPhase
+		lastPhase = state.phase
+		if before == "" or not player:GetAttribute("VPristavu") then return end
+		if state.phase == "open" then
+			sound(hud.panel, "volume_slider.ogg", 0.28, 1)
+			sound(hud.panel, "volume_slider.ogg", 0.42, 0.8)
+			sound(hud.panel, "impact_explosion_03.mp3", 0.55, 0.3)
+		elseif state.phase == "closed" then
+			sound(hud.panel, "impact_explosion_03.mp3", 0.4, 0.35)
+		end
 	end
 
 	RunService:BindToRenderStep("BlackwakeRun", Enum.RenderPriority.Camera.Value + 5, function(dt)
@@ -221,10 +302,17 @@ function Controller.start()
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local camera = workspace.CurrentCamera
 		if not camera or not root or not root:IsA("BasePart") then return end
+		local shared = workspace:GetServerTimeNow()
+		if os.clock() >= nextBoard then
+			nextBoard = os.clock() + 0.2
+			local state = Lov.state(shared)
+			horn(state)
+			if root.Position.Magnitude < 320 then writeBoards(state) end
+		end
 		if chasing then
 			hunt(camera, root, os.clock(), dt)
-		elseif player:GetAttribute("VPristavu") and root.Position.X < Course.FINISH.X + 35 then
-			watch(camera, root, os.clock())
+		elseif player:GetAttribute("VPristavu") then
+			watch(camera, root, os.clock(), shared, Lov.state(shared))
 		elseif pirate.model.Parent then
 			pirate.model.Parent, arrow.Parent, boat.Parent = nil, nil, nil
 			show("hide")

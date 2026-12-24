@@ -5,6 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local JMENA = {
+	"Novinky", -- klient -> server: "mam" | "videl"; server -> klient: (je co ukazat) update log (Systems/Novinky)
+	"Ukoly", -- klient -> server: ("stav" | "ukol" | "truhla" | "razitko", poradi ukolu); server -> klient: (zaznam nebo nil, udalost) (Systems/Ukoly)
+	"Zkouska", -- klient -> server, jen ve Studiu: zkusebni nabidka prototypu (Systems/Zkouska)
 	"Stav", -- server -> klient: aktualni stav hrace (lihen, tvorove, vydelek)
 	"ChciStav", -- klient -> server: posli mi stav
 	"KoupitVejce", -- klient -> server: (idDruhu)
@@ -14,10 +17,12 @@ local JMENA = {
 	"Zona", -- klient -> server: (cisloZony) koupit parcelu (totez dela vyzva u cedule). Uklid jde pres vyzvu na prekazce (Systems/Uklid).
 	"Vybrat", -- klient -> server: vybrat zlato ze vsech habitatu (s id habitatu jen z jednoho)
 	"Cestovat", -- klient -> server: ("pristav" | "domov") nebo ("navsteva", userId hostitele)
+	"Poklad", -- server -> klient: { akce = "kus" | "mapa" | "truhla", ... } zakopane poklady (Controllers/Poklady)
+	"Hvezda", -- server -> hrac: { id, misto, zlato, gemy, kolik } sebral spadlou hvezdu (Controllers/PocasiSveta)
 	"Blackwake", -- pouze server -> hrac: postup, pohyb kapitana, chyteni a vysledek
 	"Plachta", -- klient -> server: ("vzor" | "cil", klic melodie) vzor na vlajce a pristi cil
 	"Habitat", -- klient -> server: (id habitatu) vylepsit habitat o uroven
-	"Farma", -- klient -> server: (poradi farmy) vylepsit farmu o uroven
+	"Farma", -- klient -> server: (poradi farmy, nil | "domek" | "kropeni" | "puda" | "strasak") vylepsit domek o uroven nebo koupit dalsi stupen vybavy
 	"Presadit", -- klient -> server: (id mazlicka, id habitatu) prestehovat mazlicka
 	"Vylepsit", -- klient -> server: ("hrad" | "hnizdo") vylepseni hradu za gemy
 	"Zasadit", -- klient -> server: (cisloPole, idPlodiny)
@@ -26,12 +31,14 @@ local JMENA = {
 	"Krizit", -- klient -> server: (idTvoraA, idTvoraB) zacit krizeni v chovne
 	"VyzvednoutVejce", -- klient -> server: hotove vejce z chovny poslat do volneho hnizda veze
 	"SoubojStart", -- klient -> server: (idTvora)
-	"SoubojUtok", -- klient -> server: ("zakladni" nebo "element")
+	"SoubojUtok", -- klient -> server: ("zakladni", "element" nebo id nauceneho utoku z Shared.Utoky)
+	"Dojo", -- klient -> server: (id mazlicka, id utoku, id vymeneneho utoku nebo nil) naucit, vylepsit nebo dat do slotu; server -> klient: (id mazlicka, id utoku, uroven, "novy" | "vys" | "slot") (Systems/Dojo)
 	"SoubojKonec", -- klient -> server: zavrel jsem souboj
 	"Souboj", -- server -> klient: co se v souboji stalo
 	"Lihnuti", -- server -> vsichni klienti: { majitel, ostrov, hnizdo, druh, habitat, tvor, novy } z vejce se prave vylihl mazlicek (Controllers/Lihnuti)
 	"Krmeni", -- server -> vsichni klienti: { majitel, ostrov, habitat, tvor, druh, pred, level, mera } mazlicek dostal najist (Controllers/Krmeni)
 	"Odemceno", -- server -> vsichni klienti: { majitel, ostrov, cislo, povrch } most je volny a ostrov `cislo` patri majiteli (Controllers/NovyOstrov)
+	"Partak", -- klient -> server: ("volba", id mazlicka nebo 0) | ("trik", 1 az 3); server -> klient: (hrac, "trik" | "xp" | "krmeni", cislo)
 	"Objeveno", -- server -> vsichni klienti: { majitel, ostrov, typ, misto } hrac odkryl ruinu a ta se probudila jako arena nebo chovna (Controllers/Objev)
 }
 

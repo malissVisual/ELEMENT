@@ -1,6 +1,7 @@
 --!strict
 -- Uroda (zadani autora 20. 12.: vizualni stranka farmy): zorane pole, cedulka a plodiny ve studs
--- stylu se ctyrmi fazemi rustu a domecek farmy ve trech urovnich (kulna, stodola, statek).
+-- stylu se ctyrmi fazemi rustu, domecek farmy v peti urovnich (kulna, stodola, statek, panske sidlo,
+-- velkostatek s mlynem) a vybava farmy (kropeni, kompost a strasak, kazda ve trech stupnich).
 -- Pole lezi v predni casti pudorysu farmy (u branky, -Z), domecek stoji u zadni hrany.
 -- Vsechno je jen na pohled: krome zdi domku a sila dily nekoliduji, nejdou zasahnout mysi
 -- ani paprskem a o nicem nerozhoduji. Sazi a sklizi se dal v okne Farm (zpravy Zasadit a Sklidit).
@@ -44,6 +45,8 @@ local BARVY: { [string]: Color3 } = {
 	nezraly = rgb(186, 214, 120),
 	pruh = rgb(44, 128, 64),
 	stopka = rgb(92, 120, 50),
+	slupka = rgb(150, 200, 90),
+	zlata = rgb(255, 214, 92),
 }
 
 -- Jeden dil rostliny. x a z = posun od stredu rostliny, y = spodek dilu nad hrebenem radku.
@@ -75,6 +78,26 @@ local MODELY: { [string]: { { Dil } } } = {
 		{ d("Leaf", 0, 0, 0, 2, 0.2, 1.6, "tmavyList"), d("Stem", 0, 0.2, 0, 0.4, 0.8, 0.4, "stonek") },
 		{ d("Leaf", 0, 0, 0, 2, 0.2, 2.2, "tmavyList"), d("Bud", 0, 0.2, 0, 1.3, 1.1, 1.3, "nezraly") },
 		{ d("Fruit", 0, 0, 0, 2, 1.7, 2, "plod"), d("Stalk", 0, 1.7, 0, 0.5, 0.6, 0.5, "stopka") },
+	},
+	-- Kukurice: vysoke steblo se dvema klasy
+	kukurice = {
+		SEMINKO,
+		{ d("Stem", 0, 0, 0, 0.3, 1.4, 0.3, "stonek"), d("Leaves", 0, 0.5, 0, 1.4, 0.2, 0.5, "list") },
+		{ d("Stem", 0, 0, 0, 0.4, 2.3, 0.4, "stonek"), d("Leaves", 0, 0.7, 0, 1.8, 0.2, 0.6, "list"), d("Bud", 0, 1.3, 0, 0.9, 0.9, 0.8, "slupka") },
+		{
+			d("Stem", 0, 0, 0, 0.4, 3, 0.4, "stonek"), d("Leaves", 0, 0.6, 0, 1.9, 0.2, 0.6, "tmavyList"),
+			d("Husk", 0, 1, 0, 1.8, 0.6, 0.8, "slupka"), d("Fruit", -0.6, 1.6, 0, 0.6, 1.1, 0.6, "plod"), d("Fruit", 0.6, 1.6, 0, 0.6, 1.1, 0.6, "plod"),
+		},
+	},
+	-- Hvezdne ovoce: kerik s plody a zlatou hvezdou nahore
+	hvezda = {
+		SEMINKO,
+		{ d("Stem", 0, 0, 0, 0.4, 1, 0.4, "stonek"), d("Leaves", 0, 1, 0, 1.3, 0.4, 1.3, "tmavyList") },
+		{ d("Stem", 0, 0, 0, 0.4, 1, 0.4, "stonek"), d("Bush", 0, 1, 0, 1.9, 0.8, 1.9, "tmavyList"), d("Bud", 0, 1.8, 0, 0.8, 0.6, 0.8, "nezraly") },
+		{
+			d("Stem", 0, 0, 0, 0.5, 0.9, 0.5, "stonek"), d("Bush", 0, 0.9, 0, 2, 0.6, 2, "tmavyList"),
+			d("Fruit", 0, 1.5, 0, 1.9, 0.7, 0.8, "plod"), d("Fruit", 0, 1.2, 0, 0.8, 1.7, 0.7, "plod"), d("Glow", 0, 2.9, 0, 0.4, 0.4, 0.4, "zlata"),
+		},
 	},
 }
 local VYCHOZI = MODELY.bobule -- plodina, ktera jeste nema vlastni model
@@ -110,11 +133,15 @@ function Uroda.dilu(id: string, faze: number): number
 	return #Uroda.MISTA * #model(id, faze)
 end
 
+-- Hlina radku podle stupne vybavy "puda": cim lepsi, tim tmavsi
+local BARVY_RADKU = { rgb(110, 74, 46), rgb(90, 58, 38), rgb(70, 44, 34) }
+
 -- Tri radky zorane hliny na desce zahonu. misto = stred zahonu na povrchu travy.
-function Uroda.radky(rodic: Instance, misto: CFrame)
+function Uroda.radky(rodic: Instance, misto: CFrame, puda: number?)
+	local barva = BARVY_RADKU[puda or 0] or RADEK
 	for _, x in Uroda.RADKY do
 		local cf = misto * CFrame.new(x, Uroda.VRCH_ZAHONU + Uroda.HREBEN / 2, Uroda.STRED_RADKU)
-		ozdoba(Studs.dil(rodic, "Row", cf, Vector3.new(Uroda.SIRKA_RADKU, Uroda.HREBEN, Uroda.DELKA_RADKU), RADEK))
+		ozdoba(Studs.dil(rodic, "Row", cf, Vector3.new(Uroda.SIRKA_RADKU, Uroda.HREBEN, Uroda.DELKA_RADKU), barva))
 	end
 end
 
@@ -168,9 +195,17 @@ local OMITKA = rgb(232, 220, 190)
 local SKLO = rgb(150, 200, 230)
 local TASKY = rgb(176, 92, 62)
 local SILO = rgb(204, 198, 184)
+local BILA = rgb(244, 242, 232)
+local TYRKYS = rgb(78, 156, 164)
+local BRIDLICE = rgb(62, 82, 128)
+local ZLATO = rgb(255, 206, 84)
+local SVETLO = rgb(255, 232, 150)
+local KVET = rgb(240, 110, 150)
+local ZELEN = rgb(76, 160, 70)
 
--- Tri urovne, kazda s jinym obrysem: nizka kulna s rovnou strechou, stodola se sedlovou strechou
--- a sudem, statek s kominem, silem a korouhvi. Vsechno stoji za polem (z od 1,2) a do vysky plotu
+-- Pet urovni, kazda vyssi a s jinym obrysem: nizka kulna s rovnou strechou, stodola se sedlovou strechou
+-- a sudem, statek s kominem, silem a korouhvi, patrove sidlo s modrou strechou a dvema sily, velkostatek
+-- se zlatou strechou a vetrnym mlynem. Vsechno stoji za polem (z od 1,2) a do vysky plotu
 -- (1,5 nad travou) nepresahuje 3,4 studu od stredu, at se nedotyka ohradky.
 local DOMKY: { { Kus } } = {
 	{
@@ -215,6 +250,62 @@ local DOMKY: { { Kus } } = {
 		k("VanePole", 2.5, 2.4, 5.6, 6.6, 0.2, 0.2, OBRUC),
 		k("Vane", 2.8, 2.4, 6.2, 6.5, 1, 0.15, OBRUC),
 	},
+	{
+		k("ManorBase", -1, 2.3, 0, 0.5, 4.8, 2.2, KAMEN),
+		k("ManorWall", -1, 2.3, 0.5, 3.2, 4.6, 2, BILA, true),
+		k("ManorDoor", -1, 1.27, 0.5, 2.4, 1.2, 0.1, TMAVE_DREVO),
+		k("ManorPorch", -1, 1.4, 2.5, 2.75, 2, 1, BRIDLICE),
+		k("ManorWindow", -2.6, 1.27, 1.2, 2.3, 0.9, 0.1, SKLO),
+		k("ManorWindow", 0.6, 1.27, 1.2, 2.3, 0.9, 0.1, SKLO),
+		k("ManorBand", -1, 2.3, 3.2, 3.5, 4.9, 2.3, TMAVE_DREVO),
+		k("ManorUpper", -1, 2.3, 3.5, 5.7, 4.6, 2, TYRKYS),
+		k("ManorWindow", -2.6, 1.27, 4.1, 5.2, 0.9, 0.1, SVETLO),
+		k("ManorWindow", -1, 1.27, 4.1, 5.2, 0.9, 0.1, SVETLO),
+		k("ManorWindow", 0.6, 1.27, 4.1, 5.2, 0.9, 0.1, SVETLO),
+		k("FlowerBox", -2.6, 1.15, 3.8, 4.1, 1.1, 0.3, KVET),
+		k("FlowerBox", 0.6, 1.15, 3.8, 4.1, 1.1, 0.3, KVET),
+		k("ManorRoof", -1, 2.3, 5.7, 6.2, 5.2, 2.8, BRIDLICE),
+		k("ManorRoof", -1, 2.3, 6.2, 6.7, 5.2, 2, BRIDLICE),
+		k("ManorRoof", -1, 2.3, 6.7, 7.2, 5.2, 1.1, BRIDLICE),
+		k("Chimney", -2.7, 2.9, 6.2, 7.9, 0.8, 0.8, TMAVY_KAMEN),
+		k("ChimneyCap", -2.7, 2.9, 7.9, 8.1, 1, 1, OBRUC),
+		k("Silo", 2.4, 2.4, 0, 6.2, 1.8, 1.8, SILO, true),
+		k("SiloBand", 2.4, 2.4, 1.9, 2.1, 1.9, 1.9, BRIDLICE),
+		k("SiloBand", 2.4, 2.4, 4.2, 4.4, 1.9, 1.9, BRIDLICE),
+		k("SiloCap", 2.4, 2.4, 6.2, 6.6, 2.2, 2.2, ZLATO),
+		k("SiloTip", 2.4, 2.4, 6.6, 7.1, 1.2, 1.2, ZLATO),
+	},
+	{
+		k("EstateBase", -1.1, 2.3, 0, 0.6, 4.6, 2.2, TMAVY_KAMEN),
+		k("EstateWall", -1.1, 2.3, 0.6, 3.4, 4.4, 2, BILA, true),
+		k("EstateDoor", -1.1, 1.27, 0.6, 2.6, 1.4, 0.1, TMAVE_DREVO),
+		k("EstateKnob", -0.7, 1.2, 1.5, 1.7, 0.2, 0.1, ZLATO),
+		k("EstatePorch", -1.1, 1.4, 2.7, 3, 2.4, 1, ZLATO),
+		k("EstateWindow", -2.7, 1.27, 1.3, 2.5, 0.8, 0.1, SVETLO),
+		k("EstateWindow", 0.5, 1.27, 1.3, 2.5, 0.8, 0.1, SVETLO),
+		k("EstateBand", -1.1, 2.3, 3.4, 3.7, 4.7, 2.3, ZLATO),
+		k("EstateUpper", -1.1, 2.3, 3.7, 6, 4.4, 2, STODOLA),
+		k("EstateWindow", -2.6, 1.27, 4.3, 5.5, 0.9, 0.1, SVETLO),
+		k("EstateWindow", -1.1, 1.27, 4.3, 5.5, 0.9, 0.1, SVETLO),
+		k("EstateWindow", 0.4, 1.27, 4.3, 5.5, 0.9, 0.1, SVETLO),
+		k("EstateRoof", -1.1, 2.3, 6, 6.5, 5, 2.8, ZLATO),
+		k("EstateRoof", -1.1, 2.3, 6.5, 7, 5, 2, ZLATO),
+		k("EstateAttic", -1.1, 2.3, 7, 8.4, 2, 1.6, BILA),
+		k("EstateWindow", -1.1, 1.47, 7.3, 8.1, 0.8, 0.1, SVETLO),
+		k("EstateRoof", -1.1, 2.3, 8.4, 8.9, 2.6, 2.2, ZLATO),
+		k("EstateRoof", -1.1, 2.3, 8.9, 9.4, 1.4, 1.2, ZLATO),
+		k("FlagPole", -1.1, 2.3, 9.4, 11, 0.2, 0.2, OBRUC),
+		k("Flag", -0.45, 2.3, 10.2, 11, 1.1, 0.15, KVET),
+		-- Vetrny mlyn: lopaty jsou pred vezi, vysoko nad polem
+		k("MillTower", 2.3, 2.5, 0, 3.4, 2.1, 1.8, SILO, true),
+		k("MillTower", 2.3, 2.5, 3.4, 6.8, 1.7, 1.5, BILA),
+		k("MillDoor", 2.3, 1.57, 0, 1.6, 0.8, 0.1, TMAVE_DREVO),
+		k("MillCap", 2.3, 2.5, 6.8, 7.3, 2.1, 1.9, BRIDLICE),
+		k("MillCap", 2.3, 2.5, 7.3, 7.8, 1.3, 1.2, BRIDLICE),
+		k("MillAxle", 2.3, 1.5, 5.8, 6.3, 0.5, 0.6, OBRUC),
+		k("MillSail", 2.3, 1.2, 4.35, 7.75, 0.6, 0.15, KREM),
+		k("MillSail", 2.3, 1.18, 5.75, 6.35, 3.3, 0.15, KREM),
+	},
 }
 Uroda.UROVNI = #DOMKY
 
@@ -223,14 +314,143 @@ function Uroda.diluDomku(uroven: number): number
 	return #DOMKY[math.clamp(uroven, 1, #DOMKY)]
 end
 
--- Domecek farmy dane urovne. misto = stred farmy na povrchu travy, stoji na desce pole.
-function Uroda.domek(rodic: Instance, misto: CFrame, uroven: number)
-	for _, kus in DOMKY[math.clamp(uroven, 1, #DOMKY)] do
+-- Kusy na desce pole. misto = stred farmy na povrchu travy.
+local function slozit(rodic: Instance, misto: CFrame, kusy: { Kus })
+	for _, kus in kusy do
 		local cf = misto * CFrame.new(kus.x, Uroda.VRCH_ZAHONU + (kus.y0 + kus.y1) / 2, kus.z)
 		local p = Studs.dil(rodic, kus.jmeno, cf, Vector3.new(kus.sx, kus.y1 - kus.y0, kus.sz), kus.barva)
 		p.CanCollide = kus.pevny
 		p.CanTouch = false
 		p.CanQuery = false
+	end
+end
+
+-- Domecek farmy dane urovne. misto = stred farmy na povrchu travy, stoji na desce pole.
+function Uroda.domek(rodic: Instance, misto: CFrame, uroven: number)
+	slozit(rodic, misto, DOMKY[math.clamp(uroven, 1, #DOMKY)])
+end
+
+---------------------------------------------------------------------------------------------------
+-- Vybava farmy (24. 12.): co si hrac na farmu dokoupil, je na ni i videt
+---------------------------------------------------------------------------------------------------
+
+local MODRA = rgb(70, 150, 230)
+local TRUBKA = rgb(120, 136, 156)
+local KOMPOST = rgb(84, 56, 38)
+local PLATNO = rgb(222, 196, 140)
+local KOSILE = rgb(206, 70, 62)
+local KABAT = rgb(98, 76, 190)
+local VRANA = rgb(44, 46, 60)
+
+-- Stoji v mezerach mezi radky (x = -1,2 a 1,2), na volnem predku prostredniho radku a za pravou rostlinou.
+-- Vsechno zustava nad deskou 8 x 8 a nic nekoliduje. Stupen je cely obrazek, ne pridavek k nizsimu.
+local VYBAVA: { [string]: { { Kus } } } = {
+	kropeni = {
+		{
+			k("SprinklerPole", -1.2, -0.7, 0, 2.5, 0.25, 0.25, TRUBKA),
+			k("SprinklerHead", -1.2, -0.7, 2.5, 2.8, 1, 0.3, MODRA),
+		},
+		{
+			k("SprinklerPipe", -1.2, -1.2, 0, 0.2, 0.25, 4, TRUBKA),
+			k("SprinklerPole", -1.2, -0.7, 0, 2.7, 0.3, 0.3, TRUBKA),
+			k("SprinklerHead", -1.2, -0.7, 2.7, 3, 1.3, 0.35, MODRA),
+			k("SprinklerPipe", 1.2, -1.2, 0, 0.2, 0.25, 4, TRUBKA),
+			k("SprinklerPole", 1.2, -0.7, 0, 2.7, 0.3, 0.3, TRUBKA),
+			k("SprinklerHead", 1.2, -0.7, 2.7, 3, 1.3, 0.35, MODRA),
+		},
+		{
+			-- Zavlahovy most pres cele pole
+			k("SprinklerPole", -1.2, -1.1, 0, 3.9, 0.35, 0.35, ZLATO),
+			k("SprinklerPole", 1.2, -1.1, 0, 3.9, 0.35, 0.35, ZLATO),
+			k("SprinklerBeam", 0, -1.1, 3.9, 4.2, 6.8, 0.4, MODRA),
+			k("SprinklerHead", -2.4, -1.1, 3.5, 3.9, 0.6, 0.6, TRUBKA),
+			k("SprinklerHead", 0, -1.1, 3.5, 3.9, 0.6, 0.6, TRUBKA),
+			k("SprinklerHead", 2.4, -1.1, 3.5, 3.9, 0.6, 0.6, TRUBKA),
+			k("SprinklerTank", 0, -1.1, 4.2, 5, 1.4, 1.1, MODRA),
+			k("SprinklerBand", 0, -1.1, 4.5, 4.7, 1.5, 1.2, ZLATO),
+		},
+	},
+	puda = {
+		{
+			k("Compost", 0, -2.65, 0.3, 0.65, 1.4, 1, KOMPOST),
+			k("Compost", 0, -2.65, 0.65, 0.95, 0.8, 0.6, KOMPOST),
+		},
+		{
+			k("CompostCrate", 0, -2.65, 0.3, 1, 1.6, 1.1, BEDNA),
+			k("Compost", 0, -2.65, 1, 1.25, 1.3, 0.8, KOMPOST),
+			k("Sprout", 0.3, -2.65, 1.25, 1.65, 0.3, 0.3, ZELEN),
+		},
+		{
+			k("CompostCrate", 0, -2.65, 0.3, 1.1, 1.8, 1.2, BEDNA),
+			k("CompostTrim", 0, -2.65, 1.1, 1.25, 1.9, 1.3, ZLATO),
+			k("Compost", 0, -2.65, 1.25, 1.5, 1.4, 0.8, KOMPOST),
+			k("Sprout", -0.45, -2.65, 1.5, 2, 0.25, 0.25, ZELEN),
+			k("Flower", -0.45, -2.65, 2, 2.35, 0.5, 0.5, KVET),
+			k("Sprout", 0.4, -2.65, 1.5, 1.8, 0.25, 0.25, ZELEN),
+			k("Flower", 0.4, -2.65, 1.8, 2.15, 0.5, 0.5, SVETLO),
+		},
+	},
+	strasak = {
+		{
+			k("ScarecrowPole", 2.45, 0.3, 0.3, 2.1, 0.25, 0.25, KUL),
+			k("ScarecrowArms", 2.45, 0.3, 1.5, 1.75, 1.7, 0.25, KUL),
+			k("ScarecrowHead", 2.45, 0.3, 2.1, 2.7, 0.6, 0.6, PLATNO),
+			k("ScarecrowHat", 2.45, 0.3, 2.7, 2.95, 1, 0.9, BEDNA),
+		},
+		{
+			k("ScarecrowPole", 2.45, 0.3, 0.3, 1.1, 0.25, 0.25, KUL),
+			k("ScarecrowShirt", 2.45, 0.3, 1.1, 2.1, 0.9, 0.5, KOSILE),
+			k("ScarecrowArms", 2.45, 0.3, 1.65, 2, 1.9, 0.4, KOSILE),
+			k("ScarecrowHead", 2.45, 0.3, 2.1, 2.8, 0.7, 0.7, PLATNO),
+			k("ScarecrowHat", 2.45, 0.3, 2.8, 3, 1.3, 1.1, SLAMA),
+			k("ScarecrowHat", 2.45, 0.3, 3, 3.4, 0.7, 0.6, SLAMA),
+		},
+		{
+			k("ScarecrowPole", 2.45, 0.3, 0.3, 1.1, 0.3, 0.3, KUL),
+			k("ScarecrowCoat", 2.45, 0.3, 1.1, 2.4, 1, 0.6, KABAT),
+			k("ScarecrowButton", 2.45, -0.03, 1.5, 1.7, 0.2, 0.1, ZLATO),
+			k("ScarecrowButton", 2.45, -0.03, 1.95, 2.15, 0.2, 0.1, ZLATO),
+			k("ScarecrowArms", 2.45, 0.3, 1.95, 2.3, 2, 0.45, KABAT),
+			k("ScarecrowHead", 2.45, 0.3, 2.4, 3.1, 0.75, 0.75, PLATNO),
+			k("ScarecrowHat", 2.45, 0.3, 3.1, 3.3, 1.4, 1.1, ZLATO),
+			k("ScarecrowHat", 2.45, 0.3, 3.3, 3.9, 0.75, 0.65, ZLATO),
+			k("Crow", 1.75, 0.3, 2.3, 2.75, 0.4, 0.55, VRANA),
+			k("CrowBeak", 1.75, -0.05, 2.45, 2.6, 0.15, 0.2, ZLATO),
+		},
+	},
+}
+
+-- Kapky z postrikovace. V nahledech (ViewportFrame) se castice nekresli, vadit tam nemuzou.
+local function kapky(hlavice: Instance, stupen: number)
+	local zdroj = Instance.new("ParticleEmitter")
+	zdroj.Name = "Water"
+	zdroj.Color = ColorSequence.new(rgb(150, 214, 255))
+	zdroj.Size = NumberSequence.new(0.14)
+	zdroj.Transparency = NumberSequence.new(0.2, 0.7)
+	zdroj.Lifetime = NumberRange.new(0.5, 0.8)
+	zdroj.Rate = 4 + 2 * stupen
+	zdroj.Speed = NumberRange.new(2, 3.5)
+	zdroj.EmissionDirection = Enum.NormalId.Bottom
+	zdroj.SpreadAngle = Vector2.new(55, 55)
+	zdroj.Acceleration = Vector3.new(0, -9, 0)
+	zdroj.Parent = hlavice
+end
+
+-- Vybava jedne farmy. farma = zaznam ze zahony (stupne v polich kropeni, puda a strasak).
+function Uroda.vybava(rodic: Instance, misto: CFrame, farma: any)
+	for id, stupne in VYBAVA do
+		local stupen = Plodiny.stupen(farma, id)
+		local kusy = stupne[stupen]
+		if kusy then
+			slozit(rodic, misto, kusy)
+			if id == "kropeni" then
+				for _, dil in rodic:GetChildren() do
+					if dil.Name == "SprinklerHead" then
+						kapky(dil, stupen)
+					end
+				end
+			end
+		end
 	end
 end
 

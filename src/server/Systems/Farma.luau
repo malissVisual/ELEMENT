@@ -13,8 +13,12 @@ local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
 local Tvorove = require(script.Parent.Tvorove)
+local Ukoly = require(script.Parent.Ukoly)
+local Partak = require(script.Parent.Partak)
 
 local Farma = {}
+
+local nahoda = Random.new() -- dvojita sklizen se strasakem
 
 local HLINA = Color3.fromRGB(92, 62, 42) -- tmava hlina v brazdach, radky na ni jsou svetlejsi
 
@@ -39,7 +43,7 @@ local function zasit(hrac: Player, data: Data.DataHrace, index: number, plodina:
 	if not Data.pridatZlato(hrac, -plodina.cena) then
 		return false
 	end
-	data.farma[index] = { plodina = plodina.id, hotovo = os.time() + plodina.cas }
+	data.farma[index] = { plodina = plodina.id, hotovo = os.time() + Plodiny.cas(plodina, data.zahony[index]) }
 	return true
 end
 
@@ -76,8 +80,19 @@ local function sklizet(hrac: Player, data: Data.DataHrace, index: number): boole
 	if not plodina or os.time() < zasazeno.hotovo then
 		return false
 	end
-	data.jidlo += plodina.jidlo * (if Passy.ma(hrac, "DVOJITE_JIDLO") then 2 else 1)
+	local farma = data.zahony[index]
+	local jidlo = Plodiny.sklizen(plodina, farma) * (if Passy.ma(hrac, "DVOJITE_JIDLO") then 2 else 1)
+	-- Strasak: obcas je sklizen dvojita. Atribut je jen pro oslavu u pocitadla (Controllers/Sber).
+	local sance = Plodiny.sanceDvojite(farma)
+	if sance > 0 and nahoda:NextNumber() < sance then
+		jidlo *= 2
+		local pocet = hrac:GetAttribute("DvojitaSklizen")
+		hrac:SetAttribute("DvojitaSklizen", (if typeof(pocet) == "number" then pocet else 0) + 1)
+	end
+	data.jidlo += jidlo
 	data.farma[index] = { plodina = "", hotovo = 0 }
+	Ukoly.pripsat(hrac, "harvest")
+	Partak.xp(hrac, Partak.XP.sklizen, "sklizen")
 	return true
 end
 
@@ -119,18 +134,18 @@ local function sebratVse(hrac: Player, habitat: unknown)
 end
 
 -- Co na zahonu prave roste a v jake fazi. Podle toho se pozna, ze je cas rostliny vymenit.
-local function stavPole(pole: Data.Pole, ted: number): (Plodiny.Plodina?, number, string)
+local function stavPole(pole: Data.Pole, farma: any, ted: number): (Plodiny.Plodina?, number, string)
 	local plodina = Plodiny.najit(pole.plodina)
 	if not plodina then
 		return nil, 0, ""
 	end
-	local faze = Uroda.faze(plodina.cas, pole.hotovo, ted)
+	local faze = Uroda.faze(Plodiny.cas(plodina, farma), pole.hotovo, ted)
 	return plodina, faze, `{plodina.id}:{faze}`
 end
 
 -- Postavi rostliny do slozky zahonu a poznaci si, v jakem stavu jsou
-local function osadit(uroda: Instance, misto: CFrame, pole: Data.Pole, ted: number)
-	local plodina, faze, stav = stavPole(pole, ted)
+local function osadit(uroda: Instance, misto: CFrame, pole: Data.Pole, farma: any, ted: number)
+	local plodina, faze, stav = stavPole(pole, farma, ted)
 	uroda:SetAttribute("Stav", stav)
 	if plodina then
 		Uroda.osadit(uroda, misto, plodina, faze)
@@ -140,7 +155,8 @@ end
 -- Farmy stoji tam, kam je hrac postavil. Kazda ma vzadu domecek podle urovne (Dum_i s atributem
 -- Uroven), vpredu zoranou hlinu s radky, cedulku v barve plodiny a rostliny podle faze rustu
 -- (seminko, vyhonek, nezraly plod, zrala).
--- Model se stavi znovu jen tehdy, kdyz se zmenil jeho podpis (kde ktera farma stoji a jakou ma uroven).
+-- Vybava (kropeni, kompost, strasak) je ve Vybava_i a lezi cela nad deskou farmy.
+-- Model se stavi znovu jen tehdy, kdyz se zmenil jeho podpis (kde ktera farma stoji, uroven a vybava).
 -- Pri zasazeni a sklizni se vymeni jen rostliny a cedulka (Cedule_i), pri krmeni ani to: cely ostrov se
 -- obnovuje po kazde zmene stavu a farma by jinak pokazde zmizela a vznikla znovu.
 -- Controllers/Vystavba pozna novou nebo vylepsenou farmu prave podle toho, ze model pribyl znovu.
@@ -149,7 +165,7 @@ local function podpisFarmy(data: Data.DataHrace): string
 	for i in data.farma do
 		local kde = data.zahony[i]
 		if kde then
-			table.insert(casti, `{i}:{kde.o},{kde.x},{kde.z},{Plodiny.urovenFarmy(kde)},{Stavby.otoceni(kde.r)}`)
+			table.insert(casti, `{i}:{kde.o},{kde.x},{kde.z},{Plodiny.urovenFarmy(kde)},{Stavby.otoceni(kde.r)},{Plodiny.stupen(kde, "kropeni")}{Plodiny.stupen(kde, "puda")}{Plodiny.stupen(kde, "strasak")}`)
 		end
 	end
 	return table.concat(casti, ";")
@@ -187,7 +203,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		Studs.povrch(zahon) -- studs styl
 		zahon.Parent = model
 		Ploty.ohrada(model, misto, Stavby.ZAHON, 3, Ploty.ZAHON) -- nizka ohradka s brankou
-		Uroda.radky(model, misto)
+		Uroda.radky(model, misto, Plodiny.stupen(kde, "puda"))
 		local cedule = Instance.new("Model")
 		cedule.Name = "Cedule_" .. i
 		cedule:SetAttribute("Plodina", pole.plodina)
@@ -201,9 +217,14 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		Uroda.domek(dum, misto, uroven)
 		dum.Parent = model
 
+		local vybava = Instance.new("Model")
+		vybava.Name = "Vybava_" .. i
+		Uroda.vybava(vybava, misto, kde)
+		vybava.Parent = model
+
 		local uroda = Instance.new("Model")
 		uroda.Name = "Uroda_" .. i
-		osadit(uroda, misto, pole, ted)
+		osadit(uroda, misto, pole, kde, ted)
 		uroda.Parent = model
 	end
 	model.Parent = ostrov.obsah
@@ -227,10 +248,10 @@ function prerust(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		end
 		local uroda = model:FindFirstChild("Uroda_" .. i)
 		if kde and uroda then
-			local _, _, stav = stavPole(pole, ted)
+			local _, _, stav = stavPole(pole, kde, ted)
 			if uroda:GetAttribute("Stav") ~= stav then
 				uroda:ClearAllChildren()
-				osadit(uroda, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r), pole, ted)
+				osadit(uroda, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r), pole, kde, ted)
 			end
 		end
 	end

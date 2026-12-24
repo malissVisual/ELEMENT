@@ -1,7 +1,18 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.32.0",
+	VERZE = "0.33.0",
+
+	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
+	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
+	PROTOTYP = {
+		PARTAK = true, -- mazlicek chodi s hracem
+		UKOLY = true, -- denni ukoly na nastence
+		POKLADY = true, -- kousky mapy z prekazek a zakopana truhla
+		POCASI = true, -- pocasi celeho sveta
+		LOV = true, -- Egg Hunt: casovany parkour
+		UTOKY = true, -- naucene utoky mazlicku a Training Dojo
+	},
 
 	ZLATO = {
 		NA_ZACATKU = 100, -- kolik zlata dostane novy hrac
@@ -108,12 +119,19 @@ local Config = {
 		ZAHONY = { 0, 40, 120, 300 }, -- cena prvni az ctvrte farmy
 		ARENA = 300, -- arena (zadani autora 20. 12.): jedna na hrace, bez ni se ve vezi nebojuje
 		CHOVNA = 300, -- chovna (zadani autora 20. 12.): jedna na hrace, bez ni se nekrizi
+		DOJO = 200, -- Training Dojo (24. 12.): jedno na hrace, jde postavit s prvnim mazlickem
 	},
 
-	-- Farma je domecek s polem (zadani autora 20. 12.). Ma tri urovne a kazda odemkne dalsi plodinu
+	-- Farma je domecek s polem (zadani autora 20. 12.). Od 24. 12. ma pet urovni a kazda odemkne dalsi plodinu
 	-- (pole `uroven` v Plodiny.SEZNAM). Nova farma ma uroven 1.
 	FARMA = {
-		VYLEPSENI = { 150, 600 }, -- zlato za uroven 2 a 3
+		VYLEPSENI = { 150, 600, 2000, 6000 }, -- zlato za uroven 2, 3, 4 a 5
+		STARA_UROVEN = 3, -- farma ulozena pred urovnemi: umi vsechno, co se na ni tehdy dalo sazet
+		-- Vybava jedne farmy (24. 12.). Kazda ma tri stupne a stupen n potrebuje domek aspon urovne n.
+		-- CENY = zlato za stupen 1, 2 a 3, dalsi seznam je ucinek po stupnich.
+		KROPENI = { CENY = { 200, 900, 3000 }, CAS = { 0.85, 0.7, 0.55 } }, -- kolik casu rustu zbyde
+		PUDA = { CENY = { 250, 1000, 3500 }, JIDLO = { 1.25, 1.5, 2 } }, -- nasobek jidla ze sklizne
+		STRASAK = { CENY = { 300, 1200, 4000 }, SANCE = { 0.1, 0.2, 0.3 } }, -- sance na dvojitou sklizen
 	},
 
 	-- Ostrov hrace (velikosti jsou ve studech)

@@ -5,6 +5,7 @@
 --   Presunout("habitat", id, ostrov, x, z, r)     Presunout("zahon", poradi, ostrov, x, z, r)
 --   Habitat(id) vylepsi habitat o uroven
 --   Farma(poradi) vylepsi farmu o uroven a tim odemkne dalsi plodinu
+--   Farma(poradi, "kropeni" | "puda" | "strasak") koupi dalsi stupen vybavy farmy (Plodiny.VYBAVA)
 --   Postavit("arena", nil, ostrov, x, z, r)       Presunout("arena", 1, ostrov, x, z, r)
 --   Postavit("chovna", nil, ostrov, x, z, r)      Presunout("chovna", 1, ostrov, x, z, r)
 -- r = otoceni stavby, cele cislo 0 az 3 (Stavby.svet). Bez nej se stavi neotocena a pri presunu
@@ -27,6 +28,7 @@ local Ruiny = require(ReplicatedStorage.Shared.Ruiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Uroda = require(ReplicatedStorage.Shared.Uroda)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
@@ -286,6 +288,15 @@ local function postavit(hrac: Player, typ: unknown, zivel: unknown, o: unknown, 
 		end
 		data.chovna = { o = o :: number, x = x :: number, z = z :: number, r = otoceni }
 		data.chovnaZdarma = false
+	elseif typ == "dojo" then
+		-- Training Dojo (24. 12.): jedno na hrace, kupuje se za zlato, jakmile ma hrac prvniho mazlicka
+		if not Config.PROTOTYP.UTOKY or data.dojo or #data.tvorove == 0 or not Stavby.lze(data :: any, "dojo", o, x, z, nil, nil, nil, nil, otoceni) then
+			return
+		end
+		if not Data.pridatZlato(hrac, -Config.BUDOVY.DOJO) then
+			return
+		end
+		data.dojo = { o = o :: number, x = x :: number, z = z :: number, r = otoceni }
 	else
 		return
 	end
@@ -328,6 +339,13 @@ local function presunout(hrac: Player, typ: unknown, ktery: unknown, o: unknown,
 		end
 		chovna.o, chovna.x, chovna.z = o :: number, x :: number, z :: number
 		chovna.r = otoceni or chovna.r
+	elseif typ == "dojo" and Config.PROTOTYP.UTOKY then
+		local dojo = data.dojo
+		if not dojo or not Stavby.lze(data :: any, "dojo", o, x, z, "dojo", nil, nil, nil, otoceni or Stavby.otoceni(dojo.r)) then
+			return
+		end
+		dojo.o, dojo.x, dojo.z = o :: number, x :: number, z :: number
+		dojo.r = otoceni or dojo.r
 	else
 		return
 	end
@@ -356,15 +374,54 @@ local function vylepsit(hrac: Player, id: unknown)
 	Tvorove.obnovit(hrac)
 end
 
+-- Dalsi stupen vybavy farmy (Plodiny.VYBAVA). Stupen n potrebuje domek aspon urovne n.
+local function vybavitFarmu(hrac: Player, data: Data.DataHrace, poradi: number, id: string)
+	local farma = data.zahony[poradi]
+	local cena = Plodiny.cenaVybavy(farma, id)
+	if not cena then
+		return -- neznama vybava, nebo uz je nejvyssi stupen
+	end
+	if Plodiny.urovenFarmy(farma) < Plodiny.urovenProVybavu(farma, id) then
+		return
+	end
+	if chybiNaVejce(data, cena) then
+		return
+	end
+	if not Data.pridatZlato(hrac, -cena) then
+		return
+	end
+	local stary = Plodiny.stupen(farma, id)
+	local novy = stary + 1;
+	(farma :: any)[id] = novy
+	-- Kropeni zrychli i to, co na farme prave roste: zbyvajici cas se zkrati stejnym pomerem
+	local pole = data.farma[poradi]
+	if id == "kropeni" and pole and pole.plodina ~= "" then
+		local ted = os.time()
+		local zbyva = pole.hotovo - ted
+		if zbyva > 0 then
+			pole.hotovo = ted + math.ceil(zbyva * Plodiny.ucinek(id, novy) / Plodiny.ucinek(id, stary))
+		end
+	end
+	Data.zmeneno(hrac)
+	Tvorove.obnovit(hrac)
+end
+
 -- Vylepseni farmy: domecek o uroven vyssi odemkne dalsi plodinu. Pudorys se nemeni
 -- a to, co na poli prave roste, zustava (pole `farma` se nemeni).
-local function vylepsitFarmu(hrac: Player, poradi: unknown)
+-- co = nil nebo "domek" vylepsi domek, "kropeni", "puda" a "strasak" koupi dalsi stupen vybavy farmy.
+local function vylepsitFarmu(hrac: Player, poradi: unknown, co: unknown)
 	local data = Tvorove.prijmout(hrac)
 	if not data or typeof(poradi) ~= "number" or poradi % 1 ~= 0 then
 		return
 	end
 	local farma = data.zahony[poradi]
 	if not farma then
+		return
+	end
+	if co ~= nil and co ~= "domek" then
+		if typeof(co) == "string" then
+			vybavitFarmu(hrac, data, poradi, co)
+		end
 		return
 	end
 	local uroven = Plodiny.urovenFarmy(farma)
@@ -388,6 +445,11 @@ function Budovy.start()
 	assert(#Config.HABITATY.VYLEPSENI == Stavby.NEJVIC_UROVEN - 1, "Config.HABITATY.VYLEPSENI musi mit cenu pro kazdou dalsi uroven")
 	assert(#Config.HABITATY.STRANA == Stavby.NEJVIC_UROVEN, "Config.HABITATY.STRANA musi mit hodnotu pro kazdou uroven")
 	assert(#Config.HABITATY.MINUT == Stavby.NEJVIC_UROVEN, "Config.HABITATY.MINUT musi mit hodnotu pro kazdou uroven")
+	assert(Uroda.UROVNI == Plodiny.NEJVIC_UROVEN, "Uroda musi mit domek pro kazdou uroven farmy")
+	assert(Config.FARMA.STARA_UROVEN <= Plodiny.NEJVIC_UROVEN, "Config.FARMA.STARA_UROVEN musi byt uroven, kterou farma ma")
+	for _, v in Plodiny.VYBAVA do
+		assert(#v.ceny == #v.ucinek and #v.ceny <= Plodiny.NEJVIC_UROVEN, "Vybava farmy musi mit cenu i ucinek pro kazdy stupen")
+	end
 	for _, plodina in Plodiny.SEZNAM do
 		assert(plodina.uroven >= 1 and plodina.uroven <= Plodiny.NEJVIC_UROVEN, "Plodina musi jit zasadit na nektere urovni farmy")
 	end

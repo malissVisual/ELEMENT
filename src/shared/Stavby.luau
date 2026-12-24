@@ -14,7 +14,17 @@ local Stavby = {}
 
 -- uroven ma jen farma (1 az Plodiny.NEJVIC_UROVEN, viz Plodiny.urovenFarmy)
 -- r = otoceni stavby: 0 az 3 ctvrtotacky kolem stredu (nil = 0, stavba ulozena pred otacenim), viz Stavby.svet
-export type Misto = { o: number, x: number, z: number, uroven: number?, r: number? }
+-- kropeni, puda, strasak = stupen vybavy farmy 1 az 3 (nil = nekoupena, viz Plodiny.VYBAVA)
+export type Misto = {
+	o: number,
+	x: number,
+	z: number,
+	uroven: number?,
+	r: number?,
+	kropeni: number?,
+	puda: number?,
+	strasak: number?,
+}
 
 export type Habitat = {
 	id: number,
@@ -35,6 +45,7 @@ export type Rozlozeni = {
 	zahony: { Misto },
 	arena: Misto?, -- arena na souboje (nejvys jedna)
 	chovna: Misto?, -- chovna na krizeni (nejvys jedna)
+	dojo: Misto?, -- Training Dojo (nejvys jedno); cte se pres Stavby.dojo
 	ruiny: { [string]: Misto }?, -- zarostle ruiny, ktere hrac jeste neobjevil: "arena" a "chovna" (viz Stavby.RUINY)
 	startHotov: boolean?,
 }
@@ -44,10 +55,21 @@ Stavby.KUS = 6 -- kolik mista zabira lezici kus neporadku
 Stavby.ZAHON = 8 -- strana zahonu
 Stavby.ARENA = 22 -- strana areny (stejna jako Arena.STRANA, hlida Budovy.start)
 Stavby.CHOVNA = 20 -- strana chovny (stejna jako Chovna.STRANA, hlida Budovy.start)
+Stavby.DOJO = 16 -- strana doja (stejna jako Dojo.STRANA, hlida Systems/Dojo)
 Stavby.STOJANY_Z = -Config.OSTROV.SPAWN_OD_STREDU + 7 -- stojany s prvnimi vejci mezi spawnem a hradem
 Stavby.CESTA = 4 -- pul sirky cesty stredem ostrova (spawn, hrad, most), na ceste se nestavi
 Stavby.NEJVIC_UROVEN = #Config.HABITATY.KAPACITA
 Stavby.ELEMENTY = { "Ohen", "Voda", "Zeme", "Vzduch" } -- poradi v nabidce stavby
+
+-- Dojo hrace. S vypnutym prototypem (Config.PROTOTYP.UTOKY) nestoji a nikomu neprekazi, v profilu zustava.
+function Stavby.dojo(r: { dojo: Misto? }): Misto?
+	return if Config.PROTOTYP.UTOKY == true then r.dojo else nil
+end
+
+-- Stavby s dvermi, ktere nesmi mirit do skaly (arena, chovna, dojo)
+local function maDvere(typ: string): boolean
+	return typ == "arena" or typ == "chovna" or typ == "dojo"
+end
 
 -- Strana pudorysu. Habitat roste s urovni.
 function Stavby.strana(typ: string, uroven: number?): number
@@ -57,6 +79,8 @@ function Stavby.strana(typ: string, uroven: number?): number
 		return Stavby.ARENA
 	elseif typ == "chovna" then
 		return Stavby.CHOVNA
+	elseif typ == "dojo" then
+		return Stavby.DOJO
 	end
 	return Stavby.STRANY[math.clamp(uroven or 1, 1, #Stavby.STRANY)]
 end
@@ -224,7 +248,7 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 		return false, "terasa"
 	end
 	-- Dvere areny a chovny musi vest na stejnou rovinu, na ktere stavba stoji
-	if otoceni ~= nil and (typ == "arena" or typ == "chovna") and not Stavby.dvereNaRovine(o, x, z, s, otoceni) then
+	if otoceni ~= nil and maDvere(typ) and not Stavby.dvereNaRovine(o, x, z, s, otoceni) then
 		return false, "dvere"
 	end
 	-- Zona musi byt hrace. Okraje o kousek dovnitr, at stavba na hranici dvou zon patri jen do te, kde opravdu lezi.
@@ -284,6 +308,10 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 	if chovna and chovna.o == o and vynechatTyp ~= "chovna" and prekryv(x, z, s, chovna.x, chovna.z, Stavby.CHOVNA) then
 		return false, "obsazeno"
 	end
+	local dojo = Stavby.dojo(r)
+	if dojo and dojo.o == o and vynechatTyp ~= "dojo" and prekryv(x, z, s, dojo.x, dojo.z, Stavby.DOJO) then
+		return false, "obsazeno"
+	end
 	return true, nil
 end
 
@@ -310,7 +338,14 @@ function Stavby.volnoPredDvermi(r: Rozlozeni, typ: string, o: number, x: number,
 			return false
 		end
 	end
-	if typ ~= "arena" and typ ~= "chovna" then
+	local stojiDojo = Stavby.dojo(r)
+	if stojiDojo and typ ~= "dojo" and stojiDojo.o == o then
+		local dx, dz = Stavby.predDvermi(stojiDojo.x, stojiDojo.z, Stavby.DOJO, stojiDojo.r)
+		if prekryv(x, z, s, dx, dz, d) then
+			return false
+		end
+	end
+	if not maDvere(typ) then
 		return true
 	end
 	local xd, zd = Stavby.predDvermi(x, z, s, otoceni)
@@ -355,6 +390,9 @@ function Stavby.volnoPredDvermi(r: Rozlozeni, typ: string, o: number, x: number,
 	if chovna and typ ~= "chovna" and chovna.o == o and prekryv(xd, zd, d, chovna.x, chovna.z, Stavby.CHOVNA) then
 		return false
 	end
+	if stojiDojo and typ ~= "dojo" and stojiDojo.o == o and prekryv(xd, zd, d, stojiDojo.x, stojiDojo.z, Stavby.DOJO) then
+		return false
+	end
 	return true
 end
 
@@ -364,7 +402,7 @@ export type Kus = { zona: number, kus: number }
 function Stavby.kusyVCeste(r: Rozlozeni, typ: string, o: number, x: number, z: number, uroven: number?, otoceni: number?): { Kus }
 	local s = Stavby.strana(typ, uroven)
 	local d = Stavby.PRED_DVERMI
-	local uDveri = typ == "arena" or typ == "chovna"
+	local uDveri = maDvere(typ)
 	local xd, zd = Stavby.predDvermi(x, z, s, otoceni)
 	local kusy: { Kus } = {}
 	for zona, stav in r.zony do
@@ -399,6 +437,10 @@ function Stavby.uvolnitZony(r: Rozlozeni)
 	local chovna = r.chovna
 	if chovna then
 		table.insert(stavby, { o = chovna.o, x = chovna.x, z = chovna.z, s = Stavby.CHOVNA })
+	end
+	local dojo = Stavby.dojo(r)
+	if dojo then
+		table.insert(stavby, { o = dojo.o, x = dojo.x, z = dojo.z, s = Stavby.DOJO })
 	end
 	for _, b in stavby do
 		for _, rz in { b.z - b.s / 2 + 0.5, b.z, b.z + b.s / 2 - 0.5 } do
@@ -462,7 +504,7 @@ local function bezNeporadku(r: Rozlozeni): Rozlozeni
 			uklizene[zona] = stav
 		end
 	end
-	return { zony = uklizene, habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, ruiny = r.ruiny, startHotov = r.startHotov }
+	return { zony = uklizene, habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, dojo = r.dojo, ruiny = r.ruiny, startHotov = r.startHotov }
 end
 
 -- Nejblizsi misto, kde stavba stat smi: nejdriv volna zem hrace, pak jeho neuklizena, nakonec nekoupena.
@@ -646,6 +688,11 @@ function Stavby.poTerasach(r: Rozlozeni): number
 		srovnat("chovna", chovna, 1, nil, Stavby.CHOVNA)
 		srovnatDvere("chovna", chovna, Stavby.CHOVNA)
 	end
+	local dojo = Stavby.dojo(r)
+	if dojo then
+		srovnat("dojo", dojo, 1, nil, Stavby.DOJO)
+		srovnatDvere("dojo", dojo, Stavby.DOJO)
+	end
 	return posunuto
 end
 
@@ -680,13 +727,17 @@ local function maOdstup(r: Rozlozeni, typ: string, o: number, x: number, z: numb
 	if chovna and typ ~= "chovna" and chovna.o == o and prekryv(x, z, s, chovna.x, chovna.z, Stavby.CHOVNA) then
 		return false
 	end
+	local dojo = Stavby.dojo(r)
+	if dojo and typ ~= "dojo" and dojo.o == o and prekryv(x, z, s, dojo.x, dojo.z, Stavby.DOJO) then
+		return false
+	end
 	return true
 end
 
 function Stavby.mistoBudovy(r: Rozlozeni, typ: string): Misto?
 	local velikost = Stavby.strana(typ)
 	local strany = if typ == "chovna" then { 1, -1 } else { -1, 1 }
-	local volne: Rozlozeni = { zony = table.clone(r.zony), habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, ruiny = r.ruiny, startHotov = r.startHotov }
+	local volne: Rozlozeni = { zony = table.clone(r.zony), habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, dojo = r.dojo, ruiny = r.ruiny, startHotov = r.startHotov }
 	for i, stav in volne.zony do
 		if stav > 0 then
 			volne.zony[i] = 0 -- vlastni zeme bez prekazek, nekoupena zustava nekoupena

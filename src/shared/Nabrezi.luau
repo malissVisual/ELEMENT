@@ -8,6 +8,7 @@
 --
 -- Souradnice jsou mistni vzhledem k Molo.STRED: y = 0 je vrch prken, +Z miri k varhanam,
 -- -Z k mistum, kde hraci vystupuji (polomer 28) a kde kotvi jejich cluny (polomer 46).
+local Blackwake = require(script.Parent.Blackwake)
 local Molo = require(script.Parent.Molo)
 local Studs = require(script.Parent.Studs)
 
@@ -94,6 +95,20 @@ local function lucerna(rodic: Instance, m: CFrame, vrch: number)
 	ozdoba(kvadr(rodic, "LampRoof", m, 0, 0, vrch + 1.2, vrch + 1.6, 2, 2, STRISKA)).CastShadow = false
 end
 
+-- Prekazi usecka a-b (nebo bod, kdyz a = b) v nektere z bran na trate? Pocita se jen v pudorysu.
+local function uBrany(a: Vector3, b: Vector3, dosah: number): boolean
+	local plocha = Vector3.new(1, 0, 1)
+	for _, trat in Blackwake.COURSES do
+		local start = trat.pads[1].top * plocha
+		local od, smer = a * plocha, (b - a) * plocha
+		local podil = if smer.Magnitude > 0 then math.clamp((start - od):Dot(smer) / smer:Dot(smer), 0, 1) else 0
+		if (od + smer * podil - start).Magnitude < dosah then
+			return true
+		end
+	end
+	return false
+end
+
 -- 1) Kuly kolem mola (16), na kazdem druhem lucerna, mezi nimi snura se tremi praporky.
 -- Dva kuly stoji po stranach vodniho kola: misto snury je spojuje tram, ktery nese jeho osu.
 local function kuly(rodic: Instance, stred: CFrame)
@@ -104,8 +119,8 @@ local function kuly(rodic: Instance, stred: CFrame)
 		local uhel = uhelKola + (k - 0.5) * krok
 		local m = stred * CFrame.new(math.sin(uhel) * POLOMER_KULU, 0, math.cos(uhel) * POLOMER_KULU) * CFrame.Angles(0, uhel, 0)
 		mista[k] = m
-		-- Volny pruchod z mola na zacatek parkouru.
-		if m.X > 36 and math.abs(m.Z) < 6 then continue end
+		-- Volny pruchod z mola na zacatek kazde trate.
+		if uBrany(m.Position, m.Position, 6) then continue end
 		ozdoba(kvadr(rodic, "Pile", m, 0, 0, -5.5, VRCH_KULU, 1.4, 1.4, DREVO_TMAVE))
 		if k % 2 == 1 then
 			lucerna(rodic, m, VRCH_KULU)
@@ -115,7 +130,7 @@ local function kuly(rodic: Instance, stred: CFrame)
 	end
 	local barva = 0
 	for k = 1, POCET_KULU - 1 do
-		if mista[k].X > 34 and mista[k + 1].X > 34 then continue end
+		if uBrany(mista[k].Position, mista[k + 1].Position, 7) then continue end
 		local a = (mista[k] * CFrame.new(0, VYSKA_SNURY, 0)).Position
 		local b = (mista[k + 1] * CFrame.new(0, VYSKA_SNURY, 0)).Position
 		hladky(rodic, "Bunting", CFrame.lookAt(a:Lerp(b, 0.5), b), Vector3.new(0.2, 0.2, (b - a).Magnitude), PROVAZ)
@@ -197,8 +212,8 @@ local function naklad(rodic: Instance, stred: CFrame)
 	kvadr(rodic, "Crate", vlevo, 0, 0, 0, 3, 3, 3, DREVO_SVETLE)
 	kvadr(rodic, "Crate", vlevo * CFrame.Angles(0, math.rad(24), 0), 0.2, 0, 3, 5.4, 2.4, 2.4, PODIUM)
 	kvadr(rodic, "Crate", vlevo, 3.4, 1.6, 0, 2.4, 2.4, 2.4, PODIUM)
-	-- Sudy a bedna na druhe strane
-	local vpravo = stred * CFrame.new(29, 0, 15) * CFrame.Angles(0, math.rad(-18), 0)
+	-- Sudy a bedna na druhe strane, mezi branami Blackwake Run a Kraken Climb
+	local vpravo = stred * CFrame.new(33.5, 0, 10.5) * CFrame.Angles(0, math.rad(-18), 0)
 	kvadr(rodic, "Crate", vpravo, 0, 0, 0, 2.8, 2.8, 2.8, DREVO_SVETLE)
 	for i, misto in { Vector3.new(-3.2, 0, 0.6), Vector3.new(-1.4, 0, 3) } do
 		local nastojato = vpravo * CFrame.new(misto) * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, math.pi / 2)

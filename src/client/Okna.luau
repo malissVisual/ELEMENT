@@ -1,0 +1,252 @@
+--!strict
+-- Samostatna okna My Pets (Controllers/Mazlicci) a Farm (Controllers/Vyloha), 24. 12. Kazde ma vlastni
+-- ScreenGui a vlastni meritko, takze na telefonu vyuzije celou plochu pod hornim pruhem Robloxu.
+-- Otevrene je nejvys jedno. Dlazdice v Hud je otevira podle jmena ("Sbirka", "Farma") a pres poZmene
+-- se dozvi, kdyz se okno zavre samo. Kdo ceka na klik ve svete, pta se Okna.jeOtevrene().
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Styl = require(script.Parent.Styl)
+local Zvuky = require(script.Parent.Controllers.Zvuky)
+
+local Okna = {}
+
+local SIRKA, VYSKA = 760, 400
+local CELKEM = 426 -- vyska vcetne nadpisu nad horni hranou a obrysu
+local PRST = 44 -- px na obrazovce
+local NAHORE, DOLE = 60, 96 -- misto pro pocitadla a dlazdice Hud, kdyz se tam okno vejde
+
+type Dotyk = { t: GuiButton, plocha: TextButton, smer: number }
+export type Okno = {
+	panel: Frame,
+	prst: (t: GuiButton, akce: () -> (), smer: number?) -> (), -- klik s plochou 44 px, smer -1 roste nahoru, 1 dolu
+	poZmene: (f: (otevrene: boolean) -> ()) -> (),
+	jeOtevrene: () -> boolean,
+	zavrit: () -> (),
+}
+type Zaznam = { gui: ScreenGui, panel: Frame, mera: UIScale, dotyky: { Dotyk }, posluchaci: { (boolean) -> () } }
+
+local okna: { [string]: Zaznam } = {}
+local otevrene: string? = nil
+local pres = false -- okno zabira i misto pocitadel a dlazdic
+local animace: Tween? = nil
+local posluchaci: { (jmeno: string?) -> () } = {}
+
+local function velikostDotyku(d: Dotyk, m: number)
+	local w, h = d.t.Size.X.Offset, d.t.Size.Y.Offset
+	local pw, ph = math.max(w, math.ceil(PRST / m)), math.max(h, math.ceil(PRST / m))
+	d.plocha.Size = UDim2.fromOffset(pw, ph)
+	d.plocha.Position = UDim2.fromOffset((w - pw) / 2, if d.smer < 0 then h - ph elseif d.smer > 0 then 0 else (h - ph) / 2)
+end
+
+-- Vrati cilove meritko a posune panel na jeho misto
+local function prizpusobit(z: Zaznam): number
+	local v = z.gui.AbsoluteSize
+	if v.X < 1 or v.Y < 1 then
+		return 1
+	end
+	local m = math.min((v.X - 24) / SIRKA, (v.Y - NAHORE - DOLE) / CELKEM, 1.35)
+	local stred = (NAHORE + v.Y - DOLE) / 2
+	pres = m < 0.9
+	if pres then
+		m = math.clamp(math.min((v.X - 12) / (SIRKA + 8), (v.Y - 4) / CELKEM), 0.3, 1.35)
+		stred = v.Y / 2
+	end
+	z.panel.Position = UDim2.new(0.5, 0, 0, stred + 9 * m)
+	for _, d in z.dotyky do
+		velikostDotyku(d, m)
+	end
+	return m
+end
+
+function Okna.jeOtevrene(): boolean
+	return otevrene ~= nil
+end
+
+-- Zakryva otevrene okno pocitadla a dlazdice Hud?
+function Okna.zakryva(): boolean
+	return otevrene ~= nil and pres
+end
+
+-- Smi byt u praveho okraje male tlacitko (ukoly, novinky) a muze se samo otevrit okno? Ne pri stavbe,
+-- scenach s vlastni kamerou, v pristavu, na parkouru a s jinym oknem.
+function Okna.volno(): boolean
+	local hrac = Players.LocalPlayer
+	local plocha = hrac:FindFirstChildOfClass("PlayerGui")
+	local hud = plocha and plocha:FindFirstChild("Hud")
+	local builder = plocha and plocha:FindFirstChild("IslandBuilder")
+	local kamera = workspace.CurrentCamera
+	if not hud or not hud:IsA("ScreenGui") or not hud.Enabled or (builder and builder:IsA("ScreenGui") and builder.Enabled) then
+		return false
+	end
+	local oknoHud = hud:FindFirstChild("Okno", true)
+	return not (oknoHud and oknoHud:IsA("GuiObject") and oknoHud.Visible)
+		and otevrene == nil
+		and kamera ~= nil and kamera.CameraType == Enum.CameraType.Custom
+		and hrac:GetAttribute("VPristavu") ~= true and hrac:GetAttribute("OnCourse") ~= true
+		and typeof(hrac:GetAttribute("PanelVybehu")) ~= "Rect"
+end
+
+function Okna.poZmene(f: (jmeno: string?) -> ())
+	table.insert(posluchaci, f)
+end
+
+local function prepnout(jmeno: string?)
+	if jmeno == otevrene then
+		return
+	end
+	local stare = if otevrene then okna[otevrene] else nil
+	local nove = if jmeno then okna[jmeno] else nil
+	otevrene = if nove then jmeno else nil
+	if animace then
+		animace:Cancel()
+		animace = nil
+	end
+	if stare then
+		stare.gui.Enabled = false
+		for _, f in stare.posluchaci do
+			f(false)
+		end
+	end
+	if nove then
+		nove.gui.Enabled = true
+		local cil = prizpusobit(nove)
+		nove.mera.Scale = cil * 0.86
+		local t = TweenService:Create(nove.mera, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = cil })
+		animace = t
+		t:Play()
+		for _, f in nove.posluchaci do
+			f(true)
+		end
+	end
+	for _, f in posluchaci do
+		f(otevrene)
+	end
+end
+
+function Okna.otevrit(jmeno: string)
+	prepnout(jmeno)
+end
+
+function Okna.zavrit()
+	prepnout(nil)
+end
+
+-- Postavi prazdne okno: panel s nadpisem a krizkem. klic = obrazek nadpisu (Obrazky.vzory).
+function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string, barva: Color3, sirkaTitulu: number): Okno
+	local gui = Instance.new("ScreenGui")
+	gui.Name = nazevGui
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 4 -- nad Hud, pod kartou rustu (Krmeni)
+	gui.Enabled = false
+	local panel = Styl.ram(gui, "Panel", 0, 0, SIRKA, VYSKA, Styl.PANEL, 20)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Active = true -- klik do panelu neprojde do sveta
+	Styl.okraj(panel, VYSKA, 6)
+	Styl.obtah(panel, Styl.INK, 4)
+	local mera = Instance.new("UIScale")
+	mera.Parent = panel
+	Styl.titul(panel, klic, popis, barva, sirkaTitulu)
+	local z: Zaznam = { gui = gui, panel = panel, mera = mera, dotyky = {}, posluchaci = {} }
+
+	local function prst(t: GuiButton, akce: () -> (), smer: number?)
+		local plocha = Instance.new("TextButton")
+		plocha.Name = "Hit"
+		plocha.BackgroundTransparency = 1
+		plocha.Text = ""
+		plocha.AutoButtonColor = false
+		plocha.Selectable = false
+		plocha.ZIndex = 20
+		plocha.Parent = t
+		local d: Dotyk = { t = t, plocha = plocha, smer = smer or 0 }
+		table.insert(z.dotyky, d)
+		velikostDotyku(d, math.max(mera.Scale, 0.3))
+		-- Stisknute tlacitko se zamackne o 2 body
+		local dole = false
+		local function zamacknout(ma: boolean)
+			if ma ~= dole then
+				dole = ma
+				t.Position += UDim2.fromOffset(0, if ma then 2 else -2)
+			end
+		end
+		plocha.MouseButton1Down:Connect(function()
+			if t.Active then
+				zamacknout(true)
+			end
+		end)
+		plocha.MouseButton1Up:Connect(function()
+			zamacknout(false)
+		end)
+		plocha.MouseLeave:Connect(function()
+			zamacknout(false)
+		end)
+		plocha.InputEnded:Connect(function(vstup: InputObject)
+			if vstup.UserInputType == Enum.UserInputType.Touch or vstup.UserInputType == Enum.UserInputType.MouseButton1 then
+				zamacknout(false)
+			end
+		end)
+		local function klik()
+			if t.Active then
+				Zvuky.hrat("klik")
+				akce()
+			end
+		end
+		plocha.Activated:Connect(klik)
+		t.Activated:Connect(klik) -- ovladac vybira samotne tlacitko, mys a prst jeho plochu
+	end
+
+	local krizek = Styl.tlacitko(panel, "Close", 704, 10, 40, 40, Styl.CERVENA, 20)
+	krizek.napis.Text = "X"
+	krizek.t.ZIndex = 4
+	prst(krizek.t, Okna.zavrit, -1)
+
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if otevrene == jmeno then
+			if animace then
+				animace:Cancel()
+				animace = nil
+			end
+			mera.Scale = prizpusobit(z)
+		end
+	end)
+	okna[jmeno] = z
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	return {
+		panel = panel,
+		prst = prst,
+		poZmene = function(f: (boolean) -> ())
+			table.insert(z.posluchaci, f)
+		end,
+		jeOtevrene = function(): boolean
+			return otevrene == jmeno
+		end,
+		zavrit = function()
+			if otevrene == jmeno then
+				prepnout(nil)
+			end
+		end,
+	}
+end
+
+-- Stavba (Hud je vypnuty) a sceny s vlastni kamerou otevrene okno zavrou
+local odMinule = 0
+RunService.Heartbeat:Connect(function(dt: number)
+	if not otevrene then
+		return
+	end
+	odMinule += dt
+	if odMinule < 0.2 then
+		return
+	end
+	odMinule = 0
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local hud = playerGui and playerGui:FindFirstChild("Hud")
+	local kamera = workspace.CurrentCamera
+	if (hud and hud:IsA("ScreenGui") and not hud.Enabled) or (kamera and kamera.CameraType ~= Enum.CameraType.Custom) then
+		prepnout(nil)
+	end
+end)
+
+return Okna

@@ -3,6 +3,7 @@
 local Shared = game:GetService("ReplicatedStorage").Shared
 local StudsPets = require(Shared.StudsPets)
 local Druhy = require(Shared.Druhy)
+local Studs = require(Shared.Studs)
 local Vajicko = require(Shared.Vajicko)
 
 local Obrazky = {}
@@ -12,6 +13,7 @@ local barvy: {[string]: Color3} = {
 	r = Color3.fromHex("FF5961"), p = Color3.fromHex("B52956"), y = Color3.fromHex("FFDF4B"),
 	o = Color3.fromHex("F98928"), a = Color3.fromHex("9F4F2A"), l = Color3.fromHex("B4F455"),
 	g = Color3.fromHex("45BF64"), d = Color3.fromHex("167754"),
+	u = Color3.fromHex("B078FF"), v = Color3.fromHex("7A4AD0"), n = Color3.fromHex("3A475E"),
 }
 -- Mrizka 12 x 12. Tecka je pruhledna, lomitko zacina dalsi radek.
 local vzory: {[string]: string} = {
@@ -32,6 +34,12 @@ local vzory: {[string]: string} = {
 	bobule = "......###/..###.#lg#/.#llg#lg#/..#ggdg##/.##rr#rrr#/#rwwrr#rwr#/#rwrrr#rrrp#/#rrrrpp#rrp#/#rrrppp#pp#/.#pppp#p##/..####",
 	meloun = ".....##/....#rr#/...#rwr#/...#rrkr#/..#rkrrr#/.#rrrrrrr#/.#rrkrrkrr#/#rkrrrrrrrr#/#wwwwwwwwww#/.#llllllll#/..#gggggg#/...######",
 	dyne = "......##/.....#gg#/....#dg#/..##oaao##/.#oyyooyyo#/#oyoyyyoyoo#/#oyoyyyoyoo#/#oyoyyooyoo#/#oooyyooyoa#/.#aooooaoa#/..##aaa##/....###",
+	kukurice = "......##/.....#yy#/....#yoyy#/....#yyoy#/.##.#oyyy#/#ll##yyoy##/#lgl#oyy#lg#/.#lg#yy#lg#/..#lggg#gg#/...#dggg##/....#dd#/.....##",
+	hvezda = ".....##/....#uu#/....#uu#/.####uu####/.#uuwuuuuu#/..#uwuuuv#/...#uuuuv#/...#uuuuv#/..#uuvvuuv#/..#uv##vuv#/..##....##",
+	-- Vybava farmy (24. 12.): postrikovac, pytel s hlinou a klickem, strasak
+	Kropeni = "..c..c..c/c..c..c..c/.c..##..c/...#ss#/..######/..#wssk#/...#ss#/...#ss#/...#ss#/..#sskk#/.#kkkkkk#/.########",
+	Puda = "....##..##/...#ll##lg#/...#lgggg#/....#gg#/.....#g#/.##########/#oaaoaaaoao#/#aaoaaoaaaa#/#aoaaaaaoaa#/#aaaaoaaaaa#/.##########",
+	Strasak = "....####/...#oooo#/..########/...#kyyk#/...#yyyy#/.####rr####/#yyrrrrrryy#/.###rrrr###/...#rrrr#/....#aa#/....#aa#/....####",
 	Pristav = ".....#rrr/....##/....#w##/...#ww#r#/..#www#rr#/.#wwws#rrr#/.#sss#pppp#/.....#/#yyyyyyyyyy#/.#oaaaaaoo#/..#aaaaaa#/.ccbbccbbcc",
 	Domu = ".....##/....#rr#..##/...#rrrr##a#/..#rrwwrr#a#/.#rrwyywrr#/#rrwyyyywrr#/.##yybbww##/..#yyssww#/..#yaawww#/..#yaowww#/..#yaawss#/..########",
 	Plachty = ".#####/..#y#rr###/..#y#rrrwr##/..#y#rrwww#/..#y#rrrwr#/..#y#rrrrrr#/..#y###rrr##/..#y#..###/..#y#/..#y#/..#o#/..###",
@@ -49,6 +57,18 @@ local vzory: {[string]: string} = {
 	Najit = ".....##/.....##/...######/..#wwwwww#/..#w####w#/###w#rr#w###/###w#rr#w###/..#w####w#/..#wwwwww#/...######/.....##/.....##",
 	Vzduch = "//....####/...#wwww#/..#wwwwww##/.#wwwwwwwww#/#wwwwwwwwww#/#wccccccccc#/.#ssssssss#/..########",
 }
+-- Utoky a Training Dojo (24. 12.)
+vzory.Lek = "....####/....#ll#/....#lg#/#####lg#####/#llllllllll#/#lggggggggd#/#####lg#####/....#lg#/....#gd#/....####"
+vzory.Stit = ".##########/#wwwwwwwwww#/#wbbbbccccw#/#wbbbbccccw#/#wbbbbccccw#/#wbbbbccccw#/#wbbbbccccw#/.#wbbbcccw#/..#wbbccw#/...#wbcw#/....#ww#/.....##"
+vzory.Meteor = ".........#o#/.......#oyo#/.....##oyo#/...##ooyo#/..#aaaoyo#/.#awaaaoo#/#awaaaaao#/#aaaakaaa#/#aakaaaaa#/#aaaaakaa#/.#aaaaaa#/..######"
+vzory.Kombo = "....##...##/...#w#..#w#/..#wc#.#wc#/..#wc#.#wc#/.#wc#.#wc#/.#wc#.#wc#/#wc#.#wc#/#wc#.#wc#/#c#..#c#/##...##"
+vzory.Omraceni = "......#####/.....#yyy#/....#yyy#/...#yyy#/..#yyyy###/.#yyyyyyy#/.####yyy#/....#yy#/...#yy#/...#y#/..#y#/..##"
+vzory.Posila = ".....##/....#oo#/...#oyyo#/..#oyyyyo#/.#oyyyyyyo#/#oooyyyyooo#/####oyyo####/...#oyyo#/...#oyyo#/...######/...#oyyo#/...######"
+vzory.Dojo = "############/#rrrrrrrrrr#/.##########/..#r#..#r#/.##########/.#pppppppp#/.##########/..#r#..#r#/..#r#..#r#/..#r#..#r#/..#r#..#r#/..###..###"
+vzory.Plamen = vzory.Ohen
+-- Hvezda urovne, kterou dum farmy jeste nema (stejny tvar jako Passy, jen seda)
+local seda = string.gsub(vzory.Passy, "[wyo]", "n")
+vzory.HvezdaNe = seda
 
 function Obrazky.misto(rodic: GuiObject, pozice: UDim2, velikost: number): Frame
 	local f = Instance.new("Frame")
@@ -178,6 +198,93 @@ function Obrazky.portret(f: Frame, id: string, vejce: boolean, faze: number?)
 	pohled.CurrentCamera = kamera
 	model.Parent = pohled
 	pohled.Parent = f
+end
+
+export type Scena = {
+	ukaz: (id: string, faze: number, barva: Color3) -> (),
+	tocit: (uhel: number, skok: number) -> (), -- skok = vyskok v nasobku vysky mazlicka
+}
+
+-- Mazlicek na podstavci s vystupky (jeviste okna My Pets). Vyplni cely ramecek f, pomer = jeho sirka / vyska.
+-- Otaci se model, ne kamera, takze svetlo zustava zepredu. Kdo scenu vlastni, vola tocit jen pri otevrenem okne.
+function Obrazky.scena(f: GuiObject, pomer: number): Scena
+	local pohled = Instance.new("ViewportFrame")
+	pohled.Name = "Stage3D"
+	pohled.BackgroundTransparency = 1
+	pohled.Size = UDim2.fromScale(1, 1)
+	pohled.Active = false
+	pohled.Ambient = Color3.fromRGB(178, 185, 204)
+	pohled.LightColor = Color3.fromRGB(255, 246, 220)
+	pohled.LightDirection = Vector3.new(0.45, -0.75, 0.65)
+	pohled.ZIndex = f.ZIndex
+	pohled.Parent = f
+	local kamera = Instance.new("Camera")
+	kamera.FieldOfView = 26
+	kamera.Parent = pohled
+	pohled.CurrentCamera = kamera
+
+	local klic = ""
+	local model: Model? = nil
+	local podstavec: Model? = nil
+	local vyska = 1
+
+	local function ukaz(id: string, faze: number, barva: Color3)
+		local novy = `{id}:{faze}`
+		if novy == klic then
+			return
+		end
+		klic = novy
+		if model then
+			model:Destroy()
+			model = nil
+		end
+		if podstavec then
+			podstavec:Destroy()
+			podstavec = nil
+		end
+		local zvire = StudsPets.create(id, CFrame.identity, 0.25, faze)
+		if not zvire then
+			return
+		end
+		model = zvire
+		-- Mazlicek se toci kolem pocatku: zajima nas nejvzdalenejsi roh, ne jen sirka
+		local stred, rozmery = zvire:GetBoundingBox()
+		local r = 0
+		for x = -1, 1, 2 do
+			for z = -1, 1, 2 do
+				local roh = stred:PointToWorldSpace(Vector3.new(rozmery.X * x / 2, 0, rozmery.Z * z / 2))
+				r = math.max(r, math.sqrt(roh.X * roh.X + roh.Z * roh.Z))
+			end
+		end
+		vyska = stred.Position.Y + rozmery.Y / 2
+		local sokl = vyska * 0.2
+		local p = Instance.new("Model")
+		p.Name = "Pedestal"
+		local sirka, hloubka = r * 1.9, r * 1.6
+		Studs.dil(p, "Top", CFrame.new(0, -sokl * 0.35, 0), Vector3.new(sirka, sokl * 0.7, hloubka), barva)
+		Studs.dil(p, "Base", CFrame.new(0, -sokl * 0.85, 0), Vector3.new(sirka * 1.08, sokl * 0.3, hloubka * 1.08), barva:Lerp(Color3.new(0, 0, 0), 0.45))
+		local vystupek = sirka / 9
+		for i = -1.5, 1.5 do
+			Studs.dil(p, "Stud", CFrame.new(i * sirka / 4.3, vystupek * 0.2, -hloubka / 2 + vystupek * 0.7), Vector3.new(vystupek, vystupek * 0.4, vystupek), barva:Lerp(Color3.new(1, 1, 1), 0.3))
+		end
+		p.Parent = pohled
+		podstavec = p
+		zvire.Parent = pohled
+
+		local tangens = math.tan(math.rad(kamera.FieldOfView / 2))
+		local dalka = math.max((vyska + sokl) / 2 * 1.2 / tangens, r * 1.1 / (tangens * pomer)) + r
+		local kam = Vector3.new(0, (vyska - sokl) / 2 + vyska * 0.04, 0)
+		kamera.CFrame = CFrame.lookAt(kam + Vector3.new(-0.16, 0.2, -1).Unit * dalka, kam)
+	end
+
+	return {
+		ukaz = ukaz,
+		tocit = function(uhel: number, skok: number)
+			if model then
+				model:PivotTo(CFrame.new(0, skok * vyska, 0) * CFrame.Angles(0, uhel, 0))
+			end
+		end,
+	}
 end
 
 return Obrazky

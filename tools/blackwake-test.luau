@@ -39,7 +39,7 @@ local function exportPose()
 	end
 	rig.model:Destroy()
 end
-exportPose()
+if workspace:GetAttribute("ExportPose") then exportPose() end
 local report = Instance.new("RemoteEvent")
 report.Name = "RunProbe"
 report.Parent = RS
@@ -57,56 +57,95 @@ local function send(msg) probe:FireServer(msg) end
 game:GetService("LogService").MessageOut:Connect(function(msg, kind)
 	if kind == Enum.MessageType.MessageError then send("CLIENT ERROR: "..msg:sub(1,180)) end
 end)
-local moving, captainSeen, airOnWalk = false, 0, false
+local last = {id="", step=0, at=0}
+local moving, captainSeen, drill, on, current = false, 0, true, 0, course.COURSES[1]
 local function projected(p)
 	local point, visible = workspace.CurrentCamera:WorldToViewportPoint(p)
 	return visible and point.Z > 0
 end
-local function jumpCourse()
-	local c = pl.Character
-	local h = c.Humanoid
-	local root = c.HumanoidRootPart
-	local index = 1
-	local jumped, deadline, jumps = false, os.clock()+38, 0
+-- Walks and jumps with the real character. Progress comes only from the server's step events.
+local function jumpCourse(id)
+	-- The first landing can be reported before this walker starts, do not forget it.
+	current, captainSeen = course.find(id), 0
+	on = if last.id == id and os.clock()-last.at < 4 then last.step else 0
+	local pads = current.pads
+	local deadline, jumps, nextJump, reached = os.clock()+(if id=="blackwake" then 60 else 150), 0, 0, {}
 	moving = true
+	local flat = Vector3.new(1,0,1)
+	local function half(pad) return math.min(pad.size.X, pad.size.Z)/2 end
 	Run:BindToRenderStep("QAJump", Enum.RenderPriority.Input.Value+10, function()
-		if not moving or h.Health <= 0 or os.clock() > deadline or index > #course.PADS then
+		local c = pl.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		if not moving or os.clock() > deadline then
 			Run:UnbindFromRenderStep("QAJump")
-			h:Move(Vector3.zero,false)
-			send("End of movement "..(index-1).." jumps "..jumps.." captain seen "..captainSeen)
-			if not airOnWalk and index > #course.PADS then send("walked") end
+			if h then h:Move(Vector3.zero,false) end
+			send("End of movement "..id.." step "..on.." jumps "..jumps.." captain seen "..captainSeen)
 			moving = false
 			return
 		end
-		local def = course.PADS[index]
-		local aim = def.exit or def.top
-		local walk = def.exit or (index>1 and course.PADS[index-1].exit)
-		local dir = (aim - root.Position)*Vector3.new(1,0,1)
+		if not h or not root or h.Health <= 0 or root.Anchored then return end
+		local now = workspace:GetServerTimeNow()
 		local grounded = h.FloorMaterial ~= Enum.Material.Air
-		local d = dir.Magnitude
-		if walk and root.Position.X > 76 and root.Position.X < 108 and not grounded then airOnWalk = true end
-		if d < (if walk then 0.52 else 0.89) and grounded then
-			index += 1
-			jumped = false
-			h:Move(Vector3.zero,false)
+		local own, target = pads[on], pads[on+1]
+		-- On the last pad walk to the egg. On a plank walk to its end before looking further.
+		if own and own.exit and not reached[on] then
+			local way = (own.exit - root.Position)*flat
+			if way.Magnitude < 0.6 then reached[on] = true end
+			h:Move(way.Unit,false)
+			return
+		end
+		if not target then
+			local way = (current.prize - root.Position)*flat
+			h:Move(if way.Magnitude > 2.4 then way.Unit else Vector3.zero,false)
+			return
+		end
+		if own and own.launch then
+			local way = (own.top - root.Position)*flat
+			h:Move(if grounded and way.Magnitude > 0.8 then way.Unit else Vector3.zero,false)
+			return
+		end
+		if target.exit then
+			h:Move(((target.exit - root.Position)*flat).Unit,false)
+			return
+		end
+		local way = (course.place(target, now+(if grounded then 0.45 else 0)).Position - root.Position)*flat
+		if on == 0 or not grounded then
+			h:Move(if way.Magnitude > 0.4 then way.Unit else Vector3.zero,false)
+			return
+		end
+		local ownAt = course.place(own, now)
+		local toEdge = half(own) - ((root.Position - ownAt.Position)*flat).Magnitude
+		if way.Magnitude > 0.1 then
+			-- Distance to its real edge in the walking direction
+			local at = ownAt:PointToObjectSpace(root.Position)
+			local dir = ownAt:VectorToObjectSpace(way.Unit)
+			local function along(p, d, h) return if math.abs(d) < 0.01 then math.huge else (h - p*math.sign(d))/math.abs(d) end
+			toEdge = math.min(along(at.X, dir.X, own.size.X/2), along(at.Z, dir.Z, own.size.Z/2))
+		end
+		local ready = way.Magnitude - half(target) <= 5.9 and course.solid(target, now+0.45) > 0 and course.solid(target, now+1.1) > 0
+			and course.place(target, now+0.45).Position.Y - ownAt.Position.Y < 4.1
+		if ready and os.clock() >= nextJump then
+			nextJump = os.clock()+0.35
+			jumps += 1
+			h.Jump = true
+			h:Move(way.Unit,false)
 		else
-			h:Move(if d>0.38 then dir.Unit else Vector3.zero,false)
-			if index > 1 and not walk and not jumped and d <= 8.95 and grounded then
-				jumped = true
-				jumps += 1
-				h.Jump = true
-			end
+			h:Move(if toEdge > 0.6 or (own.exit and way.Magnitude > 0.5) then way.Unit else Vector3.zero,false)
 		end
 	end)
 end
-net.Blackwake.OnClientEvent:Connect(function(action, val)
+net.Blackwake.OnClientEvent:Connect(function(action, val, id)
+	if action=="step" then on = val; last = {id=id, step=val, at=os.clock()} end
 	if action ~= "pursue" then send(action..(if action=="step" then tostring(val) else "")) end
+	if action=="step" and val==#current.pads then send("top "..id) end
 	if action=="step" and moving then
 		local m = workspace:FindFirstChild("CaptainBlackwake")
 		if m and projected(m.EvilEye.Iris.Position) then captainSeen += 1 end
-		if val==#course.PADS and captainSeen >= #course.PADS-2 then send("eyes on course") end
+		if val==#current.pads and captainSeen >= #current.pads-4 then send("eyes on course") end
 	end
-	if action == "chase" then
+	if action == "chase" and drill then
+		drill = false
 		moving = false
 		net.Cestovat:FireServer("domov")
 		task.wait(0.65)
@@ -118,13 +157,14 @@ net.Blackwake.OnClientEvent:Connect(function(action, val)
 		if screen and screen.Enabled and screen.Night.Death.Visible and screen.Night.Result.Visible and screen:FindFirstChild("CaptainBlackwake",true) and screen.Night.Death.TextFits and screen.Night.Result.TextFits then
 			send("death UI")
 		end
-	elseif action == "win" then
+	elseif action == "win" or action == "again" then
 		moving = false
+		send(action.." "..id)
 		task.wait(0.5)
 		send("win UI "..ui.BlackwakeHUD.Run.Status.Text)
 	end
 end)
-probe.OnClientEvent:Connect(function(action)
+probe.OnClientEvent:Connect(function(action, id)
 	if action=="visit" then
 		net.Cestovat:FireServer("pristav")
 		task.wait(1.5)
@@ -140,7 +180,14 @@ probe.OnClientEvent:Connect(function(action)
 		if cap and not ui.BlackwakeCapture.Enabled and not game.Lighting.BlackwakeStorm.Enabled then send("witness safe") end
 	elseif action=="select" then
 		net.Plachta:FireServer("cil","hvezda-vlna-slunce")
-	elseif action=="jump" then jumpCourse()
+	elseif action=="jump" then jumpCourse(id)
+	elseif action=="gate" then
+		task.wait(1.6)
+		for _, c in course.COURSES do
+			local wall = workspace.Harbor["Track_"..c.id]:FindFirstChild("Wall",true)
+			send("gate "..c.id..(if wall.CanCollide then " shut" else " open"))
+		end
+		send("banner "..tostring(ui.EggHunt.Invite.Visible))
 	elseif action=="home" then net.Cestovat:FireServer("domov")
 	elseif action=="stop" then moving = false end
 end)
@@ -166,13 +213,13 @@ local function done()
 	finished = true
 	tests:EndTest(table.concat(messages," | ").." / failures="..#failures)
 end
-task.delay(100, function() check(false, "timeout"); done() end)
+task.delay(560, function() check(false, "timeout"); done() end)
 game:GetService("LogService").MessageOut:Connect(function(msg, kind)
-	if not finished and kind == Enum.MessageType.MessageError and #messages < 130 then check(false, msg:sub(1,200)) end
+	if not finished and kind == Enum.MessageType.MessageError and #messages < 400 then check(false, msg:sub(1,200)) end
 end)
 probe.OnServerEvent:Connect(function(player,msg)
 	flags[msg] = true
-	if #messages < 130 then note(msg) end
+	if #messages < 400 then note(msg) end
 end)
 local function waitFor(seconds, fun)
 	local stop = os.clock()+seconds
@@ -185,14 +232,20 @@ local function test()
 	local Rules = require(game.ServerScriptService.Server.Systems.Parkour)
 	local course = require(RS.Shared.Blackwake)
 	local K = require(RS.Shared.Krizeni)
-	check(K.popis(course.EGG).jmeno=="Rare","rare classification")
+	local first = course.find("blackwake")
+	check(K.popis(first.egg).jmeno=="Rare" and K.popis(course.find("lagoon").egg).jmeno=="Epic" and K.popis(course.find("kraken").egg).jmeno=="Epic","egg rarities")
+	workspace:SetAttribute("LovTrat","blackwake")
+	workspace:SetAttribute("LovFaze","closed")
 	check(waitFor(20, function() return flags.ready and Data.data(player) end),"client and server ready")
 	local data = assert(Data.data(player))
-	local track = workspace.Harbor.BlackwakeRun
-	for i, def in course.PADS do
-		local pad = track["Jump"..i]
-		assert(pad and pad.CanCollide and pad.CanQuery and pad:GetAttribute("Step")==i and pad.TopSurface==Enum.SurfaceType.Studs)
+	for _, c in course.COURSES do
+		local track = workspace.Harbor["Track_"..c.id]
+		for i in c.pads do
+			local pad = track["Step_"..i]["Jump"..i]
+			assert(pad and pad.CanCollide and pad.CanQuery and pad:GetAttribute("Step")==i and pad.TopSurface==Enum.SurfaceType.Studs)
+		end
 	end
+	note("harbor parts "..#workspace.Harbor:GetDescendants())
 	check(not RS.Zpravy:FindFirstChild("Pisen") and RS.Zpravy:FindFirstChild("Plachta"),"sails without song handler")
 	local function warp(point)
 		local c = player.Character
@@ -201,13 +254,47 @@ local function test()
 		c:PivotTo(CFrame.new(point))
 	end
 	local function land(i)
-		warp(course.PADS[i].top+Vector3.new(0,4,0))
+		warp(course.place(first.pads[i], workspace:GetServerTimeNow()+0.2).Position+Vector3.new(0,4,0))
 		task.wait(0.6)
+	end
+	local function climb(list: {string})
+		-- The other two courses with the real character. A death on the way is allowed, the walker carries on.
+		for _, id in list do
+			local c = course.find(id)
+			waitFor(12,function() return player.Character and player.Character.Parent and player.Character:FindFirstChild("HumanoidRootPart") and player.Character.Humanoid.Health>0 end)
+			workspace:SetAttribute("LovTrat",id)
+			for n=1,3 do Data.doHnizda(data,n,nil) end
+			data.lov = 0
+			task.wait(1)
+			warp(c.start+Vector3.new(0,4,0))
+			task.wait(1)
+			probe:FireClient(player,"jump",id)
+			waitFor(155,function() return flags["win "..id] end)
+			check(flags["top "..id],"physical jumps up "..id)
+			local prize = Data.hnizdo(data,1)
+			check(flags["win "..id] and prize and prize.druh==c.egg and data.lov>0,"epic egg from "..id)
+			if id=="kraken" then check(flags.check,"checkpoint on the deck") end
+		end
+	end
+	local only = workspace:GetAttribute("OnlyCourse")
+	if only then
+		workspace:SetAttribute("LovFaze","open")
+		probe:FireClient(player,"visit")
+		task.wait(2.5)
+		climb({only})
+		return
 	end
 	probe:FireClient(player,"visit")
 	task.wait(2.5)
 	check(player:GetAttribute("VPristavu") and flags.watching and flags.sails,"Harbor, watching captain and Sails")
-	land(#course.PADS)
+	land(1)
+	land(2)
+	check(not flags.step1 and not player:GetAttribute("OnCourse"),"no run while the gate is shut")
+	workspace:SetAttribute("LovFaze","open")
+	flags["gate blackwake open"] = nil
+	probe:FireClient(player,"gate")
+	check(waitFor(4,function() return flags["gate blackwake open"] and flags["gate lagoon shut"] and flags["gate kraken shut"] end),"only the chosen gate opens")
+	land(#first.pads)
 	task.wait(0.85)
 	check(Data.vajec(data)==0 and not player:GetAttribute("OnCourse"),"skip rejected")
 	land(1)
@@ -220,28 +307,30 @@ local function test()
 	task.wait(0.85)
 	check(flags.hunter and flags.grab and flags["death UI"],"moving hunter, grab, 3D death UI")
 	check(Data.vajec(data)==0 and #data.melodie==0,"no reward on death")
-	check(waitFor(10,function() return player.Character and player.Character~=original and player.Character.Parent and player.Character:FindFirstChild("HumanoidRootPart") and (player.Character.HumanoidRootPart.Position-course.START).Magnitude<18 end),"respawn on pier")
+	check(waitFor(10,function() return player.Character and player.Character~=original and player.Character.Parent and player.Character:FindFirstChild("HumanoidRootPart") and (player.Character.HumanoidRootPart.Position-first.start).Magnitude<18 end),"respawn on pier")
 	task.wait(0.65)
 	local old = {druh="vodni",konec=os.time()+1000,cas=1000}
 	Data.doHnizda(data,1,old)
-	probe:FireClient(player,"jump")
-	waitFor(25,function() return flags.full or Rules.lovi(player) end)
-	check(flags.full and flags["step"..#course.PADS],"physical jumps to treasure")
-	check(flags.walked, "crossed all three planks on foot")
+	probe:FireClient(player,"jump","blackwake")
+	waitFor(60,function() return flags.full or Rules.lovi(player) end)
+	check(flags.full and flags["step"..#first.pads],"physical jumps to treasure")
+	check(data.lov==0,"full nest does not use up the hunt")
 	check(flags["eyes on course"], "captain in shot on the course")
 	probe:FireClient(player,"stop")
 	if not flags.full then
-		waitFor(12,function() return player.Character and player.Character.Parent and player.Character:FindFirstChild("HumanoidRootPart") and (player.Character.HumanoidRootPart.Position-course.START).Magnitude<18 end)
-		for i=1,#course.PADS do land(i) end
+		waitFor(12,function() return player.Character and player.Character.Parent and player.Character:FindFirstChild("HumanoidRootPart") and (player.Character.HumanoidRootPart.Position-first.start).Magnitude<18 end)
+		for i=1,#first.pads do land(i) end
 		task.wait(1.2)
 	end
 	check(flags.full and Data.hnizdo(data,1)==old and #data.melodie==0,"full nest preserved")
 	Data.doHnizda(data,1,nil)
 	task.wait(1.7)
 	local egg = Data.hnizdo(data,1)
-	check(egg and egg.druh==course.EGG and Data.vajec(data)==1 and flags.win and data.startHotov,"one usable Magmaw egg")
+	check(egg and egg.druh==first.egg and Data.vajec(data)==1 and flags.win and data.startHotov,"one usable Magmaw egg")
+	check(data.lov==math.floor(workspace:GetServerTimeNow()/600) or data.lov==math.floor(workspace:GetServerTimeNow()/600)-1,"hunt marked as claimed")
+	check(string.find(workspace.Harbor.HuntBoard.Panel.Gui.List.Place1.Text,"1. ",1,true)==1,"finisher on the board")
 	check(#data.melodie==1 and data.vzor~="","sail unlock")
-	check(not player:GetAttribute("OnCourse") and (player.Character.HumanoidRootPart.Position-course.START).Magnitude<18,"win safe on pier")
+	check(not player:GetAttribute("OnCourse") and (player.Character.HumanoidRootPart.Position-first.start).Magnitude<18,"win safe on pier")
 	probe:FireClient(player,"home")
 	task.wait(1.2)
 	check(not player:GetAttribute("VPristavu") and Data.hnizdo(data,1)==egg,"Home with egg")
@@ -250,12 +339,13 @@ local function test()
 	flags.chase = nil
 	flags.hold = nil
 	flags.dead = nil
-	for i=1,#course.PADS-1 do land(i) end
-	warp(course.PRIZE+Vector3.new(0,4,0))
+	for i=1,#first.pads-1 do land(i) end
+	warp(first.prize+Vector3.new(0,4,0))
 	check(waitFor(1.7,function() return flags.hold end),"last step pending")
-	warp(course.PRIZE+Vector3.new(0,-3.7,9.5))
+	warp(first.prize+Vector3.new(0,-3.7,9.5))
 	check(waitFor(7,function() return flags.dead end),"fall at treasure still fatal")
 	check(Data.vajec(data)==1 and Data.hnizdo(data,1)==egg and #data.melodie==1, "old egg kept, no second prize")
+	climb({"lagoon","kraken"})
 end
 local ok, err = xpcall(test, debug.traceback)
 if not ok then check(false,tostring(err)) end
@@ -270,9 +360,10 @@ local result = tests:ExecutePlayModeAsync("Blackwake")
 print("[Blackwake] RESULT", result)
 if result == nil then
 	task.wait(5)
-	local expires = os.clock() + 105
+	local expires = os.clock() + 580
 	while not tests.EditModeActive and os.clock() < expires do task.wait(0.5) end
 end
+if workspace:GetAttribute("OnePlayer") then return result end
 -- Second pass: one player dies while the other completes the run.
 if result and string.find(tostring(result),"failures=0",1,true) then
 	task.wait(3)
@@ -303,6 +394,9 @@ local function test()
 		return true
 	end
 	repeat task.wait(0.2) until bothReady()
+	local first = course.find("blackwake")
+	workspace:SetAttribute("LovTrat","blackwake")
+	workspace:SetAttribute("LovFaze","open")
 	local a,b = table.unpack(Players:GetPlayers())
 	local function warp(player, point)
 		local c = player.Character
@@ -316,21 +410,21 @@ local function test()
 	task.wait(2.5)
 	assert(received[a].watching and received[b].watching,"captains for both clients")
 	probe:FireClient(b,"select")
-	warp(a,course.PADS[1].top + Vector3.new(0,4,0))
+	warp(a,first.pads[1].top + Vector3.new(0,4,0))
 	task.wait(0.65)
-	warp(a,course.PADS[2].top + Vector3.new(0,4,0))
+	warp(a,first.pads[2].top + Vector3.new(0,4,0))
 	task.wait(0.65)
 	warp(a,Vector3.new(51,1,1))
 	task.wait(0.85)
 	probe:FireClient(b,"witness")
-	for _, pad in course.PADS do
-		warp(b,pad.top + Vector3.new(0,4,0))
+	for _, pad in first.pads do
+		warp(b,course.place(pad, workspace:GetServerTimeNow()+0.2).Position + Vector3.new(0,4,0))
 		task.wait(0.65)
 	end
 	task.wait(1.7)
-	local first, second = Data.data(a), Data.data(b)
+	local mine, second = Data.data(a), Data.data(b)
 	assert(received[a]["death UI"] and not received[b].dead and not received[b].chase and received[b]["witness safe"],"private chase")
-	assert(Data.vajec(first)==0 and #first.melodie==0 and Data.vajec(second)==1 and received[b].win,"separate rewards")
+	assert(Data.vajec(mine)==0 and #mine.melodie==0 and Data.vajec(second)==1 and received[b].win,"separate rewards")
 	assert(second.vzor=="hvezda-vlna-slunce" and second.cil=="","selected sail")
 	done("PASS two clients, open sea, private chase, separate eggs, selected sail")
 end

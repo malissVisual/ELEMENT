@@ -1,5 +1,5 @@
 """Build a clean Studio-only copy without profile storage or paid passes.
-Usage: python tools/studio_test.py path/to/rojo.exe [--pets]
+Usage: python tools/studio_test.py path/to/rojo.exe [--pets] [--probe]
 The original source tree and previous snapshots are never modified.
 """
 import collections, datetime, re, shutil, subprocess, sys, tempfile
@@ -53,6 +53,12 @@ end''')
         assert not any(token in code for token in [':GetDataStore(', ':SetAsync(', ':UpdateAsync(', ':GetAsync(', ':PromptGamePassPurchase('])
     build(d,'LocalTest')
     names=['Preview.rbxl','LocalTest.rbxl']
+    if '--probe' in sys.argv[2:]:
+        # Carries the course bot. In Edit: loadstring(game.ReplicatedStorage.Shared.Probe.Source)()
+        shutil.copy2(root/'tools/blackwake-test.luau',d/'src/shared/Probe.luau')
+        build(d,'ProbeTest')
+        names.append('ProbeTest.rbxl')
+        (d/'src/shared/Probe.luau').unlink()
     if '--pets' in sys.argv[2:]:
         # Only the disposable copy gets the example island. Use the actual profile loader.
         swap(data, 'local data: DataHrace = noveData()', 'if hrac.Parent ~= Players then\n\t\treturn -- odesel', '''local data: DataHrace = opravit({

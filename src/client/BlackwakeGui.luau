@@ -2,6 +2,8 @@
 -- Male pocitadlo ve hre, samostatny 3D zaber pri chyteni. Nikdy neprepisujeme scenu jineho hrace.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Course = require(ReplicatedStorage.Shared.Blackwake)
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Text = require(ReplicatedStorage.Shared.Texty).BLACKWAKE
 
 local Gui = {}
@@ -9,7 +11,6 @@ local rgb, v = Color3.fromRGB, Vector3.new
 local navy, cream, gold = rgb(20, 33, 54), rgb(255, 247, 217), rgb(255, 193, 62)
 local cyan, rust = rgb(56, 233, 190), rgb(186, 36, 54)
 local font = Font.fromEnum(Enum.Font.FredokaOne)
-local count = #Course.PADS - 1
 
 local function rect(parent: Instance, name: string, color: Color3, pos: UDim2, size: UDim2, radius: number): Frame
 	local f = Instance.new("Frame")
@@ -128,32 +129,62 @@ function Gui.new(parent: Instance)
 	hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
 	local status = label(panel, "Status", cream, UDim2.fromOffset(12, 5), UDim2.fromOffset(346, 28), 19)
-	local second = label(panel, "Detail", gold, UDim2.fromOffset(10, 28), UDim2.fromOffset(350, 21), 15)
+	local second = label(panel, "Detail", gold, UDim2.fromOffset(10, 30), UDim2.fromOffset(350, 21), 17)
+	local clock = label(panel, "Time", gold, UDim2.fromOffset(272, 5), UDim2.fromOffset(86, 26), 19)
+	clock.TextXAlignment = Enum.TextXAlignment.Right
 	local segments: {Frame} = {}
-	local spacing = 348 / count
-	for i = 1, count do
-		segments[i] = rect(panel, "Step"..i, cyan, UDim2.fromOffset(13 + (i-1)*spacing, 37), UDim2.fromOffset(spacing - 4, 9), 4)
+	local function measure(count: number)
+		local spacing = 348 / count
+		for i = 1, math.max(count, #segments) do
+			segments[i] = segments[i] or rect(panel, "Step"..i, cyan, UDim2.new(), UDim2.new(), 4)
+			segments[i].Position = UDim2.fromOffset(13 + (i-1)*spacing, 37)
+			segments[i].Size = UDim2.fromOffset(spacing - 4, 9)
+		end
 	end
-	local function update(mode: string, step: number, sail: boolean)
-		local chase, win = mode == "chase", mode == "win"
-		local progress = mode == "run" or mode == "hold"
+	local measured = 0
+	-- mode: hide, lobby, open, closed (pred behem) | run, hold, full, chase | win, again, over, check
+	-- info = odpocet lovu nebo cas behu, sail = vyhra prinesla i novou plachtu
+	local function update(mode: string, step: number, c: Course.Course, info: string, sail: boolean)
 		panel.Visible = mode ~= "hide"
+		if mode == "hide" then return end
+		local pads = c.pads
+		local count = #pads - 1
+		if measured ~= count then
+			measured = count
+			measure(count)
+		end
+		local druh = Druhy.najit(c.egg)
+		local egg = if druh then druh.jmeno else ""
+		local rarity = Krizeni.popis(c.egg)
+		local title = Text.courses[c.id].title
+		local chase, done = mode == "chase", mode == "win" or mode == "again"
+		local progress = mode == "run" or mode == "hold"
+		local waiting = mode == "lobby" or mode == "open" or mode == "closed"
 		panel.BackgroundColor3 = if chase then rust else navy
-		rim.Color = if chase then cream elseif win then cyan else gold
-		status.TextColor3 = if win then cyan else cream
-		second.Visible = win
-		second.Text = if sail then Text.winSail else Text.winEgg
-		status.Position = UDim2.fromOffset(12, if progress or win then 4 else 6)
-		status.Size = UDim2.fromOffset(346, if progress or win then 28 else 42)
-		status.TextWrapped = true
-		local walking = Course.PADS[step + 1] and Course.PADS[step + 1].kind == "Plank"
-			or Course.PADS[step] and Course.PADS[step].kind == "Plank"
-		status.Text = if chase then Text.chase elseif win then Text.win elseif mode == "full" then Text.full
-			elseif mode == "hold" then Text.hold elseif step == #Course.PADS then Text.take
-			elseif step > 1 then string.format("%s    %d / %d", if walking then Text.walk else Text.title, step-1, count)
+		rim.Color = if chase then cream elseif done then cyan elseif waiting then rarity.barva else gold
+		status.TextColor3 = if done then cyan else cream
+		second.TextColor3 = if waiting then rarity.barva:Lerp(cream, 0.35) else gold
+		local walking = pads[step + 1] and pads[step + 1].kind == "Plank" or pads[step] and pads[step].kind == "Plank"
+		status.Text = if chase then Text.chase elseif mode == "win" then Text.win(egg) elseif mode == "again" then Text.again(info)
+			elseif mode == "over" then Text.over elseif mode == "check" then Text.checkpoint elseif mode == "full" then Text.full
+			elseif mode == "hold" then Text.hold
+			elseif mode == "lobby" then `{title}  {Text.opens} {info}`
+			elseif mode == "open" then `{Text.open}  {info} {Text.left}`
+			elseif mode == "closed" then `{Text.nextHunt}: {title}  {info}`
+			elseif step == #pads then Text.take
+			elseif step > 1 then string.format("%s    %d / %d", if walking then Text.walk else title, step-1, count)
 			else Text.rule
+		second.Text = if mode == "win" then (if sail then Text.winSail(info) else Text.winEgg(info)) elseif mode == "again" then Text.againInfo
+			elseif waiting then `{title}  •  {Text.egg(rarity.jmeno, egg)}` else ""
+		second.Visible = done or waiting
+		clock.Visible = progress and step > 1
+		clock.Text = info
+		local tight = progress or done or waiting
+		status.Position = UDim2.fromOffset(12, if tight then 4 else 6)
+		status.Size = UDim2.fromOffset(if clock.Visible then 256 else 346, if tight then 28 else 42)
+		status.TextWrapped = true
 		for i, bar in segments do
-			bar.Visible = progress
+			bar.Visible = progress and i <= count
 			bar.BackgroundColor3 = if i < step then cyan elseif i == step then gold else rgb(61, 77, 95)
 		end
 	end

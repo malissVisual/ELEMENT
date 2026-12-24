@@ -16,10 +16,11 @@ local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Zapas = require(script.Parent.Zapas)
 local Obrazky = require(script.Parent.Parent.Obrazky)
-local Vyloha = require(script.Parent.Vyloha)
+local Okna = require(script.Parent.Parent.Okna)
 local CestaPribehu = require(script.Parent.CestaPribehu)
 local Mazlicci = require(script.Parent.Mazlicci)
 local Milnik = require(script.Parent.Milnik)
@@ -710,216 +711,6 @@ local function postavitObchod(rodic: Frame, vybratMisto: (lihen: number) -> ())
 	end)
 end
 
--- Obsah okna Farm: vyber plodiny a 4 pole. Kazde pole patri jedne farme a ta ma uroven:
--- plodinu z vyssi urovne na ni zasadit nejde (rozhoduje server, tady je jen zamek a vypnute tlacitko).
-local function postavitFarmu(rodic: Frame)
-	local vybrana = Plodiny.SEZNAM[1]
-	-- Pozadi: sklenik s domkem podle nejvyssi urovne farmy, stejna scena jako vyloha farmy (Controllers/Vyloha)
-	local pozadi = Instance.new("Frame")
-	pozadi.Name = "Backdrop"
-	pozadi.Position = UDim2.fromOffset(-12, 76)
-	pozadi.Size = UDim2.new(1, 24, 1, -66)
-	pozadi.BackgroundTransparency = 1
-	pozadi.ZIndex = 0
-	pozadi.Parent = rodic
-	-- Rada plodin je vysoka 72: na telefonu (okno v meritku 0,56) ma tlacitko 40 px i bez pruhu pro prst
-	-- a pruh se tak nepotka s pruhem krizku okna.
-	local vyber = Instance.new("Frame")
-	vyber.Size = UDim2.new(1, 0, 0, 72)
-	vyber.BackgroundTransparency = 1
-	vyber.Parent = rodic
-	local radaVyberu = Instance.new("UIListLayout")
-	radaVyberu.FillDirection = Enum.FillDirection.Horizontal
-	radaVyberu.SortOrder = Enum.SortOrder.LayoutOrder
-	radaVyberu.Padding = UDim.new(0, 10)
-	radaVyberu.Parent = vyber
-
-	local tlacitkaPlodin: { [string]: TextButton } = {}
-	local ikonyPlodin: { [string]: Frame } = {}
-	for poradi, plodina in Plodiny.SEZNAM do
-		local t = tlacitko(vyber, Texty.plodina(plodina.jmeno, plodina.cena, plodina.cas, plodina.jidlo), SEDA)
-		t.LayoutOrder = poradi
-		t.Size = UDim2.new(1 / #Plodiny.SEZNAM, -7, 1, 0)
-		t.TextSize = 20
-		prst(t, function()
-			vybrana = plodina
-		end)
-		ikonyPlodin[plodina.id] = Obrazky.vedle(t, plodina.id, 36)
-		tlacitkaPlodin[plodina.id] = t
-	end
-
-	-- Hromadne sazeni a sklizen (zadani autora 20. 12.: "menu je dobry na hromadne zasazovani"): jedna zprava
-	-- pro vsechny farmy, rozhoduje server. Rada je vysoka 64: na iPhonu 16 (okno v meritku 0,696) ma
-	-- tlacitko 44 px i bez pruhu pro prst, takze neprekryje radu plodin ani karty farem.
-	local hromadne = Instance.new("Frame")
-	hromadne.Name = "Bulk"
-	hromadne.Position = UDim2.fromOffset(0, 78)
-	hromadne.Size = UDim2.new(1, 0, 0, 64)
-	hromadne.BackgroundTransparency = 1
-	hromadne.Parent = rodic
-	local zasaditVse = tlacitko(hromadne, Texty.FARMA_ZASADIT_VSE, ZELENA)
-	zasaditVse.Name = "PlantAll"
-	zasaditVse.Size = UDim2.new(0.6, -5, 1, 0)
-	Obrazky.limit(zasaditVse, 21)
-	obrys(zasaditVse, 2)
-	prst(zasaditVse, function()
-		if zasaditVse:GetAttribute("Jde") == true then
-			Sit.zprava("Zasadit"):FireServer("vse", vybrana.id)
-		end
-	end)
-	local skliditVse = tlacitko(hromadne, Texty.FARMA_SKLIDIT_VSE, ZELENA)
-	skliditVse.Name = "HarvestAll"
-	skliditVse.AnchorPoint = Vector2.new(1, 0)
-	skliditVse.Position = UDim2.fromScale(1, 0)
-	skliditVse.Size = UDim2.new(0.4, -5, 1, 0)
-	Obrazky.limit(skliditVse, 21)
-	obrys(skliditVse, 2)
-	prst(skliditVse, function()
-		if skliditVse:GetAttribute("Jde") == true then
-			Sit.zprava("Sklidit"):FireServer("vse")
-		end
-	end)
-
-	local mrizka = Instance.new("Frame")
-	mrizka.Position = UDim2.fromOffset(0, 148)
-	mrizka.Size = UDim2.new(1, 0, 1, -148)
-	mrizka.BackgroundTransparency = 1
-	mrizka.Parent = rodic
-	local rada = Instance.new("UIListLayout")
-	rada.FillDirection = Enum.FillDirection.Horizontal
-	rada.SortOrder = Enum.SortOrder.LayoutOrder
-	rada.Padding = UDim.new(0, 10)
-	rada.Parent = mrizka
-
-	local pole: { { plod: Frame, popis: TextLabel, akce: TextButton, uroven: TextLabel } } = {}
-	for i = 1, Plodiny.POCET_POLI do
-		local karta = Instance.new("Frame")
-		karta.LayoutOrder = i
-		karta.Size = UDim2.new(1 / Plodiny.POCET_POLI, -8, 1, 0)
-		karta.BackgroundColor3 = Color3.fromRGB(110, 76, 48)
-		karta.BackgroundTransparency = 0.3 -- sklenik v pozadi prosvita
-		karta.Parent = mrizka
-		zaoblit(karta, 14)
-
-		local plod = Obrazky.ikona(karta, "Farma", UDim2.new(0.5, 0, 0, 41), 40)
-
-		local uroven = text(karta, 18)
-		uroven.Name = "Level"
-		uroven.Position = UDim2.fromOffset(0, 3)
-		uroven.Size = UDim2.new(1, 0, 0, 20)
-		uroven.TextColor3 = Color3.fromRGB(255, 226, 160)
-
-		local popis = text(karta, 18)
-		popis.TextWrapped = true
-		popis.Position = UDim2.fromOffset(0, 62)
-		popis.Size = UDim2.new(1, 0, 0, 40)
-
-		local akce = tlacitko(karta, Texty.ZASADIT, ZELENA)
-		akce.AnchorPoint = Vector2.new(0.5, 1)
-		akce.Position = UDim2.new(0.5, 0, 1, -12) -- 12 od spodu karty: pruh pro prst pod tlacitkem se vejde cely
-		akce.Size = UDim2.new(1, -20, 0, 44)
-		prst(akce, function()
-			if not akce.Active then
-				return -- zamcena plodina: tlacitko jen rika, jakou uroven farma potrebuje
-			end
-			local s = stav
-			local zasazeno = s and s.farma[i]
-			if zasazeno and zasazeno.plodina ~= "" then
-				Sit.zprava("Sklidit"):FireServer(i)
-			else
-				Sit.zprava("Zasadit"):FireServer(i, vybrana.id)
-			end
-		end)
-		pole[i] = { plod = plod, popis = popis, akce = akce, uroven = uroven }
-	end
-
-	table.insert(obnovovace, function()
-		for id, t in tlacitkaPlodin do
-			t.BackgroundColor3 = if id == vybrana.id then Color3.fromRGB(80, 150, 235) else SEDA
-		end
-		local s = stav
-		if not s then
-			return
-		end
-		-- Plodina, kterou jeste zadna farma hrace neumi, ma ve vyberu zamek a potrebnou uroven
-		local nejvyssi = 0
-		for i, farma in s.zahony do
-			if i <= Plodiny.POCET_POLI then
-				nejvyssi = math.max(nejvyssi, Plodiny.urovenFarmy(farma))
-			end
-		end
-		for _, plodina in Plodiny.SEZNAM do
-			local t, ikona = tlacitkaPlodin[plodina.id], ikonyPlodin[plodina.id]
-			local zamcena = nejvyssi > 0 and not Plodiny.odemcena(plodina, nejvyssi)
-			if t and ikona and t:GetAttribute("Zamcena") ~= zamcena then
-				t:SetAttribute("Zamcena", zamcena)
-				t.Text = if zamcena
-					then Texty.plodinaZamcena(plodina.jmeno, plodina.uroven)
-					else Texty.plodina(plodina.jmeno, plodina.cena, plodina.cas, plodina.jidlo)
-				Obrazky.nastav(ikona, if zamcena then "Zamek" else plodina.id)
-			end
-		end
-		Vyloha.sklenik(pozadi, math.max(nejvyssi, 1))
-		local kSazeni, kSklizni = 0, 0
-		local ubehlo = os.clock() - stavPrijat
-		for i, prvky in pole do
-			local zasazeno = s.farma[i]
-			local plodina = zasazeno and Plodiny.najit(zasazeno.plodina)
-			local stoji = i <= (s.zahonu or Plodiny.POCET_POLI)
-			local urovenFarmy = Plodiny.urovenFarmy(s.zahony[i])
-			prvky.uroven.Text = if stoji then Texty.urovenFarmy(urovenFarmy) else ""
-			prvky.akce.Active = true
-			prvky.akce.AutoButtonColor = true
-			if not stoji then
-				-- Farmu si hrac jeste nepostavil
-				Obrazky.nastav(prvky.plod, "Zamek")
-				prvky.popis.Text = Texty.ZAHON_NESTOJI
-				prvky.akce.Visible = false
-			elseif zasazeno and plodina then
-				local zbyva = math.max(0, math.ceil(zasazeno.zbyva - ubehlo))
-				Obrazky.nastav(prvky.plod, plodina.id)
-				prvky.akce.BackgroundColor3 = ZELENA
-				prvky.popis.Text = if zbyva > 0 then Texty.roste(plodina.jmeno, zbyva) else Texty.zrale(plodina.jmeno, plodina.jidlo)
-				prvky.akce.Text = Texty.SKLIDIT
-				prvky.akce.Visible = zbyva == 0
-				if zbyva == 0 then
-					kSklizni += 1
-				end
-			elseif not Plodiny.odemcena(vybrana, urovenFarmy) then
-				-- Vybranou plodinu odemkne az vyssi uroven farmy (vylepsuje se v Build)
-				Obrazky.nastav(prvky.plod, "Zamek")
-				prvky.popis.Text = vybrana.jmeno
-				prvky.akce.Text = Texty.urovenFarmy(vybrana.uroven)
-				prvky.akce.Visible = true
-				prvky.akce.Active = false
-				prvky.akce.AutoButtonColor = false
-				prvky.akce.BackgroundColor3 = VYPNUTA
-			else
-				Obrazky.nastav(prvky.plod, "Farma")
-				local maVejceZdarma = s.startHotov == false or (s.nese ~= nil and s.nese ~= "")
-				local rezerva = #s.tvorove == 0 and vajec(s) == 0 and not maVejceZdarma and zlato() - vybrana.cena < Druhy.MIN_CENA
-				prvky.popis.Text = if rezerva then Texty.REZERVA else vybrana.jmeno
-				prvky.akce.Text = Texty.ZASADIT
-				prvky.akce.Visible = true
-				prvky.akce.BackgroundColor3 = if not rezerva and zlato() >= vybrana.cena then ZELENA else VYPNUTA
-				if not rezerva then
-					kSazeni += 1
-				end
-			end
-		end
-		-- Hromadna tlacitka: kolik farem zvolenou plodinu vezme a na kolik zlato staci
-		local farem = math.min(kSazeni, if vybrana.cena > 0 then math.floor(zlato() / vybrana.cena) else kSazeni)
-		zasaditVse.Text = Texty.farmaZasaditVse(vybrana.jmeno, farem, farem * vybrana.cena)
-		zasaditVse:SetAttribute("Jde", farem > 0)
-		zasaditVse.AutoButtonColor = farem > 0
-		zasaditVse.BackgroundColor3 = if farem > 0 then ZELENA else VYPNUTA
-		skliditVse.Text = Texty.farmaSkliditVse(kSklizni)
-		skliditVse:SetAttribute("Jde", kSklizni > 0)
-		skliditVse.AutoButtonColor = kSklizni > 0
-		skliditVse.BackgroundColor3 = if kSklizni > 0 then ZELENA else VYPNUTA
-	end)
-end
-
 -- V dlouhem seznamu staci nekolik portretu. Pri posunu se pouziji znovu.
 local function portretySeznamu(rodic: Frame, seznam: ScrollingFrame, rozlozeni: UIListLayout): () -> ()
 	-- Nejvyssi seznam ma 242 px, radek 52 + 6 px. Vejde se nejvyse 6 vcetne okraju.
@@ -1323,8 +1114,8 @@ end
 type ZpravaSouboje = {
 	udalost: string,
 	patro: number,
-	ja: Boj.Bojovnik,
-	souper: Boj.Bojovnik,
+	ja: Utoky.Bojovnik,
+	souper: Utoky.Bojovnik,
 	dal: number?,
 	mujNasobek: number?,
 	dostal: number?,
@@ -1337,6 +1128,10 @@ type ZpravaSouboje = {
 	titul: string?, -- veta po prvni vyhre nad strazcem (pribeh)
 	vRuce: boolean?, -- vejce strazce se neveslo do hnizd, hrac ho nese
 	koruna: number?, -- odveta krale: tahle vyhra dala korunu s timto cislem
+	-- Naucene utoky (Shared.Utoky): prubeh kola a zvlastni utok, ktery souper udela priste
+	jehoTyp: string?,
+	jevy: { vynechal: boolean? }?,
+	chysta: string?,
 	udalost: string?,
 }
 
@@ -1584,6 +1379,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 	zapis.TextWrapped = true
 	zapis.TextColor3 = Color3.fromRGB(210, 216, 235)
 	zapis.TextScaled = true
+	zapis.RichText = true
 	local pismoZapisu = Instance.new("UITextSizeConstraint")
 	pismoZapisu.MaxTextSize = 16
 	pismoZapisu.Parent = zapis
@@ -1606,6 +1402,69 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 	end
 	local zakladni = utok("Strike", LEVY + 8, Texty.UTOK_ZAKLADNI, Color3.fromRGB(80, 150, 235), "Souboj")
 	local element, zivel = utok("Element", LEVY + 157, Texty.UTOK_ELEMENT, Color3.fromRGB(235, 100, 90), "Ohen")
+	-- Naucene utoky (Shared.Utoky): az dve dalsi tlacitka. Maji navic radek s ucinkem nebo poctem tahu,
+	-- za ktere se nabiji, a ctyri tlacitka vedle sebe potrebuji sirsi pruh (SIRSI_PRUH). Mazlicek bez
+	-- naucenych utoku ma pruh presne jako driv.
+	local SIRSI_PRUH = 842
+	type TlacitkoUtoku = { t: TextButton, znak: Frame, napis: TextLabel, ucinek: TextLabel, zivel: Frame, id: string, ceka: number, barva: Color3 }
+	local tlacitkaUtoku: { TlacitkoUtoku } = {}
+	local function pripravitUtok(t: TextButton, znak: Frame, id: string, barva: Color3): TlacitkoUtoku
+		local ucinek = text(t, 16)
+		ucinek.Name = "Effect"
+		ucinek.Position = UDim2.new(0, 4, 1, -25)
+		ucinek.Size = UDim2.new(1, -8, 0, 20)
+		ucinek.TextColor3 = Color3.fromRGB(255, 246, 200)
+		Obrazky.limit(ucinek, 16)
+		return { t = t, znak = znak, napis = t:FindFirstChild("Caption") :: TextLabel, ucinek = ucinek, zivel = Obrazky.misto(t, UDim2.new(1, -15, 0, 15), 22), id = id, ceka = 0, barva = barva }
+	end
+	table.insert(tlacitkaUtoku, pripravitUtok(zakladni, zakladni:FindFirstChild("Art") :: Frame, "zakladni", zakladni.BackgroundColor3))
+	table.insert(tlacitkaUtoku, pripravitUtok(element, zivel, "element", element.BackgroundColor3))
+	for i = 1, Utoky.SLOTU do
+		local t, znak = utok("Learned" .. i, LEVY, "", VYPNUTA, "Kombo")
+		local z = pripravitUtok(t, znak, "", VYPNUTA)
+		table.insert(tlacitkaUtoku, z)
+		prst(t, function()
+			if z.ceka <= 0 then
+				Sit.zprava("SoubojUtok"):FireServer(z.id)
+			end
+		end)
+	end
+	local naucenych = 0
+	local function ukazatUtoky(ja: Utoky.Bojovnik, konec: boolean)
+		local seznam = ja.utoky or {}
+		naucenych = #seznam
+		local vic = naucenych > 0
+		local krok = (SIRSI_PRUH - 78 - LEVY - 8) / (2 + naucenych)
+		for i, z in tlacitkaUtoku do
+			local n = seznam[i - 2]
+			local u = if n then Utoky.najit(n.id) else nil
+			z.t.Visible = not konec and (i <= 2 or u ~= nil)
+			z.ucinek.Visible = vic
+			z.zivel.Visible = u ~= nil and u.zivel ~= nil
+			-- S vice utoky je na tlacitku i ucinek: mensi obrazek a jmeno na dva radky
+			z.t.Position = UDim2.fromOffset(if vic then LEVY + 8 + (i - 1) * krok else LEVY + 8 + (i - 1) * 149, 0)
+			z.t.Size = UDim2.new(0, if vic then krok - 6 else 143, 1, 0)
+			z.znak.Position = UDim2.new(0.5, 0, 0, if vic then 27 else 44)
+			z.znak.Size = UDim2.fromOffset(if vic then 40 else 56, if vic then 40 else 56)
+			z.napis.TextWrapped = vic
+			z.napis.Position = if vic then UDim2.new(0, 4, 0, 50) else UDim2.new(0, 6, 1, -40)
+			z.napis.Size = if vic then UDim2.new(1, -8, 1, -76) else UDim2.new(1, -12, 0, 30)
+			if n and u then
+				z.id, z.ceka = n.id, n.ceka
+				z.napis.Text = u.jmeno
+				Obrazky.nastav(z.znak, u.znak)
+				if u.zivel then
+					Obrazky.nastav(z.zivel, u.zivel)
+				end
+				z.barva = if u.zivel then Druhy.BARVY_ELEMENTU[u.zivel]:Lerp(Color3.new(0, 0, 0), 0.3) else Color3.fromRGB(150, 104, 190)
+				z.ucinek.Text = if n.ceka > 0 then Texty.utokCeka(n.ceka) else u.ucinek
+			else
+				z.ucinek.Text = if i == 1 then Texty.UTOK_JISTY else Texty.UTOK_ZIVLU
+			end
+			z.t.BackgroundColor3 = if z.ceka > 0 then VYPNUTA else z.barva
+			z.t.AutoButtonColor = z.ceka <= 0
+		end
+	end
 	local dal = tlacitko(arena, Texty.POKRACOVAT, ZELENA)
 	dal.Name = "Continue"
 	dal.AnchorPoint = Vector2.new(0, 0.5)
@@ -1650,7 +1509,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 			okno.AnchorPoint = Vector2.new(0.5, 1)
 			kdePruh = UDim2.new(0.5, 0, 1, -odSpodu)
 			okno.Position = kdePruh
-			okno.Size = UDim2.fromOffset((puvodni :: any).velikost.X.Offset, 140)
+			okno.Size = UDim2.fromOffset(if naucenych > 0 then SIRSI_PRUH else (puvodni :: any).velikost.X.Offset, 140)
 			-- Vpravo nahore zustava krizek okna (zavrenim souboj konci)
 			rodic.Position = UDim2.fromOffset(14, 12)
 			rodic.Size = UDim2.new(1, -78, 1, -24)
@@ -1716,6 +1575,7 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		souboj = zprava
 		vyber.Visible = false
 		arena.Visible = true
+		ukazatUtoky(zprava.ja, zprava.konec ~= nil) -- pred pruhem: jeho sirka zavisi na poctu utoku
 		doAreny(true)
 		-- Strazce a kral maji v pruhu souboje i v zapisu tahu sve jmeno (nad hlavou v arene ho maji taky)
 		local jmenoStrazce = Boj.jmenoSoupere(zprava.patro)
@@ -1725,10 +1585,23 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		if mujDruh then Obrazky.nastav(zivel, mujDruh.elementy[1]) end
 		local jehoDruh = Druhy.najit(zprava.souper.druh)
 		local radkyZapisu = {}
-		if zprava.dal and mujDruh then
+		local jevy = zprava.jevy
+		if jevy and mujDruh and jehoDruh then
+			-- Naucene utoky: radek rekne i jmeno utoku
+			local function jmenoUtoku(id: string?): string
+				local u = if id then Utoky.najit(id) else nil
+				return if u then u.jmeno elseif id == "element" then Texty.UTOK_ELEMENT else Texty.UTOK_ZAKLADNI
+			end
+			table.insert(radkyZapisu, Texty.utokZasah(mujDruh.jmeno, jmenoUtoku(zprava.mujTyp), zprava.dal or 0, zprava.mujNasobek or 1))
+			if jevy.vynechal then
+				table.insert(radkyZapisu, `{jmenoStrazce or jehoDruh.jmeno}: {Texty.UTOK_OMRACEN}`)
+			elseif zprava.jehoTyp then
+				table.insert(radkyZapisu, Texty.utokZasah(jmenoStrazce or jehoDruh.jmeno, jmenoUtoku(zprava.jehoTyp), zprava.dostal or 0, zprava.jehoNasobek or 1))
+			end
+		elseif zprava.dal and mujDruh then
 			table.insert(radkyZapisu, Texty.zasah(mujDruh.jmeno, zprava.dal, zprava.mujNasobek or 1))
 		end
-		if zprava.dostal and jehoDruh then
+		if not jevy and zprava.dostal and jehoDruh then
 			table.insert(radkyZapisu, Texty.zasah(jmenoStrazce or jehoDruh.jmeno, zprava.dostal, zprava.jehoNasobek or 1))
 		end
 		if zprava.udalost == "zacatek" then
@@ -1759,6 +1632,11 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 					else Texty.RADA_PO_PROHRE_ROST)
 			end
 		end
+		local chysta = if zprava.chysta and not zprava.konec then Utoky.najit(zprava.chysta) else nil
+		if chysta and jehoDruh then
+			-- Souper priste pouzije zvlastni utok: hrac se muze kryt nebo ho omracit
+			table.insert(radkyZapisu, `<font color="#FFDF4B">{Texty.utokChysta(jmenoStrazce or jehoDruh.jmeno, chysta.jmeno)}</font>`)
+		end
 		if #radkyZapisu == 0 then
 			table.insert(radkyZapisu, Texty.SOUBOJ_ZACINA)
 		end
@@ -1770,8 +1648,6 @@ local function postavitSouboj(rodic: Frame, stavetArenu: () -> ())
 		zapis.Position = UDim2.fromOffset(0, if konec then 0 else 58)
 		zapis.Size = UDim2.new(0, LEVY, 1, if konec then 0 else -58)
 		pismoZapisu.MaxTextSize = if konec then 22 else 16
-		zakladni.Visible = not konec
-		element.Visible = not konec
 		-- Continue az po chvili, at je videt, jak souboj v arene dopadl
 		dal.Visible = false
 		if konec then
@@ -2303,7 +2179,6 @@ local function postavitMenu(gui: Frame): Frame
 	local vybratDomov: (hnizdo: number) -> ()
 	local stavetArenu: () -> () -- zavre okno a otevre Build s umistovanim areny
 	local stavetChovnu: () -> () -- totez pro chovnu
-	local otevritKrizeni: () -> () -- ze sbirky do okna Breed
 	local okno = Instance.new("Frame")
 	okno.Name = "Okno"
 	okno.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -2341,7 +2216,7 @@ local function postavitMenu(gui: Frame): Frame
 	local function meritkoOkna(): number
 		local uzke = okno.Visible and presDlazdice()
 		if lista then -- pri stavbe HUDu jeste neexistuje
-			lista.Visible = not uzke and not podPanelem()
+			lista.Visible = not uzke and not Okna.zakryva() and not podPanelem()
 		end
 		okno.Position = UDim2.new(0.5, 0, 0.5, if uzke then 25 else -16)
 		-- Pres dlazdice smi okno nepatrne prerust navrzenou velikost (iPhone 16: 1,045, skutecne 0,70)
@@ -2375,43 +2250,24 @@ local function postavitMenu(gui: Frame): Frame
 		obsah.Parent = okno
 		return obsah
 	end
+	-- Farma a Sbirka maji jen dlazdici, jejich okno stavi Controllers/Vyloha a Controllers/Mazlicci
+	local prazdny = Instance.new("Frame")
 	local zalozky = {
 		{ jmeno = "Obchod", text = Texty.OBCHOD, barva = ZELENA, obsah = novyObsah("Obchod") },
-		{ jmeno = "Farma", text = Texty.FARMA, barva = Color3.fromRGB(200, 150, 60), obsah = novyObsah("Farma") },
-		{ jmeno = "Sbirka", text = Texty.SBIRKA, barva = Color3.fromRGB(80, 150, 235), obsah = novyObsah("Sbirka") },
+		{ jmeno = "Farma", text = Texty.FARMA, barva = Color3.fromRGB(200, 150, 60), obsah = prazdny },
+		{ jmeno = "Sbirka", text = Texty.SBIRKA, barva = Color3.fromRGB(80, 150, 235), obsah = prazdny },
 		{ jmeno = "Souboj", text = Texty.SOUBOJ, barva = Color3.fromRGB(235, 100, 90), obsah = novyObsah("Souboj") },
 		{ jmeno = "Passy", text = Texty.PASSY, barva = Color3.fromRGB(150, 110, 220), obsah = novyObsah("Passy") },
 		{ jmeno = "Hrad", text = Texty.HRAD, barva = Color3.fromRGB(60, 170, 200), obsah = novyObsah("Hrad") },
 		-- Okno Breed nema dlazdici v dolni liste: otevira se u chovny a tlacitkem ve sbirce
 		{ jmeno = "Krizeni", text = Texty.OKNO_KRIZENI, barva = Color3.fromRGB(200, 90, 200), obsah = novyObsah("Krizeni") },
 	}
-	postavitFarmu(zalozky[2].obsah)
-	-- Zalozka Sbirka je od 20. 12. okno My Pets s knihou sbirky v rohu (Controllers/Mazlicci a Kniha).
-	-- prepnout vznika niz, proto se vola pres funkce.
-	local zavritOkno: () -> ()
-	Mazlicci.postavit(zalozky[3].obsah, {
-		stav = function(): any
-			return stav
-		end,
-		poStavu = function(f: () -> ())
-			table.insert(poStavu, f)
-		end,
-		liny = liny,
-		obnovovat = function(f: () -> ())
-			table.insert(obnovovace, f)
-		end,
-		text = text,
-		tlacitko = tlacitko,
-		-- Okno My Pets a kniha maji na telefonu plochy pro prst 44 px (ostatni okna PRST)
-		prst = function(t: GuiButton, akce: () -> (), nejvicDole: number?)
-			prst(t, akce, nejvicDole, 44)
-		end,
-		zaoblit = zaoblit,
-		otevritKrizeni = function()
-			otevritKrizeni()
-		end,
-		zavrit = function()
-			zavritOkno()
+	-- Okna My Pets a Farm jsou samostatna (client/Okna), odsud dostanou jen cestu do ostatnich oken
+	Mazlicci.nastavit({
+		otevrit = function(jmeno: string)
+			if otevritOkno then
+				otevritOkno(jmeno)
+			end
 		end,
 		vejceVChovne = function(): boolean
 			return zbyvaKrizeni() == 0
@@ -2443,25 +2299,21 @@ local function postavitMenu(gui: Frame): Frame
 		prepnout(nil)
 		Stavba.otevritStavbu("chovna")
 	end
-	function otevritKrizeni()
-		prepnout("Krizeni")
+	local function oznacit(jmeno: string?)
+		for klic, cara in okraje do
+			cara.Color = if klic == jmeno then Color3.fromRGB(255, 219, 88) else TMAVA
+		end
 	end
-	function zavritOkno()
-		prepnout(nil)
-	end
-	function prepnout(jmeno: string?)
-		if jmeno == otevrene then jmeno = nil end
+	-- Zalozka v tomhle okne (nil = zavrit)
+	local function ukazat(jmeno: string?)
 		local byloOtevrene = okno.Visible
 		otevrene = jmeno
+		oznacit(jmeno)
 		for _, zalozka in zalozky do
 			local aktivni = zalozka.jmeno == jmeno
 			zalozka.obsah.Visible = aktivni
-			local okrajDlazdice = okraje[zalozka.jmeno] :: UIStroke? -- okno Breed dlazdici nema
-			if okrajDlazdice then
-				okrajDlazdice.Color = if aktivni then Color3.fromRGB(255, 219, 88) else TMAVA
-			end
 			if aktivni then
-				nadpis.Text = if zalozka.jmeno == "Sbirka" then Texty.MOJI_MAZLICCI else zalozka.text
+				nadpis.Text = zalozka.text
 				okraj.Color = zalozka.barva
 				Obrazky.nastav(symbol, zalozka.jmeno)
 			end
@@ -2475,6 +2327,28 @@ local function postavitMenu(gui: Frame): Frame
 			animace:Play()
 		end
 	end
+	function prepnout(jmeno: string?)
+		if jmeno == otevrene then jmeno = nil end
+		if jmeno == "Farma" or jmeno == "Sbirka" then
+			Okna.otevrit(jmeno) -- zbytek dokonci poZmene niz
+		else
+			Okna.zavrit()
+			ukazat(jmeno)
+		end
+	end
+	-- Samostatne okno se otevrelo (i klikem na farmu ve svete) nebo zavrelo
+	Okna.poZmene(function(jmeno: string?)
+		if jmeno then
+			if okno.Visible then
+				ukazat(nil)
+			end
+			otevrene = jmeno
+		elseif not okno.Visible then
+			otevrene = nil
+		end
+		oznacit(otevrene)
+		meritkoOkna() -- schova nebo vrati dolni dlazdice
+	end)
 	-- Pruh pod krizkem nejvys 10: obsah okna zacina 12 pod nim a pruh by jinak prekryl horni radu tlacitek
 	prst(zavrit, function()
 		prepnout(nil)
@@ -2494,7 +2368,7 @@ local function postavitMenu(gui: Frame): Frame
 	lista.BackgroundTransparency = 1
 	lista.Parent = gui
 	hrac:GetAttributeChangedSignal("PanelVybehu"):Connect(function()
-		lista.Visible = not (okno.Visible and presDlazdice()) and not podPanelem()
+		lista.Visible = not (okno.Visible and presDlazdice()) and not Okna.zakryva() and not podPanelem()
 	end)
 	local rada = Instance.new("UIListLayout")
 	rada.FillDirection = Enum.FillDirection.Horizontal
@@ -3382,7 +3256,7 @@ function Hud.start()
 			local odkud, velikost = rada.AbsolutePosition, rada.AbsoluteSize
 			podPanelem = odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
 		end
-		rada.Visible = napoveda ~= nil and hrac:GetAttribute("VPristavu") ~= true and not okno.Visible and not scena and not podPanelem
+		rada.Visible = napoveda ~= nil and hrac:GetAttribute("VPristavu") ~= true and not okno.Visible and not Okna.jeOtevrene() and not scena and not podPanelem
 		if napoveda and rada.Visible then
 			pokyn.Text = napoveda
 			Obrazky.nastav(obrazekRady, if hostitel then "Domu" else obrazek or obrazkyRad[napoveda] or "Build")

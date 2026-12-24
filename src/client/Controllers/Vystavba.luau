@@ -515,7 +515,7 @@ local function zpracovat(o: Ostrov, c: Ceka): boolean
 		return true
 	end
 	local jmeno = vec.Name
-	if jmeno == "Arena" or jmeno == "BreedingDen" then
+	if jmeno == "Arena" or jmeno == "BreedingDen" or jmeno == "TrainingDojo" then
 		budova(o, vec, c.ticho)
 	elseif string.sub(jmeno, 1, 8) == "Habitat_" then
 		return habitat(o, vec, c.ticho)

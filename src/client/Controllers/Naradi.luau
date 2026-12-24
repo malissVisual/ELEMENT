@@ -241,16 +241,17 @@ local function uder(p: Prace, pohyb: Pohyb)
 	local vec = prekazka(p.cil)
 	if vec then
 		local puvodni = vec:GetPivot()
+		local krokPred = vec:GetAttribute("Krok")
 		task.spawn(function()
 			for i = 1, 4 do
-				if not vec.Parent then
-					return
+				if not vec.Parent or vec:GetAttribute("Krok") ~= krokPred then
+					return -- krok je hotovy: server uz prekazku zmensil nebo naklonil
 				end
 				local sila = (5 - i) * 0.02
 				vec:PivotTo(puvodni * CFrame.Angles(nahoda:NextNumber(-sila, sila), 0, nahoda:NextNumber(-sila, sila)))
 				task.wait(0.03)
 			end
-			if vec.Parent then
+			if vec.Parent and vec:GetAttribute("Krok") == krokPred then
 				vec:PivotTo(puvodni)
 			end
 		end)
@@ -368,7 +369,7 @@ end
 -- Plati tedy "bliz vyhrava": u prekazky, ktera lezi bliz nez dvere, zustava vyzva uklidu.
 -- Uklid to nerozbije: o par kroku dal od dveri jde prekazka odklidit jako vzdy.
 -- Vyzva, kterou hrac prave drzi, se nevypina. Server o tom nevi a nic se neposila.
-local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDen", "DenDoor" } }
+local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDen", "DenDoor" }, { "TrainingDojo", "DojoDoor" } }
 local U_DVERI = 6
 local potlacene: { [ProximityPrompt]: boolean } = {}
 local drzena: ProximityPrompt? = nil

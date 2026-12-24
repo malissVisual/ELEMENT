@@ -13,17 +13,21 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Lov = require(ReplicatedStorage.Shared.Lov)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
+local Poklady = require(ReplicatedStorage.Shared.Poklady)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zamek = require(ReplicatedStorage.Shared.Zamek)
+local Ukoly = require(ReplicatedStorage.Shared.Ukoly)
+local Utoky = require(ReplicatedStorage.Shared.Utoky)
 
 export type Tvor = {
 	id: number, -- jedinecne cislo tvora u hrace
@@ -31,6 +35,8 @@ export type Tvor = {
 	level: number,
 	xp: number,
 	domov: number, -- id habitatu, kde bydli (0 = zatim nikde, nevydelava)
+	utoky: { [string]: number }?, -- naucene utoky a jejich uroven (Shared.Utoky); nil = jen dva vrozene
+	sloty: { string }?, -- nejvys dva naucene utoky, se kterymi jde do souboje
 }
 
 export type Lihen = {
@@ -65,6 +71,7 @@ export type DataHrace = {
 	arenaZdarma: boolean, -- hrac ma arenu v zasobe a postavi ji za 0 (stary profil, pro ktery se pri nacteni nenaslo misto)
 	chovna: Stavby.Misto?, -- chovna na krizeni (nil = nestoji). Bez ni se nekrizi.
 	chovnaZdarma: boolean, -- hrac ma chovnu v zasobe a postavi ji za 0 (stejne jako arenaZdarma)
+	dojo: Stavby.Misto?, -- Training Dojo, kde se mazlicci uci utoky (nil = nestoji)
 	ruiny: { [string]: Stavby.Misto }, -- neobjevene ruiny areny a chovny ("arena", "chovna"; viz Stavby.RUINY). Objevena stavba je v `arena` / `chovna`.
 	krizeni: Krizeni?, -- co se v chovne prave krizi nebo ceka na vyzvednuti (nil = nic)
 	svet: number, -- verze sveta, ve ktere jsou ulozena mista staveb (Obrys.SVET). Profil bez ni je ze sveta 1.
@@ -75,6 +82,9 @@ export type DataHrace = {
 	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
 	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)
 	pribeh: number, -- 1 = patro se pocita v etapach pribehu (Shared.Boj); profil bez znacky je z doby veze
+	lov: number, -- poradi posledniho lovu (Shared.Lov), ze ktereho uz hrac vejce dostal (0 = zadny)
+	partak: number, -- id mazlicka, ktery chodi s hracem (Systems/Partak), 0 = zadny
+	poklad: Poklady.Poklad, -- kusy mapy a zakopana truhla (Shared.Poklady)
 	skalky: { [string]: number }, -- hnizda na skalkach v mori (Shared.Skalky): zivel -> os.time, od kdy je hraci zase plne
 	lihenStoji: boolean, -- hrad lihne stoji od zacatku (od 0.28.0 vzdy true)
 	lihen: Lihen?,
@@ -89,6 +99,8 @@ export type DataHrace = {
 	patro: number, -- nejvyssi porazene patro veze (0 = zadne)
 	kral: number, -- koruny z odvet krale (0 az Boj.KORUN); pocitaji se az po dohranem pribehu
 	jidlo: number,
+	novinky: string?, -- posledni verze update logu, kterou hrac videl (Systems/Novinky)
+	ukoly: Ukoly.Zaznam?, -- denni ukoly a razitka (prototyp, Systems/Ukoly); nil = jeste nezacaly
 	farma: { Pole }, -- vzdy Plodiny.POCET_POLI poli
 	objevene: { [string]: boolean }, -- druhy, ktere hrac uz nekdy mel
 	melodie: { string }, -- dokoncene melodie z pristavu ("slunce-vlna-musle")
@@ -185,6 +197,9 @@ local function noveData(): DataHrace
 		startHotov = false,
 		nese = "",
 		pribeh = 1,
+		lov = 0,
+		poklad = Poklady.nacist(nil),
+		partak = 0,
 		skalky = {},
 		lihenStoji = true,
 		lihen = nil,
@@ -364,9 +379,12 @@ local function opravit(ulozene: any): DataHrace
 					if typeof(t.id) == "number" and t.id > 0 then
 						id[t.id] = #data.tvorove + 1
 					end
+					local utoky, sloty = Utoky.opravit(t.druh, t.utoky, t.sloty)
 					table.insert(data.tvorove, {
 						id = #data.tvorove + 1,
 						druh = t.druh,
+						utoky = utoky,
+						sloty = sloty,
 						level = if typeof(t.level) == "number" then math.clamp(math.floor(t.level), 1, Config.TVOROVE.MAX_LEVEL) else 1,
 						xp = if typeof(t.xp) == "number" then math.max(0, math.floor(t.xp)) else 0,
 						domov = if typeof(t.domov) == "number" then t.domov else 0, -- stare id habitatu, prepise nacistHabitaty
@@ -375,6 +393,7 @@ local function opravit(ulozene: any): DataHrace
 			end
 		end
 		data.dalsiId = #data.tvorove + 1
+		data.partak = if typeof(ulozene.partak) == "number" then id[ulozene.partak] or 0 else 0
 		local ostrovu = nacistHabitaty(data, ulozene, id)
 		for n, jmeno in HNIZDA do
 			local l = ulozene[jmeno]
@@ -397,6 +416,12 @@ local function opravit(ulozene: any): DataHrace
 		local nese = ulozene.nese
 		-- Od hnizd na skalkach (Shared.Skalky) muze hrac nest vejce kterehokoli druhu
 		data.nese = if typeof(nese) == "string" and Druhy.najit(nese) ~= nil then nese else ""
+		-- Lov z budoucnosti by hrace pripravil o vejce: nejvys ten prave bezici
+		local lov = ulozene.lov
+		if typeof(lov) == "number" and lov % 1 == 0 and lov > 0 then
+			data.lov = math.min(lov, os.time() // Lov.PERIOD)
+		end
+		data.poklad = Poklady.nacist(ulozene.poklad)
 		if typeof(ulozene.skalky) == "table" then
 			for zivel, kdy in ulozene.skalky do
 				-- Cekani nikdy neni delsi nez hodina, i kdyby v profilu bylo nesmyslne cislo
@@ -410,7 +435,7 @@ local function opravit(ulozene: any): DataHrace
 			data.startHotov = true
 		end
 		-- Zahony: od 0.29.0 maji vlastni misto. Starsi profil ma jen pocet (bez nej vsechny) na puvodnich mistech.
-		-- Od 20. 12. je zahon farma s urovni 1 az 3. Farma ulozena bez urovne dostane nejvyssi,
+		-- Od 20. 12. je zahon farma s urovni (od 24. 12. 1 az 5). Farma ulozena bez urovne dostane 3,
 		-- at hrac neprijde o plodiny, ktere uz sazel (Plodiny.urovenFarmy).
 		local zahonu = 0
 		if typeof(ulozene.zahony) == "table" then
@@ -419,6 +444,13 @@ local function opravit(ulozene: any): DataHrace
 					local misto = nacistMisto(m, ostrovu)
 					if misto then
 						misto.uroven = Plodiny.urovenFarmy(m)
+						-- Vybava farmy (24. 12.): starsi profil ji nema, nula se neuklada
+						for _, v in Plodiny.VYBAVA do
+							local stupen = Plodiny.stupen(m, v.id)
+							if stupen > 0 then
+								(misto :: any)[v.id] = stupen
+							end
+						end
 						table.insert(data.zahony, misto)
 					end
 				end
@@ -446,6 +478,12 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(ulozene.kral) == "number" and ulozene.kral == ulozene.kral and data.patro >= Boj.POCET_PATER then
 			data.kral = math.clamp(math.floor(ulozene.kral), 0, Boj.KORUN)
 		end
+		if typeof(ulozene.novinky) == "string" then
+			data.novinky = string.sub(ulozene.novinky, 1, 16)
+		end
+		if typeof(ulozene.ukoly) == "table" then
+			data.ukoly = ulozene.ukoly
+		end
 		if typeof(ulozene.jidlo) == "number" then
 			data.jidlo = math.max(0, math.floor(ulozene.jidlo))
 		end
@@ -462,7 +500,7 @@ local function opravit(ulozene: any): DataHrace
 		end
 		for i = #data.zahony + 1, zahonu do
 			local misto = Plodiny.misto(i)
-			table.insert(data.zahony, { o = 1, x = misto.X, z = misto.Z, uroven = Plodiny.NEJVIC_UROVEN })
+			table.insert(data.zahony, { o = 1, x = misto.X, z = misto.Z, uroven = Config.FARMA.STARA_UROVEN })
 		end
 		for i = #data.zahony + 1, Plodiny.POCET_POLI do
 			data.farma[i] = { plodina = "", hotovo = 0 } -- na nepostavenem zahonu nic neroste
@@ -514,6 +552,10 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(ulozenaChovna) == "table" then
 			data.chovna = nacistMisto(ulozenaChovna, ostrovu)
 			chovnaVZasobe = data.chovna == nil
+		end
+		-- Training Dojo (24. 12.): kdyz jeho misto neplati, hrac si ho postavi znovu
+		if typeof(ulozene.dojo) == "table" then
+			data.dojo = nacistMisto(ulozene.dojo, ostrovu)
 		end
 		if starySvet then
 			local arena, chovna = data.arena, data.chovna
@@ -576,7 +618,7 @@ local function opravit(ulozene: any): DataHrace
 						vlastni[i] = 0 -- vlastni zeme bez prekazek, nekoupena zustava nekoupena
 					end
 				end
-				local volne: Stavby.Rozlozeni = { zony = vlastni, habitaty = data.habitaty, zahony = data.zahony, arena = data.arena, chovna = data.chovna, ruiny = data.ruiny }
+				local volne: Stavby.Rozlozeni = { zony = vlastni, habitaty = data.habitaty, zahony = data.zahony, arena = data.arena, chovna = data.chovna, dojo = data.dojo, ruiny = data.ruiny }
 				if predRuinami and ostrovu[pevne.o] and Stavby.lze(volne, typ, pevne.o, pevne.x, pevne.z) then
 					local misto: Stavby.Misto = { o = pevne.o, x = pevne.x, z = pevne.z, r = pevne.r }
 					if jeArena then

@@ -28,7 +28,10 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
 local Hud = require(script.Parent.Hud)
 local Vyloha = require(script.Parent.Vyloha)
+local Klik = require(script.Parent.Parent.Klik)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Okna = require(script.Parent.Parent.Okna)
+local Stavba = require(script.Parent.Parent.Stavba)
 
 local Sber = {}
 
@@ -47,9 +50,9 @@ local KLIK_DOSAH = 32 -- z jake dalky plati klik primo na farmu (domek, zahon, r
 -- ne podle vzdalenosti (nalez z 20. 12.: u dveri areny otocene k farme otevrelo E farmu misto Battle).
 -- Proto plati "bliz vyhrava" jako v Controllers/Naradi: vyzva farmy je zapnuta jen tehdy, kdyz je hraci
 -- nejbliz ze vsech (dvere veze, areny a chovny, prekazky, branky vybehu, ostatni farmy).
-local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDen", "DenDoor" } }
+local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDen", "DenDoor" }, { "TrainingDojo", "DojoDoor" } }
 local U_DVERI = 6 -- kdo stoji takhle blizko dveri budovy, tomu vyzva farmy nesviti vubec
-local KOLIK: { [string]: number } = { bobule = 3, meloun = 4, dyne = 5 } -- kolik obrazku vyleti po sklizni
+local KOLIK: { [string]: number } = { bobule = 3, meloun = 4, dyne = 5, kukurice = 6, hvezda = 7 } -- kolik obrazku vyleti po sklizni
 local BARVA_PLUS: { [string]: Color3 } = { Zlato = rgb(255, 214, 90), Jidlo = rgb(255, 150, 170) }
 
 type StavLihne = { druh: string, zbyva: number }
@@ -224,8 +227,8 @@ local function hybatLety(ted: number)
 	end
 end
 
--- Cislo "+N" u pocitadla: ukaze se, az obrazky doleti
-local function plus(cil: string, kolik: number)
+-- Stitek u pocitadla ("+N" nebo "Double harvest!"): ukaze se, az obrazky doleti. radek = o kolik stitku niz.
+local function stitek(cil: string, popis: string, barva: Color3, radek: number)
 	local zpozdeni = math.max(0, (doletne[cil] or 0) - os.clock())
 	task.delay(zpozdeni, function()
 		local _, karta = pocitadlo(cil)
@@ -234,7 +237,6 @@ local function plus(cil: string, kolik: number)
 		end
 		local m = karta.AbsoluteSize.Y / 46
 		-- Stitek s tmavym podkladem: pod pocitadlem Gold lezi tlacitko Collect a cislo by se v nem ztratilo
-		local barva = BARVA_PLUS[cil] or Color3.new(1, 1, 1)
 		local napis = Instance.new("TextLabel")
 		napis.Name = "Plus"
 		napis.AnchorPoint = Vector2.new(0.5, 0)
@@ -242,11 +244,11 @@ local function plus(cil: string, kolik: number)
 		napis.BackgroundTransparency = 0.05
 		napis.AutomaticSize = Enum.AutomaticSize.X
 		napis.Size = UDim2.fromOffset(0, 26 * m)
-		napis.Position = UDim2.fromOffset(karta.AbsolutePosition.X + karta.AbsoluteSize.X / 2, karta.AbsolutePosition.Y + karta.AbsoluteSize.Y - 6 * m)
+		napis.Position = UDim2.fromOffset(karta.AbsolutePosition.X + karta.AbsoluteSize.X / 2, karta.AbsolutePosition.Y + karta.AbsoluteSize.Y + (radek * 32 - 6) * m)
 		napis.FontFace = FONT
 		napis.TextSize = math.max(14, 22 * m)
 		napis.TextColor3 = barva
-		napis.Text = "+" .. sCarkami(kolik)
+		napis.Text = popis
 		napis.ZIndex = 5
 		local roh = Instance.new("UICorner")
 		roh.CornerRadius = UDim.new(0.5, 0)
@@ -272,14 +274,21 @@ local function plus(cil: string, kolik: number)
 	end)
 end
 
+local function plus(cil: string, kolik: number)
+	stitek(cil, "+" .. sCarkami(kolik), BARVA_PLUS[cil] or Color3.new(1, 1, 1), 0)
+end
+
 ---------------------------------------------------------------------------------------------------
 -- Ikony
 ---------------------------------------------------------------------------------------------------
 
--- Smi hrac prave klikat na ikony? Ne pri stavbe (Hud je vypnuty), scene, otevrenem okne a vyloze.
+-- Smi hrac prave klikat na ikony? Ne pri stavbe (Hud je vypnuty) a tazeni stavby, scene a otevrenem okne.
 local function povoleno(): boolean
+	if Stavba.poklada() then
+		return false
+	end
 	local okno, hud = castHud("Okno")
-	if not hud or not hud.Enabled or Vyloha.jeOtevrena() or (okno and okno.Visible) then
+	if not hud or not hud.Enabled or Okna.jeOtevrene() or (okno and okno.Visible) then
 		return false
 	end
 	local kamera = workspace.CurrentCamera
@@ -856,9 +865,13 @@ local function prohlednout()
 						klik.Name = "SberKlik"
 						klik.MaxActivationDistance = KLIK_DOSAH
 						klik.MouseClick:Connect(function()
-							if not stiskNadGui() then
-								spustit(klic)
+							if stiskNadGui() then
+								return
 							end
+							-- Jen kratky klik: podrzena farma se zveda a tahne (Stavba)
+							Klik.kratky(function()
+								spustit(klic)
+							end)
 						end)
 						klik.Parent = cast
 					end
@@ -963,6 +976,10 @@ local function prohlednout()
 		end
 	end
 
+	-- Pri pokladani stavby ikony zmizi: nad zvednutou budovou by jinak zustala viset ve vzduchu
+	if Stavba.poklada() then
+		table.clear(chci)
+	end
 	-- Srovnat ikony s tim, co se ma ukazovat
 	for klic, ik in ikony do
 		local c = chci[klic]
@@ -1095,6 +1112,10 @@ function Sber.start()
 		zlato = nove
 	end)
 	hrac:GetAttributeChangedSignal("SberVse"):Connect(sebranoVse)
+	-- Strasak zdvojil sklizen (rozhodl server, Systems/Farma)
+	hrac:GetAttributeChangedSignal("DvojitaSklizen"):Connect(function()
+		stitek("Jidlo", Texty.DVOJITA_SKLIZEN, rgb(255, 222, 77), 1)
+	end)
 	UserInputService.InputBegan:Connect(function(vstup: InputObject)
 		local typ = vstup.UserInputType
 		if typ == Enum.UserInputType.MouseButton1 or typ == Enum.UserInputType.Touch then

@@ -1,54 +1,73 @@
 --!strict
--- Jediny autor pokusu je server. Klient dostava pouze informace pro animaci a HUD.
+-- Jediny autor pokusu je server: kdy je lov otevreny, kdo na ktere plosine stoji a kdo dostane vejce.
+-- Klient dostava pouze informace pro animaci a HUD. Rozvrh lovu je v Shared.Lov, trate v Shared.Blackwake.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Course = require(ReplicatedStorage.Shared.Blackwake)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Lov = require(ReplicatedStorage.Shared.Lov)
+local Molo = require(ReplicatedStorage.Shared.Molo)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Texty = require(ReplicatedStorage.Shared.Texty)
 local Track = require(script.Parent.Parent.BlackwakeTrack)
 local Data = require(script.Parent.Data)
 local Pisen = require(script.Parent.Pisen)
 local Tvorove = require(script.Parent.Tvorove)
+local Ukoly = require(script.Parent.Ukoly)
+local Partak = require(script.Parent.Partak)
 
+local Text = Texty.BLACKWAKE
 local Parkour = {}
 local event = Sit.zprava("Blackwake")
-local reward = assert(Druhy.najit(Course.EGG))
 local horizontal = Vector3.new(1, 0, 1)
-local pads: {Part} = {}
-local surface = RaycastParams.new()
-surface.FilterType = Enum.RaycastFilterType.Include
-surface.IgnoreWater = true
 
 type Chase = {pos: Vector3, start: number, nextSync: number, caught: number?}
 type Run = {
+	course: Course.Course,
+	hunt: number, -- poradi lovu, ke kteremu pokus patri
 	character: Model,
 	step: number,
 	last: number,
+	begun: number, -- spolecny cas, kdy hrac opustil startovni prkna
 	previous: Vector3,
 	chase: Chase?,
 	claim: number?,
+	finished: number?, -- cas behu, jakmile hrac dobehl k vejci
 	full: boolean,
+	counted: boolean?, -- dobeh uz se zapocetl (s plnymi hnizdy jde od vejce odejit a vratit se)
 }
+-- Paluba s ohnem: kdo na ni dosel, po smrti pokracuje odtud. Plati jen v tomtez lovu.
+type Saved = {course: Course.Course, hunt: number, step: number, begun: number}
+type Finisher = {id: number, name: string, time: number}
 local runs: {[Player]: Run} = {}
-local retry: {[Player]: boolean} = {}
+local saved: {[Player]: Saved} = {}
+local retry: {[Player]: Course.Course} = {}
+local finishers: {Finisher} = {}
+local listed = 0 -- ke kteremu lovu patri `finishers`
+local records: {[string]: Finisher} = {}
+local harbor: Instance
 
-local function clear(player: Player)
+local function clear(player: Player, reason: string?)
 	if runs[player] then
 		runs[player] = nil
 		player:SetAttribute("OnCourse", nil)
-		if player.Parent == Players then event:FireClient(player, "reset") end
+		if player.Parent == Players then event:FireClient(player, reason or "reset") end
 	end
 end
 
 local function feetY(h: Humanoid, root: BasePart): number
-	local leg = if h.RigType == Enum.HumanoidRigType.R6 then 2 else 0
-	return root.Position.Y - root.Size.Y / 2 - h.HipHeight - leg
+	return Course.feet(h, root).Y
 end
 
 local function wet(h: Humanoid, root: BasePart): boolean
 	return h:GetState() == Enum.HumanoidStateType.Swimming or feetY(h, root) <= Course.SEA + 0.1
+end
+
+-- Plati jeste pokus? Rozbehnuty se smi dokoncit i kratce po zavreni brany.
+local function valid(c: Course.Course, state: Lov.State): boolean
+	return state.id == c.id and (state.phase == "open" or state.grace)
 end
 
 -- Nejde odplout behem honicky ani v tomtez snimku jako dopad do vody.
@@ -61,16 +80,16 @@ function Parkour.lovi(player: Player): boolean
 	return h ~= nil and root ~= nil and root:IsA("BasePart") and wet(h, root)
 end
 
-local function dock(player: Player, character: Model, root: BasePart)
+local function dock(player: Player, character: Model, root: BasePart, c: Course.Course)
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
-	character:PivotTo(Course.arrival(player:GetAttribute("Ostrov") or 1))
+	character:PivotTo(Course.arrival(player:GetAttribute("Ostrov") or 1, c))
 end
 
 local function pursue(player: Player, run: Run, chase: Chase, h: Humanoid, root: BasePart, now: number, dt: number)
 	if chase.caught then
 		if now - chase.caught >= Course.GRAB_TIME then
-			retry[player] = true
+			retry[player] = run.course
 			root.Anchored = false
 			h.Health = 0
 			event:FireClient(player, "dead")
@@ -104,97 +123,209 @@ local function pursue(player: Player, run: Run, chase: Chase, h: Humanoid, root:
 	end
 end
 
+-- Poradi lovu na tabuli a rekord serveru u brany. Popisky pise server, vidi je i ten, kdo prijde pozdeji.
+local function showList()
+	local list = harbor:FindFirstChild("HuntBoard") and (harbor :: any).HuntBoard.Panel.Gui.List
+	if not list then return end
+	for i = 1, 5 do
+		local f = finishers[i]
+		local row = list:FindFirstChild("Place" .. i) :: TextLabel
+		row.Text = if f then `{i}. {f.name}  {Lov.time(f.time)}` elseif i == 1 then Text.nobody else ""
+	end
+end
+
+local function finish(player: Player, run: Run, time: number)
+	if listed ~= run.hunt then
+		listed = run.hunt
+		table.clear(finishers)
+	end
+	local name = player.DisplayName
+	if #finishers == 0 then
+		event:FireAllClients("first", {name = name, id = run.course.id, time = time})
+	end
+	local mine: Finisher? = nil
+	for _, f in finishers do
+		if f.id == player.UserId then mine = f end
+	end
+	if not mine then
+		table.insert(finishers, {id = player.UserId, name = name, time = time})
+	elseif time < mine.time then
+		mine.time = time
+	end
+	table.sort(finishers, function(a, b) return a.time < b.time end)
+	showList()
+	local best = records[run.course.id]
+	if not best or time < best.time then
+		records[run.course.id] = {id = player.UserId, name = name, time = time}
+		local track = harbor:FindFirstChild("Track_" .. run.course.id)
+		local sign = track and track:FindFirstChild("GateSign", true)
+		local label = sign and sign:FindFirstChild("Record", true)
+		if label and label:IsA("TextLabel") then label.Text = Text.record(name, Lov.time(time)) end
+	end
+end
+
 local function claim(player: Player, run: Run, root: BasePart, now: number)
 	local data = Data.data(player)
 	if not data then return end
 	if not run.claim then
 		run.claim = now
+		if not run.finished then run.finished = workspace:GetServerTimeNow() - run.begun end
 		event:FireClient(player, "hold")
 		return
 	end
 	if now - run.claim < 0.65 then return end
+	local time = run.finished or 0
+	if not run.counted then
+		run.counted = true
+		finish(player, run, time)
+		Ukoly.pripsat(player, "hunt")
+		Partak.xp(player, Partak.XP.lov, "lov")
+	end
+	if data.lov >= run.hunt then
+		-- Vejce z tohoto lovu uz ma (i kdyz mezitim zmenil server). Behal jen o cas.
+		clear(player)
+		saved[player] = nil
+		dock(player, run.character, root, run.course)
+		event:FireClient(player, "again", time, run.course.id)
+		return
+	end
+	local reward = assert(Druhy.najit(run.course.egg))
 	if not Tvorove.datVejce(player, data, reward, true) then
 		if not run.full then event:FireClient(player, "full") end
 		run.full = true
 		return
 	end
+	data.lov = run.hunt
 	-- Po cele dobe u vejce stala ziva postava na cilove plosine.
 	-- Vyhra uz neni rozbehnuty pokus. Nikdy nemazeme stare vejce ani data.nese.
 	clear(player)
-	dock(player, run.character, root)
+	saved[player] = nil
+	dock(player, run.character, root, run.course)
 	if data.nese == "" and not data.startHotov then
 		-- Stejne pravidlo jako pri nacteni profilu s prvnim vejcem v hnizde.
 		data.startHotov = true
 	end
 	Data.zmeneno(player)
 	local sail = Pisen.odemknout(player, data)
-	event:FireClient(player, "win", sail)
+	event:FireClient(player, "win", {sail = sail, time = time}, run.course.id)
 	Tvorove.obnovit(player)
 end
 
-local function landing(h: Humanoid, root: BasePart): number?
-	-- Paprsek zasahuje jen skutecne plochy, ne papouska, cedule, vejce nebo jine hrace.
-	if h.FloorMaterial == Enum.Material.Air then return nil end
-	local p = root.Position
-	local hit = workspace:Raycast(p, Vector3.new(0, feetY(h, root) - p.Y - 0.65, 0), surface)
-	if not hit then return nil end
-	return hit.Instance:GetAttribute("Step")
+-- Stoji hrac na plosine? Pohyblive a mizejici plosiny vidi server jen v klidove poloze, proto se jejich
+-- misto pocita z casu a zkousi se i kratce zpet (poloha postavy prichazi od klienta se zpozdenim).
+local function standing(p: Course.Pad, h: Humanoid, feet: Vector3, now: number): boolean
+	local loose = p.move ~= nil or p.blink ~= nil or p.bounce ~= nil
+	if not loose then
+		if h.FloorMaterial == Enum.Material.Air then return false end
+		local ok, height = Course.over(p, now, feet, 1.1)
+		return ok and height > -1 and height < 0.9
+	end
+	-- Z meduzy hrac hned zase vyleti: server casto uvidi az postavu nad ni
+	local top = if p.bounce then 6 else 1.4
+	for i = 0, 3 do
+		local t = now - i * 0.12
+		if Course.solid(p, t) > 0 then
+			local ok, height = Course.over(p, t, feet, 1.3)
+			if ok and height > -1.3 and height < top then return true end
+		end
+	end
+	return false
 end
 
-local function tickPlayer(player: Player, now: number, dt: number)
-	local c = player.Character
+local function begin(player: Player, c: Course.Course, character: Model, p: Vector3, hunt: number, step: number, begun: number)
+	runs[player] = {course = c, hunt = hunt, character = character, step = step, last = os.clock(), begun = begun, previous = p, full = false}
+	player:SetAttribute("OnCourse", true)
+	event:FireClient(player, "step", step, c.id, begun)
+end
+
+local function tickPlayer(player: Player, now: number, shared: number, state: Lov.State, dt: number)
+	local character = player.Character
 	local run = runs[player]
-	local h = c and c:FindFirstChildOfClass("Humanoid")
-	local root = c and c:FindFirstChild("HumanoidRootPart")
-	if not c or not h or h.Health <= 0 or not root or not root:IsA("BasePart") or (run and run.character ~= c) then
+	local h = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not character or not h or h.Health <= 0 or not root or not root:IsA("BasePart") or (run and run.character ~= character) then
 		clear(player)
 		return
 	end
 
 	local p = root.Position
 	if not run then
-		if math.abs(p.X - Course.PADS[1].top.X) > 6 or math.abs(p.Z) > 5.5 then return end
-		if wet(h, root) or landing(h, root) ~= 1 then return end
-		runs[player] = {character = c, step = 1, last = now, previous = p, full = false}
-		player:SetAttribute("OnCourse", true)
-		event:FireClient(player, "step", 1)
+		-- Start jen na prknech prave otevrene trate
+		if state.phase ~= "open" then return end
+		local c = Course.find(state.id)
+		if not c or ((p - c.pads[1].top) * horizontal).Magnitude > 9 then return end
+		if wet(h, root) or not standing(c.pads[1], h, Course.feet(h, root), shared) then return end
+		saved[player] = nil
+		begin(player, c, character, p, state.index, 1, shared)
 		return
 	end
 
+	local c = run.course
 	if run.chase then
 		pursue(player, run, run.chase, h, root, now, dt)
 		return
 	end
+	-- Cas lovu vyprsel: hrac nezustane viset nad vodou, vrati se na molo.
+	if not valid(c, state) then
+		clear(player, "over")
+		saved[player] = nil
+		dock(player, character, root, c)
+		return
+	end
 	-- Teleport domu nebo navrat po prknech ukonci pokus. Volne plavani mimo trat je bezpecne.
-	if (p - run.previous).Magnitude > 18 + dt * 32 or p.X < 27 or p.X > Course.FINISH.X + 24 or math.abs(p.Z) > 30 then
+	local pier = ((p - Molo.STRED.Position) * horizontal).Magnitude
+	if (p - run.previous).Magnitude > 18 + dt * 32 or pier < Course.DECK
+		or p.X < c.low.X or p.X > c.high.X or p.Z < c.low.Z or p.Z > c.high.Z or p.Y > c.high.Y then
 		clear(player)
+		saved[player] = nil
 		return
 	end
 	run.previous = p
 	if wet(h, root) then
-		local start = Course.watch(p)
+		local start = c.watch(p)
 		run.chase = {pos = start, start = now, nextSync = now + Course.LUNGE_TIME}
 		run.claim = nil
 		event:FireClient(player, "chase", start)
 		return
 	end
 
-	local at = landing(h, root)
-	if at == run.step + 1 and now - run.last >= 0.23 then
+	local feet = Course.feet(h, root)
+	local pads = c.pads
+	local at: number? = nil
+	if run.step < #pads and now - run.last >= 0.23 and standing(pads[run.step + 1], h, feet, shared) then
+		at = run.step + 1
+	elseif run.step + 1 < #pads and now - run.last >= 0.4 and standing(pads[run.step + 2], h, feet, shared) then
+		-- Pri skoku pres jednu plosinu nebo kdyz se jeji dotek na serveru ztratil
+		at = run.step + 2
+	end
+	if at then
 		run.step = at
 		run.last = now
-		event:FireClient(player, "step", at)
-	elseif at == 1 and run.step > 1 then
-		run.step = 1
-		run.last = now
-		event:FireClient(player, "step", 1)
+		event:FireClient(player, "step", at, c.id, run.begun)
+		if c.check and at >= c.check and not saved[player] then
+			saved[player] = {course = c, hunt = run.hunt, step = c.check, begun = run.begun}
+			event:FireClient(player, "check")
+		end
+	elseif standing(pads[1], h, feet, shared) then
+		run.begun = shared -- cas bezi od posledniho kroku na startovnich prknech
+		if run.step > 1 then
+			run.step = 1
+			run.last = now
+			saved[player] = nil
+			run.finished = nil
+			run.full = false
+		end
+		if now - run.last > 0.5 or run.last == now then
+			run.last = now
+			event:FireClient(player, "step", 1, c.id, shared)
+		end
 	end
-	if at == #pads and run.step == #pads and ((p - Course.PRIZE) * horizontal).Magnitude <= 3.4 then
+	if run.step == #pads and standing(pads[#pads], h, feet, shared) and ((p - c.prize) * horizontal).Magnitude <= 3.4 then
 		claim(player, run, root, now)
 	elseif run.claim then
 		run.claim = nil
 		run.full = false
-		event:FireClient(player, "step", run.step)
+		event:FireClient(player, "step", run.step, c.id, run.begun)
 	end
 end
 
@@ -204,28 +335,46 @@ local function bind(player: Player)
 		if run and run.character == character then clear(player) end
 	end)
 	player.CharacterAdded:Connect(function(character)
-		if not retry[player] then return end
+		local c = retry[player]
+		if not c then return end
 		retry[player] = nil
 		local root = character:WaitForChild("HumanoidRootPart", 10)
 		task.wait(0.25)
-		if root and root:IsA("BasePart") and player.Character == character and character.Parent then
-			dock(player, character, root)
+		if not root or not root:IsA("BasePart") or player.Character ~= character or not character.Parent then return end
+		local back = saved[player]
+		local state = Lov.state(workspace:GetServerTimeNow())
+		if back and back.course == c and valid(c, state) then
+			root.AssemblyLinearVelocity = Vector3.zero
+			local place = Course.checkpoint(c, player:GetAttribute("Ostrov") or 1)
+			character:PivotTo(place)
+			begin(player, c, character, place.Position, back.hunt, back.step, back.begun)
+		else
+			saved[player] = nil
+			dock(player, character, root, c)
 		end
 	end)
 end
 
 function Parkour.start()
-	pads = Track.build(workspace:WaitForChild("Harbor"), reward)
-	surface.FilterDescendantsInstances = pads
+	harbor = workspace:WaitForChild("Harbor")
+	Track.build(harbor)
 	Players.PlayerAdded:Connect(bind)
 	for _, player in Players:GetPlayers() do bind(player) end
 	Players.PlayerRemoving:Connect(function(player)
 		retry[player] = nil
 		runs[player] = nil
+		saved[player] = nil
 	end)
 	RunService.Heartbeat:Connect(function(dt)
-		local now = os.clock()
-		for _, player in Players:GetPlayers() do tickPlayer(player, now, dt) end
+		local now, shared = os.clock(), workspace:GetServerTimeNow()
+		local state = Lov.state(shared)
+		-- Nova brana, nova tabule. Vysledky minuleho lovu zustavaji viset az do dalsiho lobby.
+		if state.phase ~= "closed" and listed ~= state.index then
+			listed = state.index
+			table.clear(finishers)
+			showList()
+		end
+		for _, player in Players:GetPlayers() do tickPlayer(player, now, shared, state, dt) end
 	end)
 end
 
