@@ -53,6 +53,7 @@ Co znamená stav: **čeká** = ještě se nezačalo · **dělá se** = někdo na
 | N36 | Horu dát víc do ostrova, přizpůsobit terén a přidat do jeskyně něco ke hraní a vylepšení statistik petů. | Hora vyrůstá z horní terasy. V jeskyni se těží krystaly a u oltáře se za ně petovi trvale zvedá útok, životy nebo zlato, každé v pěti stupních. | hotovo (0.44.0) |
 | N37 | Krmení: každý level jako vylepšení, jídlo petovi házet a vidět, jak jí a reaguje. | Vlastní obrazovka s živým petem, jídlo se hází prstem nebo myší, řada kostek ukazuje, co který level přidá. | hotovo (0.44.0) |
 | N38 | Lepší celková atmosféra hry. | Jednotné světlo pro ráno, den, západ a noc, nálada podle ostrova, vítr a život na moři. | hotovo (0.44.0) |
+| N39 | Jeskyně má být příjem drahokamů, odemkne se na konci Farmlandu. | Vozík v Crystal Mine dává místo zlata 1 gem za 10 minut, nejvýš 4 najednou. Po koupi parcely 7 čeká plný vozík. | hotovo (0.44.1), ověřeno v Play |
 
 ## 🧪 Návrhy k rozhodnutí
 

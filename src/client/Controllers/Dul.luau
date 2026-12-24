@@ -87,7 +87,7 @@ local function rozsypat(povrch: CFrame)
 	slozka:Destroy()
 end
 
-local function mince(z: any)
+local function gemy(z: any)
 	local kde: CFrame = z.misto
 	local slozka = Instance.new("Folder")
 	slozka.Name = "MineReward"
@@ -101,22 +101,22 @@ local function mince(z: any)
 	tabule.Size = UDim2.fromOffset(300, 40)
 	tabule.StudsOffset = Vector3.new(0, 4, 0)
 	tabule.AlwaysOnTop = true
-	local t = Styl.text(tabule, "Reward", 0, 0, 300, 40, 26, Styl.ZLATA)
-	t.Text = Texty.DUL.odmena(z.zlato, z.gemy)
+	local t = Styl.text(tabule, "Reward", 0, 0, 300, 40, 26, Styl.TYRKYS)
+	t.Text = Texty.DUL.odmena(z.gemy)
 	t.TextStrokeColor3, t.TextStrokeTransparency = Styl.INK, 0
 	tabule.Parent = bod
 	local kusy: { Kus } = {}
-	for i = 1, 6 + z.davek * 3 do
-		local gem = i <= z.gemy
+	local kusu = 6 + z.davek * 3
+	for i = 1, kusu do
+		local gem = i <= z.gemy -- velke jsou opravdove gemy, ostatni jen drobne ulomky kolem
 		local p = Instance.new("Part")
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 		p.Material = if gem then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		p.Color = if gem then Styl.TYRKYS else Color3.fromRGB(255, 208, 70)
-		p.Shape = if gem then Enum.PartType.Block else Enum.PartType.Cylinder
-		p.Size = if gem then Vector3.one * 0.9 else Vector3.new(0.25, 1, 1)
+		p.Color = if gem then Styl.TYRKYS else Color3.fromRGB(150, 236, 248)
+		p.Size = Vector3.one * (if gem then 1.1 else 0.4)
 		p.CFrame = bod.CFrame
 		p.Parent = slozka
-		local uhel = i / (6 + z.davek * 3) * 2 * math.pi
+		local uhel = i / kusu * 2 * math.pi
 		table.insert(kusy, {
 			p = p,
 			v = Vector3.new(math.cos(uhel) * nahoda:NextNumber(3, 7), nahoda:NextNumber(18, 26), math.sin(uhel) * nahoda:NextNumber(3, 7)),
@@ -124,7 +124,7 @@ local function mince(z: any)
 		})
 	end
 	slozka.Parent = workspace
-	jiskry(bod.Position, Color3.fromRGB(255, 220, 110), 26, 0.8, 16)
+	jiskry(bod.Position, Color3.fromRGB(150, 236, 248), 26, 0.8, 16)
 	letet(kusy, kde.Y - 1.8, 2.2)
 	slozka:Destroy()
 end
@@ -190,7 +190,7 @@ function Dul.start()
 			if z.majitel == hrac.UserId then
 				Zvuky.hrat("zlato", 1)
 			end
-			mince(z)
+			gemy(z)
 		end
 	end)
 

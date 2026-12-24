@@ -1037,6 +1037,10 @@ Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostř
    - [ ] Slabé zařízení: v nabídce Robloxu dej ručně grafiku na 1 a začni novou hru, ať je ostrov celý zarostlý. V konzoli klienta spočítej díly: `local n = 0 for _, d in workspace.Overgrowth:GetDescendants() do if d:IsA("BasePart") then n += 1 end end print(n)`. Smí jich být nejvýš 280.
    - [ ] Totéž na nejvyšší grafice: zapiš počet a FPS. Trsy jsou na stejných místech a sekání **C** funguje na obou.
 
+**Důl na drahokamy:** nahrazuje zlato z vozíku v T65 kroku 9.
+
+- [ ] Kup parcelu 7 (nebo TEST → **Crystal Mine**). Ve vozíku čekají 4 tyrkysové kusy, `Collect` přidá přesně 4 gemy a ukáže `+4 gems!`. Zlato se nezmění. Potom cedule odpočítává `Next gem in 10:00`.
+
 **Mazlíčci**
 
 10. [ ] **Krmení na 4 hody:** Pets → mazlíček → `Feed`.

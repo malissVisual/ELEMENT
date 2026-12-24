@@ -18,7 +18,6 @@ local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
 
 local Dul = {}
-local nahoda = Random.new()
 local JMENO, STITEK = "Mine", "CrystalMine"
 local DOSAH = 12 -- studu od voziku
 local OBNOVA = 3 -- sekund mezi kontrolami, jestli neni hotova dalsi davka
@@ -63,20 +62,11 @@ local function vybrat(hrac: Player)
 	if davek <= 0 then
 		return
 	end
-	local zlato = davek * Pravidla.davka(Tvorove.prijemZaMinutu(data))
-	local gemy = 0
-	for _ = 1, davek do
-		if nahoda:NextNumber() < Pravidla.SANCE_GEMU then
-			gemy += 1
-		end
-	end
+	local gemy = davek * Pravidla.GEMU
 	data.dul = Pravidla.poVybrani(data.dul, ted)
-	Data.pridatZlato(hrac, zlato)
-	if gemy > 0 then
-		Data.pridatGemy(hrac, gemy)
-	end
+	Data.pridatGemy(hrac, gemy)
 	Data.zmeneno(hrac)
-	Sit.zprava("Dul"):FireAllClients({ akce = "vybrano", majitel = hrac.UserId, misto = vozik, davek = davek, zlato = zlato, gemy = gemy })
+	Sit.zprava("Dul"):FireAllClients({ akce = "vybrano", majitel = hrac.UserId, misto = vozik, davek = davek, gemy = gemy })
 	Tvorove.obnovit(hrac)
 end
 
@@ -87,8 +77,8 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	if not otevreno then
 		data.dul = nil
 	elseif not data.dul then
-		-- Prave koupena parcela: ve voziku uz ceka prvni davka na uvitanou
-		data.dul = os.time() - Pravidla.PERIODA
+		-- Prave koupena parcela: na uvitanou ceka plny vozik gemu
+		data.dul = os.time() - Pravidla.PERIODA * Pravidla.ZASOBA
 		Data.zmeneno(hrac)
 	end
 	local stary = ostrov.obsah:FindFirstChild(JMENO)

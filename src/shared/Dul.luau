@@ -1,10 +1,9 @@
 --!strict
 -- Crystal Mine: pravidla a cisla dolu v jeskyni na konci Farmlandu (napad autora 24. 12.). Vzhled je v Shared.Hora,
 -- server v Systems/Dul, jiskry a rozsypani zavory v Controllers/Dul.
--- Dul otevre koupe parcely ZONA. Potom sam tezi: kazdou PERIODU pripravi jednu davku zlata
--- a vzacne gem, nejvys ZASOBA davek najednou, tedy 16 minut prace. Davka je pevny zaklad a kousek z toho,
--- co za minutu vydelaji mazlicci: dul tak pomuze i pozdeji, ale mazlicky ani farmu neprekona
--- (nejvys asi desetina jejich vydelku a 15 zlata za minutu navic).
+-- Dul otevre koupe parcely ZONA a je to staly prijem gemu (zadani autora 24. 12.): kazdou PERIODU pripravi
+-- GEMU gemu, nejvys ZASOBA davek najednou, tedy 40 minut prace. Kdo se vraci, ma nejvys 6 gemu za hodinu;
+-- vsechna hnizda a zrychleni ve vezi stoji 100 (Config.HRAD). Zlato dul nedava, to vydelavaji mazlicci.
 --
 -- V sale jsou navic krystalove zily, ktere hrac kope sam (Shared.Jeskyne, Systems/Zily). Krystaly plati trenink
 -- mazlicku u oltare (Shared.Trenink, Systems/Trenink). Vsech sest zil da 12 krystalu (se zlatou
@@ -16,12 +15,9 @@ local Zony = require(script.Parent.Zony)
 local Dul = {}
 
 Dul.ZONA = if Config.HRAD.X < 0 then 7 else 8 -- parcela, na jejimz konci je vchod do hory (Obrys.HORA)
-Dul.PERIODA = 240 -- sekund na davku
+Dul.PERIODA = 600 -- sekund na davku
 Dul.ZASOBA = 4
-Dul.ZAKLAD = 60
-Dul.PODIL = 0.4 -- z prijmu mazlicku za minutu
-Dul.STROP = 900 -- nejvys zlata v davce
-Dul.SANCE_GEMU = 0.08 -- na davku, tedy asi jeden gem za 50 minut tezby
+Dul.GEMU = 1 -- v jedne davce
 
 -- Velikosti zil: kolik daji krystalu, kolik snesou uderu a za kolik sekund dorostou
 Dul.VELIKOSTI = {
@@ -56,11 +52,6 @@ end
 function Dul.poVybrani(od: number, ted: number): number
 	local davek = Dul.hotovo(od, ted)
 	return if davek >= Dul.ZASOBA then ted else od + davek * Dul.PERIODA
-end
-
--- Zlato v jedne davce, prijem = vydelek vsech mazlicku za minutu
-function Dul.davka(prijem: number): number
-	return math.min(Dul.STROP, Dul.ZAKLAD + math.floor(math.max(0, prijem) * Dul.PODIL / 5) * 5)
 end
 
 function Dul.zila(i: number): { krystalu: number, uderu: number, doroste: number }

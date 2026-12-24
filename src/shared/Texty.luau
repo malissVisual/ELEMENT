@@ -166,22 +166,22 @@ local Texty = {
 	level = function(jmeno: string, cislo: number): string
 		return `{jmeno}  Lv.{cislo}`
 	end,
-	-- Faze rustu mazlicka (Druhy.faze): mlade, junior, dospely
-	FAZE = { "Baby", "Junior", "Adult" },
+	-- Faze rustu mazlicka (Druhy.faze): mlade, junior, dospely a posledni podoba na nejvyssi urovni
+	FAZE = { "Baby", "Junior", "Adult", "Max" },
 	-- Stitek nad mazlickem a radek v Collection: "Baby Cindrake · Lv 2"
 	stitekTvora = function(faze: number, jmeno: string, cislo: number): string
-		local nazvy = { "Baby", "Junior", "Adult" }
+		local nazvy = { "Baby", "Junior", "Adult", "Max" }
 		return `{nazvy[faze] or ""} {jmeno} · Lv {cislo}`
 	end,
 	-- "2 levels to Junior"; dospely ma FAZE_HOTOVA
 	doFaze = function(urovni: number, faze: number): string
-		local nazvy = { "Baby", "Junior", "Adult" }
+		local nazvy = { "Baby", "Junior", "Adult", "Max" }
 		return `{urovni} {if urovni == 1 then "level" else "levels"} to {nazvy[faze] or ""}`
 	end,
 	FAZE_HOTOVA = "Fully grown",
 	-- Karta v HUD, kdyz mazlicka krmeni posune do dalsi faze (Controllers/Krmeni)
 	vyrostl = function(jmeno: string, faze: number): string
-		return if faze >= 3 then `{jmeno} grew into an Adult!` else `{jmeno} grew into a Junior!`
+		return if faze >= 4 then `{jmeno} reached its Max form!` elseif faze == 3 then `{jmeno} grew into an Adult!` else `{jmeno} grew into a Junior!`
 	end,
 	VYROSTL_SILA = "Power", -- srovnani sil ve filmu a na karte
 	VYROSTL_ZLATO = "Gold/min",
@@ -1703,16 +1703,16 @@ Texty.PRISERY = {
 -- Crystal Mine v jeskyni na konci Farmlandu (Shared.Dul, Shared.Hora)
 Texty.DUL = {
 	jmeno = "Crystal Mine",
-	zavreno = "Closed! Buy this plot of land to open.",
+	zavreno = "Gem mine! Buy this plot of land to open.",
 	vybrat = "Collect",
 	hotovo = function(davek: number, zasoba: number): string
 		return if davek >= zasoba then "Cart is full!" else `Ready: {davek}/{zasoba}`
 	end,
 	dalsi = function(sekund: number): string
-		return `Next gold in {math.floor(sekund / 60)}:{string.format("%02d", sekund % 60)}`
+		return `Next gem in {math.floor(sekund / 60)}:{string.format("%02d", sekund % 60)}`
 	end,
-	odmena = function(zlato: number, gemy: number): string
-		return `+{zlato} gold` .. (if gemy > 0 then ` and +{gemy} {if gemy == 1 then "gem" else "gems"}!` else "")
+	odmena = function(gemy: number): string
+		return `+{gemu(gemy)}!`
 	end,
 }
 

@@ -538,7 +538,7 @@ function Hora.stroj(rodic: Instance, povrch: CFrame, zasoba: number): Model
 		end
 	end
 	for i = 1, zasoba do
-		local ruda = kvadr(model, "Ore_" .. i, v, 0, 0, -0.6 + (i - 1) * 0.6, i * 0.6, 2.5 - math.max(0, i - 3) * 0.7, 3.5 - math.max(0, i - 3) * 1.1, if i % 2 == 0 then rgb(255, 214, 96) else rgb(240, 182, 62))
+		local ruda = kvadr(model, "Ore_" .. i, v, 0, 0, -0.6 + (i - 1) * 0.6, i * 0.6, 2.5 - math.max(0, i - 3) * 0.7, 3.5 - math.max(0, i - 3) * 1.1, if i % 2 == 0 then rgb(120, 232, 246) else rgb(58, 186, 226))
 		ruda.CastShadow = false
 	end
 

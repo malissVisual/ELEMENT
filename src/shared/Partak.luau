@@ -17,9 +17,9 @@ export type Staty = {
 	srdce: number, -- o kolik ran vic hrac vydrzi
 }
 
--- Baby 0, Junior 1, Adult 2 srdce navic
+-- Baby 0, Junior 1, Adult 2 srdce navic. Max (Lv 10) je jen nova podoba, srdce ma jako Adult.
 function Partak.srdce(level: unknown): number
-	return if typeof(level) == "number" then Druhy.faze(level) - 1 else 0
+	return if typeof(level) == "number" then math.min(Druhy.faze(level), 3) - 1 else 0
 end
 
 function Partak.staty(druhId: string, level: number, trenink: Trenink.Stupne?): Staty
