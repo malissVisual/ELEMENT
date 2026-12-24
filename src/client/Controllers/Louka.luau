@@ -30,7 +30,9 @@ local hrac = Players.LocalPlayer
 
 local PREHLED = 0.5 -- jak casto se smycka diva po zmenach (sekundy)
 local DOSTAVENO = 4 -- tak dlouho po zmene uz stavba stoji (Controllers/Vystavba)
-local DOHLED = 300 -- dal od nejblizsiho ostrova (pristav) louka neni
+-- Dal od stredu nejblizsiho ostrova louka neni. Trate z pristavu konci asi 157 studu od ostrova: s delsim
+-- dohledem by se louka pri kazdem pokusu stavela a po padu zase bourala.
+local DOHLED = 150
 local MRIZ = 2 -- strana ctverce mrize obsazenych mist (study)
 local OKOLI = 0.8 -- o kolik studu kolem dilu je misto jeste obsazene
 local NAD_ZEMI = 2.5 -- dil, ktery zacina vys (koruna stromu, stresni presah), louce neprekazi
@@ -529,10 +531,12 @@ local function krok()
 	end
 	-- Louka je na domovskem ostrove a na dalsich, ktere uz stoji (zamceny ostrov je jen nahled)
 	local dalsi = s.dalsi
+	local rozsypano = false
 	for i, popis in Config.OSTROVY do
 		local stoji = i == 1 or (dalsi ~= nil and dalsi:FindFirstChild(popis.jmeno) ~= nil)
 		local kusy = s.kusy[i]
-		if stoji and not kusy then
+		if stoji and not kusy and not rozsypano then
+			rozsypano = true -- jeden ostrov za krok, at se snimek nezasekne
 			s.kusy[i] = rozsypat(i, s.model:GetPivot())
 			s.zmena = true
 		elseif not stoji and kusy then

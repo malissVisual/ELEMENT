@@ -105,11 +105,13 @@ local function tentacle(parent: Instance, m: CFrame, side: number)
 		local len = 2.95 - i*0.2
 		joint *= rot(math.rad(degrees)*side, 0, 0)
 		local center = joint * cf(0, len/2, 0)
-		piece(tentacleModel, "Curl", center, v(w, len+0.38, w), if i%2 == 0 then rgb(114,38,122) else rgb(156,49,121))
-		piece(tentacleModel, "Sucker", center * cf(-w/2, 0, side*w*0.19), v(0.3, w*0.54, w*0.54), rgb(255,154,144))
+		-- Cislo clanku cte klient, ktery chapadlo vlni (client/Controllers/TrateNalada)
+		piece(tentacleModel, "Curl", center, v(w, len+0.38, w), if i%2 == 0 then rgb(114,38,122) else rgb(156,49,121)):SetAttribute("Joint", i)
+		piece(tentacleModel, "Sucker", center * cf(-w/2, 0, side*w*0.19), v(0.3, w*0.54, w*0.54), rgb(255,154,144)):SetAttribute("Joint", i)
 		joint *= cf(0, len, 0)
 	end
 	tentacleModel.WorldPivot = m
+	tentacleModel:SetAttribute("Side", side)
 	tentacleModel.Parent = parent
 end
 

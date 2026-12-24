@@ -6,6 +6,7 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Course = require(ReplicatedStorage.Shared.Blackwake)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
@@ -17,6 +18,7 @@ local Okna = require(script.Parent.Parent.Okna)
 local Pirate = require(script.Parent.Parent.BlackwakePirate)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Ship = require(script.Parent.Parent.BlackwakeShip)
+local Dojem = require(script.Parent.Parent.TrateDojem)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
 
 local Prijezd = {}
@@ -30,6 +32,8 @@ local RAISE = Lov.SLAM - 1.1
 local LOOK = Lov.SLAM - 1.1 -- zaber kamery: naprah, dupnuti a prvni plosiny
 local LOOK_TIME = 9.2 -- az vyjede posledni plosina
 local PIER = v(0, 8, 0)
+local AHOY = Lov.SAIL - 4.2 -- lod uz je blizko, kapitan mava
+local FOAM = Color3.fromRGB(236, 250, 255)
 
 local function label(parent: Instance, name: string, y: number, height: number, size: number): TextLabel
 	local t = Instance.new("TextLabel")
@@ -222,12 +226,55 @@ function Prijezd.start()
 		})
 	end
 
+	-- Lod zabrzdi a jeji vlna dobehne k molu: oblouk peny, ktery se o okraj roztristi
+	local function tide(color: Color3)
+		local side = Ship.TO_PIER:Cross(Vector3.yAxis)
+		local center = -Ship.TO_PIER
+		for i = -4, 4 do
+			local p = Instance.new("Part")
+			p.Name = "TideWave"
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+			p.Material = Enum.Material.SmoothPlastic
+			p.Color = if i % 2 == 0 then FOAM else color:Lerp(FOAM, 0.55)
+			p.Transparency = 0.15
+			p.Size = v(4, 1, 2.4)
+			local from = Ship.STOP + Ship.TO_PIER * (14 - math.abs(i) * 3) + side * (i * 4.5)
+			local out = (CFrame.fromAxisAngle(Vector3.yAxis, i * 0.13) * center) * 42
+			local to = v(out.X, Course.SEA + 0.6, out.Z)
+			p.CFrame = CFrame.lookAt(from, v(to.X, from.Y, to.Z))
+			p.Parent = workspace
+			Debris:AddItem(p, 2.6)
+			local face = CFrame.lookAt(to, v(0, to.Y, 0))
+			TweenService:Create(p, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { CFrame = face, Size = v(6.4, 3.2, 3) }):Play()
+			task.delay(1.3, function()
+				TweenService:Create(p, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = face * cf(0, -3.4, 0), Transparency = 1 }):Play()
+				if i % 2 ~= 0 then return end
+				Sceny.castice("TideSplash", to + v(0, 1, 0), {
+					barva = FOAM, barva2 = color, pocet = 14, velikost = 2.6,
+					rychlost = NumberRange.new(14, 28), zivot = NumberRange.new(0.6, 1.1), rozptyl = 26, tiha = 46,
+				})
+			end)
+		end
+		task.delay(1.3, function()
+			local here = player:GetAttribute("VPristavu") == true
+			if here then Dojem.otres(0.4) end
+			sound("impact_water.mp3", 0.7, if here then 0.5 else 0.15)
+		end)
+	end
+
 	-- Poloha kapitana na palube v case u
 	local function act(deck: CFrame, c: Course.Course, u: number, dt: number)
 		local n = #c.pads
 		local target, grab, hop, shake, angry = PIER, 0.12, 0, 0, false
-		if u >= LAUGH and u < RAISE then
-			shake, angry = 1, true
+		local line: string? = nil
+		if u < LAUGH then
+			-- Mava uz z dalky
+			if u >= AHOY then
+				grab = 0.45 + 0.3 * math.sin(u * 8)
+				line = Text.shouts.ahoy
+			end
+		elseif u < RAISE then
+			shake, angry, line = 1, true, Text.laugh
 			grab = 0.12 + 0.2 * math.abs(math.sin(u * 5))
 		elseif u >= RAISE and u < Lov.SLAM then
 			angry = true
@@ -239,6 +286,17 @@ function Prijezd.start()
 			target = c.pads[math.clamp(math.floor(step) + 1, 1, n)].top
 			angry = true
 			grab = if u < Lov.FIRST then 1 - Sceny.ven((u - Lov.SLAM) / 0.18) else 0.55 * math.abs(math.sin(math.pi * step))
+			if u >= Lov.SLAM + 0.3 and u < Lov.SLAM + 4 then line = Text.dare end
+		elseif u >= Lov.END and u < Lov.AWAY then
+			-- Tlaci trat zpatky pod vodu: od konce, plosinu po plosine
+			local step = (u - Lov.END) / Lov.SINK_STEP
+			target = c.pads[math.clamp(n - math.floor(step), 1, n)].top
+			angry, line = true, Text.shouts.sink
+			grab = 0.35 + 0.6 * math.abs(math.cos(math.pi * step / 2))
+			shake = 0.35
+		elseif u >= Lov.AWAY then
+			grab = 0.45 + 0.3 * math.sin(u * 8)
+			line = Text.shouts.bye
 		end
 		aim = aim:Lerp(target, 1 - math.exp(-7 * dt))
 		local base = deck * cf(0, hop + shake * 0.5 * math.abs(math.sin(u * 11)), 0)
@@ -247,7 +305,7 @@ function Prijezd.start()
 		local yaw = math.clamp(math.atan2(-to.X, -to.Z), -0.7, 0.7)
 		base *= rot(-0.07 * shake, yaw, 0.04 * shake * math.sin(u * 22))
 		captain.pose(base, aim, u, 0, grab, angry)
-		say(if shake > 0 then Text.laugh elseif u >= Lov.SLAM + 0.3 and u < Lov.SLAM + 4 then Text.dare else nil)
+		say(line)
 	end
 
 	RunService:BindToRenderStep("CaptainArrives", Enum.RenderPriority.Camera.Value + 6, function(dt)
@@ -272,6 +330,7 @@ function Prijezd.start()
 			sound("volume_slider.ogg", 0.21, 0.9)
 		end
 		if crossed(LAUGH) then sound("volume_slider.ogg", 0.36, 0.5) end
+		if crossed(Lov.SAIL - 1) then tide(rarity.barva) end
 		if crossed(LOOK) then startLook(show) end
 		if crossed(Lov.SLAM) then
 			strip.show(Text.spreads(rarity.jmeno), Text.spreadsInfo(Text.courses[c.id].title, Lov.clock(Lov.OPEN - u)), rarity.barva, 5)
@@ -307,7 +366,11 @@ function Prijezd.start()
 		local dip = if u >= Lov.SLAM and u < Lov.SLAM + 0.9 then math.sin(math.pi * (u - Lov.SLAM) / 0.9) else 0
 		local rock = now % 1000
 		local deck = at * cf(0, 0.35 * math.sin(rock * 1.3) - 1.8 * dip, 0) * rot(-0.05 * dip, 0, 0.02 * math.sin(rock * 0.9))
-		ship.move(deck)
+		-- Posadka: pri plavbe pracuje, pri smichu se raduje, pri dupnuti se krci a pri louceni mava
+		local mood = if u < AHOY then "" elseif u < LAUGH then "mava" elseif u < RAISE then "radost"
+			elseif u < Lov.SLAM + 1.4 then "strach" elseif u < Lov.READY then "radost"
+			elseif u >= Lov.END and u < Lov.AWAY then "maka" elseif u >= Lov.AWAY and u < Lov.AWAY + 4 then "mava" else ""
+		ship.move(deck, rock, mood, Ship.way(u))
 		if aboard then
 			captain.model.Parent = workspace
 			act(deck * Ship.DECK, c, u, dt * every)

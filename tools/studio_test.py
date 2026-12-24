@@ -58,9 +58,12 @@ end''')
     if '--probe' in sys.argv[2:]:
         # Carries the course bot. In Edit: loadstring(game.ReplicatedStorage.Shared.Probe.Source)()
         shutil.copy2(root/'tools/blackwake-test.luau',d/'src/shared/Probe.luau')
+        # Two clients visiting each other: the same with Shared.VisitProbe
+        shutil.copy2(root/'tools/navsteva-test.luau',d/'src/shared/VisitProbe.luau')
         build(d,'ProbeTest')
         names.append('ProbeTest.rbxl')
         (d/'src/shared/Probe.luau').unlink()
+        (d/'src/shared/VisitProbe.luau').unlink()
     if '--pets' in sys.argv[2:]:
         # Only the disposable copy gets the example island. Use the actual profile loader.
         swap(data, 'local data: DataHrace = noveData()', 'if hrac.Parent ~= Players then\n\t\treturn -- odesel', '''local data: DataHrace = opravit({

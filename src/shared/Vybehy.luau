@@ -12,6 +12,11 @@
 -- a nezachyti dotyk ani klik. Dilu navic je nejvys 40 na urovni 1 a 80 na urovni 3.
 -- Hybe se jen par dilu: ty jsou prime deti modelu Home a maji jmeno, ktere zna Controllers/Pohyby
 -- (Lily, Blade, Hub, Flame, Cloud). Vsechno ostatni je v modelu Inside a stoji.
+--
+-- Vybaveni podle urovne (24. 12.), u kazdeho zivlu jine: 1 = miska u branky, 2 = hracka, 3 = domecek v rohu
+-- a brana nad vchodem. Model Home nese atributy pro klienta: Zivel, Kruh (polomer) a mista, kam muze mazlicek
+-- dojit: Misto_Miska, Misto_Hracka, Misto_Domecek = Vector3(x, natoceni, z) vzhledem k atributu Podlaha.
+-- Lava, vlnky, bourku a hracky rozhybe Controllers/VybehyZivot.
 local Studs = require(script.Parent.Studs)
 
 local Vybehy = {}
@@ -332,13 +337,13 @@ local function zeme(k: Kde)
 		local r = R * mezi(k, 0.9, 1.08)
 		kvadr(k, "Clover", math.cos(uhel) * r, 0, math.sin(uhel) * r, 0.28, 0.2, 0.28, kviti[(i - 1) % 3 + 1], mezi(k, 0, math.pi))
 	end
-	-- Parez v pravem prednim rohu
-	local px, pz = k.s / 2 - 1.75, -(k.s / 2 - 1.95)
-	kvadr(k, "Stump", px, 0, pz, 1.25, 0.9, 1.25, kura, 0.3)
-	kvadr(k, "StumpTop", px, 0.9, pz, 0.95, 0.06, 0.95, leta, 0.3)
-	kvadr(k, "Root", px - 0.75, 0, pz + 0.25, 0.7, 0.3, 0.4, kura, 0.5)
-	kvadr(k, "Root", px + 0.1, 0, pz + 0.8, 0.4, 0.26, 0.7, kura, 0.2)
 	if k.uroven < 3 then
+		-- Parez v pravem prednim rohu (na urovni 3 tam stoji domecek)
+		local px, pz = k.s / 2 - 1.75, -(k.s / 2 - 1.95)
+		kvadr(k, "Stump", px, 0, pz, 1.25, 0.9, 1.25, kura, 0.3)
+		kvadr(k, "StumpTop", px, 0.9, pz, 0.95, 0.06, 0.95, leta, 0.3)
+		kvadr(k, "Root", px - 0.75, 0, pz + 0.25, 0.7, 0.3, 0.4, kura, 0.5)
+		kvadr(k, "Root", px + 0.1, 0, pz + 0.8, 0.4, 0.26, 0.7, kura, 0.2)
 		return
 	end
 	-- Obri muchomurka
@@ -442,6 +447,152 @@ local function vzduch(k: Kde)
 	dom(k, "Balloon", 0, 10.1, 0.1, 0.7, 0.3, 0.7, cervena)
 end
 
+---------------------------------------------------------------------------------------------------
+-- Vybaveni podle urovne: miska, hracka, domecek a brana
+---------------------------------------------------------------------------------------------------
+
+type Barvy = { zed: Color3, ram: Color3, strecha: Color3, znak: Color3, napln: Color3, sousto: Color3 }
+local VYBAVA: { [string]: Barvy } = {
+	Ohen = { zed = rgb(92, 66, 68), ram = rgb(46, 36, 42), strecha = rgb(222, 82, 46), znak = rgb(255, 160, 52), napln = rgb(255, 118, 36), sousto = rgb(62, 46, 50) },
+	Voda = { zed = rgb(240, 248, 252), ram = rgb(58, 140, 200), strecha = rgb(46, 138, 186), znak = rgb(120, 228, 255), napln = rgb(92, 196, 250), sousto = rgb(255, 150, 96) },
+	Zeme = { zed = rgb(168, 118, 74), ram = rgb(104, 74, 50), strecha = rgb(226, 66, 58), znak = rgb(255, 196, 84), napln = rgb(120, 190, 92), sousto = rgb(214, 60, 90) },
+	Vzduch = { zed = rgb(250, 252, 255), ram = rgb(150, 190, 232), strecha = rgb(255, 208, 110), znak = rgb(255, 236, 150), napln = rgb(206, 236, 255), sousto = rgb(255, 222, 120) },
+}
+
+-- Postavicka nebo hracka z vic dilu: m = jeji stred, dily jsou deti vlastniho modelu, at jdou hybat najednou
+local function hracka(k: Kde, m: CFrame, pohyb: string): (jmeno: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, barva: Color3, neon: boolean?, otoceni: CFrame?, tvar: Enum.PartType?) -> ()
+	local model = Instance.new("Model")
+	model.Name = "Toy"
+	model.WorldPivot = m
+	model:SetAttribute("Pohyb", pohyb)
+	model.Parent = k.uvnitr
+	return function(jmeno, x, y, z, sx, sy, sz, barva, neon, otoceni, tvar)
+		novy(model, jmeno, m * CFrame.new(x, y, z) * (otoceni or CFrame.identity), Vector3.new(sx, sy, sz), barva, neon, tvar)
+	end
+end
+
+local otocit = CFrame.Angles
+
+local HRACKY: { [string]: (k: Kde, x: number, z: number) -> () } = {
+	-- Mic ze zhaveho kamene ve dvou obroucich
+	Ohen = function(k, x, z)
+		kvadr(k, "ToyRing", x, 0, z, 1.3, 0.16, 1.3, rgb(46, 36, 42), 0.4)
+		local d = hracka(k, k.misto * CFrame.new(x, PUDA + 0.85, z), "mic")
+		d("Ball", 0, 0, 0, 1.4, 1.4, 1.4, rgb(196, 62, 40), false, nil, Enum.PartType.Ball)
+		d("Band", 0, 0, 0, 0.24, 1.46, 1.46, rgb(255, 184, 72), true, nil, Enum.PartType.Cylinder)
+		d("Band", 0, 0, 0, 0.22, 1.45, 1.45, rgb(255, 118, 36), true, otocit(0, math.pi / 2, 0), Enum.PartType.Cylinder)
+	end,
+	-- Gumova kachnicka v kaluzi
+	Voda = function(k, x, z)
+		kolo(k, "ToyRing", x, z, 2.2, 0.1, 0.03, rgb(92, 196, 250))
+		local zluta = rgb(255, 214, 74)
+		local d = hracka(k, k.misto * CFrame.new(x, PUDA + 0.5, z) * otocit(0, -0.7, 0), "kachna")
+		d("Duck", 0, 0, 0.1, 1, 0.65, 1.4, zluta)
+		d("Duck", 0, 0.42, 0.75, 0.6, 0.35, 0.4, zluta)
+		d("Duck", 0, 0.7, -0.35, 0.75, 0.75, 0.7, zluta)
+		d("Beak", 0, 0.6, -0.82, 0.42, 0.2, 0.34, rgb(255, 130, 52))
+		d("Eye", -0.39, 0.82, -0.5, 0.06, 0.18, 0.18, rgb(35, 44, 71))
+		d("Eye", 0.39, 0.82, -0.5, 0.06, 0.18, 0.18, rgb(35, 44, 71))
+	end,
+	-- Houpacka z klady
+	Zeme = function(k, x, z)
+		novy(k.uvnitr, "ToyLog", k.misto * CFrame.new(x, PUDA + 0.4, z) * otocit(0, math.pi / 2, 0), Vector3.new(1.1, 0.8, 0.8), rgb(112, 84, 58), false, Enum.PartType.Cylinder)
+		local d = hracka(k, k.misto * CFrame.new(x, PUDA + 0.9, z), "houpacka")
+		d("Plank", 0, 0, 0, 3, 0.2, 0.9, rgb(206, 154, 96))
+		d("Seat", -1.2, 0.16, 0, 0.5, 0.14, 0.96, rgb(226, 66, 58))
+		d("Seat", 1.2, 0.16, 0, 0.5, 0.14, 0.96, rgb(255, 196, 84))
+	end,
+	-- Drak na provazku
+	Vzduch = function(k, x, z)
+		kvadr(k, "Peg", x, 0, z, 0.4, 0.4, 0.4, rgb(176, 122, 70))
+		novy(k.uvnitr, "String", k.misto * CFrame.new(x, PUDA + 1.6, z), Vector3.new(0.07, 2.5, 0.07), rgb(238, 228, 208))
+		local d = hracka(k, k.misto * CFrame.new(x, PUDA + 3.3, z), "drak")
+		d("Kite", 0, 0, 0, 1.2, 1.2, 0.14, rgb(255, 120, 110), false, otocit(0, 0, math.pi / 4))
+		d("Kite", 0, 0, 0, 0.16, 1.7, 0.2, rgb(252, 252, 255))
+		d("Kite", 0, 0, 0, 1.7, 0.16, 0.22, rgb(252, 252, 255))
+		d("Tail", 0.1, -1.1, 0.1, 0.5, 0.2, 0.1, rgb(255, 208, 110), false, otocit(0, 0, 0.4))
+		d("Tail", -0.1, -1.5, 0.2, 0.4, 0.18, 0.1, rgb(120, 190, 240), false, otocit(0, 0, -0.4))
+	end,
+}
+
+local function domecek(k: Kde, element: string, b: Barvy)
+	local a = math.clamp(k.s / 24, 0.75, 1.05)
+	local x, z = k.s / 2 - 1.95, -(k.s / 2 - 1.95)
+	local m = k.misto * CFrame.lookAt(Vector3.new(x, PUDA, z), Vector3.new(0, PUDA, 0)) -- dvere miri doprostred
+	local function dil(jmeno: string, dx: number, dy: number, dz: number, sx: number, sy: number, sz: number, barva: Color3, neon: boolean?, otoceni: CFrame?)
+		novy(k.uvnitr, jmeno, m * CFrame.new(dx * a, dy * a, dz * a) * (otoceni or CFrame.identity), Vector3.new(sx, sy, sz) * a, barva, neon)
+	end
+	dil("House", 0, 0.85, 0, 1.9, 1.7, 1.8, b.zed)
+	dil("Door", 0, 0.6, -0.9, 0.95, 1.2, 0.12, rgb(48, 38, 44))
+	dil("Doorway", 0, 1.26, -0.94, 1.2, 0.2, 0.16, b.ram)
+	dil("Roof", 0, 1.9, -0.05, 2.5, 0.45, 2.4, b.strecha)
+	dil("Roof", 0, 2.32, -0.05, 1.7, 0.42, 1.8, b.strecha)
+	dil("Crest", 0, 2.75, -0.05, 0.5, 0.5, 0.5, b.znak, true, otocit(math.pi / 4, 0, math.pi / 4))
+	if element == "Zeme" then -- strecha je klobouk muchomurky
+		dil("Spot", -0.8, 2.15, -1.02, 0.4, 0.08, 0.3, rgb(255, 250, 240))
+		dil("Spot", 0.6, 2.55, -0.5, 0.4, 0.08, 0.4, rgb(255, 250, 240))
+	end
+end
+
+-- Brana nad vchodem: stoji na sloupcich branky, pruchod zustava vysoky pres 5 studu
+local function brana(k: Kde, element: string, b: Barvy)
+	local z = -(k.s / 2 - 0.5)
+	local function dil(jmeno: string, x: number, y: number, sx: number, sy: number, sz: number, barva: Color3, neon: boolean?, otoceni: CFrame?)
+		novy(k.uvnitr, jmeno, k.misto * CFrame.new(x, y, z) * (otoceni or CFrame.identity), Vector3.new(sx, sy, sz), barva, neon)
+	end
+	for _, strana in { -1, 1 } do
+		dil("ArchPost", strana * 2.75, 4.05, 0.55, 4.2, 0.6, b.ram)
+	end
+	dil("ArchBeam", 0, 6.4, 6.6, 0.5, 0.8, b.ram)
+	dil("Emblem", 0, 5.8, 0.75, 0.75, 0.3, b.znak, true, otocit(0, 0, math.pi / 4))
+	if element == "Ohen" then
+		dil("ArchTop", 0, 6.85, 2.6, 0.4, 0.9, b.strecha)
+	elseif element == "Voda" then
+		for i = -1, 1 do
+			dil("Wave", i * 1.9, 6.85 + (i % 2) * 0.12, 1.5, 0.6, 1, if i == 0 then b.znak else b.zed)
+		end
+	elseif element == "Zeme" then
+		dil("Leaves", -1.8, 6.95, 2.4, 0.9, 1.3, rgb(98, 170, 80))
+		dil("Leaves", 1.7, 6.85, 2.1, 0.7, 1.2, rgb(66, 134, 62))
+		dil("Blossom", 0.2, 6.85, 0.6, 0.4, 0.6, rgb(255, 160, 190))
+	else
+		dil("Puff", -1.9, 6.95, 2.3, 0.8, 1.3, b.zed)
+		dil("Puff", 1.9, 6.95, 2.3, 0.8, 1.3, b.zed)
+		dil("Puff", 0, 7, 1.7, 0.9, 1.1, rgb(226, 240, 250))
+	end
+end
+
+local function vybaveni(k: Kde, element: string)
+	local b = VYBAVA[element]
+	local postavitHracku = HRACKY[element]
+	if not b or not postavitHracku then
+		return
+	end
+	local x, z = math.max(k.s / 2 - 4.6, 3.6), -(k.s / 2 - 1.75)
+	local stat = -(k.s / 2 - 3.3) -- mazlicek stoji kousek pred veci, jeste na plose, po ktere chodi
+	k.domov:SetAttribute("Zivel", element)
+	k.domov:SetAttribute("Kruh", k.R)
+
+	kvadr(k, "Bowl", -x, 0, z, 1.6, 0.42, 1.2, b.strecha)
+	kvadr(k, "BowlFood", -x, 0.4, z, 1.3, 0.08, 0.9, b.napln, 0, element == "Ohen")
+	kvadr(k, "Morsel", -x - 0.3, 0.46, z + 0.1, 0.36, 0.26, 0.36, b.sousto, 0.5)
+	kvadr(k, "Morsel", -x + 0.32, 0.46, z - 0.08, 0.32, 0.22, 0.32, b.sousto, 1.1)
+	k.domov:SetAttribute("Misto_Miska", Vector3.new(-x, 0, stat))
+	if k.uroven < 2 then
+		return
+	end
+	postavitHracku(k, x, z)
+	k.domov:SetAttribute("Misto_Hracka", Vector3.new(x, 0, stat))
+	if k.uroven < 3 then
+		return
+	end
+	domecek(k, element, b)
+	brana(k, element, b)
+	-- Pred dvermi, zady k domecku (tvar mazlicku miri k -Z)
+	local d = k.s / 2 - 3.6
+	k.domov:SetAttribute("Misto_Domecek", Vector3.new(d, math.pi * 0.75, -d))
+end
+
 local STAVITELE: { [string]: (k: Kde) -> () } = { Ohen = ohen, Voda = voda, Zeme = zeme, Vzduch = vzduch }
 
 -- Rozvrh zadniho pruhu na urovni 3: kulisa (siroka 6,6 k) se posune doleva a vpravo vedle ni stoji dominanta.
@@ -491,6 +642,7 @@ function Vybehy.postavit(model: Model, misto: CFrame, element: string, uroven: n
 		kd = kd,
 	}
 	stavitel(kde)
+	vybaveni(kde, element)
 	uvnitr.Parent = model
 end
 

@@ -71,6 +71,7 @@ local function jumpCourse(id)
 	local pads = current.pads
 	local deadline, jumps, nextJump, reached = os.clock()+(if id=="blackwake" then 60 else 150), 0, 0, {}
 	moving = true
+	local dodge = false
 	local flat = Vector3.new(1,0,1)
 	local function half(pad) return math.min(pad.size.X, pad.size.Z)/2 end
 	Run:BindToRenderStep("QAJump", Enum.RenderPriority.Input.Value+10, function()
@@ -109,6 +110,33 @@ local function jumpCourse(id)
 			h:Move(((target.exit - root.Position)*flat).Unit,false)
 			return
 		end
+		-- Tentacles sweep the deck: jump over an arm on the spot, like a player would.
+		local s = current.sweep
+		if s and own and half(own) > 6 then
+			if not grounded and dodge then
+				h:Move(Vector3.zero,false)
+				return
+			end
+			dodge = false
+			local at = (root.Position - s.center)*flat
+			if at.Magnitude < s.length + 1 then
+				for arm = 1, s.arms do
+					local function ahead(t)
+						local a = course.sweepAngle(s, t) + (arm-1)*2*math.pi/s.arms
+						local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+						return if at:Dot(dir) > 0 then math.abs(at:Cross(dir).Y) else math.huge
+					end
+					if ahead(now+0.12) < 1.5 or ahead(now+0.25) < 1.2 then
+						dodge = true
+						h.Jump = true
+						h:Move(Vector3.zero,false)
+						return
+					end
+				end
+			end
+		else
+			dodge = false
+		end
 		local way = (course.place(target, now+(if grounded then 0.45 else 0)).Position - root.Position)*flat
 		if on == 0 or not grounded then
 			h:Move(if way.Magnitude > 0.4 then way.Unit else Vector3.zero,false)
@@ -132,7 +160,15 @@ local function jumpCourse(id)
 			h.Jump = true
 			h:Move(way.Unit,false)
 		else
-			h:Move(if toEdge > 0.6 or (own.exit and way.Magnitude > 0.5) then way.Unit else Vector3.zero,false)
+			local go = if toEdge > 0.6 or (own.exit and way.Magnitude > 0.5) then way.Unit else Vector3.zero
+			if go == Vector3.zero and half(own) > 6 then
+				-- A tentacle can throw it into a far corner of the deck: follow the edge to the spot nearest to the goal.
+				local goal = ownAt:PointToObjectSpace(course.place(target, now).Position)
+				local x, z = math.max(own.size.X/2-0.8, 0), math.max(own.size.Z/2-0.8, 0)
+				local near = (ownAt * Vector3.new(math.clamp(goal.X,-x,x), 0, math.clamp(goal.Z,-z,z)) - root.Position)*flat
+				if near.Magnitude > 1.2 then go = near.Unit end
+			end
+			h:Move(go,false)
 		end
 	end)
 end
@@ -175,7 +211,7 @@ probe.OnClientEvent:Connect(function(action, id)
 			for _,p in captain.EvilEye:GetChildren() do if p.Name == "Iris" then iris += 1 end end
 			if iris == 2 and captain.Captain:FindFirstChild("Grin") then send("watching") end
 		end
-		if ui:FindFirstChild("Sails") and ui:FindFirstChild("Harbor") and not ui.Harbor:FindFirstChild("Song",true) then send("sails") end
+		if ui:FindFirstChild("SailsButton") and ui:FindFirstChild("SailsWindow") and ui:FindFirstChild("Harbor") and not ui.Harbor:FindFirstChild("Song",true) then send("sails") end
 	elseif action=="witness" then
 		local cap = workspace:FindFirstChild("CaptainBlackwake")
 		if cap and not ui.BlackwakeCapture.Enabled and not game.Lighting.BlackwakeStorm.Enabled then send("witness safe") end

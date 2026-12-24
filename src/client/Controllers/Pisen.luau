@@ -10,6 +10,7 @@ local Okna = require(script.Parent.Parent.Okna)
 local OknoPlachty = require(script.Parent.Parent.OknoPlachty)
 local Styl = require(script.Parent.Parent.Styl)
 local Zvuky = require(script.Parent.Zvuky)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -180,6 +181,27 @@ function Pisen.start()
 	akce.Parent = plocha
 	zaoblit(akce, 14)
 
+	-- U clunu na mole je vedle vyzvy jeste tlacitko do okna Islands se vsemi ostrovy (Controllers/Navstevy)
+	local ostrovy = Instance.new("TextButton")
+	ostrovy.Name = "Islands"
+	ostrovy.AnchorPoint = Vector2.new(0, 1)
+	ostrovy.Position = UDim2.new(0.5, 173, 1, -104)
+	ostrovy.Size = UDim2.fromOffset(142, 50)
+	ostrovy.BackgroundColor3 = MED
+	ostrovy.FontFace = FONT
+	ostrovy.TextSize = 21
+	ostrovy.TextColor3 = Color3.new(1, 1, 1)
+	ostrovy.Text = Texty.NAVSTEVY.ostrovy
+	ostrovy.Visible = false
+	ostrovy.Parent = plocha
+	zaoblit(ostrovy, 14)
+	Obrazky.vedle(ostrovy, "Najit", 28)
+	local function otevritOstrovy()
+		Okna.otevrit("Ostrovy")
+	end
+	ostrovy.Activated:Connect(otevritOstrovy)
+	proPrst(ostrovy, otevritOstrovy, 12, 0, 0)
+
 	-- Prehrat melodii majitele vlajky (jen mne, server o tom nevi)
 	local hrajeUkazka = false
 	local function zahrat(klic: string)
@@ -219,9 +241,24 @@ function Pisen.start()
 		return if id then Players:GetPlayerByUserId(id) else nil
 	end
 
+	-- Na navsteve je nad menu jeste pruh hosta (Controllers/Navstevy): vyzva stoji nad nim
+	hrac:GetAttributeChangedSignal("PruhHosta"):Connect(function()
+		local pruh = hrac:GetAttribute("PruhHosta")
+		akce.Position = UDim2.new(0.5, 0, 1, -104 - (if typeof(pruh) == "number" then pruh else 0))
+	end)
+
 	local aktivni: ProximityPrompt? = nil
 	ProximityPromptService.PromptShown:Connect(function(prompt)
-		if prompt.Name ~= "Visit" and prompt.Name ~= "PlaySong" then
+		-- Vyzvy z Controllers/Navstevy maji hotovy napis a spousti se samy (Triggered)
+		local vlastni = prompt.Name == "GiveHeart" or prompt.Name == "Islands"
+		if prompt.Name ~= "Visit" and prompt.Name ~= "PlaySong" and not vlastni then
+			return
+		end
+		if vlastni then
+			aktivni = prompt
+			akce.Text = prompt.ActionText
+			akce.Visible = true
+			ostrovy.Visible = false
 			return
 		end
 		local kdo = majitel(prompt)
@@ -231,11 +268,13 @@ function Pisen.start()
 			elseif kdo == hrac then Texty.PLOUT_DOMU
 			else Texty.navstivit(jmenoMajitele)
 		akce.Visible = true
+		ostrovy.Visible = Config.PROTOTYP.NAVSTEVY and prompt.Name == "Visit"
 	end)
 	ProximityPromptService.PromptHidden:Connect(function(prompt)
 		if aktivni == prompt then
 			aktivni = nil
 			akce.Visible = false
+			ostrovy.Visible = false
 		end
 	end)
 	local function spustit()
@@ -245,6 +284,9 @@ function Pisen.start()
 		end
 		if prompt.Name == "PlaySong" then
 			zahrat(tostring(prompt:GetAttribute("Vzor") or ""))
+		elseif prompt.Name == "GiveHeart" or prompt.Name == "Islands" then
+			prompt:InputHoldBegin()
+			prompt:InputHoldEnd()
 		else
 			local kdo = majitel(prompt)
 			if kdo then

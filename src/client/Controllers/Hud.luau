@@ -13,6 +13,9 @@ local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local HudLista = require(script.Parent.Parent.HudLista)
+local HudMena = require(script.Parent.Parent.HudMena)
+local HudRada = require(script.Parent.Parent.HudRada)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
@@ -67,6 +70,7 @@ type Stav = {
 	skalky: { [string]: number }?, -- sekundy do noveho vejce na skalkach podle zivlu (Systems/Skalky); nil = stary server
 }
 
+local Rady = Texty.RADY -- kratke rady (client/HudRada)
 local hrac = Players.LocalPlayer
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
 local TMAVA = Color3.fromRGB(21, 36, 61)
@@ -77,6 +81,7 @@ local stav: Stav? = nil
 local stavPrijat = 0 -- os.clock(), kdy stav prisel
 local obnovovace: { () -> () } = {} -- funkce, ktere prekresli casti HUDu
 local cekaRadaOstrova = false -- hrac dostal novy ostrov a rada o nem jeste nedobehla: stitek milniku pocka (T47)
+local radiDlazdici: string? = nil -- dlazdice, kterou chce otevrit rada nahore (sipka v client/HudLista)
 local poStavu: { () -> () } = {} -- funkce, ktere se zavolaji, kdyz prijde novy stav
 
 local function zaoblit(prvek: GuiObject, polomer: number)
@@ -216,18 +221,6 @@ local function obnovitDotyky(m: number)
 		pruhy[4].Size = UDim2.new(0, pulX, 1, 0)
 		t:SetAttribute("DotykX", math.floor(velikost.X + navicX * m + 0.5))
 		t:SetAttribute("DotykY", math.floor(velikost.Y + (nahore + dole) * m + 0.5))
-	end
-end
-
--- 1234567 -> "1,234,567"
-local function sCarkami(cislo: number): string
-	local vysledek = tostring(math.floor(cislo))
-	while true do
-		local novy, pocet = vysledek:gsub("^(%d+)(%d%d%d)", "%1,%2")
-		vysledek = novy
-		if pocet == 0 then
-			return vysledek
-		end
 	end
 end
 
@@ -407,81 +400,46 @@ local function ramek(objekt: GuiObject, barva: Color3, sila: number): UIStroke
 end
 
 local function postavitZlato(gui: Frame)
-	-- Vraci funkci, ktera nastavi novou hodnotu: cislo k ni dobehne, pri prirustku poskoci a zezlatne,
-	-- pri utrate na chvili zcervena
-	local function pocitadlo(jmeno: string, nazev: string, obrazek: string, x: number, sirka: number, barva: Color3): (hodnota: number) -> ()
-		local karta = Instance.new("Frame")
-		karta.Name = jmeno
-		karta.Position = UDim2.fromOffset(x, 12)
-		karta.Size = UDim2.fromOffset(sirka, 46)
-		karta.BackgroundColor3 = TMAVA
-		karta.BackgroundTransparency = 0.06
-		karta.Parent = gui
-		zaoblit(karta, 13)
-		ramek(karta, barva, 2)
-		Obrazky.ikona(karta, obrazek, UDim2.fromOffset(25, 23), 36)
-		local stitek = text(karta, 18) -- aspon 11 px i na nejmensim telefonu (iPhone SE: meritko 0,63)
-		stitek.Size = UDim2.new(1, -56, 0, 18)
-		stitek.Position = UDim2.fromOffset(46, 0)
-		stitek.Text = nazev
-		stitek.TextColor3 = barva
-		local cislo = text(karta, 22)
-		cislo.Name = "Cislo"
-		cislo.Position = UDim2.fromOffset(46, 17)
-		cislo.Size = UDim2.fromOffset(sirka - 56, 25)
-		cislo.Text = "0"
-		Obrazky.limit(cislo, 22)
-		Styl.nastred(cislo)
-		local cil: number? = nil
-		local videt, od, zacatek = 0, 0, 0
-		local bezi = false
-		return function(hodnota: number)
-			local stary = cil
-			if stary == hodnota then
-				return
-			end
-			cil = hodnota
-			if stary == nil then
-				videt = hodnota
-				cislo.Text = sCarkami(hodnota)
-				return
-			end
-			od, zacatek = videt, os.clock()
-			cislo.TextColor3 = if hodnota > stary then Styl.ZLATA else Styl.CHYBI
-			if hodnota > stary then
-				Styl.poskocit(cislo, 1.3)
-			end
-			if bezi then
-				return
-			end
-			bezi = true
-			task.spawn(function()
-				local u = 0
-				while u < 1 do
-					RunService.RenderStepped:Wait()
-					u = math.min(1, (os.clock() - zacatek) / 0.5)
-					local kam = cil or 0
-					videt = if u >= 1 then kam else math.floor(od + (kam - od) * (1 - (1 - u) * (1 - u)))
-					cislo.Text = sCarkami(videt)
-				end
-				cislo.TextColor3 = Color3.new(1, 1, 1)
-				bezi = false
-			end)
-		end
+	-- Desticky se meni jen, kdyz je na ne videt (client/HudMena): po filmu, souboji nebo okne pres celou
+	-- obrazovku se zmena teprve prehraje
+	local vrstva = gui.Parent
+	local function jeVidet(): boolean
+		return gui.Visible and vrstva ~= nil and vrstva:IsA("ScreenGui") and vrstva.Enabled and not Okna.zakryva()
 	end
-	local mince = pocitadlo("Zlato", Texty.ZLATO, "Zlato", 16, 172, Color3.fromRGB(255, 202, 67))
-	local jidlo = pocitadlo("Jidlo", Texty.JIDLO, "bobule", 198, 140, Color3.fromRGB(255, 112, 134))
-	local gemy = pocitadlo("Gemy", Texty.GEMY, "Gemy", 348, 112, BARVA_GEMU)
+	local mince = HudMena.pocitadlo(gui, { jmeno = "Zlato", nazev = Texty.ZLATO, obrazek = "Zlato", x = 16, sirka = 172, barva = Color3.fromRGB(255, 202, 67), zkratit = 1000000 }, jeVidet)
+	local jidlo = HudMena.pocitadlo(gui, { jmeno = "Jidlo", nazev = Texty.JIDLO, obrazek = "bobule", x = 198, sirka = 140, barva = Color3.fromRGB(255, 112, 134), zkratit = 100000 }, jeVidet)
+	local gemy = HudMena.pocitadlo(gui, { jmeno = "Gemy", nazev = Texty.GEMY, obrazek = "Gemy", x = 348, sirka = 116, barva = BARVA_GEMU, zkratit = 10000 }, jeVidet)
 	local function obnovit()
-		mince(zlato())
-		gemy(mamGemu())
+		-- Nez server nacte profil, atributy nejsou: desticka by jinak od nuly "vydelala" cele jmeni
+		if hrac:GetAttribute("Zlato") ~= nil then
+			mince.nastavit(zlato())
+		end
+		if hrac:GetAttribute("Gemy") ~= nil then
+			gemy.nastavit(mamGemu())
+		end
 	end
 	hrac:GetAttributeChangedSignal("Zlato"):Connect(obnovit)
 	hrac:GetAttributeChangedSignal("Gemy"):Connect(obnovit)
 	obnovit()
+	local osazenych = 0
 	table.insert(poStavu, function()
 		local s = stav
-		if s then jidlo(s.jidlo) end
+		if s then
+			local pocet = 0
+			for _, pole in s.farma do
+				if pole.plodina ~= "" then
+					pocet += 1
+				end
+			end
+			-- Sklizen kliknutim ve svete: plody k desticce posila Controllers/Sber
+			jidlo.nastavit(s.jidlo, pocet < osazenych and not Okna.jeOtevrene())
+			osazenych = pocet
+		end
+	end)
+	table.insert(obnovovace, function()
+		mince.tik()
+		jidlo.tik()
+		gemy.tik()
 	end)
 
 	local vyber = tlacitko(gui, Texty.VYBRAT, ZELENA)
@@ -491,7 +449,8 @@ local function postavitZlato(gui: Frame)
 	Styl.nastred(vyber)
 	Obrazky.limit(vyber, 21)
 	vyber.Visible = false
-	obrys(vyber, 2)
+	Styl.okraj(vyber, 44, 4)
+	ramek(vyber, TMAVA, 3)
 	-- Vsechno naraz sbira pass Collect All (zadani autora 20. 12.). Dokud pass neni zalozeny (ID 0), plati
 	-- vsem. Bez passu ma tlacitko zamek a otevre zalozku Passes; sbira se kliknutim na ikony nad budovami
 	-- (Controllers/Sber). Server hromadny sber bez passu odmitne (Tvorove.vybrat).
@@ -535,7 +494,7 @@ local function postavitZlato(gui: Frame)
 		vyber.Visible = true
 		local zamceno = not smimSbiratVse()
 		zamekSberu.Visible = zamceno
-		vyber.Text = `{if zamceno then "      " else ""}{Texty.VYBRAT} +{sCarkami(ceka)}`
+		vyber.Text = `{if zamceno then "      " else ""}{Texty.VYBRAT} +{if ceka >= 100000 then Styl.kratce(ceka) else Styl.sCarkami(ceka)}`
 		vyber.BackgroundColor3 = if zamceno then Color3.fromRGB(150, 110, 220) elseif ceka > 0 then ZELENA else VYPNUTA
 		prijem.Text = Texty.zaMinutu(math.floor(s.prijem * 60 + 0.5))
 		if not zamceno and os.clock() - pobidka > 3 and plnyHabitat(s) then
@@ -577,7 +536,7 @@ local otevritOkno: ((jmeno: string) -> ())? = nil
 local function postavitMenu(gui: Frame)
 	local vybratDomov: (hnizdo: number) -> ()
 	local stavetArenu: () -> () -- zavre okno a otevre Build s umistovanim areny
-	local lista: Frame -- dolni dlazdice, stavi se niz
+	local lista: HudLista.Lista -- dolni dlazdice (client/HudLista), stavi se niz
 	-- Panel vybehu (Controllers/VybehPanel) hlasi svuj obdelnik. Se ctyrmi mazlicky je na telefonu vyssi
 	-- nez misto nad dlazdicemi a cast z nich by zakryl (T45): dlazdice se pak schovaji jako pod oknem
 	-- a vrati se, az hrac panel zavre.
@@ -586,27 +545,27 @@ local function postavitMenu(gui: Frame)
 		if typeof(panel) ~= "Rect" or not lista then
 			return false
 		end
-		local odkud, velikost = lista.AbsolutePosition, lista.AbsoluteSize
+		local odkud, velikost = lista.ram.AbsolutePosition, lista.ram.AbsoluteSize
 		return odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
 	end
 	local function ukazatListu()
 		if lista then -- pri stavbe HUDu jeste neexistuje
-			lista.Visible = not Okna.zakryva() and not podPanelem()
+			lista.ukazat(not Okna.zakryva() and not podPanelem())
 		end
 	end
 	gui:GetPropertyChangedSignal("Size"):Connect(ukazatListu)
 
 	-- Samostatna okna (client/Okna) maji tady jen dlazdici. Farmu a Sbirku stavi Controllers/Vyloha
 	-- a Controllers/Mazlicci, ostatni client/OknoObchod, OknoBoj, OknoPassy, OknoHnizda a OknoKrizeni.
-	local zalozky = {
+	-- Okno Breed (Krizeni) dlazdici nema: otevira se u chovny a tlacitkem ve sbirce.
+	local zalozky: { HudLista.Polozka } = {
+		{ jmeno = "Build", text = Texty.STAVET, barva = Color3.fromRGB(28, 178, 181) },
 		{ jmeno = "Obchod", text = Texty.OBCHOD, barva = ZELENA },
 		{ jmeno = "Farma", text = Texty.FARMA, barva = Color3.fromRGB(200, 150, 60) },
 		{ jmeno = "Sbirka", text = Texty.SBIRKA, barva = Color3.fromRGB(80, 150, 235) },
 		{ jmeno = "Souboj", text = Texty.SOUBOJ, barva = Color3.fromRGB(235, 100, 90) },
 		{ jmeno = "Passy", text = Texty.PASSY, barva = Color3.fromRGB(150, 110, 220) },
 		{ jmeno = "Hrad", text = Texty.HRAD, barva = Color3.fromRGB(60, 170, 200) },
-		-- Okno Breed nema dlazdici v dolni liste: otevira se u chovny a tlacitkem ve sbirce
-		{ jmeno = "Krizeni", text = Texty.OKNO_KRIZENI, barva = Color3.fromRGB(200, 90, 200) },
 	}
 	-- Okna My Pets a Farm jsou samostatna (client/Okna), odsud dostanou jen cestu do ostatnich oken
 	Mazlicci.nastavit({
@@ -619,7 +578,6 @@ local function postavitMenu(gui: Frame)
 			return zbyvaKrizeni() == 0
 		end,
 	})
-	local okraje: {[string]: UIStroke} = {}
 	local otevrene: string? = nil
 	local prepnout: (jmeno: string?) -> ()
 	function vybratDomov(hnizdo: number)
@@ -629,11 +587,6 @@ local function postavitMenu(gui: Frame)
 	function stavetArenu()
 		prepnout(nil)
 		Stavba.otevritStavbu("arena")
-	end
-	local function oznacit(jmeno: string?)
-		for klic, cara in okraje do
-			cara.Color = if klic == jmeno then Color3.fromRGB(255, 219, 88) else TMAVA
-		end
 	end
 	function prepnout(jmeno: string?)
 		if jmeno == otevrene then jmeno = nil end
@@ -646,7 +599,9 @@ local function postavitMenu(gui: Frame)
 	-- Samostatne okno se otevrelo (i klikem na farmu ve svete) nebo zavrelo
 	Okna.poZmene(function(jmeno: string?)
 		otevrene = jmeno
-		oznacit(jmeno)
+		if lista then
+			lista.otevrena(jmeno)
+		end
 		ukazatListu() -- schova nebo vrati dolni dlazdice
 	end)
 	otevritOkno = function(jmeno: string)
@@ -743,104 +698,41 @@ local function postavitMenu(gui: Frame)
 	table.insert(obnovovace, OknoPassy.postavit())
 	table.insert(poStavu, kreslitBoj)
 
-	lista = Instance.new("Frame")
-	lista.Name = "Menu"
-	lista.AnchorPoint = Vector2.new(0.5, 1)
-	lista.Position = UDim2.new(0.5, 0, 1, -12)
-	lista.Size = UDim2.fromOffset(7 * 104 + 6 * 8, 72)
-	lista.BackgroundTransparency = 1
-	lista.Parent = gui
-	hrac:GetAttributeChangedSignal("PanelVybehu"):Connect(function()
-		ukazatListu()
+	lista = HudLista.postavit(gui, zalozky, prst, function(jmeno: string)
+		if jmeno == "Build" then
+			prepnout(nil)
+			Stavba.otevrit(false)
+		else
+			prepnout(jmeno)
+		end
 	end)
-	local rada = Instance.new("UIListLayout")
-	rada.FillDirection = Enum.FillDirection.Horizontal
-	rada.SortOrder = Enum.SortOrder.LayoutOrder
-	rada.Padding = UDim.new(0, 8)
-	rada.Parent = lista
-
-	local function dlazdice(klic: string, nazev: string, barva: Color3, poradi: number): TextButton
-		local t = tlacitko(lista, nazev, barva)
-		t.Name = klic
-		t.LayoutOrder = poradi
-		t.Size = UDim2.fromOffset(104, 72)
-		t.TextTransparency = 1
-		okraje[klic] = ramek(t, TMAVA, 3)
-		local prechod = Instance.new("UIGradient")
-		prechod.Rotation = 90
-		prechod.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-			ColorSequenceKeypoint.new(0.9, Color3.fromRGB(203, 212, 236)),
-			ColorSequenceKeypoint.new(0.91, Color3.fromRGB(157, 168, 197)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(157, 168, 197)),
-		})
-		prechod.Parent = t
-		-- Dva studsy po stranach znacky.
-		for _, x in { 14, 90 } do
-			local stud = Instance.new("Frame")
-			stud.Size = UDim2.fromOffset(10, 9)
-			stud.Position = UDim2.fromOffset(x - 5, 9)
-			stud.BackgroundColor3 = barva:Lerp(Color3.new(1, 1, 1), 0.35)
-			stud.Parent = t
-			zaoblit(stud, 4)
-			ramek(stud, barva:Lerp(TMAVA, 0.25), 1.5)
-		end
-		Obrazky.ikona(t, klic, UDim2.fromOffset(52, 23), 36)
-		local napis = text(t, 18)
-		napis.Position = UDim2.fromOffset(4, 42)
-		napis.Size = UDim2.fromOffset(96, 22)
-		napis.Text = nazev
-		Obrazky.limit(napis, 18)
-		obrys(napis, 2)
-		return t
-	end
-	local stavet = dlazdice("Build", Texty.STAVET, Color3.fromRGB(28, 178, 181), 0)
-	prst(stavet, function()
-		prepnout(nil)
-		Stavba.otevrit(false)
-	end)
-	local function oznaceni(t: TextButton): TextLabel
-		local odznak = text(t, 20)
-		odznak.Name = "Ready"
-		odznak.Size = UDim2.fromOffset(26, 26)
-		odznak.Position = UDim2.new(1, -26, 0, -9)
-		odznak.Text = "!"
-		odznak.TextColor3 = TMAVA
-		odznak.BackgroundTransparency = 0
-		odznak.BackgroundColor3 = Color3.fromRGB(255, 222, 77)
-		odznak.ZIndex = 3
-		odznak.Visible = false
-		zaoblit(odznak, 13)
-		ramek(odznak, TMAVA, 2)
-		return odznak
-	end
-	local odznaky: {[string]: TextLabel} = {}
-	for poradi, zalozka in zalozky do
-		if zalozka.jmeno == "Krizeni" then
-			continue
-		end
-		local t = dlazdice(zalozka.jmeno, zalozka.text, zalozka.barva, poradi)
-		if zalozka.jmeno == "Hrad" or zalozka.jmeno == "Farma" or zalozka.jmeno == "Sbirka" then
-			odznaky[zalozka.jmeno] = oznaceni(t)
-		end
-		prst(t, function()
-			prepnout(zalozka.jmeno)
-		end)
-	end
+	hrac:GetAttributeChangedSignal("PanelVybehu"):Connect(ukazatListu)
+	-- Odznak rika, proc dlazdici otevrit: zrala plodina a pocet farem, hotova vejce, vejce v chovne, novinka v knize.
+	-- Zamek: Battle bez areny a Farm bez farmy. Okno po kliknuti vysvetli, jak budovu ziskat.
 	table.insert(obnovovace, function()
 		local s = stav
 		if not s then return end
-		local sklizen = false
+		local zralych = 0
+		local plodina = "Farma"
 		for _, pole in s.farma do
 			if pole.plodina ~= "" and pole.zbyva <= os.clock() - stavPrijat then
-				sklizen = true
-				break
+				zralych += 1
+				plodina = string.split(pole.plodina, "+")[1] -- "dyne+zlata" = vzacna uroda
 			end
 		end
-		odznaky.Farma.Visible = sklizen
-		odznaky.Hrad.Visible = zbyvaLihnuti() == 0
-		-- V chovne ceka hotove vejce, nebo v knize sbirky pribyl novy druh
-		odznaky.Sbirka.Visible = zbyvaKrizeni() == 0 or Mazlicci.novinka()
+		lista.odznak("Farma", if zralych > 0 then plodina else nil, zralych)
+		local hotovych = 0
+		for n = 1, MAX_HNIZD do
+			if zbyvaV(vHnizde(s, n)) == 0 then
+				hotovych += 1
+			end
+		end
+		lista.odznak("Hrad", if hotovych > 0 then "Hnizdo" else nil, hotovych)
+		lista.odznak("Sbirka", if zbyvaKrizeni() == 0 then "Krizeni" elseif Mazlicci.novinka() then "Kniha" else nil)
+		lista.zamknout("Souboj", s.arena == nil)
+		lista.zamknout("Farma", (s.zahonu or #s.zahony) == 0)
+		lista.radit(radiDlazdici)
+		lista.tik()
 	end)
 end
 
@@ -914,46 +806,62 @@ function Hud.start()
 		Obrazky.nastav(lod, if jsemDoma() then "Pristav" else "Domu")
 	end)
 
-	-- Tutorial: jedna rada podle toho, co hrac jeste neudelal
-	local rada = Instance.new("Frame")
-	rada.Name = "Rada"
-	rada.Parent = plocha
-	local obrazekRady = Obrazky.misto(rada, UDim2.fromOffset(28, 28), 36)
-	local pokyn = text(rada, 19)
-	pokyn.Size = UDim2.new(1, -68, 1, -6)
-	pokyn.Position = UDim2.fromOffset(52, 3)
-	rada.AnchorPoint = Vector2.new(0.5, 0)
-	pokyn.TextWrapped = true
-	rada.Position = UDim2.new(0.5, 12, 0, 68)
-	local function sirkaRady()
-		rada.Size = UDim2.fromOffset(math.clamp(plocha.Size.X.Offset - 400, 360, 540), 56)
+	-- Citace splneni: rada (Texty.RADY) jmenuje ten, ktery vzroste, kdyz ji hrac splni
+	local function citace(): { [string]: number }
+		local s = stav
+		if not s then
+			return {}
+		end
+		local habitatu, farem, osazeno, vyvoj, parcel, uklid, useku = 0, 0, 0, 0, 0, 0, 0
+		for _, h in s.habitaty do
+			habitatu += h.uroven
+		end
+		for _, farma in s.zahony do
+			farem += farma.uroven or 1
+		end
+		for _, pole in s.farma do
+			if pole.plodina ~= "" then
+				osazeno += 1
+			end
+		end
+		for _, tvor in s.tvorove do
+			vyvoj += tvor.level * 100000 + tvor.xp
+		end
+		for zona, stavZony in s.zony do
+			if Zony.koupena(s.zony, zona) then
+				parcel += 1
+				uklid -= Zony.zbyva(stavZony)
+			end
+		end
+		for _, stavUseku in s.mosty or {} do
+			if stavUseku ~= -1 then
+				useku += 1
+			end
+		end
+		return {
+			nese = if s.nese ~= nil and s.nese ~= "" then 1 else 0,
+			vajec = vajec(s), mazlicku = #s.tvorove, habitatu = habitatu, farem = farem, osazeno = osazeno,
+			jidlo = s.jidlo, vyvoj = vyvoj, patro = s.patro, zlato = zlato(), parcel = parcel, uklid = uklid,
+			budov = (if s.arena then 1 else 0) + (if s.chovna then 1 else 0),
+			useku = useku, krizeni = if s.krizeni then 1 else 0,
+		}
 	end
-	plocha:GetPropertyChangedSignal("Size"):Connect(sirkaRady)
-	sirkaRady()
-	Obrazky.limit(pokyn, 19)
-	rada.BackgroundTransparency = 0 -- plny podklad: cedule parcel a jmenovky ze sveta skrz radu neprosvitaji
-	rada.BackgroundColor3 = TMAVA
-	rada.Visible = false
-	zaoblit(rada, 14)
-	local okrajRady = ramek(rada, TMAVA, 3)
-	-- Stejna znacka v napovede i na tlacitku, ktere hrac hleda.
+	-- Rada nahore uprostred: jedna vec podle toho, co hrac jeste neudelal
+	local karta = HudRada.postavit(plocha, 68, citace)
+	local rada = karta.ram
+	prst(karta.tlacitko, karta.klepnout)
+	-- Obrazek rady, kdyz ho nevraci rovnou funkce s radou
 	local obrazkyRad: {[string]: string} = {
-		[Texty.RADA_VEZMI_VEJCE] = "Hnizdo",
-		[Texty.RADA_NES_DONES] = "Hrad",
-		[Texty.RADA_NES_PLNO] = "Hrad",
-		[Texty.RADA_KUP_VEJCE] = "Obchod",
-		[Texty.RADA_LIHNE_SE_ZAHON] = "Build",
-		[Texty.RADA_LIHNE_SE] = "Farma",
-		[Texty.RADA_VYLIHNI] = "Hrad",
-		[Texty.RADA_BOJUJ] = "Souboj",
-		[Texty.RADA_NAKRM] = "Sbirka",
-		[Texty.RADA_SKALKY] = "Hnizdo",
-		[Texty.RADA_SKLID] = "Farma",
-		[Texty.RADA_ROSTE] = "Zlato",
-		[Texty.RADA_ZAHON] = "Build",
-		[Texty.RADA_ZASAD] = "Farma",
-		[Texty.PLNY_HABITAT] = "Zlato",
-		[Texty.RADA_PRISTAV] = "Pristav",
+		[Rady.VEZMI_VEJCE] = "Hnizdo",
+		[Rady.NES_DONES] = "Hrad",
+		[Rady.NES_PLNO] = "Hrad",
+		[Rady.KUP_VEJCE] = "Obchod",
+		[Rady.LIHNE_SE_ZAHON] = "Build",
+		[Rady.VYLIHNI] = "Hrad",
+	}
+	-- Ktera dlazdice radu splni (podle citace). Vejce jen kdyz jde o nakup, ne o noseni k vezi.
+	local DLAZDICE_RAD: {[string]: string} = {
+		habitatu = "Build", farem = "Build", mazlicku = "Hrad", patro = "Souboj", vyvoj = "Sbirka", osazeno = "Farma", jidlo = "Farma",
 	}
 	-- Ma mazlicek druhu `druh` volne misto v habitatu sveho zivlu? (Vejce v ostatnich hnizdech se nepocitaji.)
 	local function maDomov(s: Stav, druh: Druhy.Druh): boolean
@@ -980,11 +888,15 @@ function Hud.start()
 		if (Config.PASSY :: { [string]: number }).SBER_VSEHO == 0 or mamPass("SBER_VSEHO") then
 			return "vse"
 		end
+		-- Pta se petkrat za sekundu: hleda se rovnou ve slozkach vlastnich vybehu, ne po celem ostrove
+		local s = stav
 		local ostrovy = workspace:FindFirstChild("Ostrovy")
 		local ostrov = ostrovy and ostrovy:FindFirstChild("Ostrov_" .. tostring(hrac:GetAttribute("Ostrov")))
-		if ostrov then
-			for _, slozka in ostrov:GetDescendants() do
-				if slozka.Name == "Coin" and slozka.Parent and string.sub(slozka.Parent.Name, 1, 8) == "Habitat_" then
+		local obsah = ostrov and ostrov:FindFirstChild("Obsah")
+		if s and obsah then
+			for _, h in s.habitaty do
+				local slozka = obsah:FindFirstChild("Habitat_" .. h.id)
+				if slozka and slozka:FindFirstChild("Coin") then
 					return "mince"
 				end
 			end
@@ -997,15 +909,15 @@ function Hud.start()
 		if zlato() + cekaZlata(s) >= cena then
 			local jak = zpusobSberu()
 			if jak == "vse" then
-				return Texty.radaVyber(co), "Zlato"
+				return Rady.vyber(co), "Zlato"
 			elseif jak == "mince" then
-				return Texty.radaVyberMince(co), "Zlato"
+				return Rady.vyberMince(co), "Zlato"
 			end
 			setriSe = true
-			return Texty.RADA_MINCE_BRZY, "Zlato"
+			return Rady.MINCE_BRZY, "Zlato"
 		end
 		setriSe = true
-		return Texty.radaSetri(co, cena), "Zlato"
+		return Rady.setri(co, cena), "Zlato"
 	end
 	-- Vejde se stavba `typ` nekam na zem v rozlozeni `r`? Prochazi stejnou mrizku jako nahled ve Stavbe (najitMisto)
 	-- a jako on chce misto, ktere necha volno pred dvermi areny a chovny (Stavby.volnoPredDvermi).
@@ -1062,10 +974,9 @@ function Hud.start()
 		return "zeme", {}
 	end
 	-- Hledani projde tisice mist a rada se obnovuje casto, proto si vysledek pamatuje, dokud se rozlozeni nezmeni.
-	-- koupena = parcela, kterou si hrac teprve koupi: jak by to dopadlo s ni (plna neporadku).
 	local pametMista: { [string]: { kde: string, kusy: { Stavby.Kus } } } = {}
 	local otiskMista = ""
-	local function kdeStavet(s: Stav, typ: string, koupena: number?): (string, { Stavby.Kus })
+	local function kdeStavet(s: Stav, typ: string): (string, { Stavby.Kus })
 		local casti = { table.concat(s.zony, ",") }
 		for _, h in s.habitaty do
 			table.insert(casti, `h{h.o}:{h.x}:{h.z}:{h.uroven}`)
@@ -1082,19 +993,12 @@ function Hud.start()
 			otiskMista = otisk
 			table.clear(pametMista)
 		end
-		local klic = if koupena then `{typ}+{koupena}` else typ
-		local znam = pametMista[klic]
+		local znam = pametMista[typ]
 		if znam then
 			return znam.kde, znam.kusy
 		end
-		local r = s :: any
-		if koupena then
-			r = table.clone(s) :: any
-			r.zony = table.clone(s.zony)
-			r.zony[koupena] = Zony.PLNA
-		end
-		local kde, kusy = hledatMisto(r, typ)
-		pametMista[klic] = { kde = kde, kusy = kusy }
+		local kde, kusy = hledatMisto(s :: any, typ)
+		pametMista[typ] = { kde = kde, kusy = kusy }
 		return kde, kusy
 	end
 	-- Kusy neporadku, ktere rada prave chce odklidit, sviti (jen u tohoto hrace). Ostatni kusy nechava byt.
@@ -1148,13 +1052,13 @@ function Hud.start()
 			return nil, nil
 		elseif kde == "uklid" then
 			kusyRady = kusy
-			return Texty.radaMistoUklid(co), "Build"
+			return Rady.mistoUklid(co), "Krumpac"
 		end
 		for zona = 1, #s.zony do
 			if Zony.lzeKoupit(s.zony, zona) then
 				local cena = Zony.cena(zona) or 0
 				if zlato() >= cena then
-					return Texty.radaParcela(cena, kdeStavet(s, typ, zona) ~= "ano"), "Zamek"
+					return Rady.parcela(cena), "Zamek"
 				end
 				return setrit(s, cena, Texty.CIL_PARCELA)
 			end
@@ -1174,7 +1078,7 @@ function Hud.start()
 				if Zony.lzeKoupit(s.zony, zona) then
 					local cena = Zony.cena(zona) or 0
 					if zlato() >= cena then
-						return Texty.radaRuinaParcela(typ == "arena", cena, zona == zonaRuiny), "Zamek"
+						return Rady.ruinaParcela(cena, zona == zonaRuiny), "Zamek"
 					end
 					return setrit(s, cena, Texty.CIL_PARCELA)
 				end
@@ -1186,18 +1090,18 @@ function Hud.start()
 			return nil, nil
 		end
 		kusyRady = kusy
-		return Texty.radaRuinaUklid(typ == "arena"), "Build"
+		return Rady.ruinaUklid(typ == "arena"), "Krumpac"
 	end
 	-- Krizenec smi do habitatu obou svych zivlu, rada jmenuje oba
 	local function chybiDomov(druh: Druhy.Druh): string
 		local druhy = druh.elementy[2]
-		return Texty.chybiHabitat(Druhy.JMENA_ELEMENTU[druh.elementy[1]], if druhy then Druhy.JMENA_ELEMENTU[druhy] else nil)
+		return Rady.chybiDomov(Druhy.JMENA_ELEMENTU[druh.elementy[1]], if druhy then Druhy.JMENA_ELEMENTU[druhy] else nil)
 	end
 	-- Rada pro hrace, ktery uz ma mazlicka (zadani 20. 12.: v kazde chvili prave jedna dalsi vec a ta jde udelat).
 	-- Poradi: 1. co uz ceka hotove (vejce na vezi, vejce v chovne, plna pokladna, zaplaceny usek mostu,
 	-- sklizen, krmeni), 2. dalsi cil hry popořadě (arena a prvni souboj od juniora, prvni usek mostu, druhe
 	-- vejce, chovna a prvni krizeni se dvema dorostlymi, dalsi useky mostu, pristav), 3. farma.
-	-- Na cil, na ktery hrac jeste nema zlato, rada rekne setrit (Texty.radaSetri), at nemiri na neco, co nejde.
+	-- Na cil, na ktery hrac jeste nema zlato, rada rekne setrit (Rady.setri), at nemiri na neco, co nejde.
 	-- Vraci text a obrazek rady.
 	-- Cedule dalsiho useku mostu ve svete: model Bridge_<usek> stavi Uklid.postavitMosty. Atribut Kupovat
 	-- rika, jestli server usek proda (Uklid.coBraniUseku), ploska Pad lezi u cedule. Kdyz model u klienta
@@ -1265,7 +1169,7 @@ function Hud.start()
 		end
 		local jinde = stojim ~= nil and naFarme ~= nil and naFarme ~= stojim
 		local popis = if jinde and naFarme then Config.OSTROVY[naFarme] else nil
-		return Texty.radaZasad(kdy, nej.jmeno, if popis then popis.jmeno else nil), "Farma"
+		return Rady.zasad(kdy, nej.jmeno, if popis then popis.jmeno else nil), "Farma"
 	end
 	-- Pozvanka do pristavu (T47, nalez 2): jen jednou za relaci, POZVANKA sekund na obrazovce, a ne po ceste lodi
 	local POZVANKA = 30
@@ -1309,12 +1213,12 @@ function Hud.start()
 		if stojim and stojim > 1 and ma[stojim] and (videnaRada[stojim] or 0) < RADA_OSTROVA and prazdny(stojim) then
 			cekaRadaOstrova = true
 			ostrovRady = stojim
-			return Texty.radaNovyOstrov(stojim, Config.OSTROVY[stojim].jmeno), "Build"
+			return Rady.novyOstrov(stojim, Config.OSTROVY[stojim].jmeno), "Build"
 		end
 		for o, kdy in odemcenV do
 			if (videnaRada[o] or 0) < RADA_OSTROVA and ted - kdy < CEKANI_NA_PRICHOD and prazdny(o) then
 				cekaRadaOstrova = true
-				return Texty.radaPrejdiMost(Config.OSTROVY[o].jmeno), "Most"
+				return Rady.prejdiMost(Config.OSTROVY[o].jmeno), "Most"
 			end
 		end
 		return nil, nil
@@ -1369,7 +1273,7 @@ function Hud.start()
 		local cenaUseku = if usek then Mosty.cena(usek) else nil
 		-- Hrac stoji u cedule se zlatem na usek: rada ho neposila jinam (ani k vejci nebo na farmu)
 		if ostrov and cenaUseku and uCedule and mam >= cenaUseku then
-			return Texty.radaMostTady(ostrov.jmeno), "Most"
+			return Rady.mostTady(ostrov.jmeno), "Most"
 		end
 		-- Prvni usek mostu na druhy ostrov: cedule ho proda s mazlickem a celym koupenym Farmlandem,
 		-- i kdyz hrac jeste nevyhral prvni zkousku (Uklid.coBraniUseku). Do N2 cekal na prvni vyhru.
@@ -1387,7 +1291,7 @@ function Hud.start()
 				local druh = if vejce and zbyvaV(vejce) == 0 then Druhy.najit(vejce.druh) else nil
 				if druh then
 					if maDomov(s, druh) then
-						return Texty.RADA_VYLIHNI, "Hrad"
+						return Rady.VYLIHNI, "Hrad"
 					end
 					return chybiDomov(druh), "Build"
 				end
@@ -1398,19 +1302,19 @@ function Hud.start()
 		if k and zbyvaKrizeni() == 0 then
 			local druh = if k.druh then Druhy.najit(k.druh) else nil
 			if druh and muzeVejce(druh) then
-				return Texty.RADA_VEJCE_V_CHOVNE, "Krizeni"
+				return Rady.VEJCE_V_CHOVNE, "Krizeni"
 			elseif druh and volneHnizdo() then
 				return chybiDomov(druh), "Build"
 			end
 		end
 		if plnyHabitat(s) then
-			return Texty.PLNY_HABITAT, "Zlato"
+			return Rady.PLNY_HABITAT, "Zlato"
 		end
 		-- Arena stoji, mazlicek je junior a hrac jeste nebojoval: prvni souboj ma prednost pred sklizni a krmenim
 		-- (hrac za arenu prave zaplatil a ceka na ni). Mladsi mazlicek jde nejdriv pres farmu.
 		-- Kdyz ma hrac zlato na prvni usek mostu, prvni souboj pocka: rada ho nejdriv posle na rozcesti.
 		if s.patro == 0 and s.arena and nejvyssi >= Druhy.LEVEL_KRIZENI and not maNaPrvni then
-			return Texty.RADA_BOJUJ, "Souboj"
+			return Rady.BOJUJ, "Souboj"
 		end
 		-- Farma: sklidit a nakrmit jde hned
 		local roste, zrale = false, false
@@ -1424,19 +1328,19 @@ function Hud.start()
 			end
 		end
 		if zrale then
-			return Texty.RADA_SKLID, "Farma"
+			return Rady.SKLID, "Farma"
 		end
 		if jdeKrmit and s.jidlo >= Config.TVOROVE.JIDLA_NA_KRMENI then
-			return if mladat > 0 then Texty.RADA_NAKRM else Texty.RADA_NAKRM_DAL, "Sbirka"
+			return if mladat > 0 then Rady.NAKRM else Rady.NAKRM_DAL, "Sbirka"
 		end
 		if ostrov and maNaPrvni then
-			return Texty.radaMostHud(ostrov.jmeno), "Most"
+			return Rady.most(ostrov.jmeno), "Most"
 		end
 		if s.patro == 0 then
 			-- Prvni souboj: bez areny se nebojuje. Arenu radime az juniorovi (nebo kdyz ji hrac ma v zasobe).
 			if s.arena then
 				if nejvyssi > 1 then
-					return Texty.RADA_BOJUJ, "Souboj"
+					return Rady.BOJUJ, "Souboj"
 				end
 			elseif s.arenaZdarma then
 				-- Stary profil s arenou v zasobe ji postavi v Build zdarma
@@ -1444,7 +1348,7 @@ function Hud.start()
 				if misto then
 					return misto, obrazekMista
 				end
-				return Texty.radaArena(0), "Build"
+				return Rady.arena, "Build"
 			elseif nejvyssi >= Druhy.LEVEL_KRIZENI then
 				-- Arena se nekupuje: rada vede k parcele s ruinou a potom ke kusum, ktere na ni lezi (N8)
 				local kRuine, obrazekRuiny = radaRuina(s, "arena")
@@ -1487,10 +1391,10 @@ function Hud.start()
 						if misto then
 							return misto, obrazekMista
 						end
-						return Texty.radaDruhyHabitat(zivel, cena), "Build"
+						return Rady.druhyHabitat(zivel, cena), "Build"
 					end
 					if mam >= cenaVejce then
-						return Texty.radaDruheVejce(zivel), "Obchod"
+						return Rady.druheVejce(zivel), "Obchod"
 					end
 					return setrit(s, cenaVejce, Texty.cilVejce(zivel))
 				end
@@ -1504,14 +1408,14 @@ function Hud.start()
 						if misto then
 							return misto, obrazekMista
 						end
-						return Texty.radaChovna(0), "Build"
+						return Rady.chovna, "Build"
 					end
 					-- Chovna se nekupuje: rada vede k parcele s ruinou a potom ke kusum, ktere na ni lezi (N8)
 					local kRuine, obrazekRuiny = radaRuina(s, "chovna")
-					return kRuine or Texty.radaRuinaUklid(false), obrazekRuiny or "Build"
+					return kRuine or Rady.ruinaUklid(false), obrazekRuiny or "Krumpac"
 				end
 				if mam >= Boj.CENA_KRIZENI then
-					return Texty.RADA_KRIZ, "Krizeni"
+					return Rady.KRIZ, "Krizeni"
 				end
 				return setrit(s, Boj.CENA_KRIZENI, Texty.CIL_KRIZENI)
 			end
@@ -1522,7 +1426,7 @@ function Hud.start()
 		if mladat == 0 and not (lihneSe and dorostlych < 2) then
 			-- Dalsi usek mostu, kdyz na nej hrac ma (i pred prvni vyhrou)
 			if ostrov and usek and cenaUseku and mam >= cenaUseku then
-				return Texty.radaMostHud(ostrov.jmeno), "Most"
+				return Rady.most(ostrov.jmeno), "Most"
 			end
 			-- Rozestaveny most, na dalsi dil hrac jeste nema: setrit a rict, kolik chybi (T47, nalez 2)
 			if ostrov and usek and cenaUseku and Mosty.uklizeno(mosty, dalsiOstrov) > 0 then
@@ -1530,11 +1434,11 @@ function Hud.start()
 					return setrit(s, cenaUseku, Texty.CIL_DIL_MOSTU)
 				end
 				setriSe = true
-				return Texty.radaSetriMost(ostrov.jmeno, cenaUseku - mam), "Zlato"
+				return Rady.setriMost(ostrov.jmeno, cenaUseku, cenaUseku - mam), "Zlato"
 			end
 			-- Pozvanka do pristavu po prvni vyhre (jen dokud hrac nema zadnou melodii a jen jednou, POZVANKA sekund)
 			if s.patro > 0 and (hrac:GetAttribute("Melodii") or 0) == 0 and pozvankaVidet < POZVANKA then
-				return Texty.RADA_PRISTAV, "Pristav"
+				return Rady.PRISTAV, "Pristav"
 			end
 		end
 		-- Farma: jidlo na dalsi rust
@@ -1542,10 +1446,10 @@ function Hud.start()
 			return nil, nil
 		end
 		if roste then
-			return Texty.RADA_ROSTE, "Zlato"
+			return Rady.ROSTE, "Zlato"
 		end
 		if s.zahonu == 0 then
-			return Texty.RADA_ZAHON, "Build"
+			return Rady.ZAHON, "Build"
 		end
 		if mam >= Plodiny.SEZNAM[1].cena then
 			if lihneSe and mladat == 0 then
@@ -1556,10 +1460,10 @@ function Hud.start()
 		if cekaZlata(s) >= Plodiny.SEZNAM[1].cena then
 			local jak = zpusobSberu()
 			if jak ~= "" then
-				return if jak == "vse" then Texty.RADA_VYBER_ZLATO else Texty.RADA_VYBER_MINCE, "Zlato"
+				return if jak == "vse" then Rady.VYBER_ZLATO else Rady.VYBER_MINCE, "Zlato"
 			end
 		end
-		return Texty.RADA_CEKEJ, "Zlato"
+		return Rady.CEKEJ, "Krumpac"
 	end
 	table.insert(obnovovace, function()
 		local s = stav
@@ -1581,18 +1485,18 @@ function Hud.start()
 		end
 		local nese = s.nese ~= nil and s.nese ~= ""
 		if hostitel then
-			napoveda = Texty.navsteva(hostitel.DisplayName)
+			napoveda = Rady.navsteva(hostitel.DisplayName)
 		elseif nese and s.startHotov ~= false then
 			-- Vejce ze skalky v mori (Systems/Skalky) nebo prvni vejce: donest do veze
-			napoveda = if volneHnizdo() then Texty.RADA_NES_DONES else Texty.RADA_NES_PLNO
+			napoveda = if volneHnizdo() then Rady.NES_DONES else Rady.NES_PLNO
 		elseif #s.tvorove == 0 then
-			napoveda = if s.startHotov == false and not nese then Texty.RADA_VEZMI_VEJCE
-				elseif nese then (if volneHnizdo() then Texty.RADA_NES_DONES else Texty.RADA_NES_PLNO)
-				elseif #s.habitaty == 0 then Texty.radaHabitat(zivelVejce(s))
-				elseif zbyva == nil then Texty.RADA_KUP_VEJCE
-				elseif zbyva > 0 then (if s.zahonu == 0 then Texty.RADA_LIHNE_SE_ZAHON else Texty.RADA_LIHNE_SE)
-				else Texty.RADA_VYLIHNI
-			if napoveda == Texty.RADA_LIHNE_SE then
+			napoveda = if s.startHotov == false and not nese then Rady.VEZMI_VEJCE
+				elseif nese then (if volneHnizdo() then Rady.NES_DONES else Rady.NES_PLNO)
+				elseif #s.habitaty == 0 then Rady.habitat(zivelVejce(s))
+				elseif zbyva == nil then Rady.KUP_VEJCE
+				elseif zbyva > 0 then (if s.zahonu == 0 then Rady.LIHNE_SE_ZAHON else nil)
+				else Rady.VYLIHNI
+			if napoveda == nil then -- vejce se lihne a farma stoji: zasadit
 				napoveda, obrazek = radaSetby(s, "lihne")
 			end
 		else
@@ -1605,7 +1509,7 @@ function Hud.start()
 			end
 			-- Hrac nema co delat (nic, nebo jen ceka na zlato ci urodu): obcas ho rada posle pro vejce na skalky
 			-- v mori. Az po prvnim juniorovi, s prazdnymi hnizdy a jen kdyz na nektere skalce vejce ceka.
-			local cekani = napoveda == Texty.RADA_CEKEJ or napoveda == Texty.RADA_ROSTE or setriSe
+			local cekani = napoveda == Rady.CEKEJ or napoveda == Rady.ROSTE or setriSe
 			local necinny = napoveda == nil or (cekani and os.clock() % 45 < 15)
 			if necinny and s.skalky and vajec(s) == 0 and volneHnizdo() then
 				local junior, ceka = false, false
@@ -1622,7 +1526,7 @@ function Hud.start()
 					end
 				end
 				if junior and ceka then
-					napoveda, obrazek = Texty.RADA_SKALKY, "Hnizdo"
+					napoveda, obrazek = Rady.SKALKY, "Hnizdo"
 				end
 			end
 		end
@@ -1637,27 +1541,23 @@ function Hud.start()
 			local odkud, velikost = rada.AbsolutePosition, rada.AbsoluteSize
 			podPanelem = odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
 		end
-		rada.Visible = napoveda ~= nil and hrac:GetAttribute("VPristavu") ~= true and not Okna.jeOtevrene() and not scena and not podPanelem
-		if napoveda and rada.Visible then
-			-- Nova rada poskoci a na chvili ma zlaty okraj, at si ji hrac vsimne
-			if pokyn.Text ~= napoveda then
-				pokyn.Text = napoveda
-				Styl.poskocit(rada, 1.08)
-				Styl.poskocit(obrazekRady, 1.6, 0.08)
-				okrajRady.Color = Styl.ZLATA
-				TweenService:Create(okrajRady, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Color = TMAVA }):Play()
-			end
-			Obrazky.nastav(obrazekRady, if hostitel then "Domu" else obrazek or obrazkyRad[napoveda] or "Build")
-		end
+		local smi = hrac:GetAttribute("VPristavu") ~= true and not Okna.jeOtevrene() and not scena and not podPanelem and gui.Enabled and plocha.Visible
+		local klic = if hostitel then "Domu" else obrazek or (if napoveda then obrazkyRad[napoveda] else nil) or "Build"
+		local naOcich = karta.obnovit(napoveda, klic, smi) -- rada, kterou hrac prave vidi (stara jeste muze slavit)
+		local citac = if naOcich then string.split(naOcich, "\n")[3] else nil
+		radiDlazdici = if not citac or naOcich ~= napoveda or not karta.rozbalena() then nil
+			elseif citac == "vajec" then (if klic == "Obchod" then "Obchod" else nil)
+			elseif citac == "budov" then (if klic == "Build" then "Build" else nil)
+			else DLAZDICE_RAD[citac]
 		-- Rady, ktere se ukazuji jen jednou, pocitaji cas na obrazovce (obnovuje se petkrat za sekundu)
 		local ted = os.clock()
 		local ubehlo = math.min(ted - radaNaposled, 0.5)
 		radaNaposled = ted
-		if rada.Visible and napoveda == Texty.RADA_PRISTAV then
+		if naOcich == Rady.PRISTAV then
 			pozvankaVidet += ubehlo
 		end
 		local oKterem = ostrovRady
-		if rada.Visible and oKterem and napoveda == Texty.radaNovyOstrov(oKterem, Config.OSTROVY[oKterem].jmeno) then
+		if oKterem and naOcich == Rady.novyOstrov(oKterem, Config.OSTROVY[oKterem].jmeno) then
 			videnaRada[oKterem] = (videnaRada[oKterem] or 0) + ubehlo
 		end
 		if hrac:GetAttribute("VPristavu") == true then

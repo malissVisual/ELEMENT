@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
 local Blackwake = require(ReplicatedStorage.Shared.Blackwake)
 local Molo = require(ReplicatedStorage.Shared.Molo)
@@ -84,7 +85,7 @@ local function cestovat(hrac: Player, kam: unknown, koho: unknown)
 		return
 	end
 	if kam == "navsteva" then
-		local hostitel = if typeof(koho) == "number" then Players:GetPlayerByUserId(koho) else nil
+		local hostitel = if typeof(koho) == "number" and koho % 1 == 0 then Players:GetPlayerByUserId(koho) else nil
 		if hostitel then
 			Pristav.navstivit(hrac, hostitel)
 		end
@@ -117,8 +118,12 @@ function Pristav.navstivit(hrac: Player, hostitel: Player)
 	if not postava or not ostrov or not ostrov.platny or not clovek or clovek.Health <= 0 then
 		return
 	end
-	if Parkour.lovi(hrac) or not Molo.jeNaMole(postava:GetPivot().Position) then
-		return -- nastupuje se jen z mola
+	if Parkour.lovi(hrac) then
+		return
+	end
+	-- Z okna Islands se pluje odkudkoli, bez nej se nastupuje jen z mola
+	if not Config.PROTOTYP.NAVSTEVY and not Molo.jeNaMole(postava:GetPivot().Position) then
+		return
 	end
 	clovek.Sit = false
 	postava:PivotTo(ostrov.spawn.CFrame * CFrame.new(0, 4, 0))

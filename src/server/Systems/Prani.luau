@@ -232,7 +232,8 @@ local function tik(hrac: Player, dt: number)
 end
 
 local function pohladit(kdo: Player, majitelId: unknown, id: unknown)
-	if typeof(majitelId) ~= "number" or typeof(id) ~= "number" then
+	-- Cele cislo: zlomek, NaN ani nekonecno nepatri do GetPlayerByUserId
+	if typeof(majitelId) ~= "number" or majitelId % 1 ~= 0 or typeof(id) ~= "number" then
 		return
 	end
 	local ted = os.clock()
@@ -258,7 +259,7 @@ local function pohladit(kdo: Player, majitelId: unknown, id: unknown)
 			end
 		end
 	end
-	Sit.zprava("Prani"):FireAllClients({ akce = "hladi", kdo = kdo.UserId, majitel = majitelId, tvor = id, zlato = zlato })
+	Sit.zprava("Prani"):FireAllClients({ akce = "hladi", kdo = kdo.UserId, majitel = majitel.UserId, tvor = id, zlato = zlato })
 	if kdo == majitel and not splnit(kdo, "pohladit", id) and ted - (xpKdy[kdo] or -Pravidla.XP_ODSTUP) >= Pravidla.XP_ODSTUP
 		and tvor.level < Config.TVOROVE.MAX_LEVEL then
 		xpKdy[kdo] = ted

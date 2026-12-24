@@ -6,6 +6,19 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.37.0",
+		nazev = "Friendly Isles",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Pristav", nazev = "Visit friends", popis = "See every island, sail over and leave a heart. Pets wave hello!" },
+			{ ikona = "Krizeni", nazev = "Pets at home", popis = "They eat from the bowl, play with toys and nap in their little house." },
+			{ ikona = "Zeme", nazev = "Your island lives", popis = "Bubbling lava, storm clouds, a castle fountain and cleaner signs." },
+			{ ikona = "Plachty", nazev = "Wild Egg Hunts", popis = "Shipwrecks, giant jellyfish, a stormy Kraken and a spyglass to watch friends run." },
+			{ ikona = "Zlato", nazev = "A livelier screen", popis = "Coins fly to your wallet and your own pet acts out the daily tasks!" },
+			{ ikona = "Souboj", nazev = "Victory party", popis = "Rewards fly in after a win, and the Dojo shows every attack live before you buy it." },
+		},
+	},
+	{
 		verze = "0.36.0",
 		nazev = "Pet Party",
 		den = "Dec 24",

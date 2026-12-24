@@ -3,8 +3,10 @@
 -- Tri celky ve stejnem stylu jako domovske ostrovy:
 --   1) kuly kolem okraje s lucernami a snurou praporku (jako cesty a ploty parcel),
 --   2) kamenna hradba se dvema vezemi za varhanami (jako vez s hnizdy) s praporci,
---   3) tmave podium pod ctyrmi deskami, podpera vodniho kola a naklad u okraju.
--- Vsechno je jen na pohled. Veze, hradba a bedny koliduji, zbytek ne. O nicem nerozhoduje.
+--   3) tmave podium pod ctyrmi deskami, podpera vodniho kola a naklad u okraju,
+--   4) dva stanky, kotva s lany a vyhlidka s dalekohledem (24. 12.), odkud je videt na trate lovu vajec.
+-- Vsechno je jen na pohled. Veze, hradba, bedny, pulty a vyhlidka koliduji, zbytek ne. Prodavace, racky a
+-- vecerni svetla dela klient (Controllers/PristavZivot), dalekohled Controllers/Dalekohled. O nicem nerozhoduje.
 --
 -- Souradnice jsou mistni vzhledem k Molo.STRED: y = 0 je vrch prken, +Z miri k varhanam,
 -- -Z k mistum, kde hraci vystupuji (polomer 28) a kde kotvi jejich cluny (polomer 46).
@@ -17,6 +19,14 @@ local rgb = Color3.fromRGB
 
 -- Osa vodniho kola. Lopatky jsou siroke 3,4: o 4,5 studu za okrajem prken uz nezasahuji do lemu mola.
 Nabrezi.KOLO = Vector3.new(-(Molo.POLOMER + 4.5), 2.5, 6)
+-- Stanky: kde stoji prodavac (za pultem, celem k -Z) a kdo to je. Cte to Controllers/PristavZivot.
+Nabrezi.STANKY = {
+	{ kdo = "kachna", misto = CFrame.lookAt(Vector3.new(-23, 0, -20), Vector3.new(0, 0, -6)) },
+	{ kdo = "krab", misto = CFrame.lookAt(Vector3.new(-26, 0, 9.5), Vector3.new(-4, 0, -8)) },
+}
+-- Vyhlidka vpravo vpredu: stred podlahy a jeji vyska. Od schodu vede cesta mimo mista, kde hraci vystupuji.
+Nabrezi.VYHLIDKA = Vector3.new(22.5, 7, -20.75)
+Nabrezi.DALEKOHLED = Vector3.new(25.6, 7, -18.2)
 -- Vrch podia. Desky se znaky lezi na nem (Pristav je o tolik zveda).
 Nabrezi.VRCH_PODIA = 0.14
 
@@ -29,6 +39,7 @@ local DREVO = rgb(120, 84, 56)
 local DREVO_TMAVE = rgb(96, 66, 46)
 local DREVO_SVETLE = rgb(214, 170, 110)
 local PODIUM = rgb(150, 100, 62)
+local FOSNY = rgb(186, 138, 86)
 local STRISKA = rgb(96, 60, 44)
 local PROVAZ = rgb(232, 208, 150)
 local ZARE = rgb(255, 215, 136)
@@ -222,6 +233,115 @@ local function naklad(rodic: Instance, stred: CFrame)
 	end
 end
 
+-- 4) Stanek (27 dilu). m = stred na prknech, pult je na strane -Z. ryby = pult s rybami, jinak s vejci.
+local function stanek(rodic: Instance, m: CFrame, barva: Color3, ryby: boolean)
+	kvadr(rodic, "Counter", m, 0, -1.6, 0, 2.5, 7.2, 1.3, DREVO)
+	kvadr(rodic, "CounterTop", m, 0, -1.7, 2.5, 2.8, 7.8, 2.1, DREVO_SVETLE)
+	kvadr(rodic, "Shelf", m, 0, 3.2, 0, 3.4, 7, 0.9, DREVO_TMAVE)
+	for _, sx in { -1, 1 } do
+		ozdoba(kvadr(rodic, "StallPost", m, sx * 3.7, -2.3, 0, 6.4, 0.5, 0.5, DREVO_TMAVE))
+		ozdoba(kvadr(rodic, "StallPost", m, sx * 3.7, 2.6, 0, 7.4, 0.5, 0.5, DREVO_TMAVE))
+	end
+	-- Prouzkovana strecha se svazuje k zakaznikum a vpredu visi zoubky
+	for i = -3, 2 do
+		local x = (i + 0.5) * 1.5
+		local pruh = if i % 2 == 0 then barva else KREM
+		ozdoba(Studs.dil(rodic, "Awning", m * CFrame.new(x, 7.05, -0.1) * CFrame.Angles(-0.17, 0, 0), Vector3.new(1.5, 0.3, 6.6), pruh))
+		ozdoba(kvadr(rodic, "AwningFlap", m, x, -3.3, if i % 2 == 0 then 5.6 else 5.8, 6.5, 1.5, 0.25, pruh)).CastShadow = false
+	end
+	if ryby then
+		for i = -1, 1 do
+			local ryba = m * CFrame.new(i * 2.1, 3.05, -1.8) * CFrame.Angles(0, 0.5 + i * 0.2, 0)
+			ozdoba(Studs.dil(rodic, "Fish", ryba, Vector3.new(0.8, 0.5, 1.6), if i == 0 then ZLUTA else MED)).CastShadow = false
+			ozdoba(Studs.dil(rodic, "FishTail", ryba * CFrame.new(0, 0, 1.05), Vector3.new(1.1, 0.4, 0.5), CERVENA)).CastShadow = false
+		end
+	else
+		for i = -1, 1 do
+			local barvaVejce = if i == -1 then CERVENA elseif i == 0 then ZLUTA else MED
+			ozdoba(kvadr(rodic, "ToyEgg", m, i * 2.1, -1.8, 2.8, 4, 1.1, 1.1, barvaVejce)).CastShadow = false
+			ozdoba(kvadr(rodic, "ToyEggTip", m, i * 2.1, -1.8, 4, 4.5, 0.7, 0.7, KREM)).CastShadow = false
+		end
+	end
+	ozdoba(kvadr(rodic, "ShelfBox", m, -1.8, 3.2, 3.4, 4.6, 1.6, 0.9, ZLUTA)).CastShadow = false
+	ozdoba(kvadr(rodic, "ShelfBox", m, 1.6, 3.2, 3.4, 4.9, 1.3, 0.9, MED)).CastShadow = false
+end
+
+-- Vyhlidka na kulech se schody, zabradlim, lavickou, prouzkovanou strechou a dalekohledem (asi 45 dilu)
+local function vyhlidka(rodic: Instance, stred: CFrame)
+	local VRCH = Nabrezi.VYHLIDKA.Y
+	local m = stred * CFrame.new(Nabrezi.VYHLIDKA.X, 0, Nabrezi.VYHLIDKA.Z)
+	kvadr(rodic, "LookoutFloor", m, 0, 0, VRCH - 0.6, VRCH, 10, 8.5, FOSNY)
+	ozdoba(kvadr(rodic, "LookoutRim", m, 0, 0, VRCH - 1.1, VRCH - 0.6, 10.6, 9.1, MODRA))
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			ozdoba(kvadr(rodic, "LookoutLeg", m, sx * 4.4, sz * 3.6, 0, VRCH - 1.1, 1, 1, DREVO_TMAVE))
+			ozdoba(kvadr(rodic, "RoofPost", m, sx * 4.7, sz * 3.95, VRCH, VRCH + 7.6, 0.6, 0.6, DREVO_TMAVE))
+		end
+	end
+	-- Schody vedou podel okraje mola k -X, kazdy o jeden stud vys
+	local SCHODU = VRCH - 1
+	for i = 1, SCHODU do
+		kvadr(rodic, "LookoutStep", m, -5 - (SCHODU - i + 0.5) * 1.5, -2, i - 0.5, i, 1.7, 4, if i % 2 == 0 then FOSNY else DREVO_SVETLE)
+	end
+	for _, sz in { -1, 1 } do
+		local dole = (m * CFrame.new(-5 - SCHODU * 1.5, -0.3, -2 + sz * 1.7)).Position
+		local nahore = (m * CFrame.new(-5, VRCH - 0.7, -2 + sz * 1.7)).Position
+		ozdoba(tram(rodic, "StepBeam", dole, nahore, 0.5, 0.7, DREVO_TMAVE))
+	end
+	-- Zabradli drzi divaky nahore, otevrene je jen ke schodum
+	kvadr(rodic, "LookoutRail", m, 4.8, 0, VRCH + 2, VRCH + 2.5, 0.5, 8.4, DREVO_SVETLE)
+	kvadr(rodic, "LookoutRail", m, 0, -4.05, VRCH + 2, VRCH + 2.5, 9.2, 0.5, DREVO_SVETLE)
+	kvadr(rodic, "LookoutRail", m, 0, 4.05, VRCH + 2, VRCH + 2.5, 9.2, 0.5, DREVO_SVETLE)
+	kvadr(rodic, "LookoutRail", m, -4.8, 2.1, VRCH + 2, VRCH + 2.5, 0.5, 3.6, DREVO_SVETLE)
+	for _, p in { Vector2.new(0, -4.05), Vector2.new(0, 4.05), Vector2.new(4.8, 0), Vector2.new(-4.8, 0.3) } do
+		ozdoba(kvadr(rodic, "RailPost", m, p.X, p.Y, VRCH, VRCH + 2, 0.5, 0.5, DREVO_TMAVE))
+	end
+	kvadr(rodic, "Bench", m, 1.2, -3, VRCH + 1, VRCH + 1.4, 5.6, 1.3, PODIUM)
+	for _, sx in { -1, 1 } do
+		ozdoba(kvadr(rodic, "BenchLeg", m, 1.2 + sx * 2.2, -3, VRCH, VRCH + 1, 0.5, 1, DREVO_TMAVE))
+	end
+	for i = -2, 2 do
+		ozdoba(kvadr(rodic, "LookoutRoof", m, i * 2.3, 0, VRCH + 7.6, VRCH + 8.1, 2.3, 10, if i % 2 == 0 then MED else KREM))
+	end
+	ozdoba(kvadr(rodic, "LookoutRoofTop", m, 0, 0, VRCH + 8.1, VRCH + 8.8, 6.9, 5.6, MED))
+	lucerna(rodic, m * CFrame.new(-4.7, 0, 3.95), VRCH + 2.6)
+	-- Dalekohled na trojnozce miri mezi dve trate na strane +X
+	local dal = Instance.new("Model")
+	dal.Name = "Spyglass"
+	local pata = stred * CFrame.new(Nabrezi.DALEKOHLED)
+	local mireni = CFrame.lookAt(pata.Position + Vector3.new(0, 3.2, 0), pata.Position + Vector3.new(8, 4.6, 5))
+	for i = 0, 2 do
+		local uhel = i * 2 * math.pi / 3
+		local noha = pata.Position + Vector3.new(math.cos(uhel) * 1, 0, math.sin(uhel) * 1)
+		ozdoba(tram(dal, "Leg", noha, pata.Position + Vector3.new(0, 3, 0), 0.3, 0.3, DREVO_TMAVE))
+	end
+	ozdoba(Studs.dil(dal, "Tube", mireni, Vector3.new(0.9, 0.9, 2.4), ZLUTA))
+	ozdoba(Studs.dil(dal, "TubeFront", mireni * CFrame.new(0, 0, -1.9), Vector3.new(1.25, 1.25, 1.6), MODRA))
+	hladky(dal, "Lens", mireni * CFrame.new(0, 0, -2.74), Vector3.new(0.9, 0.9, 0.1), rgb(150, 226, 255), Enum.Material.Neon)
+	dal.Parent = rodic
+end
+
+-- Stara kotva, smotana lana a bedny u stanku (15 dilu)
+local function vybaveni(rodic: Instance, stred: CFrame)
+	local kotva = stred * CFrame.new(8, 0, -33.5) * CFrame.Angles(0, 0.5, 0.2)
+	ozdoba(kvadr(rodic, "Anchor", kotva, 0, 0, 0.4, 5.6, 0.9, 0.9, KAMEN_TMAVY))
+	ozdoba(kvadr(rodic, "Anchor", kotva, 0, 0, 4.4, 5.1, 3.4, 0.8, KAMEN_TMAVY))
+	ozdoba(kvadr(rodic, "Anchor", kotva, 0, 0, 0, 0.9, 4.4, 0.9, KAMEN_TMAVY))
+	for _, sx in { -1, 1 } do
+		ozdoba(kvadr(rodic, "Anchor", kotva, sx * 2.3, 0, 0.6, 2, 0.9, 0.9, KAMEN_TMAVY))
+	end
+	for i, misto in { Vector3.new(-9, 0, -33), Vector3.new(30, 0, -10.5) } do
+		for k = 0, 2 do
+			local prumer = 3 - k * 0.5
+			hladky(rodic, "RopeCoil", stred * CFrame.new(misto + Vector3.new(0, 0.25 + k * 0.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(0.5, prumer, prumer), if (k + i) % 2 == 0 then PROVAZ else DREVO_SVETLE, nil, Enum.PartType.Cylinder)
+		end
+	end
+	local bedny = stred * CFrame.new(-17, 0, -28) * CFrame.Angles(0, math.rad(-20), 0)
+	kvadr(rodic, "Crate", bedny, 0, 0, 0, 2.6, 2.6, 2.6, DREVO_SVETLE)
+	kvadr(rodic, "Crate", bedny, -3, 0.4, 0, 2.2, 2.2, 2.2, PODIUM)
+	ozdoba(kvadr(rodic, "CrateFish", bedny, 0, 0, 2.6, 3.1, 1.8, 0.9, MED)).CastShadow = false
+end
+
 -- Postavi vsechno do modelu Decor uvnitr pristavu. stred = Molo.STRED.
 function Nabrezi.postavit(pristav: Instance, stred: CFrame): Model
 	local model = Instance.new("Model")
@@ -230,6 +350,10 @@ function Nabrezi.postavit(pristav: Instance, stred: CFrame): Model
 	hradba(model, stred)
 	-- Stred mola zustava volny pro cestu na start.
 	naklad(model, stred)
+	stanek(model, stred * Nabrezi.STANKY[1].misto, CERVENA, true)
+	stanek(model, stred * Nabrezi.STANKY[2].misto, MED, false)
+	vyhlidka(model, stred)
+	vybaveni(model, stred)
 	model.WorldPivot = stred
 	model.Parent = pristav
 	return model

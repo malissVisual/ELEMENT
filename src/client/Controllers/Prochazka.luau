@@ -7,6 +7,9 @@
 -- hybe vnitrnim modelem Vzhled vzhledem k vnejsimu (ten se pri tom smi dal otacet).
 -- Sam si obcas sedne, protahne se, otrepe nebo usne; dva sousede si hraji na honenou nebo skacou.
 -- Vyrazy a pozy kresli client/PohybMazlicka (zij).
+-- Vybaveni vybehu (24. 12., mista dava shared/Vybehy v atributech modelu Home): po nakrmeni bezi k misce, obcas
+-- si dojde zakousnout sam nebo strka do hracky, unaveny zivne a jde spat ke dverim domecku. Dva sousede si
+-- hracku posilaji. Hracku a misku hybe Controllers/VybehyZivot, malickosti zivlu kresli client/ZivelMazlicka.
 -- Kdyz server model postavi znovu (krmeni zvedlo uroven, pribyl soused, vybeh se vylepsil), mazlicek
 -- zustane stat tam, kde byl: polohu si pamatujeme podle jmena a novy model se na ni vrati.
 -- Atribut Rezie (os.clock(), do kdy) na modelu Tvor_<id>: po tu dobu mazlickem hybe nekdo jiny
@@ -16,11 +19,31 @@ local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Sceny = require(script.Parent.Parent.Sceny)
+local ZivelMazlicka = require(script.Parent.Parent.ZivelMazlicka)
+local VybehyZivot = require(script.Parent.VybehyZivot)
 
 local Prochazka = {}
 
 -- Hra dvou sousedu: napred vyzva, pak honena (v pulce se role vymeni) nebo skakani, nakonec radost
-type Hra = { a: Model, b: Model, honena: boolean, od: number, konec: number }
+-- (domov = hraji si s hrackou vybehu: a do ni strka, b ji vraci; kop = kdy a strci priste, 0 = jeste jdou na mista)
+type Hra = { a: Model, b: Model, honena: boolean, od: number, konec: number, domov: Model?, kop: number, kopnuto: number, cyklus: number }
+
+-- Kam se mazlicek vypravil. x, z = kde bude stat, smer = kam se tam otoci
+type Vec = "miska" | "hracka" | "domecek"
+type Navsteva = {
+	druh: Vec,
+	domov: Model,
+	x: number,
+	z: number,
+	smer: number,
+	od: number,
+	radost: boolean, -- bezi k misce po nakrmeni
+	tam: boolean, -- uz dosel
+	konec: number,
+	kop: number, -- hracka: kdy strci priste a kolikrat jeste
+	kopu: number,
+}
+type Mista = { domov: Model, veci: { [string]: Vector3 } }
 
 type Chuze = {
 	x: number, -- kde mazlicek je (od stredu podlahy)
@@ -48,6 +71,11 @@ type Chuze = {
 	tuliOd: number,
 	tuliDo: number,
 	naklon: number, -- naklon tela pri mazleni
+	navsteva: Navsteva?,
+	vybrat: boolean, -- az doodpociva, vybere si, kam pujde
+	unaveny: boolean, -- zivnul a chce jit spat domu
+	poKrmeni: number, -- kdy po krmeni vyrazi k misce (0 = nekrmil ho nikdo)
+	vznosOd: number, -- vzdusny mazlicek se vznesl
 }
 
 local RYCHLOST = 2.4 -- studu za sekundu
@@ -59,8 +87,11 @@ local ZNOVU = 35 -- kdyz hrac zustava, prijde se znovu podivat
 local SKOK_TRVA = 0.42
 local DOHLED_HER = 60 -- dal od kamery si sousede nehraji
 local DOHLED = 170 -- dal od kamery se nic nehybe
+local ZDALEKA = 80 -- vybeh dal od kamery (a dal nez 40 studu od postavy) se hybe jen kazdy druhy krok
 local BEH_VEDLE = 9 -- s hracem podel plotu (prani behat)
 local TULENI_DAL = 26 -- dal od mazlicka uz postavu nesleduje
+local CESTA_NEJDEL = 9 -- kdyz za tolik sekund k misce nebo hracce nedojde, necha to byt
+local VZNOS_TRVA = 1.8
 local NAVAZAT = 0.6 -- model postaveny znovu do teto doby navaze na polohu predchoziho
 
 local hrac = Players.LocalPlayer
@@ -71,6 +102,9 @@ local pamet: { [string]: Chuze } = {}
 local nahoda = Random.new()
 -- Kdo si preje behat a s kym (Controllers/Prani): mazlicek bezi podel plotu soubezne s postavou
 local behaS: { [Model]: Model } = {}
+-- Vybaveni vybehu podle slozky Habitat_<id>, obnovuje ho najitVybehy
+local vybaveni: { [Instance]: Mista } = {}
+local MISTA = { miska = "Misto_Miska", hracka = "Misto_Hracka", domecek = "Misto_Domecek" }
 
 -- Nejkratsi rozdil dvou uhlu
 local function rozdil(a: number, b: number): number
@@ -127,13 +161,112 @@ local function jeNoc(): boolean
 	return hodin < 6 or hodin >= 18.4
 end
 
--- Dosel, kam chtel: co bude delat, nez zase vyrazi
-local function odpocinek(stav: Chuze, ted: number, blizko: boolean)
+-- Kde u veci stat. Miska a hracka: celem k plotu, tlamou u ni. Domecek: zady ve dverich (velky pred nimi).
+local function stanoviste(druh: Vec, misto: Vector3, polomer: number, vybeh: number): (number, number)
+	local x, z = misto.X, misto.Z
+	if druh == "domecek" then
+		local dal = 1 + polomer * (if polomer < 1.1 then 0.6 else 0.9)
+		x += 1.65 - math.sin(misto.Y) * dal -- stred domecku je 1,65 studu za mistem (shared/Vybehy)
+		z += -1.65 - math.cos(misto.Y) * dal
+	else
+		z += polomer - (if druh == "miska" then 1.4 else 0.6)
+	end
+	-- Maly mazlicek smi k misce o kousek bliz k plotu, nez kam se bezne chodi
+	return math.clamp(x, -vybeh, vybeh), math.clamp(z, -vybeh - 0.7, vybeh - 1.8)
+end
+
+-- Vypravi mazlicka k misce, hracce nebo domecku. false = vybeh ji nema nebo je u ni plno.
+local function vypravit(model: Model, stav: Chuze, druh: Vec, vybeh: number, sousede: { Model }, ted: number, radost: boolean): boolean
+	local slozka = model.Parent
+	local v = if slozka then vybaveni[slozka] else nil
+	local misto = v and v.veci[druh]
+	if not v or not misto or not v.domov.Parent then
+		return false
+	end
+	local x, z = stanoviste(druh, misto, stav.polomer, vybeh)
+	for _, soused in sousede do
+		local jiny = if soused ~= model then chuze[soused] else nil
+		if jiny then
+			local mez = ((stav.polomer + jiny.polomer) * ODSTUP) ^ 2
+			local jeho = jiny.navsteva
+			if (jiny.x - x) ^ 2 + (jiny.z - z) ^ 2 < mez or (jeho and (jeho.x - x) ^ 2 + (jeho.z - z) ^ 2 < mez) then
+				return false
+			end
+		end
+	end
+	stav.navsteva = {
+		druh = druh, domov = v.domov, x = x, z = z, smer = misto.Y, od = ted, radost = radost, tam = false, konec = 0, kop = 0, kopu = 0,
+	}
+	stav.cilX, stav.cilZ = x, z
+	stav.cinnost = nil
+	stav.vybrat = false
+	return true
+end
+
+-- Dosel na misto: jak dlouho tam zustane
+local function usaditU(n: Navsteva, ted: number)
+	n.tam = true
+	if n.druh == "miska" then
+		local doba = if n.radost then 4.3 else 3.4
+		n.konec = ted + doba
+		VybehyZivot.jist(n.domov, doba)
+	elseif n.druh == "hracka" then
+		n.kop = ted + 0.35
+		n.kopu = nahoda:NextInteger(2, 4)
+	else
+		n.konec = ted + (if jeNoc() then nahoda:NextNumber(20, 36) else nahoda:NextNumber(11, 18))
+	end
+end
+
+-- Odpocinul si: kam ted
+local function vybratCestu(model: Model, stav: Chuze, vybeh: number, sousede: { Model }, ted: number)
+	stav.vybrat = false
+	if stav.unaveny then
+		stav.unaveny = false
+		if not vypravit(model, stav, "domecek", vybeh, sousede, ted, false) then
+			-- V domecku uz nekdo je: usne tady
+			stav.cinnost = "spi"
+			stav.ceka = ted + nahoda:NextNumber(10, 22)
+		end
+		return
+	end
 	local los = nahoda:NextNumber()
-	local spanek = if blizko then 0 elseif jeNoc() then 0.75 else 0.14
+	if los < 0.16 then
+		vypravit(model, stav, "miska", vybeh, sousede, ted, false)
+	elseif los < 0.38 then
+		vypravit(model, stav, "hracka", vybeh, sousede, ted, false)
+	end
+end
+
+-- Dosel, kam chtel: co bude delat, nez zase vyrazi
+local function odpocinek(model: Model, stav: Chuze, ted: number, blizko: boolean)
+	stav.vybrat = true
+	if stav.kostra and not jeNoc() and nahoda:NextNumber() < 0.15 then
+		local kousek = ZivelMazlicka.predvest(model)
+		if kousek then
+			stav.cinnost = kousek.nalada
+			stav.ceka = ted + kousek.doba
+			if kousek.vznos then
+				stav.vznosOd = ted
+			end
+			return
+		end
+	end
+	local los = nahoda:NextNumber()
+	local slozka = model.Parent
+	local v = if slozka then vybaveni[slozka] else nil
+	local domecek = v ~= nil and v.veci.domecek ~= nil
+	-- S hracem pobliz usne jen doma v domecku
+	local spanek = if blizko and not domecek then 0
+		elseif jeNoc() then (if blizko then 0.35 else 0.75)
+		elseif blizko then 0.05
+		else 0.14
 	local cinnost: string? = nil
 	local doba = nahoda:NextNumber(1.2, 4)
-	if los < spanek then
+	if los < spanek and domecek then
+		cinnost, doba = "ziva", 1.4
+		stav.unaveny = true
+	elseif los < spanek then
 		cinnost, doba = "spi", nahoda:NextNumber(10, 22)
 	else
 		los = nahoda:NextNumber()
@@ -239,6 +372,11 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			tuliOd = 0,
 			tuliDo = 0,
 			naklon = 0,
+			navsteva = nil,
+			vybrat = true,
+			unaveny = false,
+			poKrmeni = 0,
+			vznosOd = -100,
 		}
 		novyCil(novy, vybeh)
 		-- Server model vymenil: mazlicek navaze tam, kde stal ten predchozi
@@ -256,6 +394,8 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			novy.pozorDo, novy.vyrazi, novy.kPlotu = minuly.pozorDo, minuly.vyrazi, minuly.kPlotu
 			novy.pozdravil, novy.uHrace = minuly.pozdravil, minuly.uHrace
 			novy.tuli, novy.tuliOd, novy.tuliDo = minuly.tuli, minuly.tuliOd, minuly.tuliDo
+			novy.navsteva, novy.vybrat, novy.unaveny = minuly.navsteva, minuly.vybrat, minuly.unaveny
+			novy.poKrmeni, novy.vznosOd = minuly.poKrmeni, minuly.vznosOd
 			minuly.kostra = nil
 			model:PivotTo(podlaha * CFrame.new(novy.x, 0, novy.z) * CFrame.Angles(0, novy.smer, 0))
 		end
@@ -271,7 +411,21 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		-- Po jidle se jeste oblizne na miste a k plotu hned zase nebezi
 		stav.ceka = math.max(stav.ceka, (rezie :: number) + 1.8)
 		stav.uHrace = ted
-		stav.pozdravil = math.max(stav.pozdravil, ted - ZNOVU + 8)
+		stav.pozdravil = math.max(stav.pozdravil, ted - ZNOVU + 12)
+		stav.navsteva = nil
+		stav.unaveny = false
+		stav.poKrmeni = (rezie :: number) + 1.1 -- az se oblizne
+	elseif stav.poKrmeni > 0 and ted >= stav.poKrmeni then
+		-- Hrac prave nasypal: hned k misce a radostne
+		stav.poKrmeni = 0
+		if ted >= stav.tuliDo and not behaS[model] and not stav.hra and vypravit(model, stav, "miska", vybeh, sousede, ted, true) then
+			stav.pozorDo, stav.kPlotu = 0, false
+			stav.ceka = ted
+			local n = stav.navsteva
+			if n then
+				VybehyZivot.nasypat(n.domov)
+			end
+		end
 	end
 	local predX, predZ = stav.x, stav.z
 	local cilSmer = stav.smer
@@ -283,8 +437,14 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			kHraci = kde
 			local prisel = ted - stav.uHrace > 1
 			stav.uHrace = ted
-			if ted - stav.pozdravil > (if prisel then 10 else ZNOVU) then
+			local hoduje = stav.navsteva ~= nil and stav.navsteva.radost
+			if ted - stav.pozdravil > (if prisel then 10 else ZNOVU) and not hoduje then
 				stav.pozdravil = ted
+				if stav.navsteva and stav.navsteva.tam and stav.navsteva.druh == "domecek" then
+					stav.cinnost = "spi" -- niz se podle toho nejdriv protahne
+				end
+				stav.navsteva = nil
+				stav.unaveny = false
 				zrusitHru(stav)
 				local spal = stav.cinnost == "spi"
 				stav.cinnost = nil
@@ -319,6 +479,8 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		if math.abs(kde.Y) < 12 and (kde.X - stav.x) ^ 2 + (kde.Z - stav.z) ^ 2 < TULENI_DAL * TULENI_DAL then
 			hostitel = kde
 			zrusitHru(stav)
+			stav.navsteva = nil
+			stav.unaveny = false
 			stav.cinnost = nil
 			stav.kPlotu = false
 			stav.pozdravil = ted
@@ -339,6 +501,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	local nalada: string? = nil
 	local rychlost = 0 -- 0 = stoji
 	local diva: Vector3? = nil -- kam se otoci celym telem, v souradnicich podlahy
+	local hracka: Vector3? = nil -- na kterou hracku kouka, ve svete
 	if drzi then
 		stav.cinnost = nil
 		stav.kPlotu = false
@@ -353,14 +516,43 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			rychlost = if tuli then BEH else BEH_VEDLE
 		else
 			diva = hostitel
-			nalada = if tuli then "radost" else "hraje" -- vyzyva: pojd behat
+			nalada = if tuli then "mazli" else "hraje" -- vyzyva: pojd behat
 		end
 	elseif hra then
 		local ja = hra.a == model
 		local druhy = chuze[if ja then hra.b else hra.a]
 		local ubehlo, zbyva = ted - hra.od, hra.konec - ted
 		diva = Vector3.new(druhy.x, 0, druhy.z)
-		if ubehlo < 1.1 then
+		local domov = hra.domov
+		if domov then
+			-- Hracka: kazdy na sve misto, potom ji jeden strci a druhy vrati
+			local dal = (stav.cilX - stav.x) ^ 2 + (stav.cilZ - stav.z) ^ 2
+			nalada = "hraje"
+			hracka = VybehyZivot.kdeHracka(domov)
+			if hracka then
+				diva = podlaha:PointToObjectSpace(hracka)
+			end
+			if zbyva < 1 then
+				nalada = "radost"
+				diva = Vector3.new(druhy.x, 0, druhy.z)
+			elseif hra.kop == 0 then
+				if dal > 0.1 then
+					nalada = nil
+					rychlost = BEH * 0.8
+				elseif ja and ((druhy.cilX - druhy.x) ^ 2 + (druhy.cilZ - druhy.z) ^ 2 < 0.3 or ubehlo > 4) then
+					hra.kop = ted + 0.3
+				end
+			elseif ja then
+				if ted >= hra.kop and zbyva > 2.6 then
+					hra.kopnuto = ted
+					hra.cyklus = VybehyZivot.strcit(domov)
+					hra.kop = ted + hra.cyklus
+					stav.skokOd = ted
+				end
+			elseif hra.kopnuto > 0 and ted >= hra.kopnuto + hra.cyklus / 2 and stav.skokOd < hra.kopnuto then
+				stav.skokOd = ted
+			end
+		elseif ubehlo < 1.1 then
 			nalada = "hraje"
 		elseif zbyva < 1 or not hra.honena then
 			-- Skacou proti sobe, jeden po druhem
@@ -406,14 +598,60 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			diva = kHraci
 		end
 		stav.ceka = math.max(stav.ceka, stav.pozorDo)
+	elseif stav.navsteva then
+		local n = stav.navsteva
+		if not n.tam then
+			if ted > n.od + CESTA_NEJDEL or not n.domov.Parent then
+				stav.navsteva = nil
+				novyCil(stav, vybeh)
+			else
+				rychlost = if n.radost then BEH else RYCHLOST
+			end
+		elseif ted >= (if n.druh == "hracka" then n.kop else n.konec) and n.kopu <= 0 then
+			-- Dojedl, dohral nebo se vyspal
+			stav.navsteva = nil
+			if n.druh == "domecek" then
+				Pohyb.naladit(model, "protahne", 1.6)
+				stav.ceka = ted + 1.6
+			elseif n.radost then
+				Pohyb.naladit(model, "radost", 1.1)
+				Pohyb.naladit(model, "oblizne", 1, 1.1)
+				stav.skokOd = ted
+				stav.ceka = ted + 2.3
+			else
+				Pohyb.naladit(model, if n.druh == "miska" then "oblizne" else "radost", 1)
+				stav.ceka = ted + nahoda:NextNumber(1.1, 2.5)
+			end
+			novyCil(stav, vybeh)
+		else
+			cilSmer = n.smer
+			if n.druh == "miska" then
+				nalada = "ji"
+			elseif n.druh == "domecek" then
+				nalada = "spi"
+			else
+				nalada = "hraje"
+				hracka = VybehyZivot.kdeHracka(n.domov)
+				if ted >= n.kop then
+					n.kopu -= 1
+					n.kop = ted + VybehyZivot.strcit(n.domov)
+					stav.skokOd = ted
+				end
+			end
+		end
 	elseif ted >= stav.ceka then
 		if stav.cinnost == "spi" then
 			Pohyb.naladit(model, "protahne", 1.6)
 			stav.ceka = ted + 1.6
+			stav.cinnost = nil
 		else
-			rychlost = RYCHLOST
+			stav.cinnost = nil
+			if stav.vybrat then
+				vybratCestu(model, stav, vybeh, sousede, ted)
+			else
+				rychlost = RYCHLOST
+			end
 		end
-		stav.cinnost = nil
 	else
 		nalada = stav.cinnost
 	end
@@ -426,8 +664,10 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 				-- Dobehl k hraci: pozdrav
 				stav.kPlotu = false
 				Pohyb.naladit(model, if nahoda:NextNumber() < 0.5 then "mava" else "radost", 1.7)
+			elseif stav.navsteva and not hra and not hostitel then
+				usaditU(stav.navsteva, ted)
 			elseif not hra and not hostitel then
-				odpocinek(stav, ted, kHraci ~= nil)
+				odpocinek(model, stav, ted, kHraci ~= nil)
 				novyCil(stav, vybeh)
 			end
 		else
@@ -445,8 +685,9 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			cilSmer = math.atan2(-dx, -dz)
 		end
 	end
-	-- Mazlicci si nelezou do cesty: kdo je moc blizko jineho, ustoupi a najde si jiny cil
-	if not drzi then
+	-- Mazlicci si nelezou do cesty: kdo je moc blizko jineho, ustoupi a najde si jiny cil. Kdo ji, spi doma
+	-- nebo si hraje s hrackou, ten se nehne a ustoupi jen ten druhy.
+	if not drzi and not (stav.navsteva and stav.navsteva.tam) then
 		for _, soused in sousede do
 			local jiny = if soused ~= model then chuze[soused] else nil
 			if jiny and jiny.podlaha == podlaha then
@@ -465,6 +706,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 					stav.z = math.clamp(stav.z + dz / d * ustup, -vybeh, vybeh - 1.8)
 					local kCili = math.sqrt((stav.cilX - jiny.x) ^ 2 + (stav.cilZ - jiny.z) ^ 2)
 					if kCili < ROZESTUP and not hra and not stav.kPlotu then
+						stav.navsteva = nil
 						novyCil(stav, vybeh)
 					end
 				end
@@ -474,10 +716,14 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	local draha = math.sqrt((stav.x - predX)^2 + (stav.z - predZ)^2)
 	local u = (ted - stav.skokOd) / SKOK_TRVA
 	local nadZemi = if u > 0 and u < 1 and not drzi then 4 * u * (1 - u) * math.clamp(stav.polomer, 0.6, 1.3) else 0
+	local vznos = (ted - stav.vznosOd) / VZNOS_TRVA
+	if vznos > 0 and vznos < 1 and not drzi then
+		nadZemi += math.sin(vznos * math.pi) * 1.1 + math.sin(vznos * math.pi * 4) * 0.1 * (1 - vznos) * vznos * 4
+	end
 	-- Pri hlazeni se naklani ze strany na stranu a opira se o ruku
 	local naklon = 0
 	if tuli and hostitel and rychlost == 0 then
-		naklon = 0.13 * math.sin((ted - stav.tuliOd) * 6.5)
+		naklon = 0.07 + 0.09 * math.sin((ted - stav.tuliOd) * 6.5)
 	end
 	if naklon ~= 0 or stav.naklon ~= 0 then
 		naklon = stav.naklon + (naklon - stav.naklon) * math.min(1, dt * 10)
@@ -512,6 +758,9 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		if kHraci and clovek and not hra and (ted < stav.pozorDo or math.sin(ted * 0.6 + stav.polomer * 9 + poradi) > 0) then
 			kam = clovek + Vector3.new(0, 1.5, 0)
 		end
+		if hracka then
+			kam = hracka
+		end
 		if hostitel and kdo then
 			kam = kdo:GetPivot().Position + Vector3.new(0, 1.5, 0)
 		end
@@ -538,7 +787,7 @@ local function hrat(slozka: Instance, tvorove: { Model }, vybeh: number, ted: nu
 	local volni: { Model } = {}
 	for _, model in tvorove do
 		local s = chuze[model]
-		if s and not s.hra and s.kostra and s.cinnost ~= "spi" and ted >= s.pozorDo and model:GetAttribute("Rezie") == nil then
+		if s and not s.hra and not s.navsteva and not s.unaveny and s.poKrmeni == 0 and s.kostra and s.cinnost ~= "spi" and ted >= s.pozorDo and model:GetAttribute("Rezie") == nil then
 			table.insert(volni, model)
 		end
 	end
@@ -549,12 +798,31 @@ local function hrat(slozka: Instance, tvorove: { Model }, vybeh: number, ted: nu
 	local b = volni[nahoda:NextInteger(1, #volni)]
 	-- Na honenou musi byt misto: velci ve sve ohradce radsi skacou
 	local honena = vybeh > (chuze[a].polomer + chuze[b].polomer) * 1.6 and nahoda:NextNumber() < 0.65
-	local hra: Hra = { a = a, b = b, honena = honena, od = ted, konec = ted + (if honena then nahoda:NextNumber(7, 10) else 4.6) }
+	local hra: Hra = {
+		a = a, b = b, honena = honena, od = ted, konec = ted + (if honena then nahoda:NextNumber(7, 10) else 4.6),
+		domov = nil, kop = 0, kopnuto = 0, cyklus = 0,
+	}
 	for _, model in { a, b } do
 		local s = chuze[model]
 		s.hra = hra
 		s.cinnost = nil
 		s.cilX, s.cilZ = s.x, s.z
+	end
+	-- Maji hracku a vedle sebe se k ni vejdou: nekdy si ji posilaji
+	local v = vybaveni[slozka]
+	local misto = v and v.veci.hracka
+	if v and misto and nahoda:NextNumber() < 0.45 then
+		local sa, sb = chuze[a], chuze[b]
+		local ax, az = stanoviste("hracka", misto, sa.polomer, vybeh)
+		local _, bz = stanoviste("hracka", misto, sb.polomer, vybeh)
+		local bx = ax - math.max(VybehyZivot.dosah(v.domov), (sa.polomer + sb.polomer) * ODSTUP + 0.3)
+		if bx >= -vybeh then
+			hra.domov = v.domov
+			hra.honena = false
+			hra.konec = ted + nahoda:NextNumber(11, 14)
+			sa.cilX, sa.cilZ = ax, az
+			sb.cilX, sb.cilZ = bx, bz
+		end
 	end
 end
 
@@ -616,7 +884,8 @@ function Prochazka.pritulit(model: Model, postava: Model, doba: number)
 	local stav = chuze[model]
 	if stav then
 		local ted = os.clock()
-		if stav.cinnost == "spi" then
+		local n = stav.navsteva
+		if stav.cinnost == "spi" or (n and n.tam and n.druh == "domecek") then
 			Pohyb.naladit(model, "protahne", 0.8)
 		end
 		stav.tuli = postava
@@ -696,6 +965,18 @@ local function najitVybehy(ostrovy: Instance)
 			end
 			if #tvorove > 0 then
 				table.insert(vybehy, { slozka = slozka, podlaha = podlaha, pul = pul, tvorove = tvorove })
+				local domov = slozka:FindFirstChild("Home")
+				local mam = vybaveni[slozka]
+				if domov and domov:IsA("Model") and not (mam and mam.domov == domov) then
+					local veci: { [string]: Vector3 } = {}
+					for vec, atribut in MISTA do
+						local misto = domov:GetAttribute(atribut)
+						if typeof(misto) == "Vector3" then
+							veci[vec] = misto
+						end
+					end
+					vybaveni[slozka] = { domov = domov, veci = veci }
+				end
 			end
 		end
 	end
@@ -707,6 +988,11 @@ local function uklidit(ted: number)
 		if not model:IsDescendantOf(workspace) then
 			zrusitHru(stav)
 			chuze[model] = nil
+		end
+	end
+	for slozka in vybaveni do
+		if not slozka:IsDescendantOf(workspace) then
+			vybaveni[slozka] = nil
 		end
 	end
 	for klic, stav in pamet do
@@ -746,6 +1032,7 @@ function Prochazka.start()
 	local dalsiJmena = 0
 	local dalsiPrehled = 0
 	local dalsiUklid = 0
+	local minuleDt, lichy = 0, false
 	RunService.Heartbeat:Connect(function()
 		local ted = os.clock()
 		if ted < dalsi then
@@ -754,6 +1041,8 @@ function Prochazka.start()
 		dalsi = ted + 1 / 30
 		local dt = math.min(ted - minule, 0.2)
 		minule = ted
+		local dtZdaleka = math.min(dt + minuleDt, 0.2)
+		minuleDt, lichy = dt, not lichy
 		local ostrovy = workspace:FindFirstChild("Ostrovy")
 		local kamera = workspace.CurrentCamera
 		if not ostrovy or not kamera then
@@ -764,6 +1053,7 @@ function Prochazka.start()
 		if zkontrolovat then dalsiJmena = ted + 0.1 end
 		local postava = hrac.Character
 		local clovek: Vector3? = if postava then postava:GetPivot().Position else nil
+		local stoji = clovek
 		-- Pri stavbe z nadhledu postava stoji bokem, mazlicci se na ni neohlizeji
 		local gui = hrac:FindFirstChildOfClass("PlayerGui")
 		local stavba = gui and gui:FindFirstChild("IslandBuilder")
@@ -784,6 +1074,10 @@ function Prochazka.start()
 			if daleko > DOHLED then
 				continue
 			end
+			local zdaleka = daleko > ZDALEKA and (stoji == nil or (v.podlaha.Position - stoji).Magnitude > 40)
+			if zdaleka and lichy then
+				continue
+			end
 			local tvorove = v.tvorove
 			-- Koho server od posledniho prehledu odstranil, vypadne hned
 			for i = #tvorove, 1, -1 do
@@ -795,7 +1089,7 @@ function Prochazka.start()
 				hrat(v.slozka, tvorove, v.pul, ted)
 			end
 			for i, model in tvorove do
-				pohnout(model, v.podlaha, v.pul, dt, ted, clovek, tvorove, i)
+				pohnout(model, v.podlaha, v.pul, if zdaleka then dtZdaleka else dt, ted, clovek, tvorove, i)
 			end
 			if zkontrolovat and #tvorove > 1 and daleko < 50 then
 				jmenovky(kamera, tvorove)

@@ -16,6 +16,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Lov = require(ReplicatedStorage.Shared.Lov)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
+local Navstevy = require(ReplicatedStorage.Shared.Navstevy)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
@@ -101,6 +102,8 @@ export type DataHrace = {
 	jidlo: number,
 	novinky: string?, -- posledni verze update logu, kterou hrac videl (Systems/Novinky)
 	ukoly: Ukoly.Zaznam?, -- denni ukoly a razitka (prototyp, Systems/Ukoly); nil = jeste nezacaly
+	srdce: number?, -- kolik srdci dali ostrovu hoste (prototyp, Systems/Navstevy); nil = zadne
+	srdceDen: Navstevy.Den?, -- dnesni pocty srdci kvuli dennimu stropu; nil = dnes jeste nic
 	farma: { Pole }, -- vzdy Plodiny.POCET_POLI poli
 	objevene: { [string]: boolean }, -- druhy, ktere hrac uz nekdy mel
 	melodie: { string }, -- dokoncene melodie z pristavu ("slunce-vlna-musle")
@@ -484,6 +487,8 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(ulozene.ukoly) == "table" then
 			data.ukoly = ulozene.ukoly
 		end
+		data.srdce = Navstevy.nacistSrdce(ulozene.srdce)
+		data.srdceDen = Navstevy.nacistDen(ulozene.srdceDen, os.time())
 		if typeof(ulozene.jidlo) == "number" then
 			data.jidlo = math.max(0, math.floor(ulozene.jidlo))
 		end

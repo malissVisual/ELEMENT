@@ -1,7 +1,7 @@
 --!strict
 -- Ovladani souboje pres obrazovku (24. 12., drive pruh v Hud.postavitSouboj). Nahore portrety a velke zivoty
 -- obou souperu se stavy, mezi nimi kdo je na tahu. Dole karty 2 az 4 utoku: obrazek, ucinek, zivel a stitek,
--- jestli je utok proti tomuhle souperi silny nebo slaby. Po souboji je misto karet vysledek s odmenou.
+-- jestli je utok proti tomuhle souperi silny nebo slaby. Po souboji je misto karet vysledek (client/VysledekSouboje).
 -- Prostredek zustava volny pro arenu: souboj v ni prehrava Controllers/Zapas a hlasi sem zivoty, stavy a casti
 -- souboje, takze panely ukazuji vzdy to, co je prave videt. O souboji rozhoduje server (Systems/Souboje).
 -- Kdyz podoby v arene nejsou (jeste nedorazily, chyba), pruh se ridi primo zpravami a hra pokracuje.
@@ -17,9 +17,13 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
+local KartaUtoku = require(script.Parent.KartaUtoku)
 local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
+local OknoBoj = require(script.Parent.OknoBoj)
+local RadaSouboje = require(script.Parent.RadaSouboje)
 local Styl = require(script.Parent.Styl)
+local VysledekSouboje = require(script.Parent.VysledekSouboje)
 local Zapas = require(script.Parent.Controllers.Zapas)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
@@ -58,7 +62,7 @@ local SILNY, SLABY, BEZE, POMOC = hex("1E8A50"), hex("B23A48"), hex("3A5578"), h
 local ORANZOVA = hex("F0B432")
 local FIALOVA = hex("8A5CB8")
 local SIRKA, VYSKA = 760, 430
-local NAHORE, KARTA, KONEC = 62, 106, 126 -- vysky hornich panelu, karet a vysledku
+local NAHORE, KARTA, KONEC = 62, KartaUtoku.H, VysledekSouboje.VYSKA -- vysky hornich panelu, karet a vysledku
 local PRST = 44
 local CEKANI = 2 -- s, po kterych jde utok zadat znovu, kdyz server neodpovedel
 
@@ -74,7 +78,7 @@ type Strana = {
 	stavy: Frame,
 	pomer: number,
 }
-type Karta = { t: TextButton, obtah: UIStroke, znak: Frame, jmeno: TextLabel, zivel: Frame, ucinek: TextLabel, vyhoda: Frame, vyhodaText: TextLabel, clona: Frame, clonaText: TextLabel, id: string, ceka: number, x: number }
+type Karta = { k: KartaUtoku.Karta, t: TextButton, id: string, ceka: number, x: number }
 
 -- Ktery zivel soupere dela utok silnym nebo slabym (jeho jmeno rika stitek na karte)
 local function protiCemu(utok: { Druhy.Element }, souper: { Druhy.Element }, silny: boolean): Druhy.Element
@@ -87,10 +91,7 @@ local function protiCemu(utok: { Druhy.Element }, souper: { Druhy.Element }, sil
 	return souper[1]
 end
 
-local function jmenoUtoku(id: string?): string
-	local u = if id then Utoky.najit(id) else nil
-	return if u then u.jmeno elseif id == "element" then Texty.UTOK_ELEMENT else Texty.UTOK_ZAKLADNI
-end
+local jmenoUtoku = KartaUtoku.jmeno
 
 function PruhSouboje.postavit(napojeni: Napojeni)
 	local gui = Instance.new("ScreenGui")
@@ -100,7 +101,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	gui.DisplayOrder = 5
 	gui.Enabled = false
 
-	-- Klepnuti kamkoli preskoci nastup
+	-- Klepnuti kamkoli preskoci nastup, po souboji dopocita odmeny
 	local preskocit = Instance.new("TextButton")
 	preskocit.Name = "Skip"
 	preskocit.Size = UDim2.fromScale(1, 1)
@@ -190,33 +191,13 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 
 	local karty: { Karta } = {}
 	local radaKaret = Styl.ram(dolni, "Attacks", 0, CELKEM - KARTA, SIRKA, KARTA)
-	local W = 184
+	local W = KartaUtoku.W
 	local function mistoKarty(x: number, y: number): UDim2 -- karta je ukotvena za stred
 		return UDim2.fromOffset(x + W / 2, y + KARTA / 2)
 	end
 	for i = 1, 2 + Utoky.SLOTU do
-		local t = Instance.new("TextButton")
-		t.Name = "Attack" .. i
-		t.AnchorPoint = Vector2.new(0.5, 0.5)
-		t.Size = UDim2.fromOffset(W, KARTA)
-		t.BorderSizePixel = 0
-		t.Text = ""
-		t.AutoButtonColor = false
-		t.Parent = radaKaret
-		Styl.zaoblit(t, 14)
-		Styl.okraj(t, KARTA, 5)
-		local obtah = Styl.obtah(t, Styl.INK, 3)
-		local jmeno = Styl.text(t, "Title", 10, 4, W - 42, 24, 18, nil, Enum.TextXAlignment.Left)
-		local zivel = Obrazky.misto(t, UDim2.fromOffset(W - 18, 17), 22)
-		local znak = Obrazky.misto(t, UDim2.fromOffset(32, 50), 42)
-		local ucinek = Styl.text(t, "Effect", 60, 30, W - 68, 40, 17, hex("FFF6C8"), Enum.TextXAlignment.Left)
-		local vyhoda = Styl.ram(t, "Edge", 7, 73, W - 14, 24, BEZE, 8)
-		local vyhodaText = Styl.text(vyhoda, "Text", 4, 1, W - 22, 22, 15)
-		local clona = Styl.ram(t, "Rest", 0, 0, W, KARTA, Styl.INK, 14)
-		clona.BackgroundTransparency = 0.3
-		clona.ZIndex = 4
-		local clonaText = Styl.text(clona, "Text", 6, 34, W - 12, 34, 18, Styl.ZLATA)
-		karty[i] = { t = t, obtah = obtah, znak = znak, jmeno = jmeno, zivel = zivel, ucinek = ucinek, vyhoda = vyhoda, vyhodaText = vyhodaText, clona = clona, clonaText = clonaText, id = "", ceka = 0, x = 0 }
+		local k = KartaUtoku.nova(radaKaret, "Attack" .. i, false)
+		karty[i] = { k = k, t = k.t, id = "", ceka = 0, x = 0 }
 	end
 
 	local nastup = Styl.ram(dolni, "Intro", 90, CELKEM - 92, 580, 88, Styl.PANEL, 16)
@@ -229,17 +210,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	local nastupZivel1 = Obrazky.misto(nastup, UDim2.fromOffset(554, 24), 28)
 	local nastupZivel2 = Obrazky.misto(nastup, UDim2.fromOffset(520, 24), 28)
 
-	local vysledek = Styl.ram(dolni, "Result", 0, CELKEM - KONEC, SIRKA, KONEC, Styl.PANEL, 18)
-	Styl.okraj(vysledek, KONEC, 6)
-	local vysledekObtah = Styl.obtah(vysledek, Styl.ZLATA, 4)
-	local vysledekTitul = Styl.text(vysledek, "Title", 18, 6, 270, 38, 32, Styl.ZLATA, Enum.TextXAlignment.Left)
-	local vysledekText = Styl.text(vysledek, "Info", 18, 44, 270, 74, 17, Styl.KREM, Enum.TextXAlignment.Left)
-	vysledekText.TextWrapped = true
-	vysledekText.TextYAlignment = Enum.TextYAlignment.Top
-	local odmeny = Styl.ram(vysledek, "Rewards", 296, 14, 276, 94)
-	Styl.rada(odmeny, 6)
-	local dal = Styl.tlacitko(vysledek, "Continue", 582, 28, 162, 66, Styl.ZELENA, 25)
-	dal.napis.Text = Texty.POKRACOVAT
+	local vysledek = VysledekSouboje.postavit(dolni, CELKEM - KONEC)
 
 	---------------------------------------------------------------------------------------------
 	-- Stav
@@ -387,8 +358,8 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	local function obtahnout()
 		for _, k in karty do
 			local vybrana = predem ~= nil and k.id == predem
-			k.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
-			k.obtah.Thickness = if vybrana then 5 else 3
+			k.k.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
+			k.k.obtah.Thickness = if vybrana then 5 else 3
 		end
 	end
 
@@ -410,34 +381,27 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 			end
 			local n = naucene[i - 2]
 			local u = if n then Utoky.najit(n.id) else nil
-			local zivel: Druhy.Element? = if i == 2 then mujDruh.elementy[1] elseif u then u.zivel else nil
 			local utocnyZivel: { Druhy.Element }? = if i == 2 then mujDruh.elementy elseif u and u.zivel then { u.zivel } else nil
 			k.id = if i == 1 then "zakladni" elseif i == 2 then "element" elseif n then n.id else ""
 			k.ceka = if n then n.ceka else 0
-			k.jmeno.Text = jmenoUtoku(k.id)
-			Obrazky.nastav(k.znak, if i == 1 then "Souboj" elseif u then u.znak else mujDruh.elementy[1])
-			k.zivel.Visible = u ~= nil and zivel ~= nil
-			if u and zivel then
-				Obrazky.nastav(k.zivel, zivel)
-			end
-			k.ucinek.Text = if i == 1 then Texty.UTOK_JISTY elseif u then u.ucinek else Texty.BOJ.zivlem(Druhy.JMENA_ELEMENTU[mujDruh.elementy[1]])
-			k.t.BackgroundColor3 = if zivel then Druhy.BARVY_ELEMENTU[zivel]:Lerp(Color3.new(0, 0, 0), 0.34) elseif i == 1 then hex("3F74B8") else FIALOVA
+			local karta = k.k
+			KartaUtoku.vzhled(karta, k.id, mujDruh)
 			-- Stitek s vyhodou: stejny vypocet jako na serveru
 			local utoci = u == nil or #u.zasahy > 0
 			local nasobek = if utocnyZivel then Boj.nasobekElementu(utocnyZivel, jehoDruh.elementy) else 1
 			if not utoci then
-				k.vyhoda.BackgroundColor3 = POMOC
-				k.vyhodaText.Text = Texty.BOJ.pomoc
+				karta.stitek.BackgroundColor3 = POMOC
+				karta.stitekText.Text = Texty.BOJ.pomoc
 			elseif utocnyZivel and nasobek ~= 1 then
-				k.vyhoda.BackgroundColor3 = if nasobek > 1 then SILNY else SLABY
+				karta.stitek.BackgroundColor3 = if nasobek > 1 then SILNY else SLABY
 				local jmenoZivlu = Druhy.JMENA_ELEMENTU[protiCemu(utocnyZivel, jehoDruh.elementy, nasobek > 1)]
-				k.vyhodaText.Text = if nasobek > 1 then Texty.BOJ.silny(jmenoZivlu) else Texty.BOJ.slaby(jmenoZivlu)
+				karta.stitekText.Text = if nasobek > 1 then Texty.BOJ.silny(jmenoZivlu) else Texty.BOJ.slaby(jmenoZivlu)
 			else
-				k.vyhoda.BackgroundColor3 = BEZE
-				k.vyhodaText.Text = Texty.BOJ.beze
+				karta.stitek.BackgroundColor3 = BEZE
+				karta.stitekText.Text = Texty.BOJ.beze
 			end
-			k.clona.Visible = k.ceka > 0
-			k.clonaText.Text = Texty.BOJ.nabiji(k.ceka)
+			karta.clona.Visible = k.ceka > 0
+			karta.clonaText.Text = Texty.BOJ.nabiji(k.ceka)
 			k.x = od + (i - 1) * krok
 			k.t.Position = mistoKarty(k.x, 0)
 			if vyskocit then
@@ -463,7 +427,6 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		end
 		dohrano = true
 		hrajeSe, uvod, predem, cekaDo = false, false, nil, nil
-		preskocit.Visible = false
 		nastup.Visible = false
 		radaKaret.Visible = false
 		rict("")
@@ -473,72 +436,19 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		zivoty(false, math.max(0, z.souper.zivoty), z.souper.maxZivoty)
 		stavy(true, nil)
 		stavy(false, nil)
-		vysledekTitul.Text = if vyhra then Texty.VYHRA else Texty.PROHRA
-		vysledekTitul.TextColor3 = if vyhra then Styl.ZLATA else Styl.KREM
-		vysledekObtah.Color = if vyhra then Styl.ZLATA else Styl.INK
-		for _, prvek in odmeny:GetChildren() do
-			if prvek:IsA("Frame") then
-				prvek:Destroy()
-			end
+		-- Rada po prohre se pocita z toho, co hrac doma ma (posledni zprava Stav)
+		local rada: RadaSouboje.Rada? = nil
+		local stav, bojoval = OknoBoj.souboj()
+		if not vyhra then
+			local zivlovy = z.mujTyp ~= nil and z.mujTyp ~= "zakladni"
+			rada = RadaSouboje.vybrat(z.ja, z.souper, z.patro, zivlovy and (z.mujNasobek or 1) < 1, if stav then stav.tvorove else {}, bojoval)
 		end
-		local radky: { string } = {}
-		local poradi = 0
-		local function odmena(popis: string, kresli: (f: Frame) -> ())
-			poradi += 1
-			local f = Styl.ram(odmeny, "Reward" .. poradi, 0, 0, 64, 90, Styl.KARTA, 12)
-			f.LayoutOrder = poradi
-			Styl.okraj(f, 90, 4)
-			Styl.obtah(f, Styl.INK, 2.5)
-			local obrazek = Obrazky.misto(f, UDim2.fromOffset(32, 34), 50)
-			kresli(obrazek)
-			Styl.text(f, "Text", 2, 60, 60, 24, 16).Text = popis
-			Styl.poskocit(f, 0.01, 0.15 + poradi * 0.16)
-		end
-		if vyhra then
-			if z.titul then
-				table.insert(radky, z.titul)
-			end
-			if (z.odmena or 0) > 0 then
-				odmena("+" .. Styl.kratce(z.odmena or 0), function(f)
-					Obrazky.nastav(f, "Zlato")
-				end)
-			end
-			if (z.gemy or 0) > 0 then
-				odmena("+" .. Styl.kratce(z.gemy or 0), function(f)
-					Obrazky.nastav(f, "Gemy")
-				end)
-			end
-			if z.koruna then
-				odmena(`{z.koruna}/{Boj.KORUN}`, function(f)
-					Obrazky.nastav(f, "Koruna")
-				end)
-				table.insert(radky, Texty.korunaZiskana(z.koruna, Boj.KORUN))
-			end
-			if z.vejce then
-				local druhVejce = Boj.etapa(z.patro).druh -- strazce dava vejce sveho druhu
-				odmena(Texty.BOJ.vejce, function(f)
-					Obrazky.portret(f, druhVejce, true)
-				end)
-				table.insert(radky, if z.vRuce then Texty.vejceDoRuky(z.vejce) else Texty.vejceZdarma(z.vejce))
-			elseif z.titul and Boj.etapa(z.patro).strazce then
-				-- Prvni vyhra nad strazcem bez vejce: plna hnizda i naruc, server dal gemy navic
-				table.insert(radky, Texty.VEJCE_NAHRADA)
-			end
-		else
-			-- Jedna rada, co zkusit priste
-			local mujDruh, jehoDruh = Druhy.najit(z.ja.druh), Druhy.najit(z.souper.druh)
-			if mujDruh and jehoDruh then
-				table.insert(radky, if z.mujTyp == "element" and Boj.nasobekElementu(mujDruh.elementy, jehoDruh.elementy) < 1 then Texty.radaOdolny(jmenoSoupere(z))
-					elseif Boj.nasobekElementu(jehoDruh.elementy, mujDruh.elementy) > 1 then Texty.radaSilny(jmenoSoupere(z))
-					else Texty.RADA_PO_PROHRE_ROST)
-			end
-		end
-		-- Bez odmen ma rada misto pres celou sirku
-		vysledekText.Size = UDim2.fromOffset(if poradi > 0 then 270 else 550, 74)
-		vysledekText.Text = table.concat(radky, "\n")
-		vysledek.Visible = true
-		vysledek.Position = UDim2.fromOffset(0, CELKEM + 20)
-		TweenService:Create(vysledek, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, CELKEM - KONEC) }):Play()
+		vysledek.ukazat({
+			vyhra = vyhra, patro = z.patro, ja = z.ja, souper = z.souper, jmenoSoupere = jmenoSoupere(z),
+			odmena = z.odmena or 0, gemy = z.gemy or 0, vejce = z.vejce, vRuce = z.vRuce, titul = z.titul, koruna = z.koruna,
+			rada = rada, dojo = stav ~= nil and stav.dojo ~= nil,
+		})
+		preskocit.Visible = vysledek.bezi()
 		vyskaDole = KONEC
 		rozmery()
 	end
@@ -604,6 +514,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		posledni, predem, cekaDo = nil, nil, nil
 		hrajeSe, uvod, dohrano = false, false, false
 		gui.Enabled = false
+		vysledek.skryt()
 		Sit.zprava("SoubojKonec"):FireServer()
 		GuiService.TouchControlsEnabled = true
 		napojeni.hud(true)
@@ -618,7 +529,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		dohrano, hrajeSe, uvod = false, true, true
 		predem, cekaDo, klid = nil, nil, 0
 		vyskaDole = KARTA + 34
-		vysledek.Visible = false
+		vysledek.skryt()
 		radaKaret.Visible = false
 		nastup.Visible = false
 		preskocit.Visible = true
@@ -715,7 +626,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 				return
 			end
 			if k.ceka > 0 and not hrajeSe then
-				Styl.poskocit(k.clonaText, 1.25) -- jeste se nabiji
+				Styl.poskocit(k.k.clonaText, 1.25) -- jeste se nabiji
 				return
 			end
 			Zvuky.hrat("klik")
@@ -744,6 +655,8 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	preskocit.Activated:Connect(function()
 		if uvod then
 			Zapas.pospichat()
+		elseif dohrano then
+			vysledek.dokoncit()
 		end
 	end)
 	local function odchod()
@@ -752,7 +665,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	end
 	odejit.t.Activated:Connect(odchod)
 	odejitPlocha.Activated:Connect(odchod)
-	dal.t.Activated:Connect(function()
+	vysledek.dal.t.Activated:Connect(function()
 		if dohrano then
 			Zvuky.hrat("klik")
 			skoncit(true)
@@ -782,12 +695,14 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		local ceka = not hrajeSe and not dohrano and cekaDo == nil
 		tahText.TextColor3 = if ceka then Styl.KREM:Lerp(Styl.ZLATA, 0.5 + 0.5 * math.sin(ted * 5)) else BILA
 		for i, k in karty do
-			k.znak.Rotation = if ceka and k.ceka <= 0 then math.sin(ted * 3 + i) * 5 else 0
+			k.k.znak.Rotation = if ceka and k.ceka <= 0 then math.sin(ted * 3 + i) * 5 else 0
 			k.t.BackgroundTransparency = if ceka or predem == k.id then 0 else 0.25
 		end
 		jeho.portret.Rotation = if hrajeSe then math.sin(ted * 9) * 3 else 0
 		if dohrano then
-			dal.t.Rotation = if ted % 3 < 0.4 then math.sin(ted % 3 * 45) * 2 else 0
+			vysledek.snimek()
+			preskocit.Visible = vysledek.bezi()
+			vysledek.dal.t.Rotation = if ted % 3 < 0.4 then math.sin(ted % 3 * 45) * 2 else 0
 		end
 	end)
 

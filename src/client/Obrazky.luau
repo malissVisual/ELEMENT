@@ -70,6 +70,9 @@ vzory.Plamen = vzory.Ohen
 -- Prani mazlicku (24. 12.): bota v behu a nota
 vzory.Beh = "/...###/..#rrr#/..#rrrr##/s.#rrwrr###/..#rrrwrrrr#/ss#rrrrrrrr#/..#wwwwwwww#/s.#ssssssss#/..##########"
 vzory.Tanec = "....########/....#uuuuuu#/....#u####u#/....#u#..#u#/....#u#..#u#/....#u#..#u#/.####u#.##u#/#uuuuu##uuu#/#uwuuu##uwu#/#uuuu#.#uuu#/.####...###"
+-- Hlavni obrazovka (24. 12.): krumpac k rade o uklidu a sipka nad dlazdici, kterou rada chce otevrit
+vzory.Krumpac = "..######/.#wssssk##/..####assk#/......#oask#/.....#oa#sk#/....#oa#.#k#/...#oa#..#k#/..#oa#...##/.#oa#/#oa#/#a#/.#"
+vzory.Sipka = "...######/...#yyyy#/...#yyyy#/...#yyyy#/####yyyy####/#yyyyyyyyyy#/.#yyyyyyyy#/..#yyyyyy#/...#yyyy#/....#yy#/.....##"
 -- Hvezda urovne, kterou dum farmy jeste nema (stejny tvar jako Passy, jen seda)
 local seda = string.gsub(vzory.Passy, "[wyo]", "n")
 vzory.HvezdaNe = seda

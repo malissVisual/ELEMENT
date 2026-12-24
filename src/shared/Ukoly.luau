@@ -40,8 +40,8 @@ Ukoly.SEZNAM = {
 
 -- Obrazek ukolu (client/Obrazky)
 Ukoly.OBRAZKY = {
-	coins = "Zlato", harvest = "Farma", feed = "bobule", clear = "Build", hatch = "Sbirka", nest = "Hnizdo",
-	win = "Souboj", breed = "Krizeni", visit = "Domu", help = "Build", hunt = "Pristav",
+	coins = "Zlato", harvest = "Farma", feed = "bobule", clear = "Krumpac", hatch = "Sbirka", nest = "Hnizdo",
+	win = "Souboj", breed = "Krizeni", visit = "Domu", help = "Krumpac", hunt = "Pristav",
 } :: { [string]: string }
 
 -- Vylosuje trojici. Stejny den, hrac a moznosti daji vzdy stejny vysledek; `jde` rika, co hrac dnes zvladne.

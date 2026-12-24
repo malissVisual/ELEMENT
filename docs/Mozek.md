@@ -31,6 +31,8 @@ aliases: [Start, Dokončení hry]
 
 ## Teď
 
+**24. 12. 2026 · 0.37.0 Friendly Isles (Claude, noční smyčka, kolo 3)** · Navazuje na odstavec níže. Nové: návštěvy ostrovů se srdcem, mazlíčci doma ve výběhu, živé tratě a dalekohled, nové horní počítadla, konec souboje a Dojo s ukázkou. Tratě i návštěvy prošly se dvěma klienty. Stav a důkazy: [[Deník]] 24. 12. 04:50, scénář [[Testy]] T60. **První další krok:** kolo 4, potom ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl`.
+
 **24. 12. 2026 · 0.36.0 Pet Party (Claude, noční smyčka, kolo 2)** · Navazuje na odstavec níže. Nové: souboj jako show, hlazení a přání mazlíčků, živá farma se vzácnou úrodou, krátké filmy, kniha sbírky, What's new a Sails. Stav a důkazy: [[Deník]] 24. 12. 03:55, scénář [[Testy]] T59. **První další krok:** zkouška se dvěma klienty (T59, kroky pro hosta), potom kolo 3.
 
 **24. 12. 2026 · 0.35.0 Sunset Isles (Claude, noční smyčka s pomocnými relacemi)** · Navazuje na odstavec níže. Nové: okno Breed, líhnutí podle vzácnosti, večer a polární záře, dominanty ostrovů, karty Build s 3D stavbou, společná odměna za Egg Hunt. Stav a důkazy: [[Deník]] 24. 12. 03:35, scénář [[Testy]] T58. **První další krok:** pokračovat kolem 2, nebo ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl`.

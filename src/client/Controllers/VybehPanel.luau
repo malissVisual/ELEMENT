@@ -24,6 +24,7 @@ local Obrazky = require(script.Parent.Parent.Obrazky)
 local Klik = require(script.Parent.Parent.Klik)
 local Okna = require(script.Parent.Parent.Okna)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
+local PraniMazlicka = require(script.Parent.Parent.PraniMazlicka)
 local Scenka = require(script.Parent.Parent.Scenka)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
@@ -90,6 +91,9 @@ type Radek = {
 	cisla: TextLabel,
 	krmit: Styl.Tlacitko,
 	max: TextLabel,
+	bublina: Frame, -- obrazek prani v rohu portretu
+	bublinaZnak: Frame,
+	prosi: string?, -- co si mazlicek preje
 	tvor: number, -- id mazlicka, ktereho radek ukazuje (0 = zadneho)
 	podil: number, -- naposled ukazany podil pruhu
 	uroven: number,
@@ -291,6 +295,13 @@ local function postavit(): ScreenGui
 		Styl.rada(prijem, 4, Enum.HorizontalAlignment.Left)
 		Styl.znak(prijem, "Zlato", 17, 1)
 		local prijemText = Styl.volnyText(prijem, "Value", 18, 15, SEDY_TEXT, 2)
+		local bublina = Styl.ram(portret, "Wish", 0, 0, 26, 26, Styl.KREM, 13)
+		bublina.AnchorPoint = Vector2.new(0.5, 0.5)
+		bublina.Position = UDim2.new(1, -8, 0, 8)
+		bublina.ZIndex = 4
+		bublina.Visible = false
+		Styl.obtah(bublina, Styl.INK, 2)
+		local bublinaZnak = Obrazky.misto(bublina, UDim2.fromScale(0.5, 0.5), 20)
 		local pruh = Styl.ram(ram, "Bar", 0, 0, 100, 20, Styl.INK, 8)
 		pruh.AnchorPoint = Vector2.new(0, 1)
 		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 20, ZELENA, 8)
@@ -311,6 +322,7 @@ local function postavit(): ScreenGui
 		local r: Radek = {
 			ram = ram, obtah = obtah, portret = portret, pohled = pohled, kamera = kamera, herec = nil, klic = "", jmeno = jmeno, popis = popis,
 			prijem = prijem, prijemText = prijemText, pruh = pruh, vypln = vypln, cisla = cisla, krmit = krmit, max = max,
+			bublina = bublina, bublinaZnak = bublinaZnak, prosi = nil,
 			tvor = 0, podil = 0, uroven = 0, xp = 0, radostOd = 0,
 		}
 		-- Stisk mysi nebo prstu: krmi hned a drzenim dal. Ovladac a klavesnice jdou pres Activated.
@@ -373,6 +385,10 @@ local function postavit(): ScreenGui
 			local od = ted - r.radostOd
 			local raduje = od < RADOST
 			r.obtah.Color = if raduje then ZLATA else Styl.INK
+			r.krmit.obtah.Color = if r.prosi == "svacina" and ted * 2 % 1 < 0.5 then ZLATA else Styl.INK
+			if r.prosi then
+				r.bublina.Rotation = math.sin(ted * 4) * 8
+			end
 			if raduje then
 				Scenka.hrej(herec, CFrame.new(0, 0.35 * math.abs(math.sin(od * 7)), 0), Pohyb.nalada("radost", od))
 			else
@@ -469,13 +485,26 @@ local function postavit(): ScreenGui
 			r.jmeno.Text = `{Texty.FAZE[faze] or ""} {if druh then druh.jmeno else tvor.druh}`
 			r.prijem.Visible = vyska >= 74
 			r.prijem.Position = UDim2.fromOffset(zleva, 27)
-			r.prijemText.Text = if druh then Texty.petsZaMinutu(tostring(Druhy.prijem(druh, tvor.level))) else ""
+			-- Prani ma ve vyssim radku prednost pred vydelkem, v nizkem zbyde bublina u portretu
+			local prani = PraniMazlicka.ceho(tvor.id)
+			r.prijemText.Text = if prani then Texty.PRANI[prani] elseif druh then Texty.petsZaMinutu(tostring(Druhy.prijem(druh, tvor.level))) else ""
+			r.prijemText.TextColor3 = if prani then PraniMazlicka.RUZOVA else SEDY_TEXT
+			local minceZnak = r.prijem:FindFirstChildOfClass("Frame")
+			if minceZnak then
+				minceZnak.Visible = prani == nil
+			end
+			r.bublina.Visible = prani ~= nil
+			if prani and prani ~= r.prosi then
+				Obrazky.nastav(r.bublinaZnak, PraniMazlicka.IKONY[prani])
+				Styl.poskocit(r.bublina, 0.4)
+			end
+			r.prosi = prani
 			r.pruh.Position = UDim2.new(0, zleva, 1, if nizky then -7 else -9)
 			r.pruh.Size = UDim2.fromOffset(sloupec, if nizky then 18 else 20)
 			r.popis.Text = Texty.panelUroven(tvor.level)
 			local treba = Druhy.xpNaDalsi(tvor.level)
 			local podil = if naMaximu then 1 else math.clamp(tvor.xp / treba, 0, 1)
-			r.cisla.Text = if naMaximu then Texty.MAX else Texty.xp(tvor.xp, treba)
+			r.cisla.Text = if naMaximu then Texty.MAX else (PraniMazlicka.doUrovne(tvor.level, tvor.xp, s.jidlo))
 			r.vypln.BackgroundColor3 = if naMaximu then ZLATA else ZELENA
 			if novyTvor or tvor.level ~= r.uroven then
 				-- Jiny mazlicek nebo nova uroven: pruh skoci (po povyseni zacina zase od nuly)
@@ -734,6 +763,11 @@ end
 function VybehPanel.start()
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		stav = novy
+		if otevreny and prekreslit then
+			prekreslit()
+		end
+	end)
+	hrac:GetAttributeChangedSignal("Prani"):Connect(function()
 		if otevreny and prekreslit then
 			prekreslit()
 		end

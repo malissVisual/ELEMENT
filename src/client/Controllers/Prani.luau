@@ -18,9 +18,12 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
+local Pohyb = require(script.Parent.Parent.PohybMazlicka)
+local PraniMazlicka = require(script.Parent.Parent.PraniMazlicka)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
+local ZivelMazlicka = require(script.Parent.Parent.ZivelMazlicka)
 local Partak = require(script.Parent.Partak)
 local Prochazka = require(script.Parent.Prochazka)
 local VybehPanel = require(script.Parent.VybehPanel)
@@ -31,7 +34,6 @@ local Prani = {}
 local PREHLED = 0.15
 local PARTAK_ZNOVU = 40 -- partak je porad po ruce: po pohlazeni se vyzva bez prani na chvili schova
 local RUZOVA = Color3.fromRGB(255, 118, 156)
-local IKONY: { [string]: string } = { pohladit = "Krizeni", svacina = "bobule", beh = "Beh", trik = "Tanec" }
 
 type Bublina = { gui: BillboardGui, zapis: string, id: number, druh: Pravidla.DruhPrani, vlna: Tween, vypln: Frame? }
 type Cil = { majitel: Player, id: number, partak: boolean, misto: Vector3, akce: string, jmeno: string }
@@ -187,9 +189,11 @@ local function ukazatHlazeni(kdo: Player, majitel: Player, id: number)
 	local ted = os.clock()
 	if partak then
 		Partak.pritulit(majitel, postava, Pravidla.HLADIT_TRVA)
+		Pohyb.naladit(model, "mazli", Pravidla.HLADIT_TRVA)
 	else
 		Prochazka.pritulit(model, postava, Pravidla.HLADIT_TRVA)
 	end
+	Pohyb.naladit(model, "radost", 0.9, Pravidla.HLADIT_TRVA)
 	hladici[postava] = { od = ted, konec = ted + Pravidla.HLADIT_TRVA, kam = hlava.Position }
 	if not krokPaze then
 		krokPaze = RunService.PreSimulation:Connect(hybatPazi)
@@ -214,6 +218,10 @@ local function oslavit(majitel: Player, id: number, text: string)
 		Partak.zaraduj(majitel, 1.6)
 	else
 		Prochazka.oslava(model:GetPivot().Position, 1, 1.6)
+		local zivel = ZivelMazlicka.zivel(model)
+		if zivel then
+			ZivelMazlicka.efekt(model, zivel)
+		end
 	end
 	srdicka(misto, 6)
 	Sceny.castice("PetWish", misto, {
@@ -249,7 +257,7 @@ local function novaBublina(moje: boolean, id: number, druh: Pravidla.DruhPrani, 
 	local mrak = Styl.ram(g, "Cloud", 4, 3, sirka, 46, Styl.KREM, 18)
 	Styl.obtah(mrak, Styl.INK, 3)
 	Styl.nastred(mrak)
-	Obrazky.ikona(mrak, IKONY[druh], UDim2.fromOffset(27, 23), 34)
+	Obrazky.ikona(mrak, PraniMazlicka.IKONY[druh], UDim2.fromOffset(27, 23), 34)
 	local vypln: Frame? = nil
 	if moje then
 		local beh = druh == "beh"
@@ -494,7 +502,7 @@ function Prani.start()
 			end
 		elseif z.akce == "splneno" then
 			-- Radost az po pohlazeni nebo po soustu, at se pohyby neprekryji
-			task.delay(if z.druh == "svacina" then 1.8 elseif z.druh == "beh" then 0 else 1, function()
+			task.delay(if z.druh == "svacina" then 1.8 elseif z.druh == "beh" then 0 elseif z.druh == "pohladit" then Pravidla.HLADIT_TRVA else 1, function()
 				if majitel.Parent then
 					oslavit(majitel, z.tvor, Texty.PRANI.odmena(z.xp, z.zlato))
 				end

@@ -1825,3 +1825,16 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Zkoušení:** snímky z nástroje Studia neukazují jmenovky s `AlwaysOnTop` (bublina s přáním, výzvy). Příkaz `execute_luau` spuštěný během filmu nechá kameru ve stavu Scriptable a okna se pak nedají otevřít; není to chyba hry.
 - **Figma:** denní limit volání plánu Starter je vyčerpaný, návrhy kola 2 tam proto nejsou.
 - **První další krok:** kolo 3 (přístav a tratě, výběhy a okolí hradu už se dělají), zkouška se dvěma klienty.
+
+### 24. 12. 2026 04:50 · Claude a sedm pomocných relací · 0.37.0 Friendly Isles (noční smyčka, kolo 3)
+
+- **Hráč uvidí:** návštěvy ostrovů (okno Islands u mola, srdce ostrova, uvítání hosta; `shared/Navstevy.luau`, `Systems/Navstevy.luau`, `client/OknoNavstevy.luau`, vypínač `Config.PROTOTYP.NAVSTEVY`, pole profilu `srdce` a `srdceDen`), mazlíčky, kteří jedí z misky, hrají si a spí v domečku (`Controllers/VybehyZivot`, `client/ZivelMazlicka.luau`), živé výběhy, kašnu a menší cedule (`Controllers/Nadvori`, `Cedule`), vraky, medúzy, Krakena a dalekohled u tratí (`client/TrateSvet`, `TrateDojem`, `Namornici`, `Controllers/Dalekohled`), nové horní počítadla s letícími mincemi (`client/HudMena`, `HudRada`, `HudLista`), scénky v Captain's Board, slavnostní konec souboje s letícími odměnami (`client/VysledekSouboje`, `RadaSouboje`) a Dojo, které útok předvede před koupí (`client/UkazkaUtoku`, `KartaUtoku`).
+- **Bezpečnost a výkon:** hvězdy z počasí se počítají na hráče podle UserId, id majitele musí být celé číslo, nabídka TEST v cloudovém místě přepne na neukládaný profil. Vzdálené ostrovy na klientovi dělají méně práce.
+- **Robot tratí** · Na palubě Krakena padal podle toho, kde bylo zrovna chapadlo. Teď chapadla přeskakuje a z rohu paluby dojde po okraji (`tools/blackwake-test.luau`). Pravidla ani tvar tratě se neměnily.
+- **Ověřeno robotem:** všechny tři tratě, plné hnízdo, smrt a návrat na kontrolní bod, zkouška se dvěma klienty (`failures=0`, MULTI PASS).
+- **Ověřeno se dvěma klienty** (`tools/navsteva-test.luau`): plavba na cizí ostrov, zpráva majiteli, jedno srdce za 10 zlata oběma, druhé a vlastní srdce odmítnuté, odchod majitele přesune hosta do přístavu.
+- **Ověřeno v Play na PC, 1 klient:** letící mince, úkoly s vyzvednutím dne, souboj se strážcem až po Continue, My Pets, krmení ve výběhu, okno Islands, Dojo s koupí útoku. Bez chyb skriptů.
+- **Simulovaný iPhone 16:** HUD a okno Islands se vejdou.
+- **Neověřeno:** skutečný telefon, uložení srdcí na testovacím účtu, pruh s hostem a Captain's Board na telefonu, spánek v domečku a hra s míčem, výkon s osmi hráči. Zámek „srdce jednou denně“ si pamatuje jen server, na jiném serveru drží jen denní stropy.
+- **Zkoušení:** `execute_luau` po sobě vrací CameraType. Kameru uvolni přes `task.delay` až po skončení příkazu.
+- **První další krok:** kolo 4 podle Mozku.

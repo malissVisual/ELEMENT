@@ -1,6 +1,7 @@
 --!strict
 -- Zkusebni nabidka prototypu (jen ve Studiu): spusti kteroukoli novinku hned, bez cekani na rozvrh.
 -- Mimo Studio se nic nevytvori. Po rozhodnuti autora, co zustane, se smaze i s Controllers/Zkouska.
+local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
 local Sit = require(game:GetService("ReplicatedStorage").Shared.Sit)
@@ -12,6 +13,8 @@ local Zkouska = {}
 
 local TRATE = { "blackwake", "lagoon", "kraken" }
 local prijezdu = 0
+-- Kdo uz je na zkusebni kopii profilu (jen cloudova hra otevrena ve Studiu)
+local naKopii: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Hotovy ostrov se vsemi druhy (stejny jako v tools/studio_test.py --pets)
 local function ukazkovyOstrov(): any
@@ -60,6 +63,18 @@ function Zkouska.start()
 		if not data or typeof(co) ~= "string" then
 			return
 		end
+		-- Cloudova hra otevrena ve Studiu uklada do skutecneho profilu. Nez cokoli rozdame, prejde hrac na jeho
+		-- kopii, ktera se do konce navstevy neulozi (jako Systems/Test). Mistni soubor (PlaceId 0) neuklada nic.
+		if game.PlaceId ~= 0 and not naKopii[hrac] then
+			local kopie = Data.zkusebniProfil(hrac, HttpService:JSONDecode(HttpService:JSONEncode(data)))
+			if not kopie then
+				return
+			end
+			naKopii[hrac] = true
+			data = kopie
+			Tvorove.obnovit(hrac)
+			Pisen.ukazatHrace(hrac, kopie)
+		end
 		if co == "bohatstvi" then
 			data.zlato += 10000
 			data.jidlo += 5000
@@ -94,6 +109,8 @@ function Zkouska.start()
 			zavolat("Ukoly", hrac)
 		elseif co == "prani" then
 			zavolat("Prani", hrac)
+		elseif co == "navsteva" then
+			zavolat("Navstevy", hrac)
 		elseif co == "dojo" then
 			zavolat("Dojo", hrac)
 		elseif co == "novinky" then

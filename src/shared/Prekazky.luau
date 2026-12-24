@@ -531,6 +531,150 @@ local function frost(model: Model, m: CFrame, d: number)
 	end
 end
 
+-- Drobnosti navic, at kusy nejsou jen hranoly (24. 12.): pootoceny sokl rozbije rovne hrany balvanu, parez ma
+-- letokruhy, bedna kovani, hromada kouli oblicej. Nic z toho nekoliduje, pevne dily zustavaji, jak byly.
+local OSMINA = math.pi / 4
+local KLOBOUK = rgb(222, 74, 66)
+local TRESENKA = rgb(226, 62, 58)
+
+local function houba(model: Model, m: CFrame, x: number, y: number, z: number, barva: Color3)
+	blok(model, m, "Mushroom", x, y + 0.35, z, 0.35, 0.7, 0.35, REZ_DREVA)
+	blok(model, m, "Mushroom", x, y + 0.8, z, 0.95, 0.35, 0.95, barva)
+end
+
+local function sokl(model: Model, m: CFrame, strana: number, vyska: number, barva: Color3, uhel: number?)
+	blok(model, m, "Base", 0, vyska / 2, 0, strana, vyska, strana, barva, A(0, 0.35 + (uhel or 0), 0))
+end
+
+local function drobnosti(model: Model, m: CFrame, o: number, d: number, nahoda: Random)
+	local kmen = m * CFrame.new(0, 1.2, 0) * A(0, 0.4, 0)
+	if o == 1 then
+		if d == 1 then
+			sokl(model, m, 4.1, 1.5, KAMEN_TMAVY)
+			blok(model, m, "Moss", 1, 3.1, -1.1, 1.6, 0.3, 1.5, MECH)
+		elseif d == 2 then
+			if nahoda:NextNumber() < 0.5 then
+				blok(model, m, "Apple", -2.1, 5.7, -2, 0.7, 0.7, 0.7, TRESENKA)
+				blok(model, m, "Apple", 1.2, 5.7, 2.3, 0.7, 0.7, 0.7, TRESENKA)
+			else
+				blok(model, m, "Hollow", 0, 3.6, -0.98, 0.9, 1.2, 0.2, rgb(62, 44, 34))
+			end
+		elseif d == 3 then
+			blok(model, m, "Weed", -1.3, 1.9, 1.8, 0.4, 3.8, 0.4, rgb(104, 160, 76))
+			blok(model, m, "Flower", -1.3, 4, 1.8, 1, 0.6, 1, rgb(255, 221, 120))
+		elseif d == 4 then
+			sokl(model, m, 3.3, 2.1, KAMEN_TMAVY, 0.3)
+			houba(model, m, -2.1, 0, -1.2, KLOBOUK)
+		elseif d == 5 then
+			blok(model, m, "Crown", 0, 6, 0, 4.4, 0.8, 4.4, LISTI[2], A(0, OSMINA, 0))
+			blok(model, m, "Crown", 0, 8, 0, 2.8, 0.8, 2.8, LISTI[2], A(0, OSMINA, 0))
+		elseif d == 6 then
+			sokl(model, m, 4.7, 1.3, HLINA_SVETLA)
+			blok(model, m, "Pebble", -1.3, 2.2, -1.7, 0.9, 0.6, 0.8, KAMEN, A(0, 0.5, 0))
+		elseif d == 7 then
+			sokl(model, m, 3.9, 1.3, KAMEN)
+			svitici(model, "Crystal", m * CFrame.new(-2, 1.3, -1.2) * A(0.3, 0.3, 0.5), Vector3.new(0.5, 1.4, 0.5), rgb(150, 240, 255))
+		elseif d == 8 then
+			blok(model, m, "Ring", 0, 3.2, 0, 1.4, 0.1, 1.4, DREVO)
+			houba(model, m, 1.9, 0, -1.3, KLOBOUK)
+		elseif d == 9 then
+			sokl(model, m, 4.6, 1.5, PLEVEL)
+		elseif d == 10 then
+			blok(model, m, "Grass", 2.1, 1.4, -1.5, 0.6, 0.9, 0.6, MECH)
+			blok(model, m, "Grass", -2.2, 1.3, 1.6, 0.8, 0.6, 0.8, PLEVEL)
+		elseif d == 11 then
+			dil(model, "Ring", kmen * CFrame.new(0, 0, 0), Vector3.new(1.1, 1.1, 6.4), DREVO)
+			houba(model, kmen, -0.5, 1.2, -1.6, KLOBOUK)
+		else
+			local bedna = m * CFrame.new(0.2, 1.6, 0) * A(0.25, 0.4, 0.15)
+			dil(model, "Band", bedna * CFrame.new(0, 0.7, 0), Vector3.new(3.14, 0.4, 3.14), KOV_TMAVY)
+			dil(model, "Lock", bedna * CFrame.new(0, 0.5, -1.6), Vector3.new(0.7, 0.8, 0.2), rgb(255, 205, 70))
+		end
+	elseif o == 2 then
+		if d == 1 then
+			sokl(model, m, 4.1, 1.5, KAMEN_TMAVY)
+		elseif d == 2 then
+			blok(model, m, "Petals", -1.7, 0.14, 1.4, 1.8, 0.28, 1.2, RUZOVA_SVETLA)
+		elseif d == 4 then
+			blok(model, m, "Step", 0, 1.2, 0, 2.2, 0.4, 2.2, KAMEN_SVETLY)
+		elseif d == 5 then
+			dil(model, "Ring", kmen, Vector3.new(1.1, 1.1, 6.4), TRESEN)
+			houba(model, kmen, 0.3, 1.2, -1.6, KVET)
+		elseif d == 6 then
+			sokl(model, m, 4.7, 1, RUZOVA_SVETLA)
+		elseif d == 7 then
+			sokl(model, m, 3.9, 1.3, KAMEN)
+			svitici(model, "Crystal", m * CFrame.new(-2, 1.3, -1.2) * A(0.3, 0.3, 0.5), Vector3.new(0.5, 1.4, 0.5), KREMEN)
+		elseif d == 8 then
+			blok(model, m, "Ring", 0, 3.2, 0, 1.4, 0.1, 1.4, TRESEN)
+		elseif d == 9 then
+			sokl(model, m, 4.6, 1.5, MECH_SYTY)
+		elseif d == 10 then
+			houba(model, m, -2.2, 0, -1.7, RUZOVA)
+		end
+	elseif d == 1 then
+		sokl(model, m, 4.1, 1.5, LED_TMAVY)
+	elseif d == 2 then
+		sokl(model, m, 2.4, 0.7, SNIH)
+	elseif d == 3 then
+		sokl(model, m, 4.7, 1.2, SNIH_STIN)
+	elseif d == 4 then
+		sokl(model, m, 3.3, 1.2, KAMEN_TMAVY)
+	elseif d == 6 then
+		-- Horni koule ma oblicej: z hromady je nedodelany snehulak
+		local hlava = m * CFrame.new(-0.6, 3.9, 0.2) * A(0, 0.4, 0)
+		dil(model, "Carrot", hlava * CFrame.new(0, -0.05, -1.35), Vector3.new(0.35, 0.35, 0.9), rgb(255, 150, 60))
+		for _, s in { -1, 1 } do
+			hladky(model, "Eye", hlava * CFrame.new(s * 0.45, 0.35, -1), Vector3.new(0.26, 0.26, 0.12), rgb(35, 44, 71))
+		end
+	elseif d == 7 then
+		sokl(model, m, 3.9, 1.3, KAMEN_TMAVY)
+		svitici(model, "Crystal", m * CFrame.new(-2, 1.3, -1.2) * A(0.3, 0.3, 0.5), Vector3.new(0.5, 1.4, 0.5), rgb(150, 240, 255))
+	elseif d == 10 then
+		hladky(model, "Icicle", m * CFrame.new(-2.2, 1.5, -1.5) * A(0.2, 0.3, -0.25), Vector3.new(0.5, 1.8, 0.5), LED_SVETLY)
+	end
+end
+
+-- Stejny druh nevypada na kazdem miste stejne: kus je o trochu svetlejsi nebo tmavsi, strom ma jinak natocenou,
+-- siroku a barevnou korunu, plevel jine kvety. Pocita se z polohy, po kazdem postaveni tedy vyjde stejne.
+local STROMY: { { [number]: boolean } } = { { [2] = true, [5] = true }, { [2] = true }, { [2] = true } }
+local KORUNY: { { Color3 } } = {
+	LISTI,
+	{ rgb(126, 172, 62), rgb(160, 196, 82) },
+	{ rgb(226, 142, 62), rgb(244, 178, 82) },
+	{ rgb(52, 126, 82), rgb(76, 156, 102) },
+}
+local KVITKY = { rgb(255, 221, 120), rgb(255, 150, 170), rgb(186, 150, 246), rgb(255, 250, 236) }
+
+local function obmenit(model: Model, m: CFrame, o: number, d: number, nahoda: Random)
+	local odstin = nahoda:NextNumber(-0.09, 0.09)
+	local k = if odstin > 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
+	local strom = STROMY[o][d] == true
+	local natoceni = A(0, nahoda:NextInteger(0, 3) * math.pi / 2, 0)
+	local sirka = nahoda:NextNumber(0.9, 1.12)
+	local koruna = KORUNY[nahoda:NextInteger(1, #KORUNY)]
+	local kvitek = KVITKY[nahoda:NextInteger(1, #KVITKY)]
+	for _, p in model:GetChildren() do
+		if not p:IsA("BasePart") or p.Material == Enum.Material.Neon then
+			continue
+		end
+		if o == 1 and p.Name == "Flower" then
+			p.Color = kvitek
+		elseif o == 1 and strom and (p.Name == "Crown" or p.Name == "Tip") then
+			p.Color = if p.Color.G < 0.63 then koruna[1] else koruna[2] -- tmavsi a svetlejsi patro
+		end
+		p.Color = p.Color:Lerp(k, math.abs(odstin))
+		if strom and p.Name ~= "Hlavni" then
+			local mistni = natoceni * m:ToObjectSpace(p.CFrame)
+			if p.Position.Y - m.Position.Y > 4.5 and p.Name ~= "Hollow" and p.Name ~= "Branch" then
+				mistni = CFrame.new(mistni.X * sirka, mistni.Y, mistni.Z * sirka) * mistni.Rotation
+				p.Size = Vector3.new(p.Size.X * sirka, p.Size.Y, p.Size.Z * sirka)
+			end
+			p.CFrame = m * mistni
+		end
+	end
+end
+
 -- Stitek (CollectionService) na dilu "Hit" prekazky, kterou jde odklidit. Dil ma atribut Nastroj.
 -- Klient podle nej nad prekazkou toci naradi (Controllers/Znacky).
 Prekazky.STITEK = "Prekazka"
@@ -554,6 +698,9 @@ function Prekazky.postavit(rodic: Instance, misto: CFrame, druh: number, ostrov:
 		else
 			farmland(model, misto, d)
 		end
+		local nahoda = Random.new(math.floor(math.abs(misto.X) * 7 + math.abs(misto.Z) * 13) + d)
+		drobnosti(model, misto, o, d, nahoda)
+		obmenit(model, misto, o, d, nahoda)
 		if naMoste then
 			okoli(model, misto, o, d, 3, NA_MOSTE, 6, 0.4)
 		else

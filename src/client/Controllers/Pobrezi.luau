@@ -20,6 +20,8 @@ local rgb = Color3.fromRGB
 
 local SKUPIN = 3 -- kolik nejblizsich domovskych ostrovu ma pobrezi
 local PREHLED = 0.5
+local DALEKO = 240 -- kdyz je kamera od vsech ostrovu dal (pristav), pobrezi se nemeni
+local DRZET = 40 -- o kolik studu musi byt jiny ostrov bliz, aby nahradil ten, ktery pobrezi uz ma
 local PENA = 2 -- o kolik studu saha pena za pisek
 local MELCINA = 6.5 -- a melcina
 local DOSAH_VLN = 170 -- dal od kamery se pena nehybe
@@ -36,7 +38,7 @@ local BARVY = {
 }
 
 type Pruh = { dil: Part, cf: CFrame, velikost: Vector3, faze: number }
-type Kruh = { slozka: Folder, stred: Vector3, pena: { Pruh } }
+type Kruh = { ostrov: string, slozka: Folder, stred: Vector3, pena: { Pruh } }
 
 local kruhy: { [string]: Kruh } = {}
 local vlni: { Pruh } = {}
@@ -55,8 +57,9 @@ function Pobrezi.stoji(model: Instance, i: number): boolean
 	return zony ~= nil and zony:FindFirstChild("Preview_" .. i) ~= nil
 end
 
--- Domovske ostrovy podle vzdalenosti od kamery, nejblizsi prvni
-function Pobrezi.nejblizsi(oko: Vector3): { Model }
+-- Domovske ostrovy podle vzdalenosti od kamery, nejblizsi prvni, a vzdalenost toho prvniho.
+-- drzet = ostrovy, ktere maji pri podobne vzdalenosti prednost (at se na pomezi nestridaji)
+function Pobrezi.nejblizsi(oko: Vector3, drzet: { [string]: boolean }?): ({ Model }, number)
 	local seznam: { Model } = {}
 	local ostrovy = workspace:FindFirstChild("Ostrovy")
 	if ostrovy then
@@ -67,6 +70,7 @@ function Pobrezi.nejblizsi(oko: Vector3): { Model }
 		end
 	end
 	local daleko: { [Model]: number } = {}
+	local nejmene = math.huge
 	for _, m in seznam do
 		-- Meri se k nejblizsimu z ostrovu skupiny, at na Blossomu nevyhraje soused
 		local povrch = m:GetPivot()
@@ -74,12 +78,13 @@ function Pobrezi.nejblizsi(oko: Vector3): { Model }
 		for i in Config.OSTROVY do
 			nej = math.min(nej, (Pozemky.stred(povrch, i).Position - oko).Magnitude)
 		end
-		daleko[m] = nej
+		nejmene = math.min(nejmene, nej)
+		daleko[m] = if drzet and drzet[m.Name] then nej - DRZET else nej
 	end
 	table.sort(seznam, function(a: Model, b: Model): boolean
 		return daleko[a] < daleko[b]
 	end)
-	return seznam
+	return seznam, nejmene
 end
 
 local function postavit(model: Model, i: number): Kruh
@@ -118,13 +123,24 @@ local function postavit(model: Model, i: number): Kruh
 		end
 	end
 	slozka.Parent = workspace
-	return { slozka = slozka, stred = povrch.Position, pena = pruhy }
+	return { ostrov = model.Name, slozka = slozka, stred = povrch.Position, pena = pruhy }
 end
 
 local function prehled(oko: Vector3)
 	local chci: { [string]: { model: Model, i: number } } = {}
 	local chybi: string? = nil
-	for poradi, model in Pobrezi.nejblizsi(oko) do
+	local mam: { [string]: boolean } = {}
+	for _, k in kruhy do
+		mam[k.ostrov] = true
+	end
+	local ostrovy, nejmene = Pobrezi.nejblizsi(oko, mam)
+	-- Uprostred pristavu jsou vsechny ostrovy stejne daleko: pri kazdem otoceni kamery by se jedno
+	-- pobrezi zbouralo a jine postavilo
+	if nejmene > DALEKO then
+		table.clear(vlni)
+		return
+	end
+	for poradi, model in ostrovy do
 		if poradi > SKUPIN then
 			break
 		end

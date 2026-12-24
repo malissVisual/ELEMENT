@@ -388,6 +388,19 @@ function Pohyb.nalada(druh: string, t: number): Poza
 	elseif druh == "ceka" then
 		-- Vyhlizi jidlo: hlava nahoru, pusa dokoran, ocas lita
 		return { hlava = Vector3.new(15, 0, 5 * math.sin(t * 5)), pusa = 0.55 + 0.15 * math.sin(t * 9), kridla = 12 + 12 * math.sin(t * 13), ocas = 30 * math.sin(t * 15), zdvih = 0.35 * math.abs(math.sin(t * 8)) }
+	elseif druh == "ji" then
+		-- Z misky na zemi: tri sousta s hlavou dole, pak ji zvedne a prezvykuje
+		local c = t % 2.4
+		local dole = math.clamp(math.min(c / 0.25, (1.75 - c) / 0.25), 0, 1)
+		local kous = math.sin(t * 17)
+		return { telo = -13 * dole, hlava = Vector3.new(-20 * dole + 5 * kous, 0, (1 - dole) * 7 * math.sin(t * 5)), oci = if dole < 0.5 then "stesti" else nil,
+			pusa = 0.15 + 0.5 * math.max(0, kous), ocas = 24 * math.sin(t * 13), kridla = 5 + 5 * math.sin(t * 6) }
+	elseif druh == "mazli" then
+		-- Hlazeni: opre se hlavou o ruku, zavre oci, slape tlapkami a vrti se blahem
+		local n = math.clamp(t / 0.3, 0, 1)
+		return { hlava = Vector3.new(8 * n + 3 * math.sin(t * 4), 6 * math.sin(t * 2.6), (15 + 6 * math.sin(t * 5)) * n), oci = if t % 2.6 < 1.5 then "mrk" else "stesti",
+			pusa = 0.22 + 0.1 * math.sin(t * 5), kridla = -6 + 6 * math.sin(t * 9), ocas = 32 * math.sin(t * 12), zdvih = 0.16 * math.sin(t * 12),
+			tlapkaL = 0.4 * math.max(0, math.sin(t * 6)), tlapkaP = 0.4 * math.max(0, -math.sin(t * 6)) }
 	elseif druh == "oblizne" then
 		local ven = math.sin(math.clamp(t / 1, 0, 1) * math.pi)
 		return { hlava = Vector3.new(5, 0, 6 * math.sin(t * 5)), oci = "stesti", pusa = 0.3 * ven, jazyk = Vector2.new(math.sin(t * 11), ven), ocas = 18 * math.sin(t * 9) }
@@ -596,7 +609,7 @@ function Pohyb.zij(k: Kostra, cas: number, fazeKroku: number, jde: boolean, vzda
 	-- Hlava za zajimavosti; co je za zady, toho si nevsima
 	local cilX, cilY = 0, 0
 	local koren = k.model:GetPivot()
-	if kam and druh ~= "spi" and druh ~= "otrepe" then
+	if kam and druh ~= "spi" and druh ~= "otrepe" and druh ~= "ji" and druh ~= "mazli" then
 		local m = koren:PointToObjectSpace(kam)
 		local uhel = math.deg(math.atan2(-m.X, -m.Z))
 		if math.abs(uhel) < 115 then

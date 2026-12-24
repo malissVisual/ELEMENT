@@ -10,7 +10,8 @@ local UtokEfekt = require(script.Parent.UtokEfekt)
 local UtokShow = {}
 
 -- cas = sekundy souboje (bezi pomaleji nebo rychleji nez skutecne), konec = souboj zmizel
-export type Hodiny = { cas: number, tempo: number, pospech: number, stop: number, konec: boolean }
+-- rodic = kam se kostky kresli; bez nej do sveta, ukazka v doju (client/UkazkaUtoku) dava svoje okenko
+export type Hodiny = { cas: number, tempo: number, pospech: number, stop: number, konec: boolean, rodic: Instance? }
 export type Strana = { zem: Vector3, stred: Vector3, vyska: number, polomer: number }
 export type Kontext = {
 	h: Hodiny,
@@ -46,13 +47,17 @@ local lety: { Let } = {}
 local spojeni: RBXScriptConnection? = nil
 local slozka: Folder? = nil
 
-local function kostka(velikost: Vector3, barva: Color3, sviti: boolean?): Part
-	local s = slozka
-	if not s or not s.Parent then
-		s = Instance.new("Folder")
-		s.Name = "FightShow"
-		s.Parent = workspace
-		slozka = s
+local function kostka(h: Hodiny, velikost: Vector3, barva: Color3, sviti: boolean?): Part
+	local kam = h.rodic
+	if not kam then
+		local s = slozka
+		if not s or not s.Parent then
+			s = Instance.new("Folder")
+			s.Name = "FightShow"
+			s.Parent = workspace
+			slozka = s
+		end
+		kam = s
 	end
 	local p = Instance.new("Part")
 	p.Name = "ShowPiece"
@@ -68,7 +73,7 @@ local function kostka(velikost: Vector3, barva: Color3, sviti: boolean?): Part
 	p.Color = barva
 	p.Size = velikost
 	p.CFrame = CFrame.new(0, -300, 0)
-	p.Parent = s
+	p.Parent = kam
 	return p
 end
 
@@ -127,7 +132,7 @@ end
 function UtokShow.strepy(h: Hodiny, misto: Vector3, zem: number, barvy: { Color3 }, pocet: number, velikost: number, sila: number, sviti: boolean?)
 	for i = 1, pocet do
 		local s = velikost * (0.65 + 0.7 * math.random())
-		local dil = kostka(Vector3.one * s, z(barvy, i), sviti)
+		local dil = kostka(h, Vector3.one * s, z(barvy, i), sviti)
 		local uhel = i / pocet * math.pi * 2 + math.random() * 0.6
 		local ven = sila * (0.5 + 0.6 * math.random())
 		local nahoru = sila * (0.9 + 0.7 * math.random())
@@ -148,7 +153,7 @@ end
 
 -- Kostky vystreli ze zeme, chvili stoji a zajedou zpatky (trny, kamenne desky, plameny)
 local function zeZeme(h: Hodiny, zem: Vector3, naklon: CFrame, velikost: Vector3, barva: Color3, zaJak: number, stoji: number, sviti: boolean?)
-	local dil = kostka(velikost, barva, sviti)
+	local dil = kostka(h, velikost, barva, sviti)
 	hybat(h, dil, zaJak, stoji + 0.3, function(t: number, d: Part)
 		local c = t * (stoji + 0.3)
 		local ven = if c < 0.09 then c / 0.09 elseif c > stoji then 1 - (c - stoji) / 0.3 else 1
@@ -170,17 +175,34 @@ local function stopa(h: Hodiny, trva: number, od: Vector3, kam: Vector3, oblouk:
 		local u = (i - 0.5) / pocet
 		local kde = od:Lerp(kam, u) + Vector3.new((math.random() - 0.5) * 0.4, math.sin(u * math.pi) * oblouk, (math.random() - 0.5) * 0.4)
 		local toceni = otoceni()
-		hybat(h, kostka(Vector3.one * velikost, z(barvy, i), sviti), u * trva, 0.32, function(t: number, d: Part)
+		hybat(h, kostka(h, Vector3.one * velikost, z(barvy, i), sviti), u * trva, 0.32, function(t: number, d: Part)
 			d.Size = Vector3.one * velikost * (1 - t)
 			d.CFrame = CFrame.new(kde + Vector3.new(0, t * 0.6, 0)) * toceni
 		end)
 	end
 end
 
+-- Kruh po zemi. Okenko nekresli dily ze sveta, proto v nem bezi vlastni kruh.
+local function vlna(h: Hodiny, zem: Vector3, barva: Color3, polomer: number)
+	if not h.rodic then
+		UtokEfekt.vlna(zem, barva, polomer)
+		return
+	end
+	local p = kostka(h, Vector3.one, barva, true)
+	p.Shape = Enum.PartType.Cylinder
+	hybat(h, p, 0, 0.45, function(t: number, d: Part)
+		local r = polomer * (1 - (1 - t) ^ 2)
+		d.Size = Vector3.new(0.1, r * 2 + 0.2, r * 2 + 0.2)
+		d.Transparency = 0.3 + 0.7 * t
+		d.CFrame = CFrame.new(zem + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	end)
+end
+UtokShow.vlna = vlna
+
 local function hvezdice(h: Hodiny, misto: Vector3, barvy: { Color3 }, pocet: number, delka: number)
 	for i = 1, pocet do
 		local smer = CFrame.new(misto) * CFrame.Angles(math.random() * 0.8 - 0.4, 0, i / pocet * math.pi * 2)
-		hybat(h, kostka(Vector3.one * 0.2, z(barvy, i), true), 0, 0.2, function(t: number, d: Part)
+		hybat(h, kostka(h, Vector3.one * 0.2, z(barvy, i), true), 0, 0.2, function(t: number, d: Part)
 			d.Size = Vector3.new(0.2 * (1 - t), delka * (0.4 + 0.6 * t), 0.2 * (1 - t))
 			d.CFrame = smer * CFrame.new(0, delka * (0.3 + 0.8 * t), 0)
 		end)
@@ -229,9 +251,9 @@ type Predvede = (k: Kontext, i: number, celkem: number) -> number
 local function ohniva(k: Kontext): number
 	vrh(k, 0.6)
 	local od = k.od.stred + Vector3.new(0, k.od.vyska * 0.2, 0)
-	local koule = kostka(Vector3.one * 1.1, PLAMEN[2], true)
+	local koule = kostka(k.h, Vector3.one * 1.1, PLAMEN[2], true)
 	hod(k.h, koule, 0.24, 0.3, od, k.kam.stred, 1.1, 7)
-	hod(k.h, kostka(Vector3.one * 1.35, PLAMEN[1]), 0.24, 0.3, od, k.kam.stred, 1.1, -6)
+	hod(k.h, kostka(k.h, Vector3.one * 1.35, PLAMEN[1]), 0.24, 0.3, od, k.kam.stred, 1.1, -6)
 	potom(k.h, 0.24, function()
 		stopa(k.h, 0.3, od, k.kam.stred, 1.1, PLAMEN, 8, 0.6, true)
 	end)
@@ -243,7 +265,7 @@ local function vodni(k: Kontext): number
 	local od = k.od.stred + Vector3.new(0, k.od.vyska * 0.15, 0)
 	for i = 1, 9 do
 		local s = 0.5 + (i % 3) * 0.2
-		hod(k.h, kostka(Vector3.new(s, s, s * 1.6), z(VODA, i)), 0.22 + i * 0.035, 0.28, od, k.kam.stred + Vector3.new(0, (i % 3 - 1) * 0.35, (i % 2) * 0.4 - 0.2), 0.8, 3)
+		hod(k.h, kostka(k.h, Vector3.new(s, s, s * 1.6), z(VODA, i)), 0.22 + i * 0.035, 0.28, od, k.kam.stred + Vector3.new(0, (i % 3 - 1) * 0.35, (i % 2) * 0.4 - 0.2), 0.8, 3)
 	end
 	return 0.54
 end
@@ -253,7 +275,7 @@ local function zemni(k: Kontext): number
 	local vpred = (k.kam.zem - k.od.zem).Unit
 	local start = k.od.zem + vpred * (k.od.polomer + 0.7)
 	local nahore = k.od.stred + vpred * 0.9 + Vector3.new(0, k.od.vyska * 0.55, 0)
-	local balvan = kostka(Vector3.new(1.5, 1.3, 1.4), KAMEN[1])
+	local balvan = kostka(k.h, Vector3.new(1.5, 1.3, 1.4), KAMEN[1])
 	UtokShow.strepy(k.h, start, k.od.zem.Y, KAMEN, 4, 0.3, 3)
 	hybat(k.h, balvan, 0, 0.62, function(t: number, d: Part)
 		local c = t * 0.62
@@ -274,7 +296,7 @@ local function vetrna(k: Kontext): number
 	end)
 	for i = 1, 5 do
 		local sirka = 0.7 + i * 0.32
-		local dil = kostka(Vector3.new(sirka, 0.24, sirka), z(VITR, i))
+		local dil = kostka(k.h, Vector3.new(sirka, 0.24, sirka), z(VITR, i))
 		dil.Transparency = 0.15
 		hybat(k.h, dil, 0.16, 0.44, function(t: number, d: Part)
 			local kde = k.od.zem:Lerp(k.kam.zem, t) + Vector3.new(math.sin(t * 9 + i) * 0.25, 0.25 + i * 0.5, math.cos(t * 8 + i) * 0.35)
@@ -315,14 +337,14 @@ local PREDVEDE: { [string]: Predvede } = {
 			return CFrame.new(0, 0.5 * math.sin(math.min(t * 1.6, 1) * math.pi), 0) * CFrame.Angles(0.24 * math.sin(t * math.pi), 0, 0)
 		end)
 		local odkud = k.kam.stred + (k.od.zem - k.kam.zem).Unit * 4 + Vector3.new(0, 11, 1)
-		local stin = kostka(Vector3.one * 0.1, rgb(60, 40, 40))
+		local stin = kostka(k.h, Vector3.one * 0.1, rgb(60, 40, 40))
 		stin.Transparency = 0.45
 		hybat(k.h, stin, 0, 0.72, function(t: number, d: Part)
 			d.Size = Vector3.new(0.4 + 2.8 * t, 0.06, 0.4 + 2.8 * t)
 			d.CFrame = CFrame.new(k.kam.zem + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, t * 2, 0)
 		end)
-		hod(k.h, kostka(Vector3.one * 2.3, KAMEN[3]), 0.3, 0.42, odkud, k.kam.stred, 0, 5)
-		hod(k.h, kostka(Vector3.one * 1.9, PLAMEN[1], true), 0.3, 0.42, odkud + Vector3.new(0, 0.5, 0), k.kam.stred, 0, -7)
+		hod(k.h, kostka(k.h, Vector3.one * 2.3, KAMEN[3]), 0.3, 0.42, odkud, k.kam.stred, 0, 5)
+		hod(k.h, kostka(k.h, Vector3.one * 1.9, PLAMEN[1], true), 0.3, 0.42, odkud + Vector3.new(0, 0.5, 0), k.kam.stred, 0, -7)
 		potom(k.h, 0.3, function()
 			stopa(k.h, 0.42, odkud, k.kam.stred, 0, PLAMEN, 9, 1, true)
 		end)
@@ -332,7 +354,7 @@ local PREDVEDE: { [string]: Predvede } = {
 	bubble_shield = function(k)
 		vrh(k, 0.7)
 		for i = 1, 7 do
-			local dil = kostka(Vector3.one, z(VODA, i + 1))
+			local dil = kostka(k.h, Vector3.one, z(VODA, i + 1))
 			dil.Shape = Enum.PartType.Ball
 			dil.Transparency = 0.35
 			dil.Material = Enum.Material.Glass
@@ -349,7 +371,7 @@ local PREDVEDE: { [string]: Predvede } = {
 			vrh(k, 0.55)
 		end
 		local od = k.od.stred + Vector3.new(0, 0.2, 0)
-		hod(k.h, kostka(Vector3.one * 0.7, z(KAMEN, i)), if i == 1 then 0.2 else 0, 0.2, od, k.kam.stred, 0.6, 6)
+		hod(k.h, kostka(k.h, Vector3.one * 0.7, z(KAMEN, i)), if i == 1 then 0.2 else 0, 0.2, od, k.kam.stred, 0.6, 6)
 		return if i == 1 then 0.4 else 0.2
 	end,
 	-- Vyskoci, dupne a zeme se vlni az k souperi
@@ -366,7 +388,7 @@ local PREDVEDE: { [string]: Predvede } = {
 		end
 		potom(k.h, 0.36, function()
 			k.otres(0.9)
-			UtokEfekt.vlna(k.od.zem, KAMEN[2], 3)
+			vlna(k.h, k.od.zem, KAMEN[2], 3)
 		end)
 		return 0.6
 	end,
@@ -384,7 +406,7 @@ local PREDVEDE: { [string]: Predvede } = {
 		local sklon = CFrame.Angles(0, 0, if i % 2 == 0 then 0.9 else -0.9)
 		local pohled = CFrame.lookAt(k.kam.stred, k.od.stred)
 		for j = -1, 1 do
-			hybat(k.h, kostka(Vector3.new(0.2, 1.2, 0.3), z(VITR, i + j + 1), true), za - 0.05, 0.2, function(t: number, d: Part)
+			hybat(k.h, kostka(k.h, Vector3.new(0.2, 1.2, 0.3), z(VITR, i + j + 1), true), za - 0.05, 0.2, function(t: number, d: Part)
 				d.Size = Vector3.new(0.18 * (1 - t), 1.1 + 2 * t, 0.3)
 				d.CFrame = pohled * sklon * CFrame.new(j * 0.34, (t - 0.5) * 1.6, -0.6 - math.abs(j) * 0.2)
 			end)
@@ -406,7 +428,7 @@ local PREDVEDE: { [string]: Predvede } = {
 				end
 				local delka = (dalsi - bod).Magnitude
 				local cf = CFrame.lookAt(bod:Lerp(dalsi, 0.5), dalsi)
-				hybat(k.h, kostka(Vector3.new(0.42, 0.42, delka), if i % 2 == 0 then BILA else ZLATO[1], true), 0, 0.26, function(t: number, d: Part)
+				hybat(k.h, kostka(k.h, Vector3.new(0.42, 0.42, delka), if i % 2 == 0 then BILA else ZLATO[1], true), 0, 0.26, function(t: number, d: Part)
 					local tlustost = if t > 0.35 and t < 0.5 then 0.08 else 0.42 * (1 - t * 0.6)
 					d.Size = Vector3.new(tlustost, tlustost, delka)
 					d.CFrame = cf
@@ -450,7 +472,7 @@ local PREDVEDE: { [string]: Predvede } = {
 	petal_drain = function(k)
 		vrh(k, 0.9)
 		for i = 1, 12 do
-			hybat(k.h, kostka(Vector3.new(0.5, 0.12, 0.36), z(KVETY, i)), i * 0.02, 1.15, function(t: number, d: Part)
+			hybat(k.h, kostka(k.h, Vector3.new(0.5, 0.12, 0.36), z(KVETY, i)), i * 0.02, 1.15, function(t: number, d: Part)
 				local kam = if t < 0.42 then k.od.stred:Lerp(k.kam.stred, t / 0.42) elseif t < 0.62 then k.kam.stred else k.kam.stred:Lerp(k.od.stred, (t - 0.62) / 0.38)
 				local r = k.kam.polomer * 0.8 + 0.4
 				local uhel = i * 0.52 + t * 13
@@ -466,7 +488,7 @@ local PREDVEDE: { [string]: Predvede } = {
 		local nad = k.od.stred + Vector3.new(0, k.od.vyska * 0.7, (i - 2) * 0.9)
 		local smer = CFrame.lookAt(nad, k.kam.stred)
 		local za = if i == 1 then 0.26 else 0.02
-		hybat(k.h, kostka(Vector3.new(0.45, 0.45, 1.9), z(LED, i)), 0, za + 0.18, function(t: number, d: Part)
+		hybat(k.h, kostka(k.h, Vector3.new(0.45, 0.45, 1.9), z(LED, i)), 0, za + 0.18, function(t: number, d: Part)
 			local c = t * (za + 0.18)
 			local u = math.clamp((c - za) / 0.18, 0, 1)
 			d.Size = Vector3.new(0.45, 0.45, 1.9) * math.min(1, c / math.min(za + 0.01, 0.15) + 0.1)
@@ -513,7 +535,7 @@ function UtokShow.dopad(id: string, k: Kontext, nasobek: number)
 	UtokShow.strepy(k.h, k.kam.stred, k.kam.zem.Y, barvy, math.floor((if lehky then 5 elseif tezky > 0 then 13 else 9) * mnoho), 0.38 + 0.12 * tezky, 5 + 2 * tezky, sviti)
 	hvezdice(k.h, k.kam.stred, if sviti then HVEZDY else barvy, if lehky then 5 else 8, (1 + 0.5 * tezky) * mnoho)
 	if not lehky then
-		UtokEfekt.vlna(k.kam.zem, barvy[2], (2.2 + 1.8 * tezky) * mnoho)
+		vlna(k.h, k.kam.zem, barvy[2], (2.2 + 1.8 * tezky) * mnoho)
 	end
 	k.otres((if lehky then 0.22 else 0.4 + 0.5 * tezky) * mnoho)
 end
@@ -536,7 +558,7 @@ function UtokShow.podpora(id: string, k: Kontext): boolean
 		k.nalada("radost", 1.3)
 		for i, m in { { 0, 0, 1.5 }, { 0.9, -0.1, 1.1 }, { -0.9, -0.1, 1.2 }, { 0.35, 0.35, 1 }, { -0.4, 0.3, 0.9 } } do
 			local kde = hlava + Vector3.new(m[1], 1.7 + m[2], 0)
-			hybat(k.h, kostka(Vector3.one, if i % 2 == 0 then rgb(226, 240, 250) else BILA), 0, 1.2, function(t: number, d: Part)
+			hybat(k.h, kostka(k.h, Vector3.one, if i % 2 == 0 then rgb(226, 240, 250) else BILA), 0, 1.2, function(t: number, d: Part)
 				local s = m[3] * math.min(1, t * 6, (1 - t) * 6)
 				d.Size = Vector3.new(s * 1.2, s * 0.7, s)
 				d.CFrame = CFrame.new(kde + Vector3.new(math.sin(t * 5 + i) * 0.1, 0, 0))
@@ -545,7 +567,7 @@ function UtokShow.podpora(id: string, k: Kontext): boolean
 		for i = 1, 14 do
 			local kde = hlava + Vector3.new((math.random() - 0.5) * 2.6, 1.3, (math.random() - 0.5) * 1.8)
 			local dolu = kde.Y - kdo.zem.Y
-			hybat(k.h, kostka(Vector3.new(0.14, 0.5, 0.14), z(VODA, i), true), 0.18 + i * 0.045, 0.34, function(t: number, d: Part)
+			hybat(k.h, kostka(k.h, Vector3.new(0.14, 0.5, 0.14), z(VODA, i), true), 0.18 + i * 0.045, 0.34, function(t: number, d: Part)
 				d.CFrame = CFrame.new(kde - Vector3.new(0, dolu * t, 0))
 			end)
 		end
@@ -557,7 +579,7 @@ function UtokShow.podpora(id: string, k: Kontext): boolean
 		local usta = kdo.zem + vpred * (kdo.polomer + 0.35) + Vector3.new(0, kdo.vyska * 0.55, 0)
 		for i, m in { { 0, 1, 0 }, { 0.55, 0.5, 1 } } do
 			local barva = if i == 1 then rgb(255, 92, 116) else rgb(88, 190, 84)
-			hybat(k.h, kostka(Vector3.one, barva), 0, 1.15, function(t: number, d: Part)
+			hybat(k.h, kostka(k.h, Vector3.one, barva), 0, 1.15, function(t: number, d: Part)
 				local c = t * 1.15
 				local pad = math.clamp(c / 0.3, 0, 1)
 				local zbyva = if c < 0.45 then 1 elseif c < 0.65 then 0.72 elseif c < 0.85 then 0.45 else 0.2
@@ -581,7 +603,7 @@ function UtokShow.podpora(id: string, k: Kontext): boolean
 		local uhel, naklon = i * 2.4, (i % 5 - 2) * 0.35
 		local r = kdo.polomer + 2.6
 		local start = kdo.stred + Vector3.new(math.cos(uhel) * r, naklon * r * 0.6 + 0.5, math.sin(uhel) * r)
-		hybat(k.h, kostka(Vector3.one * 0.35, z(ZLATO, i), true), i * 0.02, 0.4, function(t: number, d: Part)
+		hybat(k.h, kostka(k.h, Vector3.one * 0.35, z(ZLATO, i), true), i * 0.02, 0.4, function(t: number, d: Part)
 			d.Size = Vector3.one * (0.42 - 0.25 * t)
 			d.CFrame = CFrame.new(start:Lerp(kdo.stred, t * t)) * CFrame.Angles(t * 6, t * 5, 0)
 		end)
@@ -592,7 +614,7 @@ end
 -- Zlate mince vystriknou kolem viteze
 function UtokShow.mince(h: Hodiny, misto: Vector3, zem: number, pocet: number)
 	for i = 1, pocet do
-		local dil = kostka(Vector3.new(0.14, 0.7, 0.7), z(ZLATO, i))
+		local dil = kostka(h, Vector3.new(0.14, 0.7, 0.7), z(ZLATO, i))
 		dil.Shape = Enum.PartType.Cylinder
 		dil.Material = Enum.Material.Metal
 		local uhel = math.random() * math.pi * 2
@@ -604,6 +626,22 @@ function UtokShow.mince(h: Hodiny, misto: Vector3, zem: number, pocet: number)
 			d.CFrame = CFrame.new(misto.X + math.cos(uhel) * ven * c, math.max(y, zem + 0.35), misto.Z + math.sin(uhel) * ven * c) * CFrame.Angles(0, c * 12 + i, 0)
 			d.Transparency = math.max(0, t - 0.85) / 0.15
 		end)
+	end
+end
+
+-- Zelene krizky stoupaji kolem tela (leceni v okenku; ve svete je kresli UtokEfekt.leceni)
+function UtokShow.krizky(h: Hodiny, kdo: Strana)
+	for i = 1, 6 do
+		local uhel = i / 6 * math.pi * 2
+		local r = kdo.polomer + 0.4
+		local kde = kdo.zem + Vector3.new(math.cos(uhel) * r, kdo.vyska * 0.2, math.sin(uhel) * r)
+		for j = 0, 1 do
+			local velikost = if j == 0 then Vector3.new(0.6, 0.2, 0.2) else Vector3.new(0.2, 0.6, 0.2)
+			hybat(h, kostka(h, velikost, UtokEfekt.LECENI, true), i * 0.05, 0.75, function(t: number, d: Part)
+				d.Size = velikost * (1 - math.max(0, t - 0.6) / 0.4)
+				d.CFrame = CFrame.new(kde + Vector3.new(0, t * (kdo.vyska + 0.6), 0)) * CFrame.Angles(0, math.pi / 2, 0)
+			end)
+		end
 	end
 end
 

@@ -20,6 +20,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
+local PraniMazlicka = require(script.Parent.Parent.PraniMazlicka)
 local Styl = require(script.Parent.Parent.Styl)
 local Kniha = require(script.Parent.Kniha)
 local Partak = require(script.Parent.Partak)
@@ -220,6 +221,8 @@ type Karta = {
 	zivly: { Frame },
 	jmeno: TextLabel,
 	vypln: Frame,
+	prani: Frame, -- kolecko s obrazkem prani
+	praniZnak: Frame,
 	tvor: number, -- id mazlicka na karte (0 = zadny)
 	kde: number, -- poradi v mrizce, na ktere karta stoji
 	podpis: string,
@@ -292,7 +295,8 @@ local function postavit()
 	local sbirka = Styl.tlacitko(hlavni, "BookButton", 418, 10, 170, 40, hex("8A5A34"), 16, "Kniha", 24)
 	local krizit = Styl.tlacitko(hlavni, "Breed", 596, 10, 100, 40, hex("B85AC0"), 16, "Krizeni", 24)
 	local function znacka(rodic: TextButton, popis: string, w: number): Frame
-		local f = Styl.ram(rodic, "Badge", rodic.Size.X.Offset - w + 8, -9, w, 22, Styl.ZLATA, 9)
+		-- Vetsina odznaku je nad tlacitkem, at nezakryva jeho napis
+		local f = Styl.ram(rodic, "Badge", rodic.Size.X.Offset - w + 6, -16, w, 22, Styl.ZLATA, 9)
 		f.ZIndex = 5
 		Styl.obtah(f, Styl.INK, 2)
 		Styl.text(f, "Text", 2, 0, w - 4, 22, 15, Styl.INK).Text = popis
@@ -355,7 +359,8 @@ local function postavit()
 		Styl.obtah(z, Styl.INK, 2.5)
 		zastavky[i] = z
 	end
-	local rustText = Styl.text(detail, "Level", 14, 62, 238, 20, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local rustText = Styl.text(detail, "Level", 14, 62, 96, 20, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local chybiText = Styl.text(detail, "NextLevel", 112, 62, 140, 20, 15, Styl.KREM, Enum.TextXAlignment.Right)
 	local sila = Styl.cip(detail, "Attack", 12, 86, 66, 26, Styl.INK, "Souboj", 15)
 	local zivoty = Styl.cip(detail, "Health", 83, 86, 70, 26, Styl.INK, "Krizeni", 15)
 	local prijem = Styl.cip(detail, "Income", 158, 86, 96, 26, Styl.INK, "Zlato", 15)
@@ -371,6 +376,17 @@ local function postavit()
 	vyhoda.BackgroundTransparency = 0.35
 	vyhoda.ZIndex = 3
 	Styl.zaoblit(vyhoda, 8)
+	-- Bublina s pranim vybraneho mazlicka
+	local mrak = Styl.ram(jeviste, "Wish", 122, 42, 132, 32, Styl.KREM, 14)
+	mrak.ZIndex = 4
+	mrak.Visible = false
+	Styl.obtah(mrak, Styl.INK, 2.5)
+	Styl.nastred(mrak)
+	local mrakTecka = Styl.ram(mrak, "Dot", 14, 37, 10, 10, Styl.KREM, 5)
+	Styl.obtah(mrakTecka, Styl.INK, 2)
+	local mrakZnak = Obrazky.misto(mrak, UDim2.fromOffset(18, 16), 24)
+	local mrakText = Styl.text(mrak, "Caption", 33, 0, 94, 32, 16, Styl.INK, Enum.TextXAlignment.Left)
+	local prosi: string? = nil -- co si vybrany mazlicek preje
 	if sPartakem then
 		krmit.t.Size = UDim2.fromOffset(94, 42)
 		krmit.obsah.Size = UDim2.fromOffset(94, 38)
@@ -380,6 +396,7 @@ local function postavit()
 		najit.obsah.Size = UDim2.fromOffset(42, 38)
 		najit.napis.Visible = false
 	end
+	local kreslit: () -> () = function() end
 	local prazdno = Styl.text(jeviste, "Empty", 24, 200, 216, 110, 18, Styl.TLUMENA)
 	prazdno.TextWrapped = true
 	prazdno.Text = Texty.PETS_ZADNY
@@ -403,6 +420,14 @@ local function postavit()
 		plocha.Visible = tvor ~= nil
 		prazdno.Visible = tvor == nil
 		vyhoda.Visible = sPartakem and tvor ~= nil
+		local prani = if tvor then PraniMazlicka.ceho(tvor.id) else nil
+		mrak.Visible = prani ~= nil
+		if prani and prani ~= prosi then
+			Obrazky.nastav(mrakZnak, PraniMazlicka.IKONY[prani])
+			mrakText.Text = Texty.PRANI[prani]
+			Styl.poskocit(mrak, 0.4)
+		end
+		prosi = prani
 		local druh = if tvor then Druhy.najit(tvor.druh) else nil
 		if not s or not tvor or not druh then
 			pozadi.BackgroundColor3 = Styl.KARTA
@@ -427,7 +452,8 @@ local function postavit()
 			end
 		end
 		local naMaximu = tvor.level >= Config.TVOROVE.MAX_LEVEL
-		rustText.Text = Texty.petsRust(Texty.FAZE[faze], tvor.level, Styl.sCarkami(tvor.xp), if naMaximu then nil else Styl.sCarkami(Druhy.xpNaDalsi(tvor.level)))
+		rustText.Text = Texty.petsFaze(Texty.FAZE[faze], tvor.level)
+		chybiText.Text, chybiText.TextColor3 = PraniMazlicka.doUrovne(tvor.level, tvor.xp, s.jidlo)
 		for i, z in zastavky do
 			z.BackgroundColor3 = if faze >= i then Styl.ZLATA else Styl.KARTA
 		end
@@ -475,6 +501,11 @@ local function postavit()
 			kreslitDetail()
 		end
 	end)
+	hrac:GetAttributeChangedSignal("Prani"):Connect(function()
+		if okno.jeOtevrene() then
+			kreslit()
+		end
+	end)
 	prst(najit.t, function()
 		local tvor = najitTvora(vybrany)
 		local model = if tvor then modelTvora(tvor) else nil
@@ -512,7 +543,6 @@ local function postavit()
 	end
 
 	local karty: { Karta } = {}
-	local kreslit: () -> ()
 	local function novaKarta(cislo: number): Karta
 		local b = Instance.new("TextButton")
 		b.Name = "Card" .. cislo
@@ -540,7 +570,12 @@ local function postavit()
 		local nazev = Styl.text(b, "Name", 4, 86, 98, 19, 15)
 		local pruh = Styl.ram(b, "Bar", 10, 110, 86, 8, Styl.INK, 4)
 		local plno = Styl.ram(pruh, "Fill", 0, 0, 0, 8, Styl.TYRKYS, 4)
-		local k: Karta = { b = b, obtah = obtah, podklad = podklad, portret = portret, uroven = uroven, zivly = zivly, jmeno = nazev, vypln = plno, tvor = 0, kde = 0, podpis = "" }
+		local prani = Styl.ram(b, "Wish", 72, 54, 30, 30, Styl.KREM, 15)
+		prani.ZIndex = 5
+		prani.Visible = false
+		Styl.obtah(prani, Styl.INK, 2.5)
+		local praniZnak = Obrazky.misto(prani, UDim2.fromScale(0.5, 0.5), 22)
+		local k: Karta = { b = b, obtah = obtah, podklad = podklad, portret = portret, uroven = uroven, zivly = zivly, jmeno = nazev, vypln = plno, prani = prani, praniZnak = praniZnak, tvor = 0, kde = 0, podpis = "" }
 		prst(b, function()
 			if k.tvor ~= 0 and k.tvor ~= vybrany then
 				vybrany = k.tvor
@@ -573,7 +608,8 @@ local function postavit()
 		end
 		k.b.Visible = true
 		local vybrana = tvor.id == vybrany
-		local podpis = `{tvor.id}:{tvor.druh}:{tvor.level}:{tvor.xp}:{vybrana}`
+		local prani = PraniMazlicka.ceho(tvor.id)
+		local podpis = `{tvor.id}:{tvor.druh}:{tvor.level}:{tvor.xp}:{vybrana}:{prani or ""}`
 		if k.podpis == podpis then
 			return
 		end
@@ -590,6 +626,10 @@ local function postavit()
 		Obrazky.portret(k.portret, druh.id, false, Druhy.faze(tvor.level))
 		k.uroven.Text = tostring(tvor.level)
 		k.jmeno.Text = druh.jmeno
+		k.prani.Visible = prani ~= nil
+		if prani then
+			Obrazky.nastav(k.praniZnak, PraniMazlicka.IKONY[prani])
+		end
 		for i, znak in k.zivly do
 			local zivel = druh.elementy[#druh.elementy + 1 - i]
 			znak.Visible = zivel ~= nil
@@ -812,6 +852,9 @@ local function postavit()
 			novyStitek.Visible = sviti
 			sbirka.obtah.Color = if sviti and ted * 2 % 1 < 0.5 then Styl.ZLATA else Styl.INK
 			vejceStitek.Visible = sluzby.vejceVChovne()
+			-- Bublina se pohupuje; kdyz ma mazlicek chut na svacinu, blika tlacitko Feed
+			mrak.Rotation = math.sin(ted * 3) * 2
+			krmit.obtah.Color = if prosi == "svacina" and ted * 2 % 1 < 0.5 then Styl.ZLATA else Styl.INK
 		end)
 	end)
 end

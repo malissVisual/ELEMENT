@@ -41,6 +41,7 @@ local JMENA = {
 	"Odemceno", -- server -> vsichni klienti: { majitel, ostrov, cislo, povrch } most je volny a ostrov `cislo` patri majiteli (Controllers/NovyOstrov)
 	"Partak", -- klient -> server: ("volba", id mazlicka nebo 0) | ("trik", 1 az 3); server -> klient: (hrac, "trik" | "xp" | "krmeni", cislo)
 	"Prani", -- klient -> server: (userId majitele, id mazlicka) pohladit; server -> vsichni klienti: { akce = "hladi" | "splneno", majitel, tvor, ... } (Systems/Prani)
+	"Navsteva", -- klient -> server: ("srdce", userId majitele); server -> klient: { akce = "prisel" | "srdce" | "plno" | "zavreno" | "okno", ... } (Systems/Navstevy)
 	"Objeveno", -- server -> vsichni klienti: { majitel, ostrov, typ, misto } hrac odkryl ruinu a ta se probudila jako arena nebo chovna (Controllers/Objev)
 }
 

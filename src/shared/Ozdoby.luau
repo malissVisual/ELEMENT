@@ -29,6 +29,46 @@ local function ozdoba(p: BasePart)
 	p.CanQuery = false
 end
 
+-- Truhlik s kvetinami v uzkem pruhu mezi dlazbou (3 od stredu cesty) a mistem, kde uz jde stavet (4 od stredu)
+local function truhlik(rodic: Instance, misto: CFrame, vzhled: Vzhled, poradi: number)
+	local function dil(jmeno: string, y: number, z: number, velikost: Vector3, barva: Color3)
+		local p = Studs.dil(rodic, jmeno, misto * CFrame.new(0, y, z), velikost, barva)
+		p.CastShadow = false
+		ozdoba(p)
+	end
+	dil("Planter", 0.2, 0, Vector3.new(0.8, 0.4, 3), rgb(150, 104, 66))
+	dil("Leaf", 0.5, 0, Vector3.new(0.6, 0.3, 2.6), vzhled.stonek)
+	for i, z in { -0.75, 0.75 } do
+		dil("Bloom", 0.85 + (i % 2) * 0.2, z, Vector3.new(0.75, 0.5, 0.75), vzhled.kvety[(poradi + i) % #vzhled.kvety + 1])
+	end
+end
+
+-- Brana z praporku pres cestu: dva kuly v pruzich vedle dlazby a mezi nimi prohnuta snura. Spodek je nad
+-- hlavou postavy. Praporky (Bunting) vlaji na klientovi (Controllers/Nadvori), visi od sveho horniho okraje.
+local function girlanda(rodic: Instance, misto: CFrame, vzhled: Vzhled)
+	local X, VRCH, PRUVES = 3.6, 8, 1
+	for _, s in { -1, 1 } do
+		ozdoba(Studs.dil(rodic, "BuntingPost", misto * CFrame.new(s * X, VRCH / 2, 0), Vector3.new(0.6, VRCH, 0.6), rgb(120, 84, 56)))
+		ozdoba(Studs.dil(rodic, "BuntingCap", misto * CFrame.new(s * X, VRCH + 0.3, 0), Vector3.new(0.9, 0.6, 0.9), rgb(255, 205, 70)))
+	end
+	local function snura(x: number): number
+		return VRCH - 0.4 - PRUVES * (1 - (x / X) ^ 2)
+	end
+	for i = 0, 3 do
+		local x0, x1 = -X + i * X / 2, -X + (i + 1) * X / 2
+		local a, b = Vector3.new(x0, snura(x0), 0), Vector3.new(x1, snura(x1), 0)
+		local p = Studs.dil(rodic, "BuntingRope", misto * CFrame.lookAt((a + b) / 2, b), Vector3.new(0.12, 0.12, (b - a).Magnitude), rgb(240, 228, 204))
+		p.CastShadow = false
+		ozdoba(p)
+	end
+	for i = 1, 6 do
+		local x = -X + (i - 0.5) * X / 3
+		local p = Studs.dil(rodic, "Bunting", misto * CFrame.new(x, snura(x) - 0.55, 0), Vector3.new(0.8, 1, 0.12), vzhled.kvety[i % #vzhled.kvety + 1])
+		p.CastShadow = false
+		ozdoba(p)
+	end
+end
+
 -- Dlazba po mistni ose Z od z0 do z1 (stred cesty je x = 0). Lezi tesne nad travou.
 function Ozdoby.cesta(rodic: Instance, povrch: CFrame, z0: number, z1: number, vzhled: Vzhled)
 	local DLAZDICE = 12
@@ -39,6 +79,14 @@ function Ozdoby.cesta(rodic: Instance, povrch: CFrame, z0: number, z1: number, v
 		local p = Studs.dil(rodic, "Path", povrch * CFrame.new(0, 0, z), Vector3.new(Ozdoby.SIRKA_CESTY, 0.24, delka), vzhled.cesta[(i - 1) % #vzhled.cesta + 1])
 		p.CastShadow = false
 		ozdoba(p)
+		-- Dlouha cesta zacina branou z praporku, dal jsou podel ni truhliky (na dalsich ostrovech ridsi)
+		if pocet >= 4 and i == 1 then
+			girlanda(rodic, povrch * CFrame.new(0, 0, z), vzhled)
+		elseif delka >= 6 and (vzhled == Ozdoby.OSTROVY[1] or i % 2 == 0) then
+			for _, s in { -1, 1 } do
+				truhlik(rodic, povrch * CFrame.new(s * 3.5, 0, z), vzhled, i)
+			end
+		end
 	end
 end
 

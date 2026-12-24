@@ -62,6 +62,22 @@ local function nearest(point: Vector3, gallery: Instance?): (Model?, CFrame, num
     return pet,ground,turn
 end
 
+-- A guest has landed: every pet on the island waves (Controllers/Navstevy adds the hop afterwards).
+function Pozdrav.vitat(island: Instance)
+    local content = island:FindFirstChild("Obsah")
+    local camera = workspace.CurrentCamera
+    if not content or not camera then return end
+    for _,plot in content:GetChildren() do
+        local floor = plot:GetAttribute("Podlaha")
+        if typeof(floor) ~= "CFrame" or (floor.Position-camera.CFrame.Position).Magnitude > 220 then continue end
+        for _,pet in plot:GetChildren() do
+            if pet:IsA("Model") and string.sub(pet.Name,1,5)=="Tvor_" then
+                Pohyb.naladit(pet,"mava",2.2,math.random()*0.5)
+            end
+        end
+    end
+end
+
 local function smooth(t: number): number
     local u = math.clamp(t,0,1)
     return u*u*(3-2*u)

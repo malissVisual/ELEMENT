@@ -7,7 +7,8 @@
 -- O nicem nerozhoduje a nic neposila.
 --
 -- Rozpocet: nejvys FAREM nejblizsich farem do DOSAH studu, slepice a koure jen u PODROBNYCH do BLIZKO studu,
--- jedno spojeni PreRender, vsechny posuny snimku jednim BulkMoveTo, nejvys LETU leticich plodu.
+-- vzdalenejsi se hybou jen kazdy treti snimek. Jedno spojeni PreRender, vsechny posuny snimku jednim
+-- BulkMoveTo, nejvys LETU leticich plodu.
 --
 -- Co farme rika server: Uroda_<n> ma atributy Stav ("dyne:3", "dyne:4:zlata"), Do (cas dozrani) a Cas (doba rustu).
 -- Domek po dobu stavby hybe Controllers/Vystavba (atributy Efekt a EfektHotov na Dum_<n>), do te doby stoji.
@@ -412,10 +413,19 @@ local function krokFarmy(f: Farma, ted: number, dt: number, noc: number)
 	ozdobit(f, noc, domek ~= nil and #domek.slepice > 0)
 end
 
+-- Smi se farma hybat jen kazdy treti snimek? Ne, kdyz je blizko postave nebo kamere, nebo se na ni neco deje.
+-- Pohyby se pocitaji z casu, takze se tim nezpomali (slepice a koure ma jen farma do BLIZKO).
+local function zdaleka(f: Farma, oko: Vector3, ted: number): boolean
+	local domek = f.domek
+	return f.dal > BLIZKO and (f.misto.Position - oko).Magnitude > BLIZKO and not f.spinavy and f.utrzeno == 0
+		and ted - f.zmena > 0.5 and (domek == nil or ted > domek.raduje)
+end
+
 function Farmy.start()
 	slozka = Instance.new("Folder")
 	slozka.Name = "FarmLife"
 	slozka.Parent = workspace
+	local snimek = 0
 	RunService.PreRender:Connect(function(dt: number)
 		dt = math.min(dt, 0.1)
 		local ted = os.clock()
@@ -431,9 +441,16 @@ function Farmy.start()
 			end
 		end
 		local noc = DenNoc.noc()
+		snimek += 1
+		local pohled = workspace.CurrentCamera
+		local oko = if pohled then pohled.CFrame.Position else Vector3.zero
+		local poradi = 0
 		for _, f in farmy do
+			poradi += 1
 			if f.uroda:IsDescendantOf(workspace) then
-				krokFarmy(f, ted, dt, noc)
+				if (snimek + poradi) % 3 == 0 or not zdaleka(f, oko, ted) then
+					krokFarmy(f, ted, dt, noc)
+				end
 			else
 				zrusit(f)
 				odPrehledu = PREHLED -- farma se prave stavi znovu: zapsat hned v dalsim snimku

@@ -24,10 +24,12 @@ local PAD = 2.2 -- jak dlouho hvezda leti (kresli klient)
 local LEZI = 50 -- sekund lezi na zemi
 local ZALIT = 3 -- jak casto se plodinam ubira cas
 
-type Hvezda = { dil: Part, dopad: number, vzali: { [Player]: boolean } }
+type Hvezda = { dil: Part, dopad: number, vzali: { [number]: boolean } }
 type Sbirka = { kolik: number, gem: boolean }
 local hvezdy: { [number]: Hvezda } = {}
-local sbirky: { [Player]: Sbirka } = {}
+-- Podle UserId, ne podle Player: kdo se behem udalosti vrati na server, nesmi stejne hvezdy sebrat znovu.
+-- Vsechno se maze se zmenou udalosti.
+local sbirky: { [number]: Sbirka } = {}
 local dalsiId = 0
 
 local function vsemStav()
@@ -113,17 +115,17 @@ local function sebrat()
 		end
 		for _, hrac in Players:GetPlayers() do
 			local data, postava = Data.data(hrac), hrac.Character
-			local s = sbirky[hrac] or { kolik = 0, gem = false }
-			if not data or not postava or h.vzali[hrac] or s.kolik >= Pocasi.HVEZD then
+			local s = sbirky[hrac.UserId] or { kolik = 0, gem = false }
+			if not data or not postava or h.vzali[hrac.UserId] or s.kolik >= Pocasi.HVEZD then
 				continue
 			end
 			local od = postava:GetPivot().Position - h.dil.Position
 			if math.abs(od.Y) > 9 or (od * Vector3.new(1, 0, 1)).Magnitude > Pocasi.DOSAH_HVEZDY then
 				continue
 			end
-			h.vzali[hrac] = true
+			h.vzali[hrac.UserId] = true
 			s.kolik += 1
-			sbirky[hrac] = s
+			sbirky[hrac.UserId] = s
 			local zlato = math.clamp(math.floor(5 + Poklady.prijem(data.tvorove) * 0.2), 5, 400)
 			-- Nejvys jeden gem za udalost
 			local gem = not s.gem and nahoda:NextNumber() < 0.15
@@ -145,9 +147,6 @@ function PocasiSveta.start()
 	local slozka = Instance.new("Folder")
 	slozka.Name = Pocasi.SLOZKA
 	slozka.Parent = workspace
-	Players.PlayerRemoving:Connect(function(hrac: Player)
-		sbirky[hrac] = nil
-	end)
 	local minule = ""
 	local odVlny, odZaliti = 0, os.clock()
 	while true do

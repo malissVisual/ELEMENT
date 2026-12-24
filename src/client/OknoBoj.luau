@@ -24,15 +24,25 @@ export type Stav = {
 	arenaZdarma: boolean?,
 	patro: number,
 	kral: number?,
-	tvorove: { { id: number, druh: string, level: number } },
+	tvorove: { { id: number, druh: string, level: number, utoky: { [string]: number }?, sloty: { string }? } },
+	dojo: unknown, -- Training Dojo (nil = nestoji)
 }
 type Karta = { b: TextButton, tvor: number }
 
 local hex = Color3.fromHex
 local W, H = 732, 214
+local ctiStav: (() -> Stav?)? = nil
+local bojuje = 0
+
+-- Pro radu po souboji (client/PruhSouboje): posledni stav hrace a id mazlicka, se kterym sel do areny
+function OknoBoj.souboj(): (Stav?, number)
+	return if ctiStav then ctiStav() else nil, bojuje
+end
+
 local VYHODA, NEVYHODA = hex("2F7A50"), hex("7A3644")
 
 function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
+	ctiStav = dejStav
 	local okno = Okna.nove("Souboj", "Battle", "Souboj", Texty.SOUBOJ, hex("E8505B"), 184)
 	local panel, prst = okno.panel, okno.prst
 
@@ -319,6 +329,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 
 	prst(bojovat.t, function()
 		if vybrany ~= 0 then
+			bojuje = vybrany
 			Sit.zprava("SoubojStart"):FireServer(vybrany)
 		end
 	end, 1)

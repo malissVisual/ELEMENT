@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.36.0",
+	VERZE = "0.37.0",
 
 	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
 	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
@@ -14,6 +14,7 @@ local Config = {
 		PIRAT = true, -- kapitan trat pokazde priveze a po lovu potopi (false = vsechny tri stoji porad)
 		UTOKY = true, -- naucene utoky mazlicku a Training Dojo
 		PRANI = true, -- hlazeni mazlicku a jejich prani v bubline (Systems/Prani)
+		NAVSTEVY = true, -- okno s ostrovy hracu, srdce ostrova a uvitani hosta (Systems/Navstevy)
 	},
 
 	ZLATO = {

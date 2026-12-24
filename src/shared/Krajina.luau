@@ -248,7 +248,7 @@ local function ozdobyHabitatu(model: Model, misto: CFrame, element: string, urov
 			kus("Crystal", 0.55, 2, 0.25, 0.9, 4, 0.9, lava, true, otocit(0, 0.6, 0.1))
 			ozdoba("LavaVein", misto * CFrame.new(0, 0.55, roh - 0.42), Vector3.new(s - 3, 0.18, 0.3), lava, true)
 			for _, x in { -1, 1 } do
-				ozdoba("Flame", misto * CFrame.new(x * 2.75, 2.2, -roh), Vector3.one * 0.5, zar, true)
+				ozdoba("Flame", misto * CFrame.new(x * 2.75, 6.98, -roh), Vector3.one * 0.6, zar, true) -- na brane (Vybehy)
 			end
 		end
 	elseif element == "Voda" then -- jezirko, rakos, lekniny a na urovni 3 vodotrysk

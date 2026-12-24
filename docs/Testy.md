@@ -872,3 +872,15 @@ Místní sestavení, tlačítko **TEST**.
 7. **Pets → Collection**, **What's new**, **Harbor → Sails**. Doma nesmí Sails zakrývat denní úkoly.
 8. TEST: lov, počasí a poklad naráz. Nahoře jsou nejvýš dva pruhy vedle rady.
 9. **Dva klienti:** host pohladí cizího mazlíčka (oba 5 zlata jednou za 10 minut), vidí bublinu, vzácnou plodinu i souboj bez cizí kamery.
+
+## T60 Friendly Isles (0.37.0)
+
+1. **Dva klienti automaticky:** v Edit sestavení `ProbeTest-*` spusť `loadstring(game.ReplicatedStorage.Shared.VisitProbe.Source)()`. Výsledek je v Output za `[Visit] RESULT`.
+2. **Islands:** doma na konci mola klávesa E. TEST → **Visit: guest arrives** ukáže okno s hosty, po zavření pruh hosta a srdce.
+3. **Srdce:** host u srdíčka vedle brány drží E, oba dostanou 10 zlata. Podruhé ten den výzva zmizí.
+4. **Výběh:** nakrm mazlíčka z panelu, běží k misce. V noci (`Lighting.ClockTime = 22`) se v domečku svítí.
+5. **HUD:** Collect pošle mince do počítadla, splněná rada se odškrtne, zamčené dlaždice mají zámek.
+6. **Battle:** po výhře nalétnou odměny, vpravo je postup a další soupeř. Po prohře poradí, co zkusit.
+7. **Dojo:** klepnutí na útok ho předvede na panákovi ještě před koupí.
+8. **Harbor:** rozhledna má dalekohled, při pohledu zmizí HUD i pruh lovu, křížek vše vrátí.
+9. **Tratě robotem:** `loadstring(game.ReplicatedStorage.Shared.Probe.Source)()`, atributy `OnlyCourse` a `OnePlayer` zkouší jen jednu trať.

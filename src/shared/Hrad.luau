@@ -61,9 +61,11 @@ end
 local function vlajka(m: Model, cf: CFrame, x: number, y: number, z: number, smer: number, barva: Color3)
 	ozdoba(m, "Pole", cf, x, y, z, 0.32, 4.6, 0.32, DREVO)
 	ozdoba(m, "Finial", cf, x, y + 4.6, z, 0.56, 0.56, 0.56, KAMEN_SVETLY)
-	ozdoba(m, "Flag", cf, x + smer * 1.65, y + 2.3, z, 3.3, 2, 0.24, barva)
+	-- Drobnosti ohybaji latku od mistniho konce -X: vlajka na levou stranu proto stoji otocena, at vlaje od zerdi
+	local otoceni = if smer < 0 then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+	ozdoba(m, "Flag", cf, x + smer * 1.65, y + 2.3, z, 3.3, 2, 0.24, barva).CFrame *= otoceni
 	for _, h in { 2.3, 3.6 } do
-		ozdoba(m, "FlagTip", cf, x + smer * 3.88, y + h, z, 1.16, 0.7, 0.24, barva)
+		ozdoba(m, "FlagTip", cf, x + smer * 3.88, y + h, z, 1.16, 0.7, 0.24, barva).CFrame *= otoceni
 	end
 end
 
@@ -323,7 +325,60 @@ local function vezicka(model: Model, povrch: CFrame, s: number, koupena: boolean
 end
 
 -- Skaly, smrcky a kapradi kolem veze, vsechno uvnitr pudorysu hradu (Config.HRAD) a mimo cestu
+-- Nadvori pred vezi (24. 12.): vlevo kasna, vpravo zlata socha prvniho mazlicka mezi zahonky. Stoji v pruhu
+-- mezi vezickami a okrajem rezervy hradu, kde se nestavi, cesta i prujezd zustavaji volne.
+-- Vodu, odlesky a rybku v kasne rozhybe Controllers/Nadvori podle jmen dilu.
+local VODA = Color3.fromRGB(86, 190, 246)
+local PROUD = Color3.fromRGB(176, 238, 255)
+local ZLATO = Color3.fromRGB(255, 200, 66)
+local ZLATO_TMAVE = Color3.fromRGB(226, 160, 44)
+local HLINA = Color3.fromRGB(110, 76, 48)
+
+local function nadvori(model: Model, povrch: CFrame)
+	-- Kasna u leve vezicky
+	local x, z = -9.5, -4.9
+	dil(model, "Basin", povrch, x, 0, z, 5, 0.8, 2, KAMEN_SVETLY)
+	ozdoba(model, "FountainWater", povrch, x, 0.7, z - 0.05, 4.3, 0.16, 1.4, VODA)
+	for _, s in { -1, 1 } do
+		ozdoba(model, "Merlon", povrch, x + s * 2.25, 0.8, z - 0.72, 0.6, 0.5, 0.6, KAMEN)
+	end
+	ozdoba(model, "FountainWall", povrch, x, 0.8, -4.1, 3.4, 2.6, 0.5, KAMEN)
+	ozdoba(model, "FountainWall", povrch, x, 3.4, -4.15, 4, 0.4, 0.9, KAMEN_SVETLY)
+	ozdoba(model, "Moss", povrch, x + 1.2, 3.8, -4.15, 1.2, 0.16, 0.7, MECH_SVETLY)
+	-- Zlata hlavicka, ze ktere tece voda
+	ozdoba(model, "Spout", povrch, x, 2.2, -4.5, 1, 0.85, 0.5, ZLATO)
+	for _, s in { -1, 1 } do
+		ozdoba(model, "Spout", povrch, x + s * 0.4, 3, -4.45, 0.28, 0.36, 0.28, ZLATO_TMAVE)
+	end
+	local proud = ozdoba(model, "FountainJet", povrch, x, 0.8, -4.85, 0.5, 1.6, 0.16, PROUD)
+	proud.Material = Enum.Material.Neon
+	proud.CastShadow = false
+
+	-- Socha: male dracatko s rozevrenymi kridly
+	x = 9.8
+	dil(model, "Pedestal", povrch, x, 0, z, 3, 0.5, 2, KAMEN)
+	dil(model, "Pedestal", povrch, x, 0.5, z + 0.05, 2.1, 1.1, 1.6, KAMEN_SVETLY)
+	ozdoba(model, "Plaque", povrch, x, 0.75, z - 0.78, 1.2, 0.5, 0.1, ZLATO)
+	ozdoba(model, "Statue", povrch, x, 1.6, z + 0.1, 1, 1.2, 1.1, ZLATO)
+	ozdoba(model, "Statue", povrch, x, 2.6, z - 0.2, 1.1, 1, 1, ZLATO)
+	ozdoba(model, "Statue", povrch, x, 2.65, z - 0.85, 0.7, 0.4, 0.4, ZLATO_TMAVE)
+	for _, s in { -1, 1 } do
+		ozdoba(model, "Statue", povrch, x + s * 0.35, 3.55, z, 0.25, 0.55, 0.25, ZLATO_TMAVE)
+		ozdoba(model, "StatueWing", povrch, x + s * 1.05, 2, z + 0.4, 1.3, 0.9, 0.18, ZLATO).CFrame *= CFrame.Angles(0, 0, s * 0.5)
+		ozdoba(model, "Statue", povrch, x + s * 0.35, 1.6, z - 0.5, 0.35, 0.3, 0.45, ZLATO_TMAVE)
+	end
+	-- Zahonky vedle sochy
+	for i, s in { -1, 1 } do
+		ozdoba(model, "Planter", povrch, x + s * 2.35, 0, z, 1.5, 0.4, 1.9, HLINA)
+		for j = 1, 3 do
+			local vyska = 0.5 + ((i + j) % 3) * 0.25
+			ozdoba(model, "Flower", povrch, x + s * 2.35 + (j - 2) * 0.44, 0.4, z + (j % 2) * 0.8 - 0.45, 0.6, vyska, 0.6, KVETY[(i + j) % #KVETY + 1])
+		end
+	end
+end
+
 local function okoli(model: Model, povrch: CFrame)
+	nadvori(model, povrch)
 	-- { x, spodek, z, sirka, vyska, hloubka, otoceni, tmava, mech }
 	for _, b in {
 		-- Leva skala za vezi, tri patra
@@ -332,28 +387,23 @@ local function okoli(model: Model, povrch: CFrame)
 		{ -8.2, 7.5, 4.2, 1.8, 1.8, 1.8, 20, false, true },
 		{ -12.4, 0, 4.4, 2.2, 1.6, 2.6, 30, true, true },
 		{ -13, 0, -0.5, 1.6, 2.4, 3.4, 8, false, false },
-		{ -12.6, 0, -4.6, 2.4, 1.2, 2, -15, false, true },
-		{ -8, 0, -5, 2.4, 1.6, 1.8, 25, true, false },
+		{ -13, 0, -4.7, 1.5, 1.1, 1.6, -15, false, true },
 		-- Prava skala za vezi
 		{ 9.4, 0, 3.8, 5.4, 5.2, 4.2, -10, false, false },
 		{ 8.8, 5.2, 4.2, 3, 2.6, 2.8, 22, true, true },
 		{ 8.4, 7.8, 4.4, 1.6, 1.4, 1.6, -15, false, true },
 		{ 13, 0, -1.5, 1.6, 1.4, 2.6, 5, false, true },
-		{ 12.4, 0, -4.8, 2.6, 1.8, 1.8, 18, false, false },
-		{ 7.8, 0, -5.1, 2, 1.2, 1.6, -30, true, true },
 	} :: { { any } } do
 		balvan(model, povrch, b[1], b[2], b[3], b[4], b[5], b[6], b[7], if b[8] then SKALA_TMAVA else SKALA, b[9])
 	end
 	-- Mech na vrsku velkych skal, kde z nich rostou smrcky
 	ozdoba(model, "Moss", povrch, -10.6, 4.5, 4.4, 2, 0.22, 2.4, MECH)
 	ozdoba(model, "Moss", povrch, 11, 5.2, 3.2, 2, 0.22, 2.6, MECH_SVETLY)
-	smrcek(model, povrch, -10.3, 0, -5, 5)
 	smrcek(model, povrch, -13.1, 0, 2.4, 6.2)
 	smrcek(model, povrch, -10.8, 4.5, 4.9, 4)
 	smrcek(model, povrch, 13.2, 0, 4.4, 5.6)
 	smrcek(model, povrch, 11.1, 5.2, 3.2, 3.6)
-	smrcek(model, povrch, 10.6, 0, -5.2, 4.4)
-	for i, k in { { -6.4, 5.6 }, { -13.2, -2.8 }, { -6.9, -5.6 }, { 6.6, 5.6 }, { 13.3, 1.2 }, { 9.2, -5.7 }, { -11.6, -3.9 }, { 12.9, -3.2 } } do
+	for i, k in { { -6.4, 5.6 }, { -13.2, -2.8 }, { -6.9, -5.6 }, { 6.6, 5.6 }, { 13.3, 1.2 }, { 13.4, -3.4 } } do
 		ozdoba(model, "Fern", povrch, k[1], 0, k[2], 0.9, 0.5 + (i % 3) * 0.25, 0.9, if i % 2 == 0 then MECH else MECH_SVETLY)
 	end
 end

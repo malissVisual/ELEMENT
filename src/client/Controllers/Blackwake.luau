@@ -16,11 +16,14 @@ local Text = require(ReplicatedStorage.Shared.Texty).BLACKWAKE
 local Pirate = require(script.Parent.Parent.BlackwakePirate)
 local Gui = require(script.Parent.Parent.BlackwakeGui)
 local Motion = require(script.Parent.Parent.BlackwakeMotion)
+local Dojem = require(script.Parent.Parent.TrateDojem)
 local Controller = {}
 local player = Players.LocalPlayer
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
 local horizontal = v(1, 0, 1)
 local gold, white = Color3.fromRGB(255, 195, 43), Color3.fromRGB(227, 255, 253)
+local shaky, springy, gone = Color3.fromRGB(255, 112, 40), Color3.fromRGB(98, 236, 255), Color3.fromRGB(255, 64, 84)
+local ARC = 6 -- teckami naznaceny oblouk skoku
 
 local function sound(parent: Instance, file: string, rate: number, volume: number)
 	local s = Instance.new("Sound")
@@ -49,6 +52,58 @@ local function marker()
 		bar.Parent = model
 	end
 	return model
+end
+
+-- Ramecek kolem plosiny, na kterou se ma skocit, a tecky, ktere na ni od nohou hrace leti.
+-- Barva rika, co plosina udela: zlata = pevna, oranzova = drobi se, modra = vyhodi, cervena = zrovna tu neni.
+local function guide()
+	local model = Instance.new("Model")
+	model.Name = "JumpGuide"
+	local bars: {Part}, dots: {Part} = {}, {}
+	for i = 1, 4 do
+		bars[i] = effect("Edge", Vector3.one, gold)
+		bars[i].Parent = model
+	end
+	for i = 1, ARC do
+		dots[i] = effect("Dot", Vector3.one * 0.5, gold)
+		dots[i].Shape = Enum.PartType.Ball
+		dots[i].Parent = model
+	end
+	local painted: Color3? = nil
+	return {
+		hide = function() model.Parent = nil end,
+		show = function(pad: Course.Pad, from: Vector3?, shared: number, now: number)
+			local at = Course.place(pad, shared)
+			local solid = Course.solid(pad, shared)
+			local color = if solid <= 0 then gone elseif pad.crumble then shaky elseif pad.bounce or pad.launch then springy else gold
+			if painted ~= color then
+				painted = color
+				for _, p in bars do p.Color = color end
+				for _, p in dots do p.Color = color end
+			end
+			local pulse = 0.5 + 0.5*math.sin(now*5)
+			local x, z = pad.size.X/2 + 0.3 + 0.3*pulse, pad.size.Z/2 + 0.3 + 0.3*pulse
+			for i, p in bars do
+				local side = if i%2 == 0 then 1 else -1
+				p.Size = if i <= 2 then v(0.3, 0.26, z*2 + 0.3) else v(x*2 + 0.3, 0.26, 0.3)
+				p.CFrame = at * (if i <= 2 then cf(side*x, 0.02, 0) else cf(0, 0.02, side*z))
+				p.Transparency = 0.15 + 0.35*pulse
+			end
+			for i, p in dots do
+				if not from then
+					p.Transparency = 1
+					continue
+				end
+				local u = (i/ARC + now*0.55) % 1
+				local goal = at.Position
+				-- Oblouk konci tesne nad plosinou, at je ze strany videt i vyska skoku
+				local rise = 2.6 + math.max(0, goal.Y - from.Y)*0.5
+				p.Position = from:Lerp(goal, u) + v(0, 0.5 + rise*4*u*(1-u), 0)
+				p.Transparency = 1 - 0.85*math.sin(math.pi*u)
+			end
+			model.Parent = workspace
+		end,
+	}
 end
 
 local function speech(head: Model)
@@ -101,6 +156,7 @@ end
 function Controller.start()
 	local hud = Gui.new(player:WaitForChild("PlayerGui"))
 	local pirate, boat, arrow = Pirate.new(), Pirate.skiff(), marker()
+	local jump = guide()
 	local bubble, line = speech(pirate.hat)
 	local foam: {Part} = {}
 	for i = 1, 12 do foam[i] = effect("Splash", v(0.4, 0.48, 0.4), white) end
@@ -113,7 +169,22 @@ function Controller.start()
 
 	local harbor = workspace:WaitForChild("Harbor")
 	local writeBoards = boards(harbor)
-	Motion.start(harbor, { sound = function(file, rate, volume) sound(hud.panel, file, rate, volume) end })
+	Motion.start(harbor, { sound = function(file, rate, volume)
+		sound(hud.panel, file, rate, volume)
+		-- Motion hlasi mechaniky pod nohama hrace jen zvukem. Ke kazdemu patri i obraz.
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsA("BasePart") then return end
+		if file == "impact_explosion_03.mp3" then
+			Dojem.vystrel(root)
+		elseif file == "action_jump.mp3" then
+			Dojem.odraz(root)
+		elseif file == "action_falling.ogg" then
+			Dojem.doutnak(root)
+		elseif file == "impact_water.mp3" and rate == 0.6 then
+			Dojem.uder(root) -- chapadlo na palube, cakance plosin maji vyssi ton
+		end
+	end })
 
 	local step, mode, lastHud = 0, "idle", ""
 	local course = Course.COURSES[1] -- trat, po ktere hrac bezi nebo na kterou ceka
@@ -124,6 +195,22 @@ function Controller.start()
 	local chasing, grabbed, dead, wonSail = false, false, false, false
 	local chaseAt, grabAt, nextFoot = 0, 0, 0
 	local watching = false -- hrac je v pristavu a vidi ukazatel lovu
+	local stepAt, lastSlow, nextIdle, waveUntil, hopAt = 0, 0, 0, 0, -10
+	local lastIdle, lastCall = 0, ""
+	local airSince: number? = nil -- od kdy je postava ve vzduchu a jak rychle nejvic padala
+	local fall = 0
+	local backUntil = 0 -- po smrti se ceka, az server postavi hrace na molo nebo na palubu
+
+	-- Kapitan neco zakrici, a kdyz pri tom mava, zveda i hak
+	local function shout(text: string, time: number, wave: boolean)
+		line.Text = text
+		sayUntil = os.clock() + time
+		if wave then waveUntil = sayUntil - 0.4 end
+	end
+	local function pick(list: {string}): string
+		lastIdle = lastIdle % #list + 1
+		return list[lastIdle]
+	end
 	local function show(modeName: string, info: string?)
 		local key = modeName..step..course.id..(info or "")
 		if key == lastHud then return end
@@ -136,6 +223,8 @@ function Controller.start()
 		hud.capture.screen.Enabled = false
 		tint.Enabled = false
 		pirate.model.Parent, boat.Parent, arrow.Parent = nil, nil, nil
+		jump.hide()
+		airSince, waveUntil = nil, 0
 		for _, p in foam do p.Parent = nil end
 		show("hide")
 	end
@@ -154,19 +243,23 @@ function Controller.start()
 			local fresh = value ~= step
 			mode, step, wonUntil = "run", value, 0
 			if not fresh then return end
+			stepAt, hopAt = now, now
+			if step > 1 then
+				local on = Course.place(course.pads[step], workspace:GetServerTimeNow()).Position
+				Dojem.krok(on, Krizeni.popis(course.egg).barva)
+			end
 			sound(hud.panel, "action_jump_land.mp3", 1.1 + step*0.055, 0.3)
 			if course.pads[step].kind == "Duck" then
 				sound(hud.panel, "oof.ogg", 1.85, 0.35)
 			end
 			local taunt = Text.courses[course.id].taunts[step]
-			if taunt then
-				line.Text = taunt
-				sayUntil = now + 2.25
-			end
+			if taunt then shout(taunt, 2.25, step == 1) end
 		elseif action == "hold" or action == "full" then
 			mode = action
 		elseif action == "check" then
 			note, noteUntil = "check", now + 2.6
+			local fire = course.pads[course.check or 1]
+			Dojem.kontrolniBod(fire.top)
 			sound(hud.panel, "volume_slider.ogg", 1.2, 0.4)
 		elseif action == "over" then
 			if dead or chasing then return end
@@ -178,6 +271,8 @@ function Controller.start()
 			wonSail = action == "win" and value.sail == true
 			note, noteUntil = "", 0
 			mode, result, wonUntil = action, Lov.time(time), now + 5.2
+			shout(if action == "win" then Text.shouts.win else Text.shouts.again, 4, true)
+			nextIdle = now + 9
 			sound(hud.panel, "volume_slider.ogg", 1.45, 0.37)
 		elseif action == "chase" then
 			chasing, chaseAt, nextFoot = true, now, now + Course.LUNGE_TIME
@@ -185,6 +280,9 @@ function Controller.start()
 			tint.Enabled = true
 			bubble.Enabled = false
 			arrow.Parent = nil
+			jump.hide()
+			local body = player.Character
+			if body then Dojem.cakanec(body:GetPivot().Position, Course.SEA) end
 			sound(hud.panel, "impact_water.mp3", 0.78, 0.56)
 		elseif action == "pursue" then
 			target = value
@@ -193,6 +291,7 @@ function Controller.start()
 			sound(hud.panel, "impact_explosion_03.mp3", 0.75, 0.36)
 		elseif action == "dead" then
 			dead = true
+			backUntil = now + 14
 			tint.Enabled = false
 		end
 	end)
@@ -241,13 +340,70 @@ function Controller.start()
 		camera.CFrame = CFrame.lookAt(eye, mid) * rot(0, 0, math.sin(age*15)*0.024*run)
 	end
 
+	-- Pokriky podle toho, co se prave deje. Posmesky k jednotlivym plosinam maji prednost.
+	local function chatter(now: number, state: Lov.State, running: boolean)
+		if now < sayUntil + 0.6 then return end
+		if running then
+			if state.phase == "open" and state.left <= 30 and lastCall ~= "hurry" .. state.index then
+				lastCall = "hurry" .. state.index
+				shout(Text.shouts.hurry, 2.6, true)
+			elseif now - stepAt > 8 and lastSlow ~= stepAt then
+				lastSlow = stepAt
+				shout(pick(Text.shouts.slow), 2.6, false)
+			end
+		elseif state.phase == "open" and lastCall ~= "open" .. state.index and lastCall ~= "hurry" .. state.index then
+			lastCall = "open" .. state.index
+			nextIdle = now + 10
+			shout(Text.shouts.open, 3, true)
+		elseif now >= nextIdle then
+			nextIdle = now + 11
+			shout(pick(if state.phase == "open" then Text.shouts.lure else Text.shouts.wait), 3.2, true)
+		end
+	end
+
+	-- Doskok na trati i na mole: prach podle toho, jak rychle hrac padal
+	local function landing(h: Humanoid, root: BasePart, now: number)
+		if h.FloorMaterial == Enum.Material.Air then
+			airSince = airSince or now
+			fall = math.max(fall, -root.AssemblyLinearVelocity.Y)
+			return
+		end
+		local since = airSince
+		if since and now - since > 0.18 and fall > 14 then
+			local pad = course.pads[math.max(step, 1)]
+			Dojem.doskok(Course.feet(h, root), if step > 1 and pad.bounce then springy elseif step > 1 then course.glow else white, fall)
+		end
+		airSince, fall = nil, 0
+	end
+
+	-- Server postavi hrace po smrti na molo pred branu nebo na palubu s ohnem. Teprve tam patri bublina.
+	local function returned(character: Model, h: Humanoid, root: BasePart, now: number)
+		if now >= backUntil then
+			backUntil = 0
+			return
+		end
+		if dead or h.Health <= 0 then return end
+		local deck = if course.check then course.pads[course.check].top else nil
+		local onDeck = deck ~= nil and (root.Position - deck).Magnitude < 13
+		if onDeck or (root.Position - course.start).Magnitude < 13 then
+			backUntil = 0
+			Dojem.navrat(character, onDeck)
+			sound(hud.panel, "volume_slider.ogg", 0.9, 0.45)
+		end
+	end
+
 	local function watch(camera: Camera, root: BasePart, now: number, shared: number, state: Lov.State)
 		local p = root.Position
 		local running = step > 0
 		if not running and now >= wonUntil then course = Course.find(state.next) or course end
 		-- Pred behem kapitan ceka u brany, ktera se otevre
 		local origin = course.watch(if running then p else course.pads[1].top)
-		local buoy = cf(origin) * cf(0, 0.19*math.sin(now*2.75), 0) * rot(0.035*math.cos(now*2), 0, 0.025*math.sin(now*2))
+		-- S kazdym dalsim krokem hrace kapitan vztekle dupne a clun se zhoupne
+		local since = now - hopAt
+		local rock = math.exp(-2.6*since)
+		local hop = if since < 0.42 then 0.9*math.sin(math.pi*since/0.42) else 0
+		local buoy = cf(origin) * cf(0, 0.19*math.sin(now*2.75) - 0.22*rock*math.sin(since*9), 0)
+			* rot(0.035*math.cos(now*2), 0, 0.025*math.sin(now*2) + 0.11*rock*math.sin(since*8))
 		-- Nez se trat rozvine a kdyz se potapi, je kapitan na lodi (Controllers/PiratPrijezd). Mezi lovy tu neni.
 		local scene = Lov.show(shared)
 		if running or not Lov.PIRATE or (scene.u >= Lov.READY and scene.u < Lov.END) then
@@ -255,7 +411,9 @@ function Controller.start()
 			boat:PivotTo(buoy * cf(0, -1.65, 0))
 			local flat = (p - origin) * horizontal
 			local yaw = if flat.Magnitude > 0.1 then CFrame.lookAt(Vector3.zero, flat) else CFrame.identity
-			pirate.pose(buoy * yaw, p + v(0, 1, 0), now, 0, 0, false)
+			chatter(now, state, running)
+			local wave = math.clamp((waveUntil - now)*3, 0, 1)
+			pirate.pose(buoy * yaw * cf(0, hop, 0), p + v(0, 1, 0), now, 0, wave*(0.42 + 0.3*math.sin(now*9)), false)
 			bubble.Enabled = now < sayUntil
 		elseif boat.Parent then
 			boat.Parent, pirate.model.Parent = nil, nil
@@ -271,8 +429,15 @@ function Controller.start()
 			local angle = if nextPad.exit then nextPad.angle elseif goal then math.atan2(nextPad.top.Z - goal.top.Z, goal.top.X - nextPad.top.X) else 0
 			arrow:PivotTo(cf(point) * rot(0, angle, 0))
 			arrow.Parent = if goal then workspace else nil
+			if running then
+				local from = if not here then nil elseif here.exit then here.exit else Course.place(here, shared).Position
+				jump.show(nextPad, if nextPad.exit then nil else from, shared, now)
+			else
+				jump.hide()
+			end
 		else
 			arrow.Parent = nil
+			jump.hide()
 		end
 		local away = (camera.CFrame.Position - p).Magnitude > 100
 		if away then
@@ -316,6 +481,11 @@ function Controller.start()
 			horn(state)
 			if root.Position.Magnitude < 320 then writeBoards(state) end
 		end
+		local h = character and character:FindFirstChildOfClass("Humanoid")
+		if character and h then
+			if backUntil > 0 then returned(character, h, root, os.clock()) end
+			if not chasing and player:GetAttribute("VPristavu") then landing(h, root, os.clock()) end
+		end
 		if chasing then
 			hunt(camera, root, os.clock(), dt)
 		elseif player:GetAttribute("VPristavu") then
@@ -324,8 +494,10 @@ function Controller.start()
 		elseif watching or pirate.model.Parent then
 			watching = false
 			pirate.model.Parent, arrow.Parent, boat.Parent = nil, nil, nil
+			jump.hide()
 			show("hide")
 		end
+		if not chasing then Dojem.kamera(camera, dt) end
 	end)
 end
 
