@@ -17,6 +17,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
+local Brzda = require(script.Parent.Parent.Brzda)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 
@@ -25,6 +26,7 @@ local Ukoly = {}
 local ZAPNUTO = Config.PROTOTYP.UKOLY
 local NAVSTEVA = 5 -- sekund na cizim ostrove, nez se navsteva pocita
 local nahoda = Random.new()
+local smiStav = Brzda.nova(4, 1) -- dotaz na stav nebere ze zasoby zprav (Tvorove.prijmout), ma vlastni brzdu
 -- Tvorove tento modul samy volaji (Ukoly.pripsat), proto se nacitaji az ve start()
 local Tvorove: any = nil
 
@@ -198,7 +200,12 @@ local function vyplatit(hrac: Player, data: Data.DataHrace, o: Pravidla.Odmena)
 end
 
 local function vzit(hrac: Player, co: unknown, index: unknown)
-	local data: Data.DataHrace? = if co == "stav" then Data.data(hrac) else Tvorove.prijmout(hrac)
+	local data: Data.DataHrace? = nil
+	if co ~= "stav" then
+		data = Tvorove.prijmout(hrac)
+	elseif smiStav(hrac) then
+		data = Data.data(hrac)
+	end
 	if not data then
 		return
 	end

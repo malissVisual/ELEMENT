@@ -93,7 +93,7 @@ local function krystal(rodic: Instance, m: CFrame, x: number, z: number, y0: num
 	jenNaPohled(p, false)
 end
 
--- Blossom (27 dilu): tresen roste z plaze za plotem vpravo od mostu na Frost a koruna se klene
+-- Blossom (29 dilu): tresen roste z plaze za plotem vpravo od mostu na Frost a koruna se klene
 -- nad lavickou v pasu travy. Okvetni listky lezi pod ni, na konci cesty a na plazi.
 local function blossom(rodic: Instance, m: CFrame)
 	kvadr(rodic, "CherryTrunk", m, 12.5, 53, -1.2, 6, 3.4, 3.4, DREVO, true)
@@ -126,6 +126,8 @@ local function blossom(rodic: Instance, m: CFrame)
 	kvadr(rodic, "Petals", m, -9.5, 54, -1, -0.85, 2.4, 1.8, RUZOVA_SVETLA, false)
 	kvadr(rodic, "Petals", m, 8.6, 55.2, -1, -0.85, 3, 2, RUZOVA_BLEDA, false)
 	kvadr(rodic, "Petals", m, 16.6, 52.2, -1, -0.85, 2, 2.4, RUZOVA_SVETLA, false)
+	kvadr(rodic, "Petals", m, 3.4, 45.4, 0, 0.15, 2, 1.6, RUZOVA_BLEDA, false)
+	kvadr(rodic, "Petals", m, -2.6, 48.6, 0, 0.15, 2.4, 1.8, RUZOVA_SVETLA, false)
 end
 
 -- Frost (28 dilu): zamrzle jezirko na konci cesty, krystaly na jeho vzdalenem brehu a na plazi
@@ -152,9 +154,9 @@ local function frost(rodic: Instance, m: CFrame)
 	kvadr(rodic, "SnowmanScarf", m, -8.8, 47.4, 3.35, 3.7, 1.6, 1.6, SALA, false)
 	kvadr(rodic, "SnowmanHat", m, -8.8, 47.4, 4.7, 4.9, 1.7, 1.7, TMAVA, false)
 	kvadr(rodic, "SnowmanHat", m, -8.8, 47.4, 4.9, 5.8, 1.1, 1.1, TMAVA, false)
-	-- Ruce vychazeji z prostredni koule (siroka 1,8): drive visely 0,3 studu vedle tela
-	kvadr(rodic, "SnowmanArm", m, -10.1, 47.4, 2.6, 2.85, 1, 0.25, DREVO, false)
-	kvadr(rodic, "SnowmanArm", m, -7.5, 47.4, 2.6, 2.85, 1, 0.25, DREVO, false)
+	-- Ruce vychazeji z prostredni koule (siroka 1,8). Mava s nimi klient (ZivotFrost).
+	kvadr(rodic, "SnowmanArm", m, -10.4, 47.4, 2.55, 2.85, 1.6, 0.3, DREVO, false)
+	kvadr(rodic, "SnowmanArm", m, -7.2, 47.4, 2.55, 2.85, 1.6, 0.3, DREVO, false)
 	-- Zaveje: jedna v trave vpravo od jezirka, dve na plazi
 	kvadr(rodic, "SnowDrift", m, 8.4, 47.3, 0, 0.9, 2.6, 2.4, SNIH, false)
 	kvadr(rodic, "SnowDrift", m, 8.5, 47.3, 0.9, 1.5, 1.6, 1.4, SNIH_STIN, false)
@@ -303,6 +305,17 @@ local function ledovyOblouk(rodic: Instance, m: CFrame)
 	svetlo(rodic, "IceHeart", m, 0, z, 14.2, 16, 1.8, KRYSTAL, 0)
 end
 
+-- Iglu tucnaku na plazi vpravo od prichodu (5 dilu). Uhel od osy +Z; vchod miri podel plaze k mostu,
+-- kde chodi tucnaci (klient, ZivotFrost).
+local function iglu(rodic: Instance, stred: CFrame)
+	local m = stred * CFrame.Angles(0, 2.27, 0) * CFrame.new(0, 0, 65.4)
+	kvadr(rodic, "Igloo", m, 0, 0, -1.2, 1.4, 6, 6, SNIH, false)
+	kvadr(rodic, "Igloo", m, 0, 0, 1.4, 2.7, 4.6, 4.6, SNIH_STIN, false)
+	kvadr(rodic, "Igloo", m, 0, 0, 2.7, 3.4, 2.8, 2.8, SNIH, false)
+	kvadr(rodic, "Igloo", m, 3.7, 0, -1.2, 1.2, 1.8, 3.2, SNIH_STIN, false)
+	kvadr(rodic, "IglooDoor", m, 4.6, 0, -1.1, 0.7, 0.2, 2, TMAVA, false)
+end
+
 -- Postavi dominantu ostrova cislo index do jeho modelu. stred = stred ostrova na povrchu travy.
 -- Domovsky ostrov (1) zadnou nema.
 -- Souradnice vyse jsou psane pro ostrov o polomeru 52 (svet 1). Dominanta stoji u vzdaleneho brehu,
@@ -317,6 +330,7 @@ function Dominanty.postavit(rodic: Instance, stred: CFrame, index: number)
 		frost(rodic, uBrehu)
 		ledovaHora(rodic, uBrehu)
 		ledovyOblouk(rodic, stred)
+		iglu(rodic, stred)
 	end
 end
 

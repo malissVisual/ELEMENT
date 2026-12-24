@@ -1838,3 +1838,15 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Neověřeno:** skutečný telefon, uložení srdcí na testovacím účtu, pruh s hostem a Captain's Board na telefonu, spánek v domečku a hra s míčem, výkon s osmi hráči. Zámek „srdce jednou denně“ si pamatuje jen server, na jiném serveru drží jen denní stropy.
 - **Zkoušení:** `execute_luau` po sobě vrací CameraType. Kameru uvolni přes `task.delay` až po skončení příkazu.
 - **První další krok:** kolo 4 podle Mozku.
+
+### 24. 12. 2026 05:25 · Claude a čtyři pomocné relace · 0.38.0 Say Hi! (noční smyčka, kolo 4)
+
+- **Hráč uvidí:** kolo pozdravů na klávese G a plácnutí dvou hráčů (`shared/Pozdravy`, `Systems/Pozdravy`, `Controllers/Pozdravy`, `client/KoloPozdravu`, `client/PozaPostavy`, vypínač `Config.PROTOTYP.POZDRAVY`), 12 ozdob ostrova v Build (`shared/Dekorace`, `shared/DekoraceModel`, `Systems/Dekorace`, `Controllers/Dekorace`, vypínač `OZDOBY`, pole profilu `ozdoby`), nové siluety a hlídače mořských hnízd (`Systems/Skalky`, `Controllers/SkalkyZivot`), rybky, želvu, delfíny a velrybu (`Controllers/MorskyZivot`), lampiony a vážky na Blossomu, tučňáky na Frostu (`Controllers/OstrovyZivot`, `client/ZivotBlossom`, `client/ZivotFrost`).
+- **Server:** nejkratší možný čas tratě 8,3 až 9 s, kusy mapy pokladu se neztratí, srdce jednou denně platí i na jiném serveru (`srdceDen.komu`), brzda zpráv `server/Brzda.luau`, déšť posílá stav po 12 s.
+- **Výkon:** mazlíčci, výběhy a farmy mimo záběr počítají méně (`client/Zaber.luau`). Zrychlení nikdo neměřil.
+- **Opravy při zkoušce:** hrany podvodních nájezdů u skalek netrčí z vody, dalekohled schová i pruh brány, okno se zavře při plavbě, jemnější noční světla v přístavu.
+- **Ověřeno robotem na sestavení 050947:** všechny tři tratě `failures=0`, dva klienti `MULTI PASS`, návštěvy se dvěma klienty všech 10 kontrol PASS. O sestavení dřív robot jednou spadl na Krakenovi u plošiny 12, při opakování ani v dalším celém běhu ne.
+- **Ověřeno v Play na PC, 1 klient:** Decor s koupí květin (−55 zlata), všech 12 modelů na ostrově, kolo pozdravů, sed, plácnutí se zkušební postavou, vejce ze sopečného hnízda, velryba, Blossom, tučňáci na Frostu, dalekohled, noc ve výběhu. Bez chyb skriptů.
+- **Simulovaný iPhone 16:** HUD s novým tlačítkem, kolo pozdravů a Build se šesti kartami se vejdou.
+- **Neověřeno:** sezení na houpačce zblízka, plácnutí dvou skutečných hráčů a XP za něj, honička dvou parťáků, přesun a uložení ozdoby do zásoby, vylézání z vody na skalku po úpravě nájezdů, ostatní tři hnízda, skutečný telefon, uložení ozdob a srdcí na testovacím účtu, výkon s osmi hráči.
+- **První další krok:** kolo 5 podle Mozku, potom T61 kroky 2 a 4 se dvěma klienty.

@@ -42,6 +42,8 @@ local JMENA = {
 	"Partak", -- klient -> server: ("volba", id mazlicka nebo 0) | ("trik", 1 az 3); server -> klient: (hrac, "trik" | "xp" | "krmeni", cislo)
 	"Prani", -- klient -> server: (userId majitele, id mazlicka) pohladit; server -> vsichni klienti: { akce = "hladi" | "splneno", majitel, tvor, ... } (Systems/Prani)
 	"Navsteva", -- klient -> server: ("srdce", userId majitele); server -> klient: { akce = "prisel" | "srdce" | "plno" | "zavreno" | "okno", ... } (Systems/Navstevy)
+	"Pozdravy", -- klient -> server: (id pozdravu ze Shared.Pozdravy); server -> klient: { akce = "pozdrav" | "placnuti", ... } (Systems/Pozdravy)
+	"Ozdoba", -- klient -> server: ("schovat", poradi) ozdobu do zasoby; server -> klient: seznam ozdob hrace, posila se pri zmene (Systems/Dekorace)
 	"Objeveno", -- server -> vsichni klienti: { majitel, ostrov, typ, misto } hrac odkryl ruinu a ta se probudila jako arena nebo chovna (Controllers/Objev)
 }
 

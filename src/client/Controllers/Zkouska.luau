@@ -24,10 +24,16 @@ local PRIKAZY: { { text: string, co: string, hodnota: string?, barva: Color3 } }
 	{ text = "Weather: off", co = "pocasi", hodnota = "", barva = Styl.VYPNUTA },
 	{ text = "Pet makes a wish", co = "prani", barva = Color3.fromHex("D9507A") },
 	{ text = "Visit: guest arrives", co = "navsteva", barva = Color3.fromHex("D9507A") },
+	{ text = "High five test friend", co = "pozdravy", barva = Color3.fromHex("D9507A") },
+	{ text = "Decorate island", co = "ozdoby", barva = Color3.fromHex("7E5CBE") },
 	{ text = "Treasure map", co = "poklad", barva = Color3.fromHex("8A5A34") },
 	{ text = "Training Dojo", co = "dojo", barva = Styl.CERVENA },
 	{ text = "What's new window", co = "novinky", barva = Color3.fromHex("E0703A") },
 	{ text = "Finish daily tasks", co = "ukoly", barva = Color3.fromHex("B85AC0") },
+	{ text = "Sea nest: next rock", co = "hnizdo", barva = Styl.MODRA },
+	{ text = "Dolphins and whale", co = "more", barva = Styl.MODRA },
+	{ text = "Go to Blossom", co = "ostrovy", hodnota = "2", barva = Color3.fromHex("D9507A") },
+	{ text = "Go to Frost", co = "ostrovy", hodnota = "3", barva = Styl.MODRA },
 }
 
 function Zkouska.start()

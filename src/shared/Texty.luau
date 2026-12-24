@@ -502,7 +502,7 @@ local Texty = {
 	end,
 	-- Ruiny (N8): arena a chovna stoji na ostrove jako zarostle ruiny a hrac je objevi (koupi parcelu a odklidi je)
 	RUINA = "Old ruins", -- napis nad ruinou
-	NEOBJEVENO = "Not found yet", -- dlazdice v Build, dokud hrac stavbu neobjevil
+	NEOBJEVENO = "Not found", -- dlazdice v Build, dokud hrac stavbu neobjevil
 	objeveno = function(arena: boolean): string -- velky napis nad probuzenou stavbou (Controllers/Objev)
 		return if arena then "Arena discovered!" else "Breeding Den discovered!"
 	end,
@@ -797,6 +797,13 @@ Texty.NAVSTEVY = {
 	zavrenoPopis = "You sailed back to the harbor.",
 	zkusebniHost = "Test Guest",
 	zkusebni = { "Test Guest", "Test Captain", "Test Newbie" },
+	-- Ram cedulky u srdicka (RAMY v shared/Navstevy)
+	ramy = { zlaty = "Golden frame", stribrny = "Silver frame" },
+	kRamu = function(chybi: number, ram: string): string
+		return `{chybi} more {if chybi == 1 then "heart" else "hearts"} to a {ram}!`
+	end,
+	ramNejvyssi = "Your island has the best frame!",
+	ramRada = "Visitors can leave a heart at your pier.",
 } :: any
 
 function Texty.plachty(mam: number, celkem: number): string
@@ -1351,6 +1358,45 @@ Texty.PRANI = {
 	odmena = function(xp: number, zlato: number): string
 		return if xp <= 0 then `+{zlato} gold` elseif zlato <= 0 then `+{xp} XP` else `+{xp} XP  +{zlato} gold`
 	end,
+} :: any
+
+-- Kolo pozdravu (24. 12., Controllers/Pozdravy)
+Texty.POZDRAVY = {
+	mava = "Wave",
+	tanec = "Dance",
+	jasa = "Cheer",
+	sedi = "Sit",
+	petka = "High five",
+	ukaz = "Show pet",
+	placli = "HIGH FIVE!",
+	vyzva = function(jmeno: string): string
+		return `High five {jmeno}!`
+	end,
+	bezPartaka = "Pick a buddy in Pets first",
+	zkusebni = "Test Friend",
+} :: any
+
+-- Ozdoby ostrova (24. 12., Shared.Dekorace; jmena a popisy druhu jsou tam)
+Texty.OZDOBY = {
+	karta = "Decor",
+	vyber = "Decorate your island! Pick one and place it anywhere.",
+	zasoba = function(kolik: number): string
+		return `{kolik} free` -- uz zaplacene, ze zasoby
+	end,
+	schovat = "Store it",
+	stavba = "Move it, or store it and place it again for free.",
+	plno = "Your island has all the decor it can hold. Store or move one.",
+	druhPlny = "You have enough of these. Hold one on your island to move it.",
+	malo = "Not enough gems.",
+	zaGemy = function(jmeno: string, gemy: number): string
+		return `{jmeno} · {gemy} {if gemy == 1 then "gem" else "gems"}`
+	end,
+	vchod = "Keep the doorway free.",
+	sednout = "Sit",
+	houpat = "Swing",
+	foukat = "Blow on the fire",
+	mince = "Toss a coin",
+	stouchnout = "Poke",
 } :: any
 
 -- Filmove sceny (24. 12., client/Sceny.film)

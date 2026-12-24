@@ -221,36 +221,50 @@ local function postavitX(ostrov: Ostrovy.Ostrov, m: CFrame, krokNaZacatku: numbe
 	model.Parent = ostrov.obsah
 end
 
--- Vola se po kazde zmene ostrova: slozi mapu ze tri kusu, a kdyz hrac X zastavi, presune ho jinam
+-- Vola se po kazde zmene ostrova: slozi mapu ze tri kusu, a kdyz hrac X zastavi, presune ho jinam.
+-- Kdyz se X nikam nevejde, zustane zapsane na starem miste a jen se nekresli: vrati se, az bude kde kopat.
+-- Kusy dalsi mapy (p.kusy) se pritom nemeni.
 local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local p = data.poklad
 	local stary = ostrov.obsah:FindFirstChild(Pravidla.MODEL)
+	local hledat = os.clock() - (plno[ostrov.vlastnik] or -ZNOVU) >= ZNOVU
+	local videt = p.x ~= nil
 	if p.x and p.z and p.o and not Poklady.plati(data, p.o, p.x, p.z) then
-		p.o, p.x, p.z = Pravidla.misto(data :: any, nahoda)
-		p.krok = 0
-		if not p.x then
-			p.kusy = Pravidla.KUSU -- jinam se X neveslo: hrac dostane mapu zpatky a X se vrati, az bude misto
-			plno[ostrov.vlastnik] = os.clock()
+		local o, x, z = nil :: number?, nil :: number?, nil :: number?
+		if hledat then
+			o, x, z = Pravidla.misto(data :: any, nahoda)
 		end
-		Data.zmeneno(ostrov.vlastnik)
-	elseif not p.x and p.kusy >= Pravidla.KUSU and os.clock() - (plno[ostrov.vlastnik] or -ZNOVU) >= ZNOVU then
+		if o then
+			p.o, p.x, p.z, p.krok = o, x, z, 0
+			Data.zmeneno(ostrov.vlastnik)
+			if not stary then -- X chvili nebylo videt: hrac se dozvi, kde je ted
+				Sit.zprava("Poklad"):FireClient(ostrov.vlastnik, { akce = "mapa", ostrov = Config.OSTROVY[o].jmeno })
+			end
+		else
+			videt = false
+			if hledat then
+				plno[ostrov.vlastnik] = os.clock()
+			end
+		end
+	elseif not p.x and p.kusy >= Pravidla.KUSU and hledat then
 		local o, x, z = Pravidla.misto(data :: any, nahoda)
 		if o then
 			p.o, p.x, p.z, p.krok, p.kusy = o, x, z, 0, 0
+			videt = true
 			Data.zmeneno(ostrov.vlastnik)
 			Sit.zprava("Poklad"):FireClient(ostrov.vlastnik, { akce = "mapa", ostrov = Config.OSTROVY[o].jmeno })
 		else
 			plno[ostrov.vlastnik] = os.clock()
 		end
 	end
-	local podpis = if p.x then `{p.o},{p.x},{p.z}` else ""
+	local podpis = if videt then `{p.o},{p.x},{p.z}` else ""
 	if stary then
 		if stary:GetAttribute("Podpis") == podpis then
 			return
 		end
 		stary:Destroy()
 	end
-	if p.o and p.x and p.z then
+	if videt and p.o and p.x and p.z then
 		postavitX(ostrov, Stavby.svet(ostrov.povrch, p.o, p.x, p.z), p.krok)
 		local novy = ostrov.obsah:FindFirstChild(Pravidla.MODEL)
 		if novy then

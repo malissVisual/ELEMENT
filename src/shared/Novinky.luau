@@ -6,6 +6,19 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.38.0",
+		nazev = "Say Hi!",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Mavani", nazev = "Greetings", popis = "Press G to wave, dance, sit or cheer. Your buddy copies you!" },
+			{ ikona = "Petka", nazev = "High five!", popis = "Raise your hand next to a friend. Your buddies love it and earn XP." },
+			{ ikona = "Build", nazev = "Decorate your island", popis = "12 decorations in Build: a swing, a fountain, a campfire and a statue of your best pet." },
+			{ ikona = "Hnizdo", nazev = "Nest guardians", popis = "A volcano, a giant coral, a huge mushroom and a windmill now guard the sea eggs." },
+			{ ikona = "Voda", nazev = "The sea is alive", popis = "Swim with a turtle and look out for dolphins and a whale." },
+			{ ikona = "Zeme", nazev = "Blossom and Frost", popis = "Lanterns and dragonflies in Blossom, a penguin family on Frost." },
+		},
+	},
+	{
 		verze = "0.37.0",
 		nazev = "Friendly Isles",
 		den = "Dec 24",

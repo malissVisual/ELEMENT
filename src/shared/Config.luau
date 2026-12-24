@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.37.0",
+	VERZE = "0.38.0",
 
 	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
 	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
@@ -15,6 +15,8 @@ local Config = {
 		UTOKY = true, -- naucene utoky mazlicku a Training Dojo
 		PRANI = true, -- hlazeni mazlicku a jejich prani v bubline (Systems/Prani)
 		NAVSTEVY = true, -- okno s ostrovy hracu, srdce ostrova a uvitani hosta (Systems/Navstevy)
+		OZDOBY = true, -- ozdoby ostrova v Build (Shared.Dekorace, Systems/Dekorace)
+		POZDRAVY = true, -- kolo pozdravu a placnuti dvou hracu (Systems/Pozdravy)
 	},
 
 	ZLATO = {

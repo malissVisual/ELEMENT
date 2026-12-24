@@ -5,6 +5,8 @@
 --                a po hraci, sedne si, protahne se, otrepe a po pul minute usne
 --   radost       z povyseni, z odklizene prekazky nebo sklizne (zprava xp), z pokladu a spadle hvezdy
 --   na rameni    kdyz hrac plave, sedi, bezi parkour nebo mazlicek nema pod sebou zem
+--   pozdravy     opakuje po hraci, co prave ukazuje ostatnim (Controllers/Pozdravy)
+--   hra          dva partaci u sebe k sobe dobehnou, pozdravi se, vyzvou se ke hre a chvili se honi
 --   schovany     pri souboji majitele, pri scenach s vlastni kamerou a dal nez DOHLED
 -- Dily nemaji kolize ani dotazy (StudsPets), takze neprekazi kamere, kliknuti ani vyzvam.
 local Players = game:GetService("Players")
@@ -39,10 +41,23 @@ local SEDNE_PO = 2.5
 local USNE_PO = 30
 local SKOK_TRVA = 0.55
 local BEZI_OD = 10 -- od teto rychlosti skace misto klusu
-local POZDRAV_DO = 7
-local POZDRAV_PO = 25
+local POZDRAV_DO = 15 -- hraci stoji proti sobe a partaci az za nimi
+local POZDRAV_PO = 40
+-- Hra dvou partaku v sekundach od zacatku: dobehnou k sobe, pozdravi se, vyzvou se, honi se a naposled vyskoci
+local HRA = { pozdrav = 1.5, vyzva = 2.7, honicka = 3.9, zaver = 8, konec = 9.2 }
+local HRA_POLOMER = 2.3
+local HRA_RYCHLOST = 3.1 -- radianu za sekundu
+local HRA_DOSAH = 17 -- majitel dal od hriste hru ukonci
 local OKOLI_PRISTAVU = 200 -- blize stredu mola vyhody pohybu neplati: trate jsou pro vsechny stejne
 
+type Hra = {
+	a: any, b: any, -- Parta
+	od: number,
+	stred: Vector3,
+	osa: Vector3, -- od a k b
+	honi: boolean, -- kolem hriste je rovna zem
+	krok: number, -- kolik casti uz probehlo
+}
 type Podoba = { model: Model, kostra: Pohyb.Kostra?, vyska: number, vypln: Frame? }
 type Parta = {
 	hrac: Player,
@@ -79,6 +94,10 @@ type Parta = {
 	tuli: Model?, -- postava, ktera ho hladi (Controllers/Prani)
 	tuliOd: number,
 	tuliDo: number,
+	povel: string?, -- pozdrav, ktery opakuje po hraci
+	povelOd: number,
+	povelDo: number,
+	hra: Hra?,
 }
 
 local ja = Players.LocalPlayer
@@ -158,9 +177,24 @@ local function podoba(druh: string, krok: number, faze: number, napis: string, m
 	return { model = model, kostra = Pohyb.priprav(model), vyska = vyska, vypln = vypln }
 end
 
+local function konecHry(h: Hra, ted: number)
+	for _, p in { h.a, h.b } do
+		local q = p :: Parta
+		if q.hra == h then
+			q.hra = nil
+			q.kDruhemu = nil
+			q.pozdravil = ted
+			q.stojiOd = ted
+		end
+	end
+end
+
 local function zrusit(hrac: Player)
 	local p = party[hrac]
 	if p then
+		if p.hra then
+			konecHry(p.hra, os.clock())
+		end
 		p.zem.model:Destroy()
 		p.rameno.model:Destroy()
 		party[hrac] = nil
@@ -205,6 +239,7 @@ local function obnovit(hrac: Player)
 			id = id, level = level, cekaXp = 0, cekaPred = nil,
 			ospaly = false, dalsiCin = 0, zzz = 0, kam = nil, kamDo = 0, skokOd = 0, hracLeti = false,
 			dluh = 0, tuli = nil, tuliOd = 0, tuliDo = 0,
+			povel = nil, povelOd = 0, povelDo = 0, hra = nil,
 		}
 		if stary and stary.id == id then
 			-- Tentyz mazlicek po povyseni: pokracuje tam, kde byl, a povyseni se oslavi, az bude videt
@@ -214,6 +249,7 @@ local function obnovit(hrac: Player)
 			novy.vozi, novy.zmena, novy.odkud = stary.vozi, stary.zmena, stary.odkud
 			novy.trik, novy.trikOd, novy.pozdravil = stary.trik, stary.trikOd, stary.pozdravil
 			novy.tuli, novy.tuliOd, novy.tuliDo = stary.tuli, stary.tuliOd, stary.tuliDo
+			novy.povel, novy.povelOd, novy.povelDo = stary.povel, stary.povelOd, stary.povelDo
 			novy.cekaXp = stary.cekaXp
 			novy.cekaPred = stary.cekaPred or (if level > stary.level then stary.level else nil)
 		end
@@ -341,12 +377,32 @@ local function zajimavost(p: Parta, hlava: Vector3): Vector3?
 	return p.pos + Vector3.new(-math.sin(uhel) * 12, math.random() * 6, -math.cos(uhel) * 12)
 end
 
+-- Jak partak opakuje pozdrav hrace. Co tu neni (sednuti, ukazka na rameni), udela bezna nalada nebo trik.
+local NALADY_POVELU: { [string]: string } = {
+	mava = "mava", tanec = "radost", jasa = "radost", petka = "zvedavy", placnuti = "radost", ukaz = "mava", sedi = "sedi",
+}
+local function povelTed(p: Parta, ted: number): string?
+	return if p.povel and ted >= p.povelOd and ted < p.povelDo and not p.jde then p.povel else nil
+end
+
 -- Nalada na zemi podle toho, jak dlouho uz stoji
 local function nalada(p: Parta, ted: number): string?
 	if p.trik ~= 0 then
 		return if p.trik == 1 then "leti" else "radost"
 	elseif ted - p.skokOd < SKOK_TRVA then
 		return "leti"
+	end
+	local povel = povelTed(p, ted)
+	if povel then
+		if povel == "ukaz" and ted - p.povelOd > 2.6 then
+			return "radost"
+		end
+		return NALADY_POVELU[povel]
+	end
+	local h = p.hra
+	if h then
+		local t = ted - h.od
+		return if t < HRA.pozdrav then nil elseif t < HRA.vyzva then "mava" elseif t < HRA.honicka then "hraje" else "radost"
 	elseif p.vozi then
 		return "sedi"
 	elseif ted < p.tuliDo and not p.jde then
@@ -393,6 +449,79 @@ local function vyskaZeme(bod: Vector3, odY: number): number?
 	return if zasah and zasah.Material ~= Enum.Material.Water then zasah.Position.Y else nil
 end
 
+-- Rovna zem kolem bodu, kde se da behat dokola?
+local function rovina(stred: Vector3): boolean
+	for i = 0, 6 do
+		local uhel = i / 6 * 2 * math.pi
+		local r = if i == 0 then 0 else HRA_POLOMER + 0.6
+		local y = vyskaZeme(stred + Vector3.new(math.cos(uhel) * r, 0, math.sin(uhel) * r), stred.Y + 3)
+		if not y or math.abs(y - stred.Y) > 1.1 then
+			return false
+		end
+	end
+	return true
+end
+
+local function zacitHru(p: Parta, q: Parta, ted: number)
+	local mezi = (q.pos - p.pos) * VODOROVNE
+	local osa = if mezi.Magnitude > 0.2 then mezi.Unit else Vector3.xAxis
+	local pul = (p.pos + q.pos) / 2
+	-- Hriste je kousek stranou, at se partaci nemotaji majitelum pod nohama
+	local bok = osa:Cross(Vector3.yAxis)
+	local stred = pul
+	local honi = false
+	for _, posun in { 4, -4, 0 } do
+		local kde = pul + bok * posun
+		if (posun == 0 or not workspace:Raycast(pul + Vector3.new(0, 1.2, 0), bok * posun, paprsek)) and rovina(kde) then
+			stred, honi = kde, true
+			break
+		end
+	end
+	local h: Hra = { a = p, b = q, od = ted, stred = stred, osa = osa, honi = honi, krok = 0 }
+	p.hra, q.hra = h, h
+	p.pozdravil, q.pozdravil = ted, ted
+	p.ospaly, q.ospaly = false, false
+end
+
+-- Casti hry, ktere se stanou jednou: pozdrav se srdicky a zaverecny vyskok. Vola se ctyrikrat za sekundu.
+local function vestHru(h: Hra, ted: number)
+	local a, b = h.a :: Parta, h.b :: Parta
+	local t = ted - h.od
+	for _, p in { a, b } do
+		local postava = p.hrac.Character
+		if t > HRA.konec or not p.kresli or p.vozi or p.povel or ted < p.tuliDo or not postava
+			or ((postava:GetPivot().Position - h.stred) * VODOROVNE).Magnitude > HRA_DOSAH then
+			konecHry(h, ted)
+			return
+		end
+	end
+	if h.krok == 0 and t >= HRA.pozdrav then
+		h.krok = 1
+		vyletet(a, "❤️", Sceny.BILA, 1.3, 1.3, 0.6)
+		vyletet(b, "❤️", Sceny.BILA, 1.3, 1.3, 0.6)
+	elseif h.krok == 1 and t >= HRA.zaver then
+		h.krok = 2
+		trik(a, 1)
+		trik(b, 2)
+	elseif not h.honi and t >= HRA.honicka and t < HRA.zaver and a.trik == 0 and ted - a.skokOd > SKOK_TRVA then
+		-- Neni kde behat: aspon na sebe vesele poskakuji
+		a.skokOd, b.skokOd = ted, ted + 0.3
+	end
+end
+
+-- Kam ma partak pri hre bezet a jestli se zrovna honi
+local function mistoHry(h: Hra, p: Parta, ted: number): (Vector3, boolean)
+	local t = ted - h.od
+	local strana = if h.a == p then -1 else 1
+	local honi = h.honi and t > HRA.honicka and t < HRA.zaver
+	if honi then
+		-- Honicka vychazi z mist, kde proti sobe stali; ten vzadu ma o kousek blizsi naskok
+		local uhel = (t - HRA.honicka) * HRA_RYCHLOST + (if strana > 0 then 0.7 * math.sin(t * 1.7) else 0)
+		return h.stred + CFrame.Angles(0, uhel, 0) * (h.osa * strana * HRA_POLOMER), true
+	end
+	return h.stred + h.osa * strana * 1.5, false
+end
+
 local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 	local postava = p.hrac.Character
 	local koren = postava and postava:FindFirstChild("HumanoidRootPart")
@@ -430,6 +559,25 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 		p.kDruhemu = Vector3.new(u.X, p.pos.Y + 1.5, u.Z)
 	else
 		tuli = nil
+	end
+	-- Pozdrav: krok hrace ukonci vsechno, co se dela na miste; pri ukazce vybehne pred hrace, celem k divakum
+	if p.povel and (ted > p.povelDo or (rychlost > 3 and p.povel ~= "placnuti" and ted - p.povelOd > 0.3)) then
+		p.povel = nil
+		p.kDruhemu = nil
+	end
+	local hra = p.hra
+	local vlastniCil = tuli ~= nil -- jde na sve misto, ne za hracem
+	local honi = false
+	if p.povel == "ukaz" and not p.vozi and p.kresli then
+		cil = kde + vpred * 3.6
+		p.kDruhemu = Vector3.new(cil.X, nohy + 1.5, cil.Z) + vpred * 8
+		vlastniCil = true
+	elseif hra and not tuli and not p.vozi then
+		cil, honi = mistoHry(hra, p, ted)
+		cil = Vector3.new(cil.X, kde.Y, cil.Z) -- paprsek ke zdi vede ve vysce hrace, ne do zeme
+		local druhy = (if hra.a == p then hra.b else hra.a) :: Parta
+		p.kDruhemu = druhy.pos + Vector3.new(0, 1, 0)
+		vlastniCil = true
 	end
 	local zed = workspace:Raycast(kde, cil - kde, paprsek)
 	if zed then
@@ -469,7 +617,7 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 			dal = 0
 		end
 		-- Rozbehne se, az kdyz se hrac vzdali, a dobehne az na misto
-		if dal > 2.4 and (rychlost > 1 or dal > 6) or (tuli and dal > 0.6) then
+		if dal > 2.4 and (rychlost > 1 or dal > 6) or (vlastniCil and dal > 0.6) or honi then
 			p.jde = true
 			if p.ospaly then
 				p.ospaly = false
@@ -484,7 +632,7 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 			p.pos += kCili.Unit * ujel
 			chciSmer = math.atan2(-kCili.X, -kCili.Z)
 			p.stojiOd = ted
-			if not tuli then
+			if not vlastniCil then
 				p.kDruhemu = nil
 			end
 		else
@@ -528,11 +676,18 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 		houpani = 0.4 * math.cos(s * math.pi)
 	end
 	-- Pri hlazeni se naklani ze strany na stranu a opira se o ruku
-	local naklon = 0
+	local naklon, natocit = 0, 0
 	if tuli and not p.jde then
 		naklon = 0.13 * math.sin((ted - p.tuliOd) * 6.5) * math.clamp((p.tuliDo - ted) / 0.25, 0, 1)
 	end
-	podobaTed.model:PivotTo(CFrame.new(pozice + Vector3.new(0, poskok, 0)) * CFrame.Angles(0, p.smer, 0)
+	if povelTed(p, ted) == "tanec" then
+		-- Tanec ve stejnem rytmu jako postava (client/PozaPostavy)
+		local takt = (ted - p.povelOd) * 6
+		poskok += (if p.vozi then 0.2 else 0.55) * math.abs(math.sin(takt))
+		naklon = 0.2 * math.sin(takt)
+		natocit = 0.6 * math.sin(takt / 2)
+	end
+	podobaTed.model:PivotTo(CFrame.new(pozice + Vector3.new(0, poskok, 0)) * CFrame.Angles(0, p.smer + natocit, 0)
 		* CFrame.Angles(houpani, 0, naklon) * pozaTriku(p, podobaTed.vyska, ted))
 	jina.model.Parent = nil
 	podobaTed.model.Parent = slozka
@@ -581,17 +736,20 @@ local function prehled(ted: number, kamera: Camera)
 		local postava = hrac.Character
 		p.videt = postava ~= nil and not scena and (postava:GetPivot().Position - kamera.CFrame.Position).Magnitude < DOHLED
 			and not (hrac == ja and prvniOsoba and p.vozi) and not bojuje(hrac)
-		if p.kresli and not p.vozi and not p.jde and ted - p.stojiOd > 1 and ted - p.pozdravil > POZDRAV_PO then
+		if p.hra then
+			if p.hra.a == p then
+				vestHru(p.hra, ted)
+			end
+		elseif p.kresli and not p.vozi and not p.jde and not p.povel and p.trik == 0 and ted > p.tuliDo and ted - p.stojiOd > 1 and ted - p.pozdravil > POZDRAV_PO then
 			for _, q in stojici do
-				if (q.pos - p.pos).Magnitude < POZDRAV_DO and ted - q.pozdravil > POZDRAV_PO then
-					p.pozdravil, q.pozdravil = ted, ted
-					p.kDruhemu, q.kDruhemu = q.pos, p.pos
-					trik(p, 3)
-					trik(q, 3)
+				if (q.pos - p.pos).Magnitude < POZDRAV_DO and math.abs(q.pos.Y - p.pos.Y) < 3 and not q.hra then
+					zacitHru(p, q, ted)
 					break
 				end
 			end
-			table.insert(stojici, p)
+			if not p.hra then
+				table.insert(stojici, p)
+			end
 		end
 	end
 end
@@ -639,7 +797,7 @@ function Partak.kPohlazeni(misto: Vector3, dosah: number, prosi: boolean): (Play
 	local nej: Parta? = nil
 	for _, p in party do
 		local prednost = prosi and p.hrac == ja
-		if p.kresli and not p.vozi and not p.jde and p.trik == 0 and ted - p.stojiOd > (if prednost then 0.3 else 1.8) then
+		if p.kresli and not p.vozi and not p.jde and not p.hra and p.trik == 0 and ted - p.stojiOd > (if prednost then 0.3 else 1.8) then
 			local d = if prednost then 0 else ((p.pos - misto) * VODOROVNE).Magnitude
 			if d < dosah and math.abs(p.pos.Y - misto.Y) < 9 then
 				dosah = d
@@ -658,6 +816,43 @@ function Partak.zaraduj(hrac: Player, doba: number)
 	local p = party[hrac]
 	if p then
 		zaradovat(p, doba)
+	end
+end
+
+-- Hrac ukazuje ostatnim pozdrav `co` (Shared.Pozdravy, navic "placnuti"): partak ho po nem zopakuje
+function Partak.zopakovat(hrac: Player, co: string, doba: number)
+	local p = party[hrac]
+	if not p then
+		return
+	end
+	local ted = os.clock()
+	if p.hra then
+		konecHry(p.hra, ted)
+	end
+	p.povel, p.povelOd, p.povelDo = co, ted, ted + (if co == "sedi" then 3 else doba)
+	p.stojiOd = ted -- spici se probudi
+	p.ospaly = false
+	if co == "jasa" or co == "placnuti" then
+		trik(p, 1)
+	elseif co == "ukaz" then
+		task.delay(1.5, function()
+			if party[hrac] == p and p.povel == "ukaz" then
+				trik(p, 2)
+			end
+		end)
+		task.delay(3.2, function()
+			if party[hrac] == p and p.povel == "ukaz" then
+				trik(p, 1)
+			end
+		end)
+	end
+end
+
+function Partak.konecPozdravu(hrac: Player)
+	local p = party[hrac]
+	if p and p.povel then
+		p.povel = nil
+		p.kDruhemu = nil
 	end
 end
 

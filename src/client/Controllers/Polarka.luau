@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local Zaber = require(script.Parent.Parent.Zaber)
 local DenNoc = require(script.Parent.DenNoc)
 local Pobrezi = require(script.Parent.Pobrezi)
 
@@ -18,6 +19,10 @@ local PAPRSKU = 14 -- v jednom zavoji
 local SIRKA = 9
 local DOHLED = 420 -- dal od kamery se nekresli
 local KROK = 1 / 30
+local KROK_DEN = 1 / 12 -- ve dne je zavoj jen naznak, pomalejsi krok na nem neni poznat
+-- Koule kolem obou zavoju (vzhledem ke kotve): kdyz ji kamera nezabira, nic se nehybe
+local STRED = Vector3.new(0, 76, 18)
+local POLOMER = 82
 
 -- spodek a vrch nad travou, posun za horu, barvy odspodu nahoru, rychlost vlneni
 local ZAVOJE = {
@@ -95,7 +100,7 @@ function Polarka.start()
 	local odPrehledu = 1
 	local minulyJas = -1
 	while true do
-		local dt = task.wait(if kotva then KROK else 0.5)
+		local dt = task.wait(if not kotva then 0.5 elseif DenNoc.noc() > 0.05 then KROK else KROK_DEN)
 		local kamera = workspace.CurrentCamera
 		if not kamera then
 			continue
@@ -116,7 +121,8 @@ function Polarka.start()
 				end
 			end
 		end
-		if kotva then
+		local k = kotva
+		if k and Zaber.vidi(kamera, k.CFrame * STRED, POLOMER) then
 			vlnit(os.clock())
 			local noc = math.floor(DenNoc.noc() * 20 + 0.5) / 20
 			if noc ~= minulyJas then

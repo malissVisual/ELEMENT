@@ -23,6 +23,9 @@ local VLNA = 9 -- sekund mezi hvezdami na jednom ostrove
 local PAD = 2.2 -- jak dlouho hvezda leti (kresli klient)
 local LEZI = 50 -- sekund lezi na zemi
 local ZALIT = 3 -- jak casto se plodinam ubira cas
+-- Rust ve svete ukazuje Farma sama (prerust po 3 s), odpocet v okne se proto srovna jen jednou za tolik sekund
+-- a staci na to poslat stav (Tvorove.poslatStav). Cely ostrov se obnovi, jen kdyz neco dozraje.
+local STAV_PO = 12
 
 type Hvezda = { dil: Part, dopad: number, vzali: { [number]: boolean } }
 type Sbirka = { kolik: number, gem: boolean }
@@ -32,30 +35,51 @@ local hvezdy: { [number]: Hvezda } = {}
 local sbirky: { [number]: Sbirka } = {}
 local dalsiId = 0
 
-local function vsemStav()
-	for _, hrac in Players:GetPlayers() do
-		if Data.data(hrac) then
-			Tvorove.obnovit(hrac)
-		end
+local dluzi: { [Player]: number } = {} -- komu ubyl cas a od kdy o tom jeho klient nevi
+
+local function srovnat(hrac: Player, dozralo: boolean)
+	dluzi[hrac] = nil
+	if hrac.Parent ~= Players or not Data.data(hrac) then
+		return
+	elseif dozralo then
+		Tvorove.obnovit(hrac)
+	else
+		Tvorove.poslatStav(hrac)
 	end
 end
 
-local function zalit(sekund: number)
-	local ted = os.time()
+-- Zmena udalosti: Golden Hour meni vydelek (jen tomu, komu nejaky mazlicek vydelava), po desti se srovna zbytek dluhu
+local function poZmene(zlato: boolean)
 	for _, hrac in Players:GetPlayers() do
 		local data = Data.data(hrac)
-		local zmena = false
+		if dluzi[hrac] or (zlato and data and Poklady.prijem(data.tvorove) > 0) then
+			srovnat(hrac, false)
+		end
+	end
+	table.clear(dluzi)
+end
+
+local function zalit(sekund: number)
+	local ted, hodiny = os.time(), os.clock()
+	for _, hrac in Players:GetPlayers() do
+		local data = Data.data(hrac)
+		local zmena, dozralo = false, false
 		if data then
 			for _, pole in data.farma do
 				if pole.plodina ~= "" and pole.hotovo > ted then
 					pole.hotovo = math.max(ted, pole.hotovo - sekund * (Pocasi.RUST - 1))
 					zmena = true
+					dozralo = dozralo or pole.hotovo <= ted
 				end
 			end
 		end
 		if zmena then
 			Data.zmeneno(hrac)
-			Tvorove.obnovit(hrac)
+			dluzi[hrac] = dluzi[hrac] or hodiny
+		end
+		local od = dluzi[hrac]
+		if od and (dozralo or not zmena or hodiny - od >= STAV_PO) then
+			srovnat(hrac, dozralo)
 		end
 	end
 end
@@ -153,12 +177,13 @@ function PocasiSveta.start()
 		local s = Pocasi.stav(os.time())
 		local klic = if s then `{s.druh}{s.index}` else ""
 		if klic ~= minule then
+			local zlato = string.sub(minule, 1, 6) == "golden" or string.sub(klic, 1, 6) == "golden"
 			minule = klic
 			slozka:ClearAllChildren()
 			table.clear(hvezdy)
 			table.clear(sbirky)
 			odVlny, odZaliti = 0, os.clock()
-			vsemStav() -- vydelek ve stavu se s Golden Hour meni
+			poZmene(zlato)
 		end
 		local ted = os.clock()
 		if s and s.druh == "rainbow" and ted - odZaliti >= ZALIT then

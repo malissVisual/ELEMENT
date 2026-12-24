@@ -8,6 +8,7 @@
 --   Farma(poradi, "kropeni" | "puda" | "strasak") koupi dalsi stupen vybavy farmy (Plodiny.VYBAVA)
 --   Postavit("arena", nil, ostrov, x, z, r)       Presunout("arena", 1, ostrov, x, z, r)
 --   Postavit("chovna", nil, ostrov, x, z, r)      Presunout("chovna", 1, ostrov, x, z, r)
+--   Postavit("ozdoba", id druhu, ostrov, x, z, r) Presunout("ozdoba", poradi, ostrov, x, z, r)
 -- r = otoceni stavby, cele cislo 0 az 3 (Stavby.svet). Bez nej se stavi neotocena a pri presunu
 -- zustava otoceni, jake stavba mela. Jina hodnota zpravu zahodi.
 -- Arena (zadani autora 20. 12.) je jedna na hrace a bez ni se ve vezi nebojuje (Systems/Souboje).
@@ -22,6 +23,7 @@ local Players = game:GetService("Players")
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Chovna = require(ReplicatedStorage.Shared.Chovna)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dekorace = require(ReplicatedStorage.Shared.Dekorace)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Ruiny = require(ReplicatedStorage.Shared.Ruiny)
@@ -297,6 +299,29 @@ local function postavit(hrac: Player, typ: unknown, zivel: unknown, o: unknown, 
 			return
 		end
 		data.dojo = { o = o :: number, x = x :: number, z = z :: number, r = otoceni }
+	elseif typ == "ozdoba" and Config.PROTOTYP.OZDOBY then
+		-- Ozdoba (Shared.Dekorace): nejdriv se stavi ta ze zasoby, jinak se kupuje za zlato nebo gemy
+		local index = Dekorace.index(zivel)
+		if not index or not Stavby.lze(data :: any, "ozdoba", o, x, z, nil, nil, index) then
+			return
+		end
+		local id = zivel :: string
+		local cena, gemy = Dekorace.cena(data.ozdoby, id)
+		if not cena or (not gemy and cena > 0 and chybiNaVejce(data, cena)) then
+			return
+		end
+		if cena > 0 and not (if gemy then Data.pridatGemy(hrac, -cena) else Data.pridatZlato(hrac, -cena)) then
+			return
+		end
+		local ozdoby: { Dekorace.Ozdoba } = data.ozdoby or {}
+		data.ozdoby = ozdoby
+		local _, vZasobe = Dekorace.kolik(ozdoby, id)
+		local nova: Dekorace.Ozdoba = { id = id, o = o :: number, x = x :: number, z = z :: number, r = otoceni }
+		if vZasobe then
+			ozdoby[vZasobe] = nova
+		else
+			table.insert(ozdoby, nova)
+		end
 	else
 		return
 	end
@@ -346,6 +371,13 @@ local function presunout(hrac: Player, typ: unknown, ktery: unknown, o: unknown,
 		end
 		dojo.o, dojo.x, dojo.z = o :: number, x :: number, z :: number
 		dojo.r = otoceni or dojo.r
+	elseif typ == "ozdoba" then
+		local m = Stavby.ozdoby(data)[ktery]
+		if not m or m.o == 0 or not Stavby.lze(data :: any, "ozdoba", o, x, z, "ozdoba", ktery, Dekorace.index(m.id)) then
+			return
+		end
+		m.o, m.x, m.z = o :: number, x :: number, z :: number
+		m.r = otoceni or m.r
 	else
 		return
 	end

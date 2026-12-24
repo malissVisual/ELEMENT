@@ -4,15 +4,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Brzda = require(script.Parent.Parent.Brzda)
 local Data = require(script.Parent.Data)
 
 local Novinky = {}
+local smi = Brzda.nova(4, 1)
 
 function Novinky.start()
 	local zprava = Sit.zprava("Novinky")
 	-- "mam": je pro me neco noveho? "videl": okno jsem otevrel
 	zprava.OnServerEvent:Connect(function(hrac: Player, co: unknown)
-		local data = Data.data(hrac)
+		local data = if smi(hrac) then Data.data(hrac) else nil
 		if not data then
 			return
 		end

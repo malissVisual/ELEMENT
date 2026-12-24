@@ -10,6 +10,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Uroda = require(ReplicatedStorage.Shared.Uroda)
+local Brzda = require(script.Parent.Parent.Brzda)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
@@ -19,6 +20,7 @@ local Partak = require(script.Parent.Partak)
 
 local Farma = {}
 
+local smiSebrat = Brzda.nova(4, 0.5)
 local nahoda = Random.new() -- dvojita sklizen se strasakem a vzacna uroda
 
 local HLINA = Color3.fromRGB(92, 62, 42) -- tmava hlina v brazdach, radky na ni jsou svetlejsi
@@ -138,10 +140,14 @@ local function sklidit(hrac: Player, pole: unknown)
 end
 
 -- Tlacitko Collect (zprava Vybrat bez id habitatu) s passem Collect All sebere i hotovou urodu.
--- Zlato vybira Tvorove a tam se take pocita zasoba zprav; tady uz jen sklizen. Bez passu se nestane nic.
+-- Zlato vybira Tvorove a tam se take pocita spolecna zasoba zprav; sklizen ma vlastni brzdu, at z ni nebere podruhe.
+-- Bez passu se nestane nic.
 local function sebratVse(hrac: Player, habitat: unknown)
+	if habitat ~= nil or not smiSebrat(hrac) then
+		return -- klepnuti na jednu minci
+	end
 	local data = Data.data(hrac)
-	if data and habitat == nil and Passy.smi(hrac, "SBER_VSEHO") then
+	if data and Passy.smi(hrac, "SBER_VSEHO") then
 		sklizetVse(hrac, data)
 	end
 end

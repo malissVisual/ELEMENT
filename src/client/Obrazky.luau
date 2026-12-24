@@ -73,6 +73,11 @@ vzory.Tanec = "....########/....#uuuuuu#/....#u####u#/....#u#..#u#/....#u#..#u#/
 -- Hlavni obrazovka (24. 12.): krumpac k rade o uklidu a sipka nad dlazdici, kterou rada chce otevrit
 vzory.Krumpac = "..######/.#wssssk##/..####assk#/......#oask#/.....#oa#sk#/....#oa#.#k#/...#oa#..#k#/..#oa#...##/.#oa#/#oa#/#a#/.#"
 vzory.Sipka = "...######/...#yyyy#/...#yyyy#/...#yyyy#/####yyyy####/#yyyyyyyyyy#/.#yyyyyyyy#/..#yyyyyy#/...#yyyy#/....#yy#/.....##"
+-- Kolo pozdravu (24. 12.): mavajici ruka, hlasna trouba, postava na zemi, dve ruce pri placnuti
+vzory.Mavani = "....#.#.#/c..#w#w#w#/.c.#w#w#w#/c..#w#w#w#/.#.#wwwww#c/#w##wwwww#./#ww#wwwww#c/.#wwwwwww#/..#wwwwws#/...#wwwss#/...#rrrr#/...######"
+vzory.Jasot = "........##.y/......##o#/...###ooo#.y/####ooyoo#/#ww#oyyoo#yy/#ww#oyyoo#/#ww#ooooo#yy/####ooooo#/.#s###ooo#.y/.#s#..##o#/.#ss#...##.y/..##"
+vzory.Sednout = "...###/..#yyy#/..#yyy#/..#yyy#/...###/..#bbb#/..#bbbb#/..#bbb#b#/..#bbb#####/..#kkkkkkk#/..#kkkkk#ww#/...########"
+vzory.Petka = "..y...y...y/...y.....y/.##......##/#ww##..##cc#/#wwww##cccc#/.#wwww#cccc#/.#wwww#ccc#/..#www#ccc#/..#wws#ccb#/..#rr##.#b#/.#rrr#.#bbb#/.#####.#####"
 -- Hvezda urovne, kterou dum farmy jeste nema (stejny tvar jako Passy, jen seda)
 local seda = string.gsub(vzory.Passy, "[wyo]", "n")
 vzory.HvezdaNe = seda

@@ -5,6 +5,7 @@
 --
 -- Misto stavby = cislo ostrova a cele souradnice stredu vzhledem ke stredu ostrova (viz Obrys.luau).
 local Config = require(script.Parent.Config)
+local Dekorace = require(script.Parent.Dekorace)
 local Druhy = require(script.Parent.Druhy)
 local Obrys = require(script.Parent.Obrys)
 local Pozemky = require(script.Parent.Pozemky)
@@ -47,6 +48,7 @@ export type Rozlozeni = {
 	chovna: Misto?, -- chovna na krizeni (nejvys jedna)
 	dojo: Misto?, -- Training Dojo (nejvys jedno); cte se pres Stavby.dojo
 	ruiny: { [string]: Misto }?, -- zarostle ruiny, ktere hrac jeste neobjevil: "arena" a "chovna" (viz Stavby.RUINY)
+	ozdoby: { Dekorace.Ozdoba }?, -- ozdoby ostrova; ctou se pres Stavby.ozdoby
 	startHotov: boolean?,
 }
 
@@ -66,6 +68,13 @@ function Stavby.dojo(r: { dojo: Misto? }): Misto?
 	return if Config.PROTOTYP.UTOKY == true then r.dojo else nil
 end
 
+-- Ozdoby hrace (Shared.Dekorace). Vypnuty prototyp: nestoji a nikomu neprekazi. Polozka s o = 0 lezi v zasobe.
+-- Pravidla je znaji jako typ "ozdoba" a misto urovne berou poradi druhu v Dekorace.SEZNAM (urcuje pudorys).
+local ZADNE: { Dekorace.Ozdoba } = {}
+function Stavby.ozdoby(r: { ozdoby: { Dekorace.Ozdoba }? }): { Dekorace.Ozdoba }
+	return if Config.PROTOTYP.OZDOBY == true then r.ozdoby or ZADNE else ZADNE
+end
+
 -- Stavby s dvermi, ktere nesmi mirit do skaly (arena, chovna, dojo)
 local function maDvere(typ: string): boolean
 	return typ == "arena" or typ == "chovna" or typ == "dojo"
@@ -81,6 +90,8 @@ function Stavby.strana(typ: string, uroven: number?): number
 		return Stavby.CHOVNA
 	elseif typ == "dojo" then
 		return Stavby.DOJO
+	elseif typ == "ozdoba" then
+		return Dekorace.SEZNAM[math.clamp(uroven or 1, 1, #Dekorace.SEZNAM)].strana
 	end
 	return Stavby.STRANY[math.clamp(uroven or 1, 1, #Stavby.STRANY)]
 end
@@ -210,6 +221,22 @@ function Stavby.podHradbami(habitaty: { Habitat }, zahony: { Misto }): boolean
 	return false
 end
 
+-- Misto u mola, kde stoji srdicko, nastenka a vitaci brana (Shared.Navstevy, Nastenka, Prijezd). Velka stavba
+-- se tam nevejde, mala ozdoba by jim stala v cele.
+local function uMola(o: number, x: number, z: number, pul: number): boolean
+	return o == 1 and math.abs(x) - pul < 17 and z - pul < 7 - Config.OSTROV.SPAWN_OD_STREDU
+end
+
+-- Prekryva ctverec nektera postavena ozdoba? vynechat = poradi ozdoby, ktera se prave stehuje
+local function prekazejiOzdoby(r: Rozlozeni, o: number, x: number, z: number, s: number, vynechat: number?): boolean
+	for i, m in Stavby.ozdoby(r) do
+		if m.o == o and i ~= vynechat and prekryv(x, z, s, m.x, m.z, Stavby.strana("ozdoba", Dekorace.index(m.id))) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Da se stavba typu `typ` postavit (nebo presunout) na misto o, x, z?
 -- vynechat = stavba, ktera se prave stehuje nebo roste a sama sobe neprekazi: typ a id habitatu nebo poradi zahonu
 -- (arena i chovna jsou jen jedna, staci typ "arena" nebo "chovna").
@@ -218,7 +245,8 @@ end
 -- Vraci false a duvod: "misto" (spatne souradnice nebo ostrov), "breh", "cesta", "zona" (nekoupena),
 -- "neporadek" (v ceste lezi kus neporadku), "obsazeno", "ruina" (stoji tu neobjevena ruina nebo je to pred jejimi dvermi),
 -- "terasa" (stavba by lezela pres hranu terasy nebo u basty vrcholu kopce),
--- "dvere" (dvere areny nebo chovny by mirily do steny terasy nebo nad sraz, viz Stavby.dvereNaRovine).
+-- "dvere" (dvere areny nebo chovny by mirily do steny terasy nebo nad sraz, viz Stavby.dvereNaRovine),
+-- "vchod" (jen ozdoba: stala by pred dvermi areny, chovny nebo doja).
 -- otoceni = otoceni stavby 0 az 3. Hlida se podle nej jen rovina pred dvermi areny a chovny; nil = volajici
 -- otoceni teprve vybira nebo o dvere nejde (pak se dvere nekontroluji).
 function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?, strana: number?, otoceni: number?): (boolean, string?)
@@ -240,7 +268,7 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 			return false, "breh"
 		end
 	end
-	if math.abs(x) < Stavby.CESTA + pul or Stavby.uHradu(o, x, z, s) then
+	if math.abs(x) < Stavby.CESTA + pul or Stavby.uHradu(o, x, z, s) or (typ == "ozdoba" and uMola(o, x, z, pul)) then
 		return false, "cesta"
 	end
 	-- Cela stavba musi stat na jedne rovine: ne pres hranu terasy a ne u basty vrcholu
@@ -311,6 +339,13 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 	local dojo = Stavby.dojo(r)
 	if dojo and dojo.o == o and vynechatTyp ~= "dojo" and prekryv(x, z, s, dojo.x, dojo.z, Stavby.DOJO) then
 		return false, "obsazeno"
+	end
+	if prekazejiOzdoby(r, o, x, z, s, if vynechatTyp == "ozdoba" then vynechat else nil) then
+		return false, "obsazeno"
+	end
+	-- Ozdob je hodne a jsou male: pred dvere budovy je hrac postavit nesmi, jinak by si k ni zahradil cestu
+	if typ == "ozdoba" and not Stavby.volnoPredDvermi(r, typ, o, x, z, uroven) then
+		return false, "vchod"
 	end
 	return true, nil
 end
@@ -393,7 +428,7 @@ function Stavby.volnoPredDvermi(r: Rozlozeni, typ: string, o: number, x: number,
 	if stojiDojo and typ ~= "dojo" and stojiDojo.o == o and prekryv(xd, zd, d, stojiDojo.x, stojiDojo.z, Stavby.DOJO) then
 		return false
 	end
-	return true
+	return not prekazejiOzdoby(r, o, xd, zd, d)
 end
 
 -- Kusy neporadku, ktere brani stavbe `typ` na miste o, x, z: lezi pod ni, nebo (u areny a chovny) ve ctverci
@@ -504,7 +539,7 @@ local function bezNeporadku(r: Rozlozeni): Rozlozeni
 			uklizene[zona] = stav
 		end
 	end
-	return { zony = uklizene, habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, dojo = r.dojo, ruiny = r.ruiny, startHotov = r.startHotov }
+	return { zony = uklizene, habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, dojo = r.dojo, ruiny = r.ruiny, ozdoby = r.ozdoby, startHotov = r.startHotov }
 end
 
 -- Nejblizsi misto, kde stavba stat smi: nejdriv volna zem hrace, pak jeho neuklizena, nakonec nekoupena.
@@ -737,7 +772,7 @@ end
 function Stavby.mistoBudovy(r: Rozlozeni, typ: string): Misto?
 	local velikost = Stavby.strana(typ)
 	local strany = if typ == "chovna" then { 1, -1 } else { -1, 1 }
-	local volne: Rozlozeni = { zony = table.clone(r.zony), habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, dojo = r.dojo, ruiny = r.ruiny, startHotov = r.startHotov }
+	local volne: Rozlozeni = { zony = table.clone(r.zony), habitaty = r.habitaty, zahony = r.zahony, arena = r.arena, chovna = r.chovna, dojo = r.dojo, ruiny = r.ruiny, ozdoby = r.ozdoby, startHotov = r.startHotov }
 	for i, stav in volne.zony do
 		if stav > 0 then
 			volne.zony[i] = 0 -- vlastni zeme bez prekazek, nekoupena zustava nekoupena

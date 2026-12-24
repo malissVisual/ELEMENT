@@ -254,6 +254,9 @@ local function poslatStav(hrac: Player)
 	})
 end
 
+-- Jen cisla do oken, bez prochazeni ostrova. Kdyz se zmenilo i neco, co je videt ve svete, volej obnovit.
+Tvorove.poslatStav = poslatStav
+
 ------------------------------------------------------------------------
 -- Vzhled na ostrove
 ------------------------------------------------------------------------

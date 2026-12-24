@@ -8,43 +8,16 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MoreMista = require(ReplicatedStorage.Shared.MoreMista)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 
 local Kulisy = {}
 local rgb = Color3.fromRGB
 
--- Kde kulisa lezi. mezi = mezi kterymi dvema ostrovy v kruhu (1 = mezi prvnim a druhym, muze byt
--- i necele cislo). kruh = 0: od je vzdalenost od stredu sveta (more mezi pristavem a ostrovy).
--- kruh = 1: od je vzdalenost za kruhem domovskych ostrovu (more mezi misty dalsich ostrovu).
-type Misto = { mezi: number, kruh: number, od: number }
-
-local MAJAKY: { Misto } = {
-	{ mezi = 3, kruh = 0, od = 165 },
-	{ mezi = 7, kruh = 0, od = 165 },
-	{ mezi = 9, kruh = 0, od = 165 },
-}
-local LODE: { Misto } = {
-	{ mezi = 1, kruh = 1, od = 111 },
-	{ mezi = 5, kruh = 1, od = 111 },
-}
-local SKALY: { Misto } = {
-	{ mezi = 1.05, kruh = 0, od = 190 },
-	{ mezi = 1.95, kruh = 0, od = 178 },
-	{ mezi = 4.1, kruh = 0, od = 196 },
-	{ mezi = 4.9, kruh = 0, od = 182 },
-	{ mezi = 6.05, kruh = 0, od = 174 },
-	{ mezi = 8, kruh = 0, od = 192 },
-	-- Za kruhem lezi od N2 ostrovy sikmo od rozcesti (Config.OSTROVY x, z): skaly stoji uprostred mezery
-	-- mezi dvema hraci, aspon 25 studu od plazi (vypocet v deniku 20. 12.)
-	{ mezi = 2, kruh = 1, od = 124 },
-	{ mezi = 3, kruh = 1, od = 132 },
-	{ mezi = 4, kruh = 1, od = 134 },
-	{ mezi = 6, kruh = 1, od = 126 },
-	{ mezi = 7.05, kruh = 1, od = 98 },
-	{ mezi = 8, kruh = 1, od = 118 },
-	{ mezi = 9, kruh = 1, od = 110 },
-}
+-- Polohy majaku, lodi a skal jsou v Shared.MoreMista: klient podle nich vybira volnou vodu pro delfiny
+local MAJAKY, LODE, SKALY = MoreMista.MAJAKY, MoreMista.LODE, MoreMista.SKALY
+local poloha = MoreMista.poloha
 -- Letajici ostrovy: stred v rovine mezi dvema hraci, daleko za ostrovy Blossom a Frost
 local LETAJICI_OD = 269 -- za kruhem domovskych ostrovu
 local LETAJICI_VYSKA = { 96, 116, 104 }
@@ -77,14 +50,6 @@ local SNIH = rgb(240, 250, 255)
 local VODOPAD = rgb(150, 226, 255)
 local PENA = rgb(236, 250, 255)
 local RUZOVA = rgb(255, 150, 200)
-
--- Stred kulisy na hladine, predkem (-Z) ke stredu sveta
-local function poloha(m: Misto): CFrame
-	local uhel = (m.mezi - 0.5) / Rozlozeni.POCET_OSTROVU * 2 * math.pi
-	local r = m.kruh * Rozlozeni.POLOMER_KRUHU + m.od
-	local hladina = Config.MORE.HLADINA
-	return CFrame.lookAt(Vector3.new(math.cos(uhel) * r, hladina, math.sin(uhel) * r), Vector3.new(0, hladina, 0))
-end
 
 local function jenNaPohled(p: BasePart, koliduje: boolean)
 	p.CanCollide = koliduje

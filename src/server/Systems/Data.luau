@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dekorace = require(ReplicatedStorage.Shared.Dekorace)
 local Lov = require(ReplicatedStorage.Shared.Lov)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
@@ -104,6 +105,7 @@ export type DataHrace = {
 	ukoly: Ukoly.Zaznam?, -- denni ukoly a razitka (prototyp, Systems/Ukoly); nil = jeste nezacaly
 	srdce: number?, -- kolik srdci dali ostrovu hoste (prototyp, Systems/Navstevy); nil = zadne
 	srdceDen: Navstevy.Den?, -- dnesni pocty srdci kvuli dennimu stropu; nil = dnes jeste nic
+	ozdoby: { Dekorace.Ozdoba }?, -- koupene ozdoby ostrova (prototyp, Systems/Dekorace), o = 0 lezi v zasobe; nil = zadne
 	farma: { Pole }, -- vzdy Plodiny.POCET_POLI poli
 	objevene: { [string]: boolean }, -- druhy, ktere hrac uz nekdy mel
 	melodie: { string }, -- dokoncene melodie z pristavu ("slunce-vlna-musle")
@@ -364,6 +366,36 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 		end
 	end
 	return ostrovu
+end
+
+-- Ozdoby ostrova. Neznamy druh se zahodi. Ozdoba, ktera na svem miste stat nemuze (cizi ostrov, jina
+-- stavba), jde do zasoby: hrac ji zaplatil a postavi si ji jinam. Cte se nakonec, az vsechny stavby stoji.
+local function nacistOzdoby(data: DataHrace, ulozene: any)
+	if typeof(ulozene) ~= "table" then
+		return
+	end
+	local ozdoby: { Dekorace.Ozdoba } = {}
+	data.ozdoby = ozdoby
+	for _, u in ulozene do
+		if #ozdoby >= Dekorace.STROP then
+			break
+		end
+		local index = if typeof(u) == "table" then Dekorace.index(u.id) else nil
+		if index then
+			local lze, duvod = Stavby.lze(data :: any, "ozdoba", u.o, u.x, u.z, nil, nil, index)
+			local stoji = lze or duvod == "vchod" -- dvere k ni hrac natocil pozdeji, nemizi mu kvuli tomu
+			table.insert(ozdoby, {
+				id = u.id,
+				o = if stoji then u.o else 0,
+				x = if stoji then u.x else 0,
+				z = if stoji then u.z else 0,
+				r = Stavby.otoceni(u.r),
+			})
+		end
+	end
+	if #ozdoby == 0 then
+		data.ozdoby = nil
+	end
 end
 
 -- Doplni chybejici polozky (kdyz v dalsich dnech pribudou nove)
@@ -670,6 +702,7 @@ local function opravit(ulozene: any): DataHrace
 				h.puvodni = nil
 			end
 		end
+		nacistOzdoby(data, ulozene.ozdoby)
 		if typeof(ulozene.objevene) == "table" then
 			for druh, ano in ulozene.objevene do
 				if typeof(druh) == "string" and ano == true and Druhy.najit(druh) then

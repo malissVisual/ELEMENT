@@ -106,7 +106,7 @@ end
 -- Rostliny
 ---------------------------------------------------------------------------------------------------
 
-export type Rostlina = { s: Skupina, faze: number, plody: { number } }
+export type Rostlina = { s: Skupina, faze: number, plody: { number }, svit: number? }
 
 local PLOD: { [string]: boolean } = { Fruit = true, Glow = true }
 
@@ -161,8 +161,12 @@ function ZivaFarma.krokRostlin(rostliny: { Rostlina }, t: number, mera: number, 
 				b += 0.12 * math.sin(c / 0.36 * 2 * PI)
 			end
 			-- Zraly plod se pomalu rozsvecuje
-			for _, j in r.plody do
-				r.s.dily[j].Color = r.s.barvy[j]:Lerp(BILA, 0.15 + 0.15 * math.sin(t * 3.6 + i))
+			local svit = math.round((0.15 + 0.15 * math.sin(t * 3.6 + i)) * 50) / 50
+			if svit ~= r.svit then -- barva se pise, jen kdyz se zmenila
+				r.svit = svit
+				for _, j in r.plody do
+					r.s.dily[j].Color = r.s.barvy[j]:Lerp(BILA, svit)
+				end
 			end
 		end
 		ZivaFarma.nastavit(r.s, r.s.zaklad * CFrame.new(0, skok, 0) * CFrame.Angles(a, 0, b), mera, d)
@@ -372,6 +376,7 @@ export type Domek = {
 	skokOd: number,
 	raduje: number, -- do kdy se slepice raduji
 	skace: boolean,
+	skryto: boolean, -- koure a slepice jsou schovane
 }
 
 -- Lopatky se toci kolem naboje, korouhev kolem tyce
@@ -382,7 +387,7 @@ local KOURE = 4
 function ZivaFarma.domek(dum: Instance, misto: CFrame, uroven: number): Domek
 	local dm: Domek = {
 		misto = misto, uroven = uroven, dily = {}, cile = {}, tocne = {}, okna = {}, komin = nil, koure = {}, slepice = {},
-		skokOd = -10, raduje = 0, skace = false,
+		skokOd = -10, raduje = 0, skace = false, skryto = false,
 	}
 	for _, dil in dum:GetChildren() do
 		if not dil:IsA("BasePart") then
@@ -410,6 +415,9 @@ end
 
 -- Koure a slepice jsou nove dily, proto je ma jen farma blizko hrace a farma v okne
 function ZivaFarma.podrobne(dm: Domek, rodic: Instance)
+	if #dm.slepice == 0 then
+		dm.skryto = false -- nove dily jsou videt
+	end
 	if #dm.slepice == 0 then
 		for i, druh in HEJNO[math.clamp(dm.uroven, 1, #HEJNO)] do
 			table.insert(dm.slepice, slepice(rodic, druh, ({ 2, 4, 1 })[i] or 1))
@@ -440,6 +448,10 @@ end
 
 -- Schova koure a slepice, kdyz hrac farmu prave prenasi
 function ZivaFarma.skryt(dm: Domek, ano: boolean)
+	if ano == dm.skryto then
+		return
+	end
+	dm.skryto = ano
 	local kolik = if ano then 1 else 0
 	for _, s in dm.slepice do
 		for _, dil in s.dily do

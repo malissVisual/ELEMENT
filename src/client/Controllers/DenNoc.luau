@@ -190,9 +190,11 @@ function DenNoc.start()
 	local roj: ParticleEmitter? = nil
 	local volnoOd = 0
 	local minuleZ, minuleN = 0, 0
+	local hybeSe = false -- obloha se prave meni: kazdy snimek, jinak staci desetkrat za sekundu
 	local vahaNebe = 1 -- 0 = nebe drzi pocasi sveta, to ma vlastni barvy
 	while true do
-		local dt = task.wait(if minuleZ > 0.01 or minuleN > 0.01 then 0 else 0.1)
+		local dt = task.wait(if hybeSe then 0 else 0.1)
+		hybeSe = false
 		local pocasi = workspace:FindFirstChild("WorldWeather") ~= nil
 		if pocasi then
 			volnoOd = os.clock() + PO_POCASI
@@ -200,6 +202,7 @@ function DenNoc.start()
 			local nyni = Lighting.ClockTime
 			local rozdil = (hodiny(workspace:GetServerTimeNow()) - nyni + 12) % 24 - 12
 			if math.abs(rozdil) > 0.002 then
+				hybeSe = true
 				local krok = NEJRYCHLEJI * math.min(dt, 0.2)
 				Lighting.ClockTime = (nyni + math.clamp(rozdil, -krok, krok)) % 24
 			end
@@ -211,6 +214,7 @@ function DenNoc.start()
 		n *= vahaNebe
 		if math.abs(z - minuleZ) > 0.002 or math.abs(n - minuleN) > 0.002 or ((z == 0) ~= (minuleZ == 0)) or ((n == 0) ~= (minuleN == 0)) then
 			minuleZ, minuleN = z, n
+			hybeSe = true
 			obarvit(z, n)
 		end
 

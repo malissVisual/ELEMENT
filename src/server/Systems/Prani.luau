@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pravidla = require(ReplicatedStorage.Shared.Prani)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Brzda = require(script.Parent.Parent.Brzda)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Partak = require(script.Parent.Partak)
@@ -25,6 +26,7 @@ local NEJRYCHLEJI = 34 -- studu za sekundu; vic je teleport, ne beh
 local OKOLO = 13 -- jak daleko od plochy vybehu se beh a hlazeni jeste pocita
 
 local nahoda = Random.new()
+local smiHladit = Brzda.nova(4, 0.5) -- i pokusy, ktere neprojdou (daleko, cizi id); samotne hlazeni hlida MEZI_HLAZENIM
 local prosby: { [Player]: Prosba } = {}
 local dalsi: { [Player]: number } = {} -- kdy smi prijit dalsi prani
 local kdeByl: { [Player]: Vector3 } = {}
@@ -232,15 +234,14 @@ local function tik(hrac: Player, dt: number)
 end
 
 local function pohladit(kdo: Player, majitelId: unknown, id: unknown)
-	-- Cele cislo: zlomek, NaN ani nekonecno nepatri do GetPlayerByUserId
-	if typeof(majitelId) ~= "number" or majitelId % 1 ~= 0 or typeof(id) ~= "number" then
+	if typeof(id) ~= "number" or not smiHladit(kdo) then
 		return
 	end
 	local ted = os.clock()
 	if ted - (hladil[kdo] or 0) < Pravidla.MEZI_HLAZENIM - 0.2 then
 		return
 	end
-	local majitel = Players:GetPlayerByUserId(majitelId)
+	local majitel = Brzda.hrac(majitelId)
 	local data = majitel and Data.data(majitel)
 	local tvor = data and najitTvora(data, id)
 	if not majitel or not data or not tvor or not uMazlicka(kdo, majitel, data, tvor) then

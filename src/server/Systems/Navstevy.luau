@@ -20,6 +20,7 @@ local Pravidla = require(ReplicatedStorage.Shared.Navstevy)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Brzda = require(script.Parent.Parent.Brzda)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Parkour = require(script.Parent.Parkour)
@@ -30,7 +31,9 @@ local Navstevy = {}
 local KROK = 0.5
 local NA_ZEMI = Config.OSTROV.POLOMER_PLAZE + 13 -- jeste i hlava mola; dal uz host jen plave kolem
 
-local dali: { [string]: number } = {} -- "host:majitel" = den, kdy host srdce dal (plati i po odpojeni hosta)
+-- "host:majitel" = den, kdy host srdce dal nebo se dozvedel, ze je ostrov plny. Trvaly zaznam ma profil hosta
+-- (srdceDen.komu, plati i na jinych serverech).
+local dali: { [string]: number } = {}
 local ohlaseno: { [string]: number } = {} -- "host:majitel" = kdy se o prichodu dozvedel majitel
 local naposled: { [Player]: number } = {}
 
@@ -120,20 +123,18 @@ local function pridatSrdce(majitel: Player, data: Data.DataHrace)
 end
 
 local function muzeSrdce(host: Player, majitel: Player): boolean
-	return dali[dvojice(host, majitel)] ~= Pravidla.den(os.time())
+	local dnes = Pravidla.den(os.time())
+	local data = Data.data(host)
+	return dali[dvojice(host, majitel)] ~= dnes and not (data ~= nil and Pravidla.dal(data.srdceDen, dnes, majitel.UserId))
 end
 
 local function datSrdce(host: Player, majitelId: unknown)
-	-- Cele cislo: zlomek, NaN ani nekonecno nepatri do GetPlayerByUserId
-	if typeof(majitelId) ~= "number" or majitelId % 1 ~= 0 then
-		return
-	end
 	local ted = os.clock()
 	if ted - (naposled[host] or -1) < 0.5 then
 		return
 	end
 	naposled[host] = ted
-	local majitel = Players:GetPlayerByUserId(majitelId)
+	local majitel = Brzda.hrac(majitelId)
 	local ostrov = majitel and Ostrovy.ostrovHrace(majitel)
 	local dataMajitele = majitel and Data.data(majitel)
 	local dataHosta = Data.data(host)
@@ -151,6 +152,7 @@ local function datSrdce(host: Player, majitelId: unknown)
 	dali[dvojice(host, majitel)] = denMajitele.den
 	denMajitele.prijato += 1
 	denHosta.dano += 1
+	Pravidla.zapsatKomu(denHosta, majitel.UserId)
 	-- Ucet bez jedineho mazlicka srdce da, ale zlato za nej neni (falesne ucty)
 	local plati = #dataHosta.tvorove > 0
 	local zlatoMajitele = if plati and denMajitele.prijato <= Pravidla.ODMEN_ZA_DEN then Pravidla.ZLATO else 0

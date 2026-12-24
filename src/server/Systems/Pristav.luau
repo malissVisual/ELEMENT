@@ -9,6 +9,7 @@ local Blackwake = require(ReplicatedStorage.Shared.Blackwake)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Nabrezi = require(ReplicatedStorage.Shared.Nabrezi)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
+local Brzda = require(script.Parent.Parent.Brzda)
 local Parkour = require(script.Parent.Parkour)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
@@ -85,7 +86,7 @@ local function cestovat(hrac: Player, kam: unknown, koho: unknown)
 		return
 	end
 	if kam == "navsteva" then
-		local hostitel = if typeof(koho) == "number" and koho % 1 == 0 then Players:GetPlayerByUserId(koho) else nil
+		local hostitel = Brzda.hrac(koho)
 		if hostitel then
 			Pristav.navstivit(hrac, hostitel)
 		end

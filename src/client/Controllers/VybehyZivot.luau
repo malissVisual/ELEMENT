@@ -8,12 +8,16 @@
 -- Dily vybehu, ktere hybe Controllers/Pohyby (prime deti Home), se tu nemeni. Cerstve postaveny vybeh nejdriv
 -- doroste (Controllers/Vystavba), zit zacne az potom.
 --
+-- Vybeh mimo zaber kamery (client/Zaber) stoji. Skoro vsechno se pocita z casu, po navratu je hned na spravnem miste.
+-- Barva a velikost se pisou, jen kdyz se opravdu zmenily: kazdy zapis znamena novou geometrii dilu.
+--
 -- Vybaveni pouzivaji mazlicci (Controllers/Prochazka): strcit() rozpohybuje hracku na jeden cyklus, jist()
 -- vyprazdni misku a za chvili se zase naplni, nasypat() shodi sousta shora. V noci se ve dverich domecku sviti.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Sceny = require(script.Parent.Parent.Sceny)
+local Zaber = require(script.Parent.Parent.Zaber)
 local DenNoc = require(script.Parent.DenNoc)
 
 local VybehyZivot = {}
@@ -36,7 +40,7 @@ local PLNENI = 0.6
 local SYPANI = 0.8
 local OKNO = rgb(255, 196, 104) -- svetlo ve dverich domecku
 
-type Usporadani = { dil: BasePart, rel: CFrame, barva: Color3, velikost: Vector3 }
+type Usporadani = { dil: BasePart, rel: CFrame, barva: Color3, velikost: Vector3, stupen: number? }
 type Vybeh = {
 	domov: Model,
 	zaklad: BasePart,
@@ -57,6 +61,9 @@ type Vybeh = {
 	sypOd: number,
 	miskaKlid: boolean, -- miska je plna a nehybe se
 	dvere: Usporadani?,
+	zije: boolean, -- uz probehl prvni krok (nase dily jsou na svych mistech)
+	mimo: boolean, -- kamera ho nezabira
+	zhasnout: (() -> ())?, -- pred zastavenim mimo zaber: svetlo by jinak zustalo svitit do okoli
 }
 
 local vybehy: { [Model]: Vybeh } = {}
@@ -108,6 +115,23 @@ local function najit(v: Vybeh, uvnitr: Instance, jmena: { [string]: boolean }): 
 	return out
 end
 
+-- Barva dilu na ceste k jine barve, vaha 0 az 1 po 1/32
+local function obarvit(u: Usporadani, kam: Color3, vaha: number)
+	local stupen = math.round(vaha * 32)
+	if u.stupen ~= stupen then
+		u.stupen = stupen
+		u.dil.Color = u.barva:Lerp(kam, stupen / 32)
+	end
+end
+
+-- Velikost dilu; zmenu mensi nez 0,015 studu nikdo nepozna
+local function zvetsit(p: BasePart, velikost: Vector3)
+	local o = p.Size - velikost
+	if math.max(math.abs(o.X), math.abs(o.Y), math.abs(o.Z)) > 0.015 then
+		p.Size = velikost
+	end
+end
+
 local function nahodne(a: number, b: number): number
 	return a + math.random() * (b - a)
 end
@@ -129,11 +153,11 @@ local function ohen(v: Vybeh, uvnitr: Instance, R: number)
 	v.krok = function(ted, dt, stred)
 		for i, u in lava do
 			local vlna = 0.5 + 0.5 * math.sin(ted * 1.7 + i * 0.9)
-			u.dil.Color = u.barva:Lerp(rgb(255, 226, 120), vlna * 0.55)
+			obarvit(u, rgb(255, 226, 120), vlna * 0.55)
 		end
 		for i, u in proud do -- svetly pruh bezi po proudu dolu
 			local vlna = math.max(0, math.sin(ted * 3.2 - i * 1.05))
-			u.dil.Color = u.barva:Lerp(rgb(255, 236, 150), vlna * 0.8)
+			obarvit(u, rgb(255, 236, 150), vlna * 0.8)
 		end
 		jiskry.CFrame = stred * (if krater then krater.rel else CFrame.new(0, PODLAHA + 0.1, 0))
 		for _, b in bubliny do
@@ -147,7 +171,7 @@ local function ohen(v: Vybeh, uvnitr: Instance, R: number)
 			end
 			local u = b.t / b.trva
 			local velikost = if u < 0.85 then b.velka * math.sin(u / 0.85 * math.pi / 2) else b.velka * (1.25 - (u - 0.85) * 2)
-			b.dil.Size = Vector3.one * math.max(0.05, velikost)
+			zvetsit(b.dil, Vector3.one * math.max(0.05, velikost))
 			b.dil.Transparency = if u < 0.85 then 0 else (u - 0.85) / 0.15
 			b.dil.CFrame = stred * CFrame.new(b.misto + Vector3.new(0, velikost * 0.15, 0))
 		end
@@ -198,7 +222,7 @@ local function voda(v: Vybeh, uvnitr: Instance, R: number)
 			end
 			local u = k.t / 2.4
 			local prumer = 0.2 + u * 2.4
-			k.dil.Size = Vector3.new(0.03, prumer, prumer)
+			zvetsit(k.dil, Vector3.new(0.03, prumer, prumer))
 			k.dil.Transparency = 0.45 + u * 0.55
 			k.dil.CFrame = stred * CFrame.new(k.x, PODLAHA + 0.115, k.z) * CFrame.Angles(0, 0, math.pi / 2)
 		end
@@ -245,7 +269,7 @@ local function zeme(v: Vybeh, uvnitr: Instance, _R: number)
 		-- Tlapka se pri lezeni natahuje a smrstuje
 		local tah = 0.5 + 0.5 * math.sin(ted * 3)
 		local m = stred * CFrame.new(-(s / 2 - 1.95), 0.34, z) * CFrame.Angles(0, if tam then math.pi else 0, 0)
-		telo.Size = Vector3.new(0.36, 0.2, 0.95 + tah * 0.2)
+		zvetsit(telo, Vector3.new(0.36, 0.2, 0.95 + tah * 0.2))
 		telo.CFrame = m * CFrame.new(0, 0.1, 0)
 		hlava.CFrame = m * CFrame.new(0, 0.32, -0.5 - tah * 0.1)
 		ulita.CFrame = m * CFrame.new(0, 0.48, 0.12)
@@ -283,6 +307,25 @@ local function vzduch(v: Vybeh, uvnitr: Instance, R: number)
 	end
 	local s = v.zaklad.Size.X
 	local dalsi, uder = nahodne(1, 3), -10
+	local minulaSila = -1
+	local function bliknout(sila: number)
+		if sila == minulaSila then
+			return
+		end
+		minulaSila = sila
+		for _, b in blesk do
+			b.Transparency = 1 - sila
+		end
+		svetlo.Brightness = sila * 3
+		mrak[1].d.Color = rgb(112, 124, 156):Lerp(BILA, sila * 0.6)
+		for _, u in ruzice do
+			obarvit(u, BILA, sila * 0.7)
+		end
+	end
+	v.zhasnout = function()
+		uder = -10
+		bliknout(0)
+	end
 	v.krok = function(ted, dt, stred)
 		local uhel = ted * 0.28 + v.faze
 		local kde = Vector3.new(math.cos(uhel) * R * 0.55, 6.1 + math.sin(ted * 1.1) * 0.2, math.sin(uhel) * R * 0.45)
@@ -305,21 +348,14 @@ local function vzduch(v: Vybeh, uvnitr: Instance, R: number)
 		local od = ted - uder
 		-- Dve bliknuti po sobe
 		local sila = if od < 0.09 then 1 elseif od < 0.15 then 0.2 elseif od < 0.26 then 0.9 else math.max(0, 0.6 - (od - 0.26) * 4)
-		for _, b in blesk do
-			b.Transparency = 1 - sila
-		end
-		svetlo.Brightness = sila * 3
+		bliknout(sila)
 		for _, m in mrak do
 			m.d.CFrame = stred * CFrame.new(kde) * m.cf
-		end
-		mrak[1].d.Color = rgb(112, 124, 156):Lerp(BILA, sila * 0.6)
-		for _, u in ruzice do
-			u.dil.Color = u.barva:Lerp(BILA, sila * 0.7)
 		end
 		for i, p in vitr do
 			local u = (ted * 0.33 + i * 0.5) % 1
 			p.CFrame = stred * CFrame.new((u - 0.5) * (s - 3), 1.4 + i * 1.1 + math.sin(u * 7 + i) * 0.35, (i - 1.5) * R * 0.9)
-			p.Size = Vector3.new(0.4 + math.sin(u * math.pi) * 2.2, 0.06, 0.12)
+			zvetsit(p, Vector3.new(0.4 + math.sin(u * math.pi) * 2.2, 0.06, 0.12))
 			p.Transparency = 1 - math.sin(u * math.pi) * 0.6
 		end
 	end
@@ -373,7 +409,7 @@ local function hybatHrackou(v: Vybeh, hracka: Model, ted: number, stred: CFrame)
 		local dole = s.rel * Vector3.new(0, -s.velikost.Y / 2, 0)
 		local vektor = kde.Position - dole
 		local a, b = stred * dole, stred * kde.Position
-		s.dil.Size = Vector3.new(s.velikost.X, s.velikost.Z, vektor.Magnitude)
+		zvetsit(s.dil, Vector3.new(s.velikost.X, s.velikost.Z, vektor.Magnitude))
 		s.dil.CFrame = CFrame.lookAt((a + b) / 2, b, stred.RightVector)
 	end
 end
@@ -404,7 +440,10 @@ local function hybatMiskou(v: Vybeh, ted: number, stred: CFrame)
 		end
 		local q = math.clamp((ted - v.sypOd - (i - 1) * 0.12) / 0.6, 0, 1)
 		local vys = math.abs(math.cos(q * math.pi * 1.5)) * 2.2 * (1 - q)
-		u.dil.Size = u.velikost * math.max(kus, 0.05)
+		local velikost = u.velikost * math.max(kus, 0.05)
+		if u.dil.Size ~= velikost then
+			u.dil.Size = velikost
+		end
 		u.dil.CFrame = stred * u.rel * CFrame.new(0, (kus - 1) * u.velikost.Y / 2 + vys, 0)
 	end
 end
@@ -441,6 +480,9 @@ local function zacit(domov: Model)
 		sypOd = -100,
 		miskaKlid = true,
 		dvere = nil,
+		zije = false,
+		mimo = false,
+		zhasnout = nil,
 	}
 	v.dosah = if v.pohyb == "mic" then math.clamp(v.hrackaRel.X - 2, 1.2, 4.4) else 0
 	v.snurka = najit(v, uvnitr, { String = true })[1]
@@ -530,6 +572,9 @@ function VybehyZivot.strcit(domov: Model): number
 		return CYKLUS_JINY
 	end
 	v.kopnuto = os.clock()
+	if v.mimo then
+		return CYKLUS[v.pohyb] or CYKLUS_JINY -- jiskry za zady nikdo nevidi
+	end
 	local misto = hracka:GetPivot().Position
 	if v.pohyb == "mic" then
 		Sceny.castice("ToySpark", misto - Vector3.new(0, 0.4, 0), {
@@ -584,11 +629,23 @@ function VybehyZivot.start()
 			prehled()
 		end
 		local ted = os.clock()
+		local kamera = workspace.CurrentCamera
 		for _, v in vybehy do
 			if not v.domov.Parent or not v.zaklad.Parent then
 				continue -- uklidi ho dalsi prehled
 			end
 			local stred = v.zaklad.CFrame
+			-- Prvni krok probehne vzdy: nase dily do te doby lezi ve stredu sveta
+			if v.zije and kamera and not Zaber.vidi(kamera, stred.Position + Vector3.new(0, 4, 0), v.zaklad.Size.X * 0.71 + 5) then
+				if not v.mimo then
+					v.mimo = true
+					if v.zhasnout then
+						v.zhasnout()
+					end
+				end
+				continue
+			end
+			v.zije, v.mimo = true, false
 			if v.krok then
 				v.krok(ted, dt, stred)
 			end
@@ -598,7 +655,7 @@ function VybehyZivot.start()
 			hybatMiskou(v, ted, stred)
 			local dvere = v.dvere
 			if dvere and dvere.dil.Parent then
-				dvere.dil.Color = dvere.barva:Lerp(OKNO, DenNoc.noc() * 0.9)
+				obarvit(dvere, OKNO, DenNoc.noc() * 0.9)
 			end
 		end
 	end)

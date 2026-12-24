@@ -884,3 +884,15 @@ Místní sestavení, tlačítko **TEST**.
 7. **Dojo:** klepnutí na útok ho předvede na panákovi ještě před koupí.
 8. **Harbor:** rozhledna má dalekohled, při pohledu zmizí HUD i pruh lovu, křížek vše vrátí.
 9. **Tratě robotem:** `loadstring(game.ReplicatedStorage.Shared.Probe.Source)()`, atributy `OnlyCourse` a `OnePlayer` zkouší jen jednu trať.
+
+## T61 Say Hi! (0.38.0)
+
+1. **Pozdravy:** klávesa G nebo modré tlačítko vpravo otevře kolo. Krok ukončí sed i tanec. S parťákem je uprostřed jeho tvář a pozdrav opakuje.
+2. **Plácnutí:** TEST → **High five test friend**. Tlačítko se změní na „High five Test Friend!“, G dokončí plácnutí. XP dostane parťák jen se skutečným druhým hráčem.
+3. **Ozdoby:** Build → **Decor**, tři stránky po čtyřech kartách. Potvrzení strhne cenu, další stejná ozdoba je dražší. Podržením se přesune, **Store it** ji uloží do zásoby. TEST → **Decorate island** postaví od každé jednu zdarma.
+4. **Houpačka a sezení:** E posadí, skok vstane. Vyzkoušej i odplutí do přístavu vsedě.
+5. **Hnízda v moři:** TEST → **Sea nest: next rock** přenese k další skalce. Podržené E vezme vejce, hlídač a sloup světla patří k plnému hnízdu.
+6. **Moře:** TEST → **Dolphins and whale**. Želva připlave asi po šesti sekundách plavání.
+7. **Blossom a Frost:** TEST → **Go to Blossom / Frost**. Tučňáci stojí na pláži vedle ledového oblouku.
+8. **Tratě:** robot z T60, krok 9. Běh rychlejší než 8,3 až 9 s (podle tratě) vejce nedostane.
+9. **Srdce na jiném serveru:** na testovacím účtu dej srdce, přejdi na jiný server a zkus to znovu. Druhé nejde.

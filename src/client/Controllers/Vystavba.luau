@@ -8,6 +8,7 @@
 -- Jen na klientovi a jen na pohled. Server posila hotovy model a nic noveho po siti nechodi:
 -- zmenu pozname podle toho, co se objevilo ve slozce Obsah ostrova, a porovname to s tim, co tam bylo.
 --   Arena, BreedingDen   atribut Misto (Systems/Budovy)
+--   Ozdoba_<i>           atribut Misto (Systems/Dekorace); hybe s ni Controllers/Dekorace, ktery na konec rustu pocka
 --   Habitat_<id>         atribut Podpis "zivel,uroven,ostrov,x,z,strana,otoceni;..." (Systems/Tvorove), hybe se model Home
 --   Farma                stavi se znovu pri kazde obnove ostrova; farmy v ni pozname podle Dum_<i>
 --                        (atribut Uroven) a mista desky Zahon_<i> (Systems/Farma)
@@ -596,7 +597,7 @@ local function zpracovat(o: Ostrov, c: Ceka): boolean
 		return true
 	end
 	local jmeno = vec.Name
-	if jmeno == "Arena" or jmeno == "BreedingDen" or jmeno == "TrainingDojo" then
+	if jmeno == "Arena" or jmeno == "BreedingDen" or jmeno == "TrainingDojo" or string.sub(jmeno, 1, 7) == "Ozdoba_" then
 		budova(o, vec, c.ticho)
 	elseif string.sub(jmeno, 1, 8) == "Habitat_" then
 		return habitat(o, vec, c.ticho)

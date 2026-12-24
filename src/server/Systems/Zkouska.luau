@@ -4,8 +4,11 @@
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
+local Pozemky = require(game:GetService("ReplicatedStorage").Shared.Pozemky)
 local Sit = require(game:GetService("ReplicatedStorage").Shared.Sit)
+local Zony = require(game:GetService("ReplicatedStorage").Shared.Zony)
 local Data = require(script.Parent.Data)
+local Ostrovy = require(script.Parent.Ostrovy)
 local Pisen = require(script.Parent.Pisen)
 local Tvorove = require(script.Parent.Tvorove)
 
@@ -51,6 +54,30 @@ local function zavolat(system: string, hrac: Player)
 		funkce(hrac)
 	else
 		warn(`[Zkouska] {system} zkusebni funkci nema`)
+	end
+end
+
+-- Odemkne Blossom i Frost (uklizene, s mosty) na zkusebnim profilu a postavi hrace k brane jednoho z nich
+local function naOstrov(hrac: Player, data: Data.DataHrace, index: number)
+	local kopie = HttpService:JSONDecode(HttpService:JSONEncode(data))
+	for zona, stav in kopie.zony do
+		if stav == Zony.BEZ_OSTROVA then
+			kopie.zony[zona] = 0
+		end
+	end
+	for usek in kopie.mosty do
+		kopie.mosty[usek] = 0
+	end
+	local nova = Data.zkusebniProfil(hrac, kopie)
+	local ostrov = Ostrovy.ostrovHrace(hrac)
+	if not nova or not ostrov then
+		return
+	end
+	Tvorove.obnovit(hrac)
+	Pisen.ukazatHrace(hrac, nova)
+	local postava = hrac.Character
+	if postava then
+		postava:PivotTo(Pozemky.stred(ostrov.povrch, index) * CFrame.new(0, 4, -50) * CFrame.Angles(0, math.pi, 0))
 	end
 end
 
@@ -109,10 +136,20 @@ function Zkouska.start()
 			zavolat("Ukoly", hrac)
 		elseif co == "prani" then
 			zavolat("Prani", hrac)
+		elseif co == "pozdravy" then
+			zavolat("Pozdravy", hrac)
+		elseif co == "ozdoby" then
+			zavolat("Dekorace", hrac)
 		elseif co == "navsteva" then
 			zavolat("Navstevy", hrac)
 		elseif co == "dojo" then
 			zavolat("Dojo", hrac)
+		elseif co == "hnizdo" then
+			zavolat("Skalky", hrac)
+		elseif co == "more" then
+			workspace:SetAttribute("MoreTed", workspace:GetServerTimeNow())
+		elseif co == "ostrovy" and (hodnota == "2" or hodnota == "3") then
+			naOstrov(hrac, data, if hodnota == "2" then 2 else 3)
 		elseif co == "novinky" then
 			data.novinky = nil
 			Sit.zprava("Novinky"):FireClient(hrac, true)

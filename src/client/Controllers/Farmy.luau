@@ -7,8 +7,8 @@
 -- O nicem nerozhoduje a nic neposila.
 --
 -- Rozpocet: nejvys FAREM nejblizsich farem do DOSAH studu, slepice a koure jen u PODROBNYCH do BLIZKO studu,
--- vzdalenejsi se hybou jen kazdy treti snimek. Jedno spojeni PreRender, vsechny posuny snimku jednim
--- BulkMoveTo, nejvys LETU leticich plodu.
+-- vzdalenejsi se hybou jen kazdy treti snimek. Farma mimo zaber kamery (client/Zaber) stoji, dokud se na ni nic
+-- nedeje. Jedno spojeni PreRender, vsechny posuny snimku jednim BulkMoveTo, nejvys LETU leticich plodu.
 --
 -- Co farme rika server: Uroda_<n> ma atributy Stav ("dyne:3", "dyne:4:zlata"), Do (cas dozrani) a Cas (doba rustu).
 -- Domek po dobu stavby hybe Controllers/Vystavba (atributy Efekt a EfektHotov na Dum_<n>), do te doby stoji.
@@ -22,6 +22,7 @@ local Uroda = require(ReplicatedStorage.Shared.Uroda)
 local DenNoc = require(script.Parent.DenNoc)
 local Efekty = require(script.Parent.Efekty)
 local Zvuky = require(script.Parent.Zvuky)
+local Zaber = require(script.Parent.Parent.Zaber)
 local ZivaFarma = require(script.Parent.Parent.ZivaFarma)
 
 local Farmy = {}
@@ -34,6 +35,7 @@ local FAREM = 8
 local BLIZKO = 55
 local PODROBNYCH = 4
 local PREHLED = 0.5
+local POLOMER = 11 -- koule kolem farmy i s domkem a kourem
 local KLID = 0.6 -- jak dlouho po objeveni se domek jeste nehybe (Vystavba si nejdriv zapise jeho dily)
 local LETU = 24 -- kolik plodu smi letet naraz
 local KOLIK: { [string]: number } = { bobule = 4, meloun = 4, dyne = 5, kukurice = 6, hvezda = 7 }
@@ -63,6 +65,8 @@ type Farma = {
 	skryta: boolean,
 	dal: number,
 	prehled: number,
+	novy: boolean, -- pribyly slepice a koure, jeste nestoji na miste
+	mimo: boolean, -- naposled ji kamera nezabirala
 }
 
 local farmy: { [string]: Farma } = {}
@@ -119,7 +123,7 @@ local function zapsat(klic: string, ostrov: Instance, zahon: BasePart, uroda: In
 		misto = zahon.CFrame * CFrame.new(0, -Uroda.VRCH_ZAHONU / 2, 0),
 		stav = stav, id = id, faze = faze, vzacna = vzacna,
 		rostliny = {}, spinavy = true, spojeni = {}, zmena = -10, videnOd = os.clock(),
-		domek = nil, kotva = nil, jiskry = nil, svetlo = nil, utrzeno = 0, skryta = false, dal = 0, prehled = 0,
+		domek = nil, kotva = nil, jiskry = nil, svetlo = nil, utrzeno = 0, skryta = false, dal = 0, prehled = 0, novy = false, mimo = false,
 	}
 	local function zmenit(d: Instance)
 		if d:IsA("BasePart") then
@@ -319,6 +323,9 @@ local function prohlednout(oko: Vector3)
 		local domek = ted.domek
 		if domek then
 			if i <= PODROBNYCH and k.dal < BLIZKO then
+				if #domek.slepice == 0 then
+					ted.novy = true
+				end
 				ZivaFarma.podrobne(domek, slozka)
 			else
 				ZivaFarma.zjednodusit(domek)
@@ -354,6 +361,7 @@ local function ohlasit(f: Farma)
 end
 
 local function krokFarmy(f: Farma, ted: number, dt: number, noc: number)
+	f.novy = false
 	local stav = stavUrody(f.uroda)
 	if stav ~= f.stav then
 		local staraId, staraFaze, staraVzacna = f.id, f.faze, f.vzacna
@@ -413,12 +421,17 @@ local function krokFarmy(f: Farma, ted: number, dt: number, noc: number)
 	ozdobit(f, noc, domek ~= nil and #domek.slepice > 0)
 end
 
+-- Nic se na farme nedeje (sklizen, nova faze, radost), jen se kyve ve vetru
+local function vKlidu(f: Farma, ted: number): boolean
+	local domek = f.domek
+	return not f.spinavy and not f.novy and f.utrzeno == 0 and ted - f.zmena > 0.5 and (domek == nil or ted > domek.raduje)
+		and stavUrody(f.uroda) == f.stav
+end
+
 -- Smi se farma hybat jen kazdy treti snimek? Ne, kdyz je blizko postave nebo kamere, nebo se na ni neco deje.
 -- Pohyby se pocitaji z casu, takze se tim nezpomali (slepice a koure ma jen farma do BLIZKO).
-local function zdaleka(f: Farma, oko: Vector3, ted: number): boolean
-	local domek = f.domek
-	return f.dal > BLIZKO and (f.misto.Position - oko).Magnitude > BLIZKO and not f.spinavy and f.utrzeno == 0
-		and ted - f.zmena > 0.5 and (domek == nil or ted > domek.raduje)
+local function zdaleka(f: Farma, oko: Vector3): boolean
+	return f.dal > BLIZKO and (f.misto.Position - oko).Magnitude > BLIZKO
 end
 
 function Farmy.start()
@@ -448,7 +461,11 @@ function Farmy.start()
 		for _, f in farmy do
 			poradi += 1
 			if f.uroda:IsDescendantOf(workspace) then
-				if (snimek + poradi) % 3 == 0 or not zdaleka(f, oko, ted) then
+				local klid = vKlidu(f, ted)
+				if klid and pohled and not Zaber.vidi(pohled, f.misto.Position + Vector3.new(0, 3, 0), POLOMER) then
+					f.mimo = true
+				elseif f.mimo or not klid or (snimek + poradi) % 3 == 0 or not zdaleka(f, oko) then
+					f.mimo = false -- po navratu do zaberu se srovna hned, velikost i vitr se pocitaji z casu
 					krokFarmy(f, ted, dt, noc)
 				end
 			else

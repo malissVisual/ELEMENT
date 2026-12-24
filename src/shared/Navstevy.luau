@@ -15,8 +15,11 @@ Navstevy.DOSAH = 16 -- studu od srdicka, odkud server srdce prijme (vyzva pousti
 Navstevy.DOSAH_VYZVY = 11
 Navstevy.OHLASIT_ZNOVU = 120 -- sekund, nez majitel znovu uvidi prichod tehoz hosta
 
--- Co si profil pamatuje o dnesku: kolik srdci hrac dal a kolik jich jeho ostrov dostal
-export type Den = { den: number, dano: number, prijato: number }
+Navstevy.KOMU = 30 -- tolik poslednich majitelu si profil hosta pamatuje
+
+-- Co si profil pamatuje o dnesku: kolik srdci hrac dal, kolik jich jeho ostrov dostal a komu dal svoje
+-- (UserId; nil = nikomu nebo profil z doby, kdy se to neukladalo). Diky tomu srdce nejde dat znovu na jinem serveru.
+export type Den = { den: number, dano: number, prijato: number, komu: { number }? }
 
 function Navstevy.den(ted: number): number
 	return ted // 86400
@@ -32,6 +35,35 @@ function Navstevy.nacistSrdce(ulozene: any): number?
 	return if n > 0 then n else nil
 end
 
+-- Seznam UserId z profilu: jen cela cisla, kazde jednou, nejvys KOMU poslednich
+local function nacistKomu(ulozene: any): { number }?
+	if typeof(ulozene) ~= "table" then
+		return nil
+	end
+	local komu: { number } = {}
+	for i = math.max(1, #ulozene - Navstevy.KOMU + 1), #ulozene do
+		local id = ulozene[i]
+		if typeof(id) == "number" and id % 1 == 0 and math.abs(id) <= 2 ^ 53 and not table.find(komu, id) then
+			table.insert(komu, id)
+		end
+	end
+	return if #komu > 0 then komu else nil
+end
+
+-- Dal uz hrac s timto zaznamem dnes srdce majiteli `id`?
+function Navstevy.dal(d: Den?, dnes: number, id: number): boolean
+	return d ~= nil and d.den == dnes and d.komu ~= nil and table.find(d.komu, id) ~= nil
+end
+
+function Navstevy.zapsatKomu(d: Den, id: number)
+	local komu = d.komu or {}
+	d.komu = komu
+	table.insert(komu, id)
+	while #komu > Navstevy.KOMU do
+		table.remove(komu, 1)
+	end
+end
+
 function Navstevy.nacistDen(ulozene: any, ted: number): Den?
 	if typeof(ulozene) ~= "table" then
 		return nil
@@ -41,7 +73,10 @@ function Navstevy.nacistDen(ulozene: any, ted: number): Den?
 	if cele(ulozene.den, math.huge) < dnes then
 		return nil
 	end
-	return { den = dnes, dano = cele(ulozene.dano, Navstevy.NEJVIC), prijato = cele(ulozene.prijato, Navstevy.NEJVIC) }
+	return {
+		den = dnes, dano = cele(ulozene.dano, Navstevy.NEJVIC), prijato = cele(ulozene.prijato, Navstevy.NEJVIC),
+		komu = nacistKomu(ulozene.komu),
+	}
 end
 
 ------------------------------------------------------------------------

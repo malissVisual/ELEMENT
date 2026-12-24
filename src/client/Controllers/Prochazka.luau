@@ -12,6 +12,8 @@
 -- hracku posilaji. Hracku a misku hybe Controllers/VybehyZivot, malickosti zivlu kresli client/ZivelMazlicka.
 -- Kdyz server model postavi znovu (krmeni zvedlo uroven, pribyl soused, vybeh se vylepsil), mazlicek
 -- zustane stat tam, kde byl: polohu si pamatujeme podle jmena a novy model se na ni vrati.
+-- Vybeh mimo zaber kamery (client/Zaber) zije dal, jen po KROK_MIMO a bez pozy: poloha, hra i krmeni bezi. Jakmile
+-- ho kamera zabere, dostane jeste pred vykreslenim spravnou polohu i pozu, bez prolinani z te stare.
 -- Atribut Rezie (os.clock(), do kdy) na modelu Tvor_<id>: po tu dobu mazlickem hybe nekdo jiny
 -- (Controllers/Krmeni pri krmeni a dorustani), tady jen stoji a dycha.
 local Players = game:GetService("Players")
@@ -19,6 +21,7 @@ local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Zaber = require(script.Parent.Parent.Zaber)
 local ZivelMazlicka = require(script.Parent.Parent.ZivelMazlicka)
 local VybehyZivot = require(script.Parent.VybehyZivot)
 
@@ -76,6 +79,9 @@ type Chuze = {
 	unaveny: boolean, -- zivnul a chce jit spat domu
 	poKrmeni: number, -- kdy po krmeni vyrazi k misce (0 = nekrmil ho nikdo)
 	vznosOd: number, -- vzdusny mazlicek se vznesl
+	nalada: string?, -- posledni nalada a od kdy trva (plyne i mimo zaber, kdy se poza nekresli)
+	naladaOd: number,
+	mimo: boolean, -- naposled se pocital bez pozy
 }
 
 local RYCHLOST = 2.4 -- studu za sekundu
@@ -88,6 +94,7 @@ local SKOK_TRVA = 0.42
 local DOHLED_HER = 60 -- dal od kamery si sousede nehraji
 local DOHLED = 170 -- dal od kamery se nic nehybe
 local ZDALEKA = 80 -- vybeh dal od kamery (a dal nez 40 studu od postavy) se hybe jen kazdy druhy krok
+local KROK_MIMO = 1 / 6 -- jak casto se pocita vybeh, ktery kamera nezabira
 local BEH_VEDLE = 9 -- s hracem podel plotu (prani behat)
 local TULENI_DAL = 26 -- dal od mazlicka uz postavu nesleduje
 local CESTA_NEJDEL = 9 -- kdyz za tolik sekund k misce nebo hracce nedojde, necha to byt
@@ -338,7 +345,7 @@ function Prochazka.uplny(model: Model): boolean
 	return true
 end
 
-local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number, ted: number, clovek: Vector3?, sousede: { Model }, poradi: number)
+local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number, ted: number, clovek: Vector3?, sousede: { Model }, poradi: number, vidi: boolean)
 	local stav = chuze[model]
 	if not stav and not Prochazka.uplny(model) then
 		return -- zbytek modelu teprve prijde
@@ -377,6 +384,9 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			unaveny = false,
 			poKrmeni = 0,
 			vznosOd = -100,
+			nalada = nil,
+			naladaOd = ted,
+			mimo = false,
 		}
 		novyCil(novy, vybeh)
 		-- Server model vymenil: mazlicek navaze tam, kde stal ten predchozi
@@ -737,6 +747,9 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	end
 	stav.nadZemi = nadZemi
 	stav.naklon = naklon
+	if nalada ~= stav.nalada then
+		stav.nalada, stav.naladaOd = nalada, ted
+	end
 	local kamera = workspace.CurrentCamera
 	if not kamera then return end
 	local kdeJe = model:GetPivot().Position
@@ -753,6 +766,10 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	local kostra = stav.kostra
 	if kostra then
 		stav.krok += draha / (1.85 * kostra.krok)
+		if not vidi then
+			stav.mimo = true
+			return
+		end
 		-- Za hracem otaci hlavu, i kdyz se zrovna venuje necemu jinemu
 		local kam: Vector3? = nil
 		if kHraci and clovek and not hra and (ted < stav.pozorDo or math.sin(ted * 0.6 + stav.polomer * 9 + poradi) > 0) then
@@ -764,7 +781,20 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		if hostitel and kdo then
 			kam = kdo:GetPivot().Position + Vector3.new(0, 1.5, 0)
 		end
+		local navrat = stav.mimo
+		if navrat then
+			-- Zpatky v zaberu: rovnou v kroku a v nalade, ktera mezitim bezela
+			stav.mimo = false
+			kostra.dalsi = 0
+			kostra.vPohybu = if rychlost > 0 then 1 else 0
+			kostra.nalada, kostra.naladaOd = nalada or "zije", stav.naladaOd
+		end
 		Pohyb.zij(kostra, ted, stav.krok, draha > 0.001, vzdalenost, nalada, kam, rychlost > RYCHLOST)
+		if navrat and kostra.zmena == ted then
+			-- Predvadi naladu z Pohyb.naladit (radost, mava): take hned cela, bez prolnuti
+			kostra.zmena, kostra.dalsi = 0, 0
+			Pohyb.zij(kostra, ted, stav.krok, draha > 0.001, vzdalenost, nalada, kam, rychlost > RYCHLOST)
+		end
 		if nalada == "spi" and vzdalenost < 40 and ted >= stav.zzz then
 			stav.zzz = ted + nahoda:NextNumber(1.3, 1.8)
 			local h = kostra.hlava
@@ -907,7 +937,7 @@ function Prochazka.hned(model: Model)
 	local podlaha = slozka and slozka:GetAttribute("Podlaha")
 	local vybeh = slozka and slozka:GetAttribute("Vybeh")
 	if typeof(podlaha) == "CFrame" and typeof(vybeh) == "number" and model:IsDescendantOf(workspace) then
-		pohnout(model, podlaha, vybeh, 0, os.clock(), nil, {}, 1)
+		pohnout(model, podlaha, vybeh, 0, os.clock(), nil, {}, 1, true)
 	end
 end
 
@@ -1002,6 +1032,45 @@ local function uklidit(ted: number)
 	end
 end
 
+-- Vybehy, ktere kamera naposled nezabirala
+local mimoZaber: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local clovekTed: Vector3? = nil -- kde stoji hrac (nil = mazlicci se na nej neohlizeji)
+
+local function vZaberu(kamera: Camera, v: Vybeh): boolean
+	return Zaber.vidi(kamera, v.podlaha.Position + Vector3.new(0, 3, 0), v.pul * 1.42 + 6)
+end
+
+-- Nekdo se tu mazlickovi prave venuje (krmeni, dorustani, hlazeni, beh podel plotu): pocita se vzdy naplno
+local function venujeSe(v: Vybeh, ted: number): boolean
+	for _, model in v.tvorove do
+		local stav = chuze[model]
+		local rezie = model:GetAttribute("Rezie")
+		if behaS[model] or (stav and ted < stav.tuliDo) or model:GetAttribute("Roste") ~= nil or (typeof(rezie) == "number" and ted < rezie) then
+			return true
+		end
+	end
+	return false
+end
+
+local function krokVybehu(v: Vybeh, ted: number, daleko: number, vidi: boolean)
+	local tvorove = v.tvorove
+	-- Koho server od posledniho prehledu odstranil, vypadne hned
+	for i = #tvorove, 1, -1 do
+		if tvorove[i].Parent ~= v.slozka then
+			table.remove(tvorove, i)
+		end
+	end
+	if #tvorove > 1 and daleko < DOHLED_HER then
+		hrat(v.slozka, tvorove, v.pul, ted)
+	end
+	for i, model in tvorove do
+		-- Kazdy dostane presne tolik casu, kolik od jeho posledniho kroku ubehlo
+		local stav = chuze[model]
+		local dt = if stav then math.min(ted - stav.naposled, 0.2) else 0
+		pohnout(model, v.podlaha, v.pul, dt, ted, clovekTed, tvorove, i, vidi)
+	end
+end
+
 function Prochazka.start()
 	-- Novy model mazlicka (vymena po krmeni): usadit hned, ne az pri dalsim kroku prochazky
 	task.spawn(function()
@@ -1027,22 +1096,18 @@ function Prochazka.start()
 			end)
 		end
 	end)
-	local minule = os.clock()
 	local dalsi = 0
 	local dalsiJmena = 0
 	local dalsiPrehled = 0
 	local dalsiUklid = 0
-	local minuleDt, lichy = 0, false
+	local lichy = false
 	RunService.Heartbeat:Connect(function()
 		local ted = os.clock()
 		if ted < dalsi then
 			return
 		end
 		dalsi = ted + 1 / 30
-		local dt = math.min(ted - minule, 0.2)
-		minule = ted
-		local dtZdaleka = math.min(dt + minuleDt, 0.2)
-		minuleDt, lichy = dt, not lichy
+		lichy = not lichy
 		local ostrovy = workspace:FindFirstChild("Ostrovy")
 		local kamera = workspace.CurrentCamera
 		if not ostrovy or not kamera then
@@ -1060,6 +1125,7 @@ function Prochazka.start()
 		if stavba and stavba:IsA("ScreenGui") and stavba.Enabled then
 			clovek = nil
 		end
+		clovekTed = clovek
 		if obnovitVybehy or ted >= dalsiPrehled then
 			obnovitVybehy = false
 			dalsiPrehled = ted + 0.25
@@ -1075,24 +1141,40 @@ function Prochazka.start()
 				continue
 			end
 			local zdaleka = daleko > ZDALEKA and (stoji == nil or (v.podlaha.Position - stoji).Magnitude > 40)
-			if zdaleka and lichy then
-				continue
-			end
-			local tvorove = v.tvorove
-			-- Koho server od posledniho prehledu odstranil, vypadne hned
-			for i = #tvorove, 1, -1 do
-				if tvorove[i].Parent ~= v.slozka then
-					table.remove(tvorove, i)
+			local vidi = vZaberu(kamera, v) or venujeSe(v, ted)
+			if vidi then
+				if zdaleka and lichy and not mimoZaber[v.slozka] then
+					continue
+				end
+				mimoZaber[v.slozka] = nil
+			else
+				mimoZaber[v.slozka] = true
+				local prvni = v.tvorove[1]
+				local stav = if prvni then chuze[prvni] else nil
+				if stav and ted - stav.naposled < KROK_MIMO then
+					continue
 				end
 			end
-			if #tvorove > 1 and daleko < DOHLED_HER then
-				hrat(v.slozka, tvorove, v.pul, ted)
+			krokVybehu(v, ted, daleko, vidi)
+			if vidi and zkontrolovat and #v.tvorove > 1 and daleko < 50 then
+				jmenovky(kamera, v.tvorove)
 			end
-			for i, model in tvorove do
-				pohnout(model, v.podlaha, v.pul, if zdaleka then dtZdaleka else dt, ted, clovek, tvorove, i)
-			end
-			if zkontrolovat and #tvorove > 1 and daleko < 50 then
-				jmenovky(kamera, tvorove)
+		end
+	end)
+	-- Vybeh, ktery kamera prave zabrala, se srovna jeste v tomhle snimku (po vsech kamerach scen)
+	RunService:BindToRenderStep("PetsBackInView", Enum.RenderPriority.Camera.Value + 10, function()
+		local kamera = workspace.CurrentCamera
+		if not kamera or next(mimoZaber) == nil then
+			return
+		end
+		local oko, ted = kamera.CFrame.Position, os.clock()
+		for _, v in vybehy do
+			if mimoZaber[v.slozka] then
+				local daleko = (v.podlaha.Position - oko).Magnitude
+				if daleko <= DOHLED and vZaberu(kamera, v) then
+					mimoZaber[v.slozka] = nil
+					krokVybehu(v, ted, daleko, true)
+				end
 			end
 		end
 	end)

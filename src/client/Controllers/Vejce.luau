@@ -6,7 +6,9 @@
 --   2. hotove vejce poskakuje a drzi se kolem nej par jisker, at je z ostrova videt, ze ma hrac jit do Castle,
 --   3. vejce na stojanech u startu se pomalu vznaseji a otaceji, kazde s jinou fazi,
 --   4. hotove vejce v hnizde chovny poskakuje a trese se stejne jako hotove vejce na hrade
---      (jiskry a zare ma od serveru, Chovna.obsadit; tady se k nemu dalsi nepridavaji).
+--      (jiskry a zare ma od serveru, Chovna.obsadit; tady se k nemu dalsi nepridavaji),
+--   5. vejce na skalce v mori (Systems/Skalky) se kolebe a sviti, kdyz si ho hrac muze vzit. Jestli muze,
+--      rika vyzva u hnizda: zapina ji a vypina Controllers/Skalky.
 -- Vejce v naruci hrace (CarriedEgg) se tu nehyba.
 --
 -- Podle ceho se vejce poznava:
@@ -15,16 +17,20 @@
 --           (hnizda 2 a 3: 0 az 4), o jedna vic = vejce je hotove. Plati pro ostrovy vsech hracu.
 --   cas     jen na vlastnim ostrove: zprava Stav (lihen, lihen2, lihen3 maji zbyva v sekundach)
 --   stojan  Ostrov_<i>.Obsah.StartEggs.Stand_<druh>.Egg (vyzva je na stojanu, ten se nehyba)
+--   skalka  EggRocks.Rock_<id>.Egg (stitek EggRock, vyzva je v dilu Nest)
 --   chovna  Ostrov_<i>.Obsah.BreedingDen.State.Egg (je tam jen hotove vejce; chovna muze stat i na dalsim ostrove hrace)
 --
 -- Rozpocet: jedno spojeni PreRender a jedno na zpravu Stav. Hybe se jen do 90 studu od postavy.
 -- Puvodni CFrame kazdeho dilu si pamatujeme a pohyb pocitame vzdy od nej, cele vejce se hybe
 -- jako jeden kus. Nejvetsi posun vrsku vejce je 0,6 studu. Na hotove vejce pripada jeden
 -- neviditelny dil s jednim ParticleEmitterem (Rate 5) ve slozce workspace.EggSparks.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Pravidla = require(ReplicatedStorage.Shared.Skalky)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 
 local Vejce = {}
@@ -45,6 +51,8 @@ type Zaznam = {
 	koren: Instance, -- Vejce_<n> v hrade nebo Egg na stojanu
 	stojan: boolean,
 	chovna: boolean, -- hotove vejce v hnizde chovny
+	vyzva: ProximityPrompt?, -- jen vejce na skalce: zapnuta = hrac si ho muze vzit
+	barva: Color3, -- jiskry a zare
 	n: number, -- cislo hnizda, u stojanu poradi
 	vlastni: boolean, -- vejce na ostrove tohoto hrace
 	sviti: number, -- atribut Sviti_<n>, -1 = neznamy
@@ -99,7 +107,7 @@ local function uklid()
 end
 
 -- Zapise vejce, nebo obnovi zaznam. Dily, ktere dorazily ze serveru pozdeji, pozna podle poctu potomku.
-local function zapsat(koren: Instance, stojan: boolean, n: number, vlastni: boolean, sviti: number, chovna: boolean?)
+local function zapsat(koren: Instance, stojan: boolean, n: number, vlastni: boolean, sviti: number, chovna: boolean?, vyzva: ProximityPrompt?, barva: Color3?)
 	local potomci = koren:GetDescendants()
 	local stary = zaznamy[koren]
 	if stary then
@@ -147,6 +155,8 @@ local function zapsat(koren: Instance, stojan: boolean, n: number, vlastni: bool
 		koren = koren,
 		stojan = stojan,
 		chovna = chovna == true,
+		vyzva = vyzva,
+		barva = barva or ZLATA,
 		n = n,
 		vlastni = vlastni,
 		sviti = sviti,
@@ -164,7 +174,21 @@ local function zapsat(koren: Instance, stojan: boolean, n: number, vlastni: bool
 	}
 end
 
+-- Vejce na skalkach v mori. Klient je dostane se skalkou (Atomic), vyzva visi v dilu Nest.
+local function prehledSkalek(kde: Vector3)
+	for _, skalka in CollectionService:GetTagged(Pravidla.STITEK) do
+		local vejce = skalka:FindFirstChild("Egg")
+		local hnizdo = skalka:FindFirstChild("Nest")
+		local vyzva = hnizdo and hnizdo:FindFirstChildOfClass("ProximityPrompt")
+		if vejce and vejce:IsA("Model") and vyzva and skalka:IsDescendantOf(workspace) and (vejce:GetPivot().Position - kde).Magnitude <= DOSAH then
+			local barva = Druhy.BARVY_ELEMENTU[skalka:GetAttribute("Zivel") :: any]
+			zapsat(vejce, false, HNIZD + 2, false, -1, false, vyzva, if barva then barva:Lerp(Color3.new(1, 1, 1), 0.35) else nil)
+		end
+	end
+end
+
 local function prehled(kde: Vector3)
+	prehledSkalek(kde)
 	local ostrovy = workspace:FindFirstChild("Ostrovy")
 	if not ostrovy then
 		return
@@ -247,7 +271,7 @@ local function rozsvitit(z: Zaznam)
 	e.Rotation = NumberRange.new(0, 360)
 	e.RotSpeed = NumberRange.new(-90, 90)
 	e.LightEmission = 0.8
-	e.Color = ColorSequence.new(ZLATA)
+	e.Color = ColorSequence.new(z.barva)
 	e.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0),
 		NumberSequenceKeypoint.new(0.25, velikost),
@@ -259,6 +283,14 @@ local function rozsvitit(z: Zaznam)
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	e.Parent = dil
+	if z.vyzva then
+		-- Na skalce neni lucerna: vejce sviti samo, pohasina a rozsvecuje se v krok()
+		local svetlo = Instance.new("PointLight")
+		svetlo.Color = z.barva
+		svetlo.Range = 14
+		svetlo.Shadows = false
+		svetlo.Parent = dil
+	end
 	dil.Parent = kam
 	z.jiskry = dil
 end
@@ -301,6 +333,15 @@ local function krok(dt: number)
 		if z.stojan then
 			zdvih = 0.3 + 0.25 * math.sin(ted * 1.3 + z.faze)
 			otoceni = ted * 0.6 + z.faze
+		elseif z.vyzva then
+			-- Skalka: kolebe se ze strany na stranu, jednou za 3 s poskoci. Vybrane hnizdo stoji.
+			hotovo = z.vyzva.Enabled
+			if hotovo then
+				z.cyklus += dt / 3
+				local f = z.cyklus % 1
+				zdvih = if f < 0.16 then 0.9 * math.sin(f / 0.16 * math.pi) else 0
+				vrch = (if f < 0.3 then 0.24 else 0.5) * math.sin(ted * 4.4 + z.faze)
+			end
 		else
 			local kamenu = if z.n == 1 then 8 else 4
 			local konec = if z.vlastni and not z.chovna then konce[z.n] else nil
@@ -333,6 +374,10 @@ local function krok(dt: number)
 
 		if hotovo and not z.chovna then
 			rozsvitit(z)
+			local svetlo = if z.vyzva and z.jiskry then z.jiskry:FindFirstChildOfClass("PointLight") else nil
+			if svetlo then
+				svetlo.Brightness = 1.6 + 0.7 * math.sin(ted * 2.6)
+			end
 		else
 			zhasnout(z)
 		end

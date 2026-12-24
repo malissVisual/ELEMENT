@@ -3,10 +3,13 @@
 -- skutecny model stavby ze stejnych stavitelu jako na serveru, ve vybehu bydli mazlicek toho zivlu.
 -- Pod ni jmeno a stitek s cenou, Built nebo zamkem. Vybrana karta se zvedne a ma zlaty ram.
 -- Modul nic neposila a sam nic nehybe: Stavba.luau vola hybat(), jen kdyz je lista videt.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Chovna = require(ReplicatedStorage.Shared.Chovna)
+local Config = require(ReplicatedStorage.Shared.Config)
+local DekoraceModel = require(ReplicatedStorage.Shared.DekoraceModel)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
@@ -63,8 +66,17 @@ local function jenVzhled(model: Model, kolik: number)
 	end
 end
 
+-- Podoba sochy: nejlepsi mazlicek hrace (atributy z Systems/Navstevy). nil = jeste zadneho nema.
+local function socha(): DekoraceModel.Socha?
+	local druh, level = Players.LocalPlayer:GetAttribute("NejDruh"), Players.LocalPlayer:GetAttribute("NejLevel")
+	if typeof(druh) == "string" and typeof(level) == "number" then
+		return { druh = druh, faze = Druhy.faze(level), zlata = level >= Config.TVOROVE.MAX_LEVEL }
+	end
+	return nil
+end
+
 -- Model stavby od stejnych stavitelu jako na serveru, takze vypada presne jako ta, ktera na ostrove vyroste.
--- uroven = uroven vybehu nebo farmy, ostatni stavby ji nemaji.
+-- uroven = uroven vybehu nebo farmy, ostatni stavby ji nemaji. U ozdoby je `element` id druhu (Shared.Dekorace).
 function KartaStavby.model(typ: string, element: string?, uroven: number, misto: CFrame, pruhlednost: number): Model
 	local model = Instance.new("Model")
 	model.Name = "BuildPreview"
@@ -80,6 +92,8 @@ function KartaStavby.model(typ: string, element: string?, uroven: number, misto:
 		Arena.postavit(model, misto)
 	elseif typ == "dojo" then
 		(require(ReplicatedStorage.Shared.Dojo) :: any).postavit(model, misto)
+	elseif typ == "ozdoba" then
+		DekoraceModel.postavit(model, misto, element or "", if element == "socha" then socha() else nil)
 	else
 		Chovna.postavit(model, misto)
 	end
@@ -153,6 +167,10 @@ end
 -- Ukaze stavbu. Vraci true, kdyz se kvuli tomu stavel novy model (drahsi krok, staci jeden za snimek).
 function KartaStavby.ukaz(n: Nahled, typ: string, element: string?, uroven: number, pomer: number): boolean
 	local klic = `{typ}:{element or ""}:{uroven}`
+	if element == "socha" then
+		local podoba = socha()
+		klic ..= if podoba then `:{podoba.druh}:{podoba.faze}:{podoba.zlata}` else ""
+	end
 	local novy = klic ~= n.klic
 	if novy then
 		n.klic = klic
@@ -277,7 +295,7 @@ function KartaStavby.nova(rodic: Instance, jmeno: string, typ: string, element: 
 	local cipText = Styl.volnyText(cip, "Value", 20, 15, nil, 2)
 	local k: Karta = {
 		t = t, typ = typ, element = element, barva = barva, nahled = nahled, okno = okno, jmeno = popis,
-		cip = cip, cipZnak = cipZnak, cipText = cipText, zivel = if element then Obrazky.ikona(t, element, UDim2.fromOffset(0, 0), 20) else nil,
+		cip = cip, cipZnak = cipZnak, cipText = cipText, zivel = if element and typ ~= "ozdoba" then Obrazky.ikona(t, element, UDim2.fromOffset(0, 0), 20) else nil,
 		obtah = obtah, stin = BILA, stred = Vector2.zero, muze = false, duvod = nil,
 		vybrana = false, najeto = false, zvednuto = 0, tresOd = 0, faze = pocet * 1.3,
 	}

@@ -43,6 +43,21 @@ type Run = {
 type Saved = {course: Course.Course, hunt: number, step: number, begun: number}
 type Finisher = {id: number, name: string, time: number}
 local runs: {[Player]: Run} = {}
+
+-- Nejkratsi mozny cas trati: vodorovna draha od startovnich prken k vejci (bez toho, co ujedou plosiny) rychlosti
+-- behu a z toho 90 %, nejvys pul sekundy na plosinu. Vychazi 8,6 s Blackwake, 8,3 s Jelly Lagoon a 9 s Kraken.
+-- Strop drzi limit pod zkouskou tools/blackwake-test, ktera postavu prenasi po 0,6 s (asi 9,6 s). Kdo je rychlejsi, nebezel.
+local RUN_SPEED = 16
+local fastest: {[string]: number} = {}
+for _, c in Course.COURSES do
+	local path = -c.pads[1].size.X / 2 - 3.4
+	for i = 2, #c.pads do
+		local a, b = c.pads[i - 1], c.pads[i]
+		local ride = (if a.move then (a.move.by * horizontal).Magnitude else 0) + (if b.move then (b.move.by * horizontal).Magnitude else 0)
+		path += math.max(0, ((b.top - a.top) * horizontal).Magnitude - ride)
+	end
+	fastest[c.id] = math.min(path / RUN_SPEED * 0.9, #c.pads * 0.5)
+end
 local saved: {[Player]: Saved} = {}
 local retry: {[Player]: Course.Course} = {}
 local finishers: {Finisher} = {}
@@ -203,8 +218,18 @@ local function claim(player: Player, run: Run, root: BasePart, now: number)
 	local data = Data.data(player)
 	if not data then return end
 	if not run.claim then
+		if not run.finished then
+			local time = workspace:GetServerTimeNow() - run.begun
+			if time < fastest[run.course.id] then
+				-- Nemozne rychly beh (teleport po plosinach): bez vejce, zapisu na tabuli i odmen zpatky na molo
+				clear(player)
+				saved[player] = nil
+				dock(player, run.character, root, run.course)
+				return
+			end
+			run.finished = time
+		end
 		run.claim = now
-		if not run.finished then run.finished = workspace:GetServerTimeNow() - run.begun end
 		event:FireClient(player, "hold")
 		return
 	end
