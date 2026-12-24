@@ -44,6 +44,10 @@ type Chuze = {
 	skokOd: number,
 	nadZemi: number,
 	zzz: number, -- kdy vyleti dalsi "z"
+	tuli: Model?, -- postava, ktera ho hladi (Controllers/Prani)
+	tuliOd: number,
+	tuliDo: number,
+	naklon: number, -- naklon tela pri mazleni
 }
 
 local RYCHLOST = 2.4 -- studu za sekundu
@@ -55,13 +59,18 @@ local ZNOVU = 35 -- kdyz hrac zustava, prijde se znovu podivat
 local SKOK_TRVA = 0.42
 local DOHLED_HER = 60 -- dal od kamery si sousede nehraji
 local DOHLED = 170 -- dal od kamery se nic nehybe
+local BEH_VEDLE = 9 -- s hracem podel plotu (prani behat)
+local TULENI_DAL = 26 -- dal od mazlicka uz postavu nesleduje
 local NAVAZAT = 0.6 -- model postaveny znovu do teto doby navaze na polohu predchoziho
 
 local hrac = Players.LocalPlayer
-local chuze: { [Model]: Chuze } = setmetatable({}, { __mode = "k" }) :: any
+-- Uklizi se v uklidit(): stav drzi kostru a ta dily modelu, slaby klic by sam nezmizel nikdy
+local chuze: { [Model]: Chuze } = {}
 -- Posledni stav kazdeho mazlicka podle cesty ve svete (ostrov, vybeh, id): prezije vymenu modelu
 local pamet: { [string]: Chuze } = {}
 local nahoda = Random.new()
+-- Kdo si preje behat a s kym (Controllers/Prani): mazlicek bezi podel plotu soubezne s postavou
+local behaS: { [Model]: Model } = {}
 
 -- Nejkratsi rozdil dvou uhlu
 local function rozdil(a: number, b: number): number
@@ -226,6 +235,10 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			skokOd = 0,
 			nadZemi = 0,
 			zzz = 0,
+			tuli = nil,
+			tuliOd = 0,
+			tuliDo = 0,
+			naklon = 0,
 		}
 		novyCil(novy, vybeh)
 		-- Server model vymenil: mazlicek navaze tam, kde stal ten predchozi
@@ -242,6 +255,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			novy.cinnost = minuly.cinnost
 			novy.pozorDo, novy.vyrazi, novy.kPlotu = minuly.pozorDo, minuly.vyrazi, minuly.kPlotu
 			novy.pozdravil, novy.uHrace = minuly.pozdravil, minuly.uHrace
+			novy.tuli, novy.tuliOd, novy.tuliDo = minuly.tuli, minuly.tuliOd, minuly.tuliDo
 			minuly.kostra = nil
 			model:PivotTo(podlaha * CFrame.new(novy.x, 0, novy.z) * CFrame.Angles(0, novy.smer, 0))
 		end
@@ -296,6 +310,22 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		end
 	end
 
+	-- Nekdo ho hladi nebo s nim beha podel plotu: jde za jeho postavou, vsechno ostatni pocka
+	local tuli = ted < stav.tuliDo and not drzi
+	local kdo = if drzi then nil elseif tuli then stav.tuli else behaS[model]
+	local hostitel: Vector3? = nil -- postava, za kterou jde, v souradnicich podlahy
+	if kdo and kdo.Parent then
+		local kde = podlaha:PointToObjectSpace(kdo:GetPivot().Position)
+		if math.abs(kde.Y) < 12 and (kde.X - stav.x) ^ 2 + (kde.Z - stav.z) ^ 2 < TULENI_DAL * TULENI_DAL then
+			hostitel = kde
+			zrusitHru(stav)
+			stav.cinnost = nil
+			stav.kPlotu = false
+			stav.pozdravil = ted
+			stav.pozorDo = math.max(stav.pozorDo, ted + 0.6)
+		end
+	end
+
 	local hra = stav.hra
 	if hra then
 		local druhy = chuze[if hra.a == model then hra.b else hra.a]
@@ -312,6 +342,19 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	if drzi then
 		stav.cinnost = nil
 		stav.kPlotu = false
+	elseif hostitel then
+		-- Co nejbliz k postave, ale ne do ni. Odstup ma stejny, i kdyz ho plot nepusti dal.
+		local dx, dz = hostitel.X - stav.x, hostitel.Z - stav.z
+		local d = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+		local odstup = stav.polomer + 1.2
+		stav.cilX = math.clamp(hostitel.X - dx / d * odstup, -vybeh, vybeh)
+		stav.cilZ = math.clamp(hostitel.Z - dz / d * odstup, -vybeh, vybeh - 1.8)
+		if d > odstup + 0.4 and (stav.cilX - stav.x) ^ 2 + (stav.cilZ - stav.z) ^ 2 > 0.5 then
+			rychlost = if tuli then BEH else BEH_VEDLE
+		else
+			diva = hostitel
+			nalada = if tuli then "radost" else "hraje" -- vyzyva: pojd behat
+		end
 	elseif hra then
 		local ja = hra.a == model
 		local druhy = chuze[if ja then hra.b else hra.a]
@@ -383,7 +426,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 				-- Dobehl k hraci: pozdrav
 				stav.kPlotu = false
 				Pohyb.naladit(model, if nahoda:NextNumber() < 0.5 then "mava" else "radost", 1.7)
-			elseif not hra then
+			elseif not hra and not hostitel then
 				odpocinek(stav, ted, kHraci ~= nil)
 				novyCil(stav, vybeh)
 			end
@@ -431,11 +474,23 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	local draha = math.sqrt((stav.x - predX)^2 + (stav.z - predZ)^2)
 	local u = (ted - stav.skokOd) / SKOK_TRVA
 	local nadZemi = if u > 0 and u < 1 and not drzi then 4 * u * (1 - u) * math.clamp(stav.polomer, 0.6, 1.3) else 0
-	if not drzi and (draha > 0 or nadZemi ~= stav.nadZemi or math.abs(rozdil(stav.smer, cilSmer)) >= 0.01) then
+	-- Pri hlazeni se naklani ze strany na stranu a opira se o ruku
+	local naklon = 0
+	if tuli and hostitel and rychlost == 0 then
+		naklon = 0.13 * math.sin((ted - stav.tuliOd) * 6.5)
+	end
+	if naklon ~= 0 or stav.naklon ~= 0 then
+		naklon = stav.naklon + (naklon - stav.naklon) * math.min(1, dt * 10)
+		if not tuli and math.abs(naklon) < 0.004 then
+			naklon = 0
+		end
+	end
+	if not drzi and (draha > 0 or nadZemi ~= stav.nadZemi or naklon ~= stav.naklon or math.abs(rozdil(stav.smer, cilSmer)) >= 0.01) then
 		stav.smer += rozdil(stav.smer, cilSmer) * math.min(1, dt * (if rychlost > RYCHLOST then 9 else OTACENI))
-		model:PivotTo(podlaha * CFrame.new(stav.x, nadZemi, stav.z) * CFrame.Angles(0, stav.smer, 0))
+		model:PivotTo(podlaha * CFrame.new(stav.x, nadZemi, stav.z) * CFrame.Angles(0, stav.smer, 0) * CFrame.Angles(0, 0, naklon))
 	end
 	stav.nadZemi = nadZemi
+	stav.naklon = naklon
 	local kamera = workspace.CurrentCamera
 	if not kamera then return end
 	local kdeJe = model:GetPivot().Position
@@ -456,6 +511,9 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		local kam: Vector3? = nil
 		if kHraci and clovek and not hra and (ted < stav.pozorDo or math.sin(ted * 0.6 + stav.polomer * 9 + poradi) > 0) then
 			kam = clovek + Vector3.new(0, 1.5, 0)
+		end
+		if hostitel and kdo then
+			kam = kdo:GetPivot().Position + Vector3.new(0, 1.5, 0)
 		end
 		Pohyb.zij(kostra, ted, stav.krok, draha > 0.001, vzdalenost, nalada, kam, rychlost > RYCHLOST)
 		if nalada == "spi" and vzdalenost < 40 and ted >= stav.zzz then
@@ -532,6 +590,47 @@ function Prochazka.nejblizsi(misto: Vector3, dosah: number): Vector3?
 	return nej
 end
 
+-- Nejblizsi mazlicek ve vybehu, ktereho jde pohladit: nehybe jim scena krmeni a stoji do `dosah` studu od mista
+-- (vodorovne, od kraje jeho pudorysu). Hleda na vsech ostrovech, ktere jsou videt.
+function Prochazka.kPohlazeni(misto: Vector3, dosah: number): Model?
+	local ted = os.clock()
+	local nej: Model? = nil
+	for model, stav in chuze do
+		if ted - stav.naposled < 0.5 and stav.kostra and model.Parent then
+			local k = model:GetPivot().Position - misto
+			local d = math.sqrt(k.X * k.X + k.Z * k.Z) - stav.polomer
+			if d < dosah and math.abs(k.Y) < 9 then
+				local rezie = model:GetAttribute("Rezie")
+				if typeof(rezie) ~= "number" or ted >= rezie then
+					dosah = d
+					nej = model
+				end
+			end
+		end
+	end
+	return nej
+end
+
+-- Mazlicka hladi `postava`: dobehne k ni, zavre blahem oci a naklani se k ruce
+function Prochazka.pritulit(model: Model, postava: Model, doba: number)
+	local stav = chuze[model]
+	if stav then
+		local ted = os.clock()
+		if stav.cinnost == "spi" then
+			Pohyb.naladit(model, "protahne", 0.8)
+		end
+		stav.tuli = postava
+		stav.tuliOd = ted
+		stav.tuliDo = ted + doba
+		stav.ceka = math.max(stav.ceka, ted + doba + nahoda:NextNumber(0.8, 1.8))
+	end
+end
+
+-- Kteri mazlicci prave chteji behat a s kterou postavou. Nahradi predchozi seznam.
+function Prochazka.behat(kdo: { [Model]: Model })
+	behaS = kdo
+end
+
 -- Hned ted spocita polohu a postoj jednoho mazlicka (bez chuze). Vola se pro model, ktery server prave
 -- postavil znovu, at se na sve misto a do sve velikosti dostane driv, nez ho hrac poprve uvidi.
 function Prochazka.hned(model: Model)
@@ -571,6 +670,52 @@ function Prochazka.postavit(model: Model, kde: CFrame)
 	model:PivotTo(stav.podlaha * CFrame.new(stav.x, 0, stav.z) * CFrame.Angles(0, stav.smer, 0))
 end
 
+-- Vybehy na vsech ostrovech a kdo v nich je. Svet se prochazi jen ctyrikrat za sekundu a hned po tom, co
+-- pribyl mazlicek; krok prochazky (30krat za sekundu) uz jde jen po hotovem seznamu.
+type Vybeh = { slozka: Instance, podlaha: CFrame, pul: number, tvorove: { Model } }
+local vybehy: { Vybeh } = {}
+local obnovitVybehy = true
+local function najitVybehy(ostrovy: Instance)
+	table.clear(vybehy)
+	for _, ostrov in ostrovy:GetChildren() do
+		local obsah = ostrov:FindFirstChild("Obsah")
+		if not obsah then
+			continue
+		end
+		for _, slozka in obsah:GetChildren() do
+			local podlaha = slozka:GetAttribute("Podlaha")
+			local pul = slozka:GetAttribute("Vybeh")
+			if typeof(podlaha) ~= "CFrame" or typeof(pul) ~= "number" then
+				continue
+			end
+			local tvorove: { Model } = {}
+			for _, model in slozka:GetChildren() do
+				if model:IsA("Model") and string.sub(model.Name, 1, 5) == "Tvor_" then
+					table.insert(tvorove, model)
+				end
+			end
+			if #tvorove > 0 then
+				table.insert(vybehy, { slozka = slozka, podlaha = podlaha, pul = pul, tvorove = tvorove })
+			end
+		end
+	end
+end
+
+-- Zapomene mazlicky, kteri ze sveta zmizeli (hrac odesel, server model vymenil)
+local function uklidit(ted: number)
+	for model, stav in chuze do
+		if not model:IsDescendantOf(workspace) then
+			zrusitHru(stav)
+			chuze[model] = nil
+		end
+	end
+	for klic, stav in pamet do
+		if ted - stav.naposled > 5 then
+			pamet[klic] = nil -- navazuje se jen do NAVAZAT; kdo jen stoji mimo dohled, svuj stav ma v chuze
+		end
+	end
+end
+
 function Prochazka.start()
 	-- Novy model mazlicka (vymena po krmeni): usadit hned, ne az pri dalsim kroku prochazky
 	task.spawn(function()
@@ -578,6 +723,7 @@ function Prochazka.start()
 		if ostrovy then
 			ostrovy.DescendantAdded:Connect(function(prvek: Instance)
 				if prvek:IsA("Model") and string.sub(prvek.Name, 1, 5) == "Tvor_" then
+					obnovitVybehy = true
 					task.defer(Prochazka.hned, prvek)
 				elseif prvek:IsA("BasePart") then
 					-- Dil mazlicka, ktery jeste neni cely: s poslednim dilem ho usadime (jeste pred vykreslenim)
@@ -598,6 +744,8 @@ function Prochazka.start()
 	local minule = os.clock()
 	local dalsi = 0
 	local dalsiJmena = 0
+	local dalsiPrehled = 0
+	local dalsiUklid = 0
 	RunService.Heartbeat:Connect(function()
 		local ted = os.clock()
 		if ted < dalsi then
@@ -622,35 +770,35 @@ function Prochazka.start()
 		if stavba and stavba:IsA("ScreenGui") and stavba.Enabled then
 			clovek = nil
 		end
-		for _, ostrov in ostrovy:GetChildren() do
-			local obsah = ostrov:FindFirstChild("Obsah")
-			if not obsah then
+		if obnovitVybehy or ted >= dalsiPrehled then
+			obnovitVybehy = false
+			dalsiPrehled = ted + 0.25
+			najitVybehy(ostrovy)
+		end
+		if ted >= dalsiUklid then
+			dalsiUklid = ted + 5
+			uklidit(ted)
+		end
+		for _, v in vybehy do
+			local daleko = (v.podlaha.Position - oko).Magnitude
+			if daleko > DOHLED then
 				continue
 			end
-			for _, slozka in obsah:GetChildren() do
-				local podlaha = slozka:GetAttribute("Podlaha")
-				local vybeh = slozka:GetAttribute("Vybeh")
-				if typeof(podlaha) ~= "CFrame" or typeof(vybeh) ~= "number" then
-					continue
+			local tvorove = v.tvorove
+			-- Koho server od posledniho prehledu odstranil, vypadne hned
+			for i = #tvorove, 1, -1 do
+				if tvorove[i].Parent ~= v.slozka then
+					table.remove(tvorove, i)
 				end
-				if (podlaha.Position - oko).Magnitude > DOHLED then
-					continue
-				end
-				local tvorove: { Model } = {}
-				for _, model in slozka:GetChildren() do
-					if model:IsA("Model") and string.sub(model.Name, 1, 5) == "Tvor_" then
-						table.insert(tvorove, model)
-					end
-				end
-				if #tvorove > 1 and (podlaha.Position - oko).Magnitude < DOHLED_HER then
-					hrat(slozka, tvorove, vybeh, ted)
-				end
-				for i, model in tvorove do
-					pohnout(model, podlaha, vybeh, dt, ted, clovek, tvorove, i)
-				end
-				if zkontrolovat and #tvorove > 1 and (podlaha.Position - oko).Magnitude < 50 then
-					jmenovky(kamera, tvorove)
-				end
+			end
+			if #tvorove > 1 and daleko < DOHLED_HER then
+				hrat(v.slozka, tvorove, v.pul, ted)
+			end
+			for i, model in tvorove do
+				pohnout(model, v.podlaha, v.pul, dt, ted, clovek, tvorove, i)
+			end
+			if zkontrolovat and #tvorove > 1 and daleko < 50 then
+				jmenovky(kamera, tvorove)
 			end
 		end
 	end)

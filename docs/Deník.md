@@ -1812,3 +1812,16 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Simulovaný iPhone 16:** Build a panel výběhu se vejdou, plochy mají aspoň 44 px.
 - **Neověřeno:** skutečný telefon, uložení na testovacím účtu, ruina v okně Breed, posádka se dvěma skutečnými hráči, vejce z lovu do náruče, líhnutí Rare a Uncommon.
 - **První další krok:** kolo 2 (souboj, slavnější dorůstání, farma, kniha, přístav).
+
+### 24. 12. 2026 03:55 · Claude a pět pomocných relací · 0.36.0 Pet Party (noční smyčka, kolo 2)
+
+- **Hráč uvidí:** souboj s nástupem, kartami útoků a zpomaleným koncem (`client/PruhSouboje.luau`, `client/UtokShow.luau`, `Controllers/Zapas.luau`; starý pruh z `Hud.luau` zmizel), hlazení a přání mazlíčků (`shared/Prani.luau`, `Systems/Prani.luau`, `Controllers/Prani.luau`, vypínač `Config.PROTOTYP.PRANI`), živou farmu a vzácnou úrodu Giant a Golden (`client/ZivaFarma.luau`, `Controllers/Farmy.luau`, `Config.FARMA.VZACNE`), krátké filmy při líhnutí, dorůstání a příletu nového hráče (`Sceny.film`, `Controllers/Prilet.luau`), novou knihu, What's new a Sails. Nahoře jsou nejvýš dva pruhy (`client/Pruhy.luau`).
+- **Vzácná úroda** je zapsaná v poli `plodina` (`"dyne+zlata"`). Starší verze hry by takovou rostoucí plodinu při načtení zahodila.
+- **Opravy při zkoušce:** název útoku mezi zápasníky je výš, joystick se při souboji schová, výzva Pet je pod bublinou, cena v knize nepřekrývá minci, výhoda parťáka „junk -1s“ je „digs faster“. Oprava Sails, které doma zakrývalo denní úkoly.
+- **Ověřeno v Play na PC, 1 klient:** přílet nového hráče, souboj od Fight po Continue, pohlazení s odměnou +6 zlata, okno Farm se sklizní, koupí dvou vylepšení a zasazením, obří jahody ve světě, kniha (obsah, známý i neznámý druh), What's new, Sails, dorůstání Junior → Adult, líhnutí Uncommon, pruhy při lovu, počasí a pokladu naráz.
+- **Simulovaný iPhone 16:** Sails, Battle, souboj včetně zavření křížkem a okno Farm se vejdou.
+- **Druhá zkouška (sestavení 035130):** název útoku výš, nástup a první úder proti Ember King, zlatá dýně ve světě, film po postavení arény. Schovaný joystick a posunutou výzvu Pet jsem po opravě neviděl.
+- **Neověřeno:** skutečný telefon, dva klienti (hlazení cizího mazlíčka, host u souboje), sklizeň zlaté plodiny, konec souboje s králem, film nového ostrova a objevené ruiny, výkon s osmi hráči.
+- **Zkoušení:** snímky z nástroje Studia neukazují jmenovky s `AlwaysOnTop` (bublina s přáním, výzvy). Příkaz `execute_luau` spuštěný během filmu nechá kameru ve stavu Scriptable a okna se pak nedají otevřít; není to chyba hry.
+- **Figma:** denní limit volání plánu Starter je vyčerpaný, návrhy kola 2 tam proto nejsou.
+- **První další krok:** kolo 3 (přístav a tratě, výběhy a okolí hradu už se dělají), zkouška se dvěma klienty.

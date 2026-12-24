@@ -860,3 +860,15 @@ Místní sestavení, tlačítko **TEST**.
 3. **Líhnutí:** `ServerStorage.Test:Invoke("profil", { lihen = { druh = "blesk", konec = os.time() - 1, cas = 10 } })`, Nests → Hatch! → domov. Zpomalení `HatchSceneSpeed`. Klepnutí scénu přeskočí.
 4. **Posádka:** `workspace:SetAttribute("LovParta", 2)`, doběhni Egg Hunt. Přijde zlato za dva členy a gem.
 5. **Build, kniha, Captain's Board, panel výběhu:** modely žijí, nic nepřetéká, na telefonu mají plochy aspoň 44 px.
+
+## T59 Pet Party (0.36.0)
+
+1. Čistý profil: kamera přiletí od moře, klepnutí ji přeskočí, HUD se vrátí. S vejcem v náručí vede k věži šipka.
+2. **Battle → Fight:** nástup, „Your turn!“, 2 až 4 karty. Poslední úder je zpomalený, poražený si sedne. Continue vrátí okno Battle, křížek uprostřed souboje vrátí kameru i HUD.
+3. TEST → **Pet makes a wish** (každý stisk jiné přání). F pohladí, svačina přes Feed, běh podél plotu, trik parťáka. Odměna XP a zlato.
+4. **Farm:** zasadit, koupit vylepšení, sklidit. Vzácnou úrodu vynutí `workspace:SetAttribute("VzacnaPlodina", "obri")` nebo `"zlata"`.
+5. Nakrmit z úrovně 3 na 4 a z 6 na 7: film s porovnáním sil, potom se vrátí My Pets.
+6. Vylíhnout vejce: mazlíček je velký, jméno dole, HUD se vrátí.
+7. **Pets → Collection**, **What's new**, **Harbor → Sails**. Doma nesmí Sails zakrývat denní úkoly.
+8. TEST: lov, počasí a poklad naráz. Nahoře jsou nejvýš dva pruhy vedle rady.
+9. **Dva klienti:** host pohladí cizího mazlíčka (oba 5 zlata jednou za 10 minut), vidí bublinu, vzácnou plodinu i souboj bez cizí kamery.

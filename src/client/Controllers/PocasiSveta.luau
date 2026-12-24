@@ -17,6 +17,7 @@ local Pravidla = require(ReplicatedStorage.Shared.Pocasi)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Pruhy = require(script.Parent.Parent.Pruhy)
 local Styl = require(script.Parent.Parent.Styl)
 
 local PocasiSveta = {}
@@ -32,9 +33,6 @@ local VZHLED: { [string]: Vzhled } = {
 	rainbow = { hodiny = 13, odstin = rgb(232, 240, 255), jas = 0, sytost = 0.22, barva = rgb(122, 244, 255) },
 	stars = { hodiny = 18.7, odstin = rgb(196, 206, 255), jas = 0.04, sytost = 0.05, barva = rgb(190, 170, 255) },
 }
-
-local gui: ScreenGui? = nil
-local stitek: Frame? = nil
 
 local function dil(jmeno: string, velikost: Vector3): Part
 	local p = Instance.new("Part")
@@ -74,37 +72,6 @@ local function hvezda(rodic: Instance, meritko: number): Model
 	m.WorldPivot = CFrame.new()
 	m.Parent = rodic
 	return m
-end
-
--- Kde muze byt pod HUDem dalsi pruh: pod radou, pozvankou na Egg Hunt a zpravou o viteznem behu.
--- s_pocasim = pod stitkem pocasi (pouziva Controllers/Poklady).
-function PocasiSveta.dole(moje: ScreenGui, meritko: number, sPocasim: boolean): number
-	local plocha = hrac:WaitForChild("PlayerGui")
-	local dole = if hrac:GetAttribute("VPristavu") == true then 130 * math.max(meritko, 0.72) else 62 * meritko
-	local function pod(o: Instance?)
-		if o and o:IsA("GuiObject") and o.Visible and o.AbsoluteSize.Y > 0 then
-			dole = math.max(dole, o.AbsolutePosition.Y - moje.AbsolutePosition.Y + o.AbsoluteSize.Y + 6)
-		end
-	end
-	local hud, lov = plocha:FindFirstChild("Hud"), plocha:FindFirstChild("EggHunt")
-	pod(hud and hud:FindFirstChild("Rada", true))
-	pod(lov and lov:FindFirstChild("Invite"))
-	pod(lov and lov:FindFirstChild("First"))
-	if sPocasim then
-		pod(stitek)
-	end
-	return dole
-end
-
--- Stavi se nebo bezi scena s vlastni kamerou: zadne pruhy navic
-function PocasiSveta.ruseno(): boolean
-	local builder = hrac:WaitForChild("PlayerGui"):FindFirstChild("IslandBuilder")
-	local kamera = workspace.CurrentCamera
-	return (builder ~= nil and builder:IsA("ScreenGui") and builder.Enabled) or (kamera ~= nil and kamera.CameraType == Enum.CameraType.Scriptable)
-end
-
-function PocasiSveta.meritko(moje: ScreenGui): number
-	return math.clamp(math.min(moje.AbsoluteSize.X / 790, moje.AbsoluteSize.Y / 500), 0.72, 1)
 end
 
 -- Nejblizsi vlastni i cizi vybehy (golden) nebo farmy (rainbow), nad kterymi se ma trpytit
@@ -440,25 +407,32 @@ function PocasiSveta.start()
 	plocha.ResetOnSpawn = false
 	plocha.DisplayOrder = -1 -- pod okny HUDu
 	plocha.Parent = hrac:WaitForChild("PlayerGui")
-	gui = plocha
-	-- Prvnich 7 s velky pruh s vysvetlenim, potom maly stitek s odpoctem
+	-- Prvnich 7 s velky pruh s vysvetlenim (hlaska), potom maly stitek s odpoctem, kdyz je nahore misto
 	local ram = Styl.ram(plocha, "Pill", 0, 0, 230, 32, Styl.PANEL, 12)
-	ram.AnchorPoint = Vector2.new(0.5, 0)
-	ram.Visible = false
 	local okraj = Styl.obtah(ram, Styl.ZLATA, 2)
-	local mera = Instance.new("UIScale")
-	mera.Parent = ram
+	local pruh = Pruhy.novy(plocha, ram, 10)
 	local nadpis = Styl.text(ram, "Title", 10, 4, 210, 24, 19)
 	local popis = Styl.text(ram, "Info", 10, 36, 340, 24, 18)
-	stitek = ram
 
-	local minule, velkyDo = "", 0
+	local function kreslit(druh: string, zbyva: number, velky: boolean)
+		local text = Texty.POCASI[druh]
+		okraj.Color = VZHLED[druh].barva
+		ram.Size = if velky then UDim2.fromOffset(360, 66) else UDim2.fromOffset(230, 32)
+		nadpis.Size = UDim2.fromOffset(if velky then 340 else 210, if velky then 32 else 24)
+		nadpis.TextColor3 = VZHLED[druh].barva
+		nadpis.Text = `{text.jmeno}  {Lov.clock(zbyva)}`
+		popis.Text = text.popis
+		popis.Visible = velky
+	end
+
+	local minule = ""
 	local uklid: (() -> ())? = nil
 	while true do
 		local s = Pravidla.stav(workspace:GetServerTimeNow())
 		local klic = if s then `{s.druh}{s.index}` else ""
 		if klic ~= minule then
 			minule = klic
+			pruh.chci = false
 			if uklid then
 				uklid()
 				uklid = nil
@@ -466,23 +440,15 @@ function PocasiSveta.start()
 			end
 			if s then
 				uklid = spustit(s.druh)
-				velkyDo = os.clock() + 7
+				local druh, zbyva = s.druh, s.zbyva
+				Pruhy.ohlasit(pruh, 7, function()
+					kreslit(druh, zbyva, true)
+				end, 30, true)
 			end
 		end
-		ram.Visible = s ~= nil and not PocasiSveta.ruseno()
+		pruh.chci = s ~= nil
 		if s then
-			local text = Texty.POCASI[s.druh]
-			local velky = os.clock() < velkyDo
-			local meritko = PocasiSveta.meritko(plocha)
-			okraj.Color = VZHLED[s.druh].barva
-			mera.Scale = meritko
-			ram.Size = if velky then UDim2.fromOffset(360, 66) else UDim2.fromOffset(230, 32)
-			nadpis.Size = UDim2.fromOffset(if velky then 340 else 210, if velky then 32 else 24)
-			nadpis.TextColor3 = VZHLED[s.druh].barva
-			nadpis.Text = `{text.jmeno}  {Lov.clock(s.zbyva)}`
-			popis.Text = text.popis
-			popis.Visible = velky
-			ram.Position = UDim2.new(0.5, 0, 0, PocasiSveta.dole(plocha, meritko, false))
+			kreslit(s.druh, s.zbyva, pruh.hlaska)
 		end
 		task.wait(0.25)
 	end

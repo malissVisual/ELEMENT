@@ -11,7 +11,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Pravidla = require(ReplicatedStorage.Shared.Poklady)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
-local PocasiSveta = require(script.Parent.PocasiSveta)
+local Pruhy = require(script.Parent.Parent.Pruhy)
 local Styl = require(script.Parent.Parent.Styl)
 
 local Poklady = {}
@@ -233,37 +233,23 @@ function Poklady.start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- zamky dilu mapy lezi pres souseda i se svou kresbou
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 	local ram = Styl.ram(gui, "Toast", 0, 0, 392, 52, Styl.PANEL, 14)
-	ram.AnchorPoint = Vector2.new(0.5, 0)
-	ram.Visible = false
 	Styl.obtah(ram, Styl.ZLATA, 2)
-	local mera = Instance.new("UIScale")
-	mera.Parent = ram
+	local pruh = Pruhy.novy(gui, ram, 0)
 	local obrazek = mapa(ram)
 	local napis = Styl.text(ram, "Label", 130, 7, 252, 38, 19, nil, Enum.TextXAlignment.Left)
 
-	local poradi = 0
+	-- Novy kus mapy nahradi zpravu o starsim
 	local function ukazat(text: string, mam: number, sekund: number, slozit: boolean)
-		poradi += 1
-		local moje = poradi
-		napis.Text = text
-		obrazek.nastavit(mam, slozit)
-		local konec = os.clock() + sekund
-		while os.clock() < konec and poradi == moje do
-			local meritko = PocasiSveta.meritko(gui)
-			mera.Scale = meritko
-			ram.Position = UDim2.new(0.5, 0, 0, PocasiSveta.dole(gui, meritko, true))
-			ram.Visible = not PocasiSveta.ruseno()
-			task.wait(0.2)
-		end
-		if poradi == moje then
-			ram.Visible = false
-		end
+		Pruhy.ohlasit(pruh, sekund, function()
+			napis.Text = text
+			obrazek.nastavit(mam, slozit)
+		end, nil, true)
 	end
 
 	Sit.zprava("Poklad").OnClientEvent:Connect(function(z: any)
 		if z.akce == "kus" then
 			if z.majitel == hrac.UserId then
-				task.spawn(ukazat, Texty.POKLADY.kus(z.kusy, Pravidla.KUSU), z.kusy, 4, false)
+				ukazat(Texty.POKLADY.kus(z.kusy, Pravidla.KUSU), z.kusy, 4, false)
 			end
 			kusMapy(z)
 		elseif z.akce == "mapa" then

@@ -92,6 +92,8 @@ function Zkouska.start()
 			zavolat("Poklady", hrac)
 		elseif co == "ukoly" then
 			zavolat("Ukoly", hrac)
+		elseif co == "prani" then
+			zavolat("Prani", hrac)
 		elseif co == "dojo" then
 			zavolat("Dojo", hrac)
 		elseif co == "novinky" then

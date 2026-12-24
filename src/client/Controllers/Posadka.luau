@@ -12,8 +12,8 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
-local PocasiSveta = require(script.Parent.PocasiSveta)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Pruhy = require(script.Parent.Parent.Pruhy)
 local Styl = require(script.Parent.Parent.Styl)
 
 local Posadka = {}
@@ -87,11 +87,8 @@ function Posadka.start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 	local ram = Styl.ram(gui, "Toast", 0, 0, 392, 56, Styl.PANEL, 14)
-	ram.AnchorPoint = Vector2.new(0.5, 0)
-	ram.Visible = false
 	Styl.obtah(ram, Styl.ZLATA, 2)
-	local mera = Instance.new("UIScale")
-	mera.Parent = ram
+	local pruh = Pruhy.novy(gui, ram, 0)
 	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(32, 28), 42)
 	local nadpis = Styl.text(ram, "Title", 62, 5, 320, 24, 19, nil, Enum.TextXAlignment.Left)
 	local popis = Styl.text(ram, "Reward", 62, 29, 320, 22, 18, Styl.ZLATA, Enum.TextXAlignment.Left)
@@ -101,49 +98,30 @@ function Posadka.start()
 	cinkot.Parent = gui
 
 	-- Dva kamaradi mohou dobehnout tesne po sobe: pruhy cekaji ve fronte, zadna odmena se neprehlizi
-	type Pruh = { nadpis: string, popis: string, znak: string?, vejce: string? }
-	local fronta: { Pruh } = {}
-	local bezi = false
-	local function ukazovat()
-		if bezi then
-			return
-		end
-		bezi = true
-		while #fronta > 0 do
-			local pruh = table.remove(fronta, 1) :: Pruh
-			nadpis.Text, popis.Text = pruh.nadpis, pruh.popis
-			if pruh.vejce then
-				Obrazky.portret(obrazek, pruh.vejce, true)
+	local function ukazat(titul: string, radek: string, znak: string?, vejce: string?)
+		Pruhy.ohlasit(pruh, VYDRZI, function()
+			nadpis.Text, popis.Text = titul, radek
+			if vejce then
+				Obrazky.portret(obrazek, vejce, true)
 			else
-				Obrazky.nastav(obrazek, pruh.znak or "Zlato")
+				Obrazky.nastav(obrazek, znak or "Zlato")
 			end
+			Styl.poskocit(obrazek, 1.7, 0.15)
 			cinkot:Play()
-			local konec = os.clock() + VYDRZI
-			while os.clock() < konec do
-				local meritko = PocasiSveta.meritko(gui)
-				mera.Scale = meritko
-				ram.Position = UDim2.new(0.5, 0, 0, PocasiSveta.dole(gui, meritko, true))
-				ram.Visible = not PocasiSveta.ruseno()
-				task.wait(0.2)
-			end
-			ram.Visible = false
-		end
-		bezi = false
+		end)
 	end
 
 	Sit.zprava("Posadka").OnClientEvent:Connect(function(z: any)
 		if z.vejce then
 			local druh = Druhy.najit(z.vejce)
 			if druh then
-				table.insert(fronta, { nadpis = Texty.POSADKA.plno, popis = Texty.POSADKA.naruc(druh.jmeno), vejce = druh.id })
-				task.spawn(ukazovat)
+				ukazat(Texty.POSADKA.plno, Texty.POSADKA.naruc(druh.jmeno), nil, druh.id)
 			end
 			return
 		end
 		ohnostroj(z.clenu)
 		if z.zlato then
-			table.insert(fronta, { nadpis = Texty.POSADKA.clen(z.kdo, z.clenu), popis = Texty.POSADKA.odmena(z.zlato, z.gemy or 0), znak = "Pristav" })
-			task.spawn(ukazovat)
+			ukazat(Texty.POSADKA.clen(z.kdo, z.clenu), Texty.POSADKA.odmena(z.zlato, z.gemy or 0), "Pristav", nil)
 		end
 	end)
 end

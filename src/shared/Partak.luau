@@ -47,7 +47,7 @@ function Partak.vyhoda(druh: string): string
 	local ohen, voda = Partak.sila(druh, "Ohen"), Partak.sila(druh, "Voda")
 	local zeme, vzduch = Partak.sila(druh, "Zeme"), Partak.sila(druh, "Vzduch")
 	if ohen > 0 then
-		table.insert(casti, `junk -{Partak.OHEN_SEKUND * ohen}s`)
+		table.insert(casti, "digs faster")
 	end
 	if voda > 0 then
 		table.insert(casti, `swim +{math.round(Partak.VODA_PLAVANI * voda * 100)}%`)

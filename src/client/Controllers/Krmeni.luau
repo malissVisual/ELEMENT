@@ -10,9 +10,11 @@
 --   povyseni    uvnitr faze jen par zlatych jisker a male "Lv 3"
 --   dorustani   do dalsi faze: mazlicek se vznese, toci se a pulzuje svetlem, kolem nej krouzi kostky
 --               v barvach zivlu; pak se smrskne a vyskoci do nove velikosti ve svetelnem sloupu
---               s prstencem hvezd, dospely zarve a sousede se raduji s nim; nad nim je 2 s stitek "Grew up!" s novou fazi a majitel
---               dostane nahore kratkou kartu se dvema portrety (Baby -> Junior). Karta se pri dalsim
---               dorusteni jen prepise, neradi se do fronty a nebere klepnuti oknu Collection pod ni.
+--               s prstencem hvezd, dospely zarve a sousede se raduji s nim; nad nim je 2 s stitek "Grew up!".
+--               Kolem mazlicka se pri zari zveda svetelny zamotek, ktery pri vyskoku praskne.
+--               Majitel to vidi jako kratky film (Sceny.film, asi 3,7 s): kamera pred mazlicka, ten se k ni
+--               pri premene otoci, dole jmeno, nova faze a sila a zlato predtim a potom. Kdyz film nejde
+--               (souboj, stavba, navsteva) nebo ho hrac preskoci pred vyskokem, dostane kartu nahore.
 -- Vsechno je jen na pohled: o jidle, urovni i fazi rozhodl server a model ve vybehu uz stoji v nove
 -- velikosti. Mistni dily lezi ve slozce workspace.PetCare, ktera po poslednim efektu zmizi.
 -- S mazlickem pri tom hybe tento modul (atribut Rezie zastavi Controllers/Prochazka), velikost pri
@@ -22,7 +24,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 
+local Boj = require(ReplicatedStorage.Shared.Boj)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -69,6 +73,16 @@ local KOSTEK = 8 -- krouzi kolem nej
 local STITEK_TRVA = 2
 local KARTA_TRVA = 2.6
 local POVYSENI_TRVA = 1.1
+-- Svetelny zamotek: prstence svitivych desek, ktere se pri zari zvednou od zeme
+local PRSTENCU = 3
+local DESEK = 6
+-- Film majitele
+local PRED_RUSTEM = 0.3 -- kamera vyjede uz s poslednim soustem
+local FILM_PO = 2.2 -- jak dlouho po vyskoku jeste trva
+local NAPIS_PO = 0.22
+local FILM_POLE = 45
+local FILM_SKLON = math.rad(15)
+local FILM_DALKA = 140 -- postava dal od mazlicka film nedostane
 -- Novy model ceka do vyskoku hluboko pod ostrovem (stary vzhled zatim hraje kopie); nad hranici,
 -- pod kterou Roblox dily maze
 local ODLOZIT = CFrame.new(0, -120, 0)
@@ -138,8 +152,19 @@ type Akt = {
 	stary: Model?, -- kopie modelu ze stare faze: sviti a smrskava se, pri vyskoku ji vystrida novy model
 	staraVyska: number,
 	zare: Highlight?,
+	zamotek: { Part },
 	stitek: Part?,
 	stitekOd: number,
+	-- film majitele
+	film: Sceny.Film?,
+	filmZkousen: boolean,
+	filmOd: number, -- zacatek zare, podle ktereho bezi zaber
+	filmSmer: Vector3, -- od mazlicka ke kamere (vodorovne)
+	filmZaber: number, -- kolik studu na vysku kamera zabere
+	natoceni: number, -- o kolik se pri premene otocil ke kamere
+	nahoru: number, -- jak vysoko nad zemi prave je
+	urovenPred: number, -- pro srovnani sily
+	napsano: boolean,
 }
 
 local akty: { [string]: Akt } = {}
@@ -257,7 +282,7 @@ end
 local function usadit(a: Akt, model: Model)
 	local kde = stanoviste(a, math.huge)
 	if kde then
-		Prochazka.postavit(model, kde)
+		Prochazka.postavit(model, kde * CFrame.Angles(0, a.natoceni, 0))
 	end
 end
 
@@ -338,7 +363,7 @@ local function schovatKartu()
 	end
 end
 
-local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number)
+local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenPred: number, uroven: number)
 	local rodic = hrac:FindFirstChildOfClass("PlayerGui")
 	if not rodic then
 		return
@@ -427,7 +452,7 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number)
 		napis.Parent = ram
 	end
 	radek("Title", Texty.vyrostl(druh.jmeno, faze), ZLATA, 8, 26, 21)
-	radek("Phases", `{Texty.FAZE[pred] or ""}  →  {Texty.FAZE[faze] or ""}`, BILA, 34, 22, 17)
+	radek("Phases", `{Texty.VYROSTL_SILA} {Boj.bojovnik(druh, urovenPred).sila}  →  {Boj.bojovnik(druh, uroven).sila}`, BILA, 34, 22, 17)
 
 	gui.Parent = rodic
 	prizpusobit()
@@ -443,6 +468,164 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number)
 			end
 		end
 	end)
+end
+
+------------------------------------------------------------------------
+-- Film dorustani: jen pro majitele, kamera a napis pres Sceny.film
+------------------------------------------------------------------------
+
+-- Odkud se kamera na mazlicka diva: zepredu vybehu (kulisy stoji u zadniho plotu), co nejbliz soucasnemu
+-- pohledu hrace, a tak, aby mezi kamerou a mazlickem nestal strom ani dum
+local function vybratSmer(a: Akt, stred: Vector3, dal: number): Vector3
+	local kamera = workspace.CurrentCamera
+	local slozka = a.obsah:FindFirstChild("Habitat_" .. a.z.habitat)
+	local podlaha = slozka and slozka:GetAttribute("Podlaha")
+	local vpred = if typeof(podlaha) == "CFrame" then podlaha.LookVector else Vector3.zAxis
+	local odHrace = if kamera then (kamera.CFrame.Position - stred) * Vector3.new(1, 0, 1) else vpred
+	odHrace = if odHrace.Magnitude > 0.5 then odHrace.Unit else vpred
+	local kolem = RaycastParams.new()
+	kolem.FilterType = Enum.RaycastFilterType.Exclude
+	local mimo: { Instance } = {}
+	for _, kdo in Players:GetPlayers() do
+		if kdo.Character then
+			table.insert(mimo, kdo.Character)
+		end
+	end
+	kolem.FilterDescendantsInstances = mimo
+	local nejlepsi, nejCena = vpred, math.huge
+	for _, stupne in { 0, 25, -25, 50, -50, 75, -75 } do
+		local smer = CFrame.Angles(0, math.rad(stupne), 0):VectorToWorldSpace(vpred)
+		local cena = math.acos(math.clamp(smer:Dot(odHrace), -1, 1)) * 0.5 + math.abs(math.rad(stupne)) * 0.6
+		local ke = smer * dal * math.cos(FILM_SKLON) + Vector3.new(0, dal * math.sin(FILM_SKLON), 0)
+		if workspace:Raycast(stred, ke * 1.1, kolem) then
+			cena += 10
+		end
+		if cena < nejCena then
+			nejCena = cena
+			nejlepsi = smer
+		end
+	end
+	return nejlepsi
+end
+
+local function zaberFilmu(a: Akt): (CFrame?, number?, Vector3?)
+	local cas = hodiny - a.filmOd
+	local stoji = stanoviste(a, hodiny)
+	if akty[a.klic] ~= a or not stoji or cas > VYSKOK + FILM_PO then
+		return nil
+	end
+	-- Mazlicek sedi nad stredem obrazu, dole zbyva misto na jmeno a cisla
+	local stred = stoji.Position + Vector3.new(0, a.filmZaber * 0.2, 0)
+	local kam = stred + Vector3.new(0, a.nahoru * 0.6 - a.filmZaber * 0.11, 0)
+	local dal = a.filmZaber / (2 * math.tan(math.rad(FILM_POLE / 2)))
+	if cas < VYSKOK then
+		dal *= 1.12 - 0.26 * hladce(cas / VYSKOK) -- k zamotku se pomalu priblizuje
+	else
+		dal *= 0.86 + 0.14 * ven((cas - VYSKOK) / 0.35) -- a pri vyskoku odskoci
+	end
+	local uhel = math.rad(-10 + 20 * math.clamp(cas / (VYSKOK + FILM_PO), 0, 1))
+	local smer = CFrame.Angles(0, uhel, 0):VectorToWorldSpace(a.filmSmer)
+	local kde = kam + smer * dal * math.cos(FILM_SKLON) + Vector3.new(0, dal * math.sin(FILM_SKLON), 0)
+	return CFrame.lookAt(kde, kam), FILM_POLE, stred
+end
+
+local function zacitFilm(a: Akt, stoji: CFrame)
+	a.filmZkousen = true
+	local rust = a.rust
+	local postava = hrac.Character
+	if not rust or not postava or (postava:GetPivot().Position - stoji.Position).Magnitude > FILM_DALKA or not Sceny.muzeFilm(3) then
+		return
+	end
+	local kamera = workspace.CurrentCamera
+	local okno = if kamera then kamera.ViewportSize else Vector2.new(16, 9)
+	local pomer = math.max(okno.X, 1) / math.max(okno.Y, 1)
+	local vyska = math.max(a.vyska, a.staraVyska * 1.2)
+	a.filmZaber = math.max(vyska / 0.4, a.polomer * 2 / (0.6 * pomer), 5)
+	a.filmOd = rust
+	local dal = a.filmZaber / (2 * math.tan(math.rad(FILM_POLE / 2)))
+	a.filmSmer = vybratSmer(a, stoji.Position + Vector3.new(0, vyska * 0.5, 0), dal * 1.12)
+	-- Pri premene se otoci celem ke kamere
+	local mistne = stoji:VectorToObjectSpace(a.filmSmer)
+	a.natoceni = math.atan2(-mistne.X, -mistne.Z)
+	-- Panel vybehu vyzaduje tento modul, proto si ho bereme az tady
+	local Panel = (require :: any)(script.Parent.VybehPanel)
+	local panel = Panel.jeOtevreny()
+	if panel then
+		Panel.zavrit()
+	end
+	a.film = Sceny.film({
+		jmeno = "GrowScene",
+		vaha = 3,
+		atribut = "PetCareSpeed",
+		nejdele = 12,
+		najezd = 0.5,
+		ostrost = 16,
+		vratitOkno = true,
+		zaber = function()
+			return zaberFilmu(a)
+		end,
+		konec = function()
+			a.film = nil
+			if panel then
+				-- Az se kamera vrati: panel se pri cizi kamere sam zavira
+				task.delay(0.7, function()
+					if Sceny.muzeFilm(0) then
+						Panel.otevrit(a.z.habitat)
+					end
+				end)
+			end
+		end,
+	})
+	if a.film then
+		a.pohybDo = math.max(a.pohybDo, rust + VYSKOK + FILM_PO + 0.3)
+		a.konec = math.max(a.konec, a.pohybDo + 0.1)
+	else
+		a.natoceni = 0
+	end
+end
+
+-- Zamotek pri vyskoku praskne: desky odleti a zmizi
+local function prasknout(a: Akt, stred: Vector3)
+	for _, deska in a.zamotek do
+		local ven_ = deska.Position - stred
+		local smer = if ven_.Magnitude > 0.05 then ven_.Unit else Vector3.yAxis
+		TweenService:Create(deska, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CFrame = deska.CFrame * CFrame.Angles(1.6, 0.8, 2.2) + smer * 5 * a.k + Vector3.new(0, 1.5 * a.k, 0),
+			Size = deska.Size * 0.15,
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(deska, 0.45)
+	end
+	table.clear(a.zamotek)
+end
+
+-- Desky zamotku: prstenec po prstenci se zvednou od zeme, toci se a tesne pred vyskokem se sevrou
+local function kreslitZamotek(a: Akt, dt: number, stred: Vector3)
+	local zacatek = ZAR * 0.3
+	if dt < zacatek then
+		return
+	end
+	local vyska = math.max(a.vyska, a.staraVyska) * 1.25
+	local polomer = a.polomer + 0.45 * a.k
+	if #a.zamotek == 0 then
+		for i = 1, PRSTENCU * DESEK do
+			local barva = (a.barvy[i % #a.barvy + 1]):Lerp(BILA, if i % 2 == 0 then 0.55 else 0.25)
+			local deska = kostka(a.slozka, "Cocoon", Vector3.new(polomer * 1.1, vyska / PRSTENCU * 0.94, 0.16 * a.k), CFrame.new(stred), barva, Enum.Material.Neon)
+			deska.Transparency = 1
+			a.zamotek[i] = deska
+		end
+	end
+	local v = (dt - zacatek) / (ZAR - zacatek)
+	local sevrit = 1 - 0.22 * hladce((dt - ZAR) / (VYSKOK - ZAR))
+	for i, deska in a.zamotek do
+		local prstenec = math.floor((i - 1) / DESEK)
+		local u = hladce((v - prstenec * 0.2) / 0.6)
+		local uhel = ((i - 1) % DESEK) / DESEK * 2 * math.pi + prstenec * 0.5 + dt * 1.8
+		local dal = polomer * (1.6 - 0.6 * u) * sevrit
+		local y = vyska * ((prstenec + 0.5) / PRSTENCU - 0.08) - (1 - u) * vyska * 0.6
+		deska.Transparency = 1 - 0.62 * u
+		deska.CFrame = CFrame.new(stred + Vector3.new(0, y, 0)) * CFrame.Angles(0, uhel, 0) * CFrame.new(0, 0, -dal)
+	end
 end
 
 ------------------------------------------------------------------------
@@ -633,6 +816,23 @@ local function kresli(a: Akt, t: number, rychlost: number)
 
 	-- Dorustani
 	local rust = a.rust
+	if a.vyskocil then
+		kolem = a.natoceni
+	end
+	if rust and a.moje and not a.filmZkousen and t >= rust - PRED_RUSTEM then
+		zacitFilm(a, stoji)
+	end
+	if a.film and not a.napsano and a.vyskocil and t >= a.filmOd + VYSKOK + NAPIS_PO then
+		a.napsano = true
+		Sceny.napsat(a.film, {
+			maly = `{Texty.FAZE[a.rustPred] or ""}  →  {Texty.FAZE[a.rustFaze] or ""}`,
+			velky = Texty.vyrostl(a.druh.jmeno, a.rustFaze),
+			srovnani = {
+				{ klic = "Souboj", popis = Texty.VYROSTL_SILA, od = Boj.bojovnik(a.druh, a.urovenPred).sila, na = Boj.bojovnik(a.druh, a.rustLevel).sila },
+				{ klic = "Zlato", popis = Texty.VYROSTL_ZLATO, od = Druhy.prijem(a.druh, a.urovenPred), na = Druhy.prijem(a.druh, a.rustLevel) },
+			},
+		})
+	end
 	if rust then
 		local dt = t - rust
 		local zare = a.zare
@@ -671,7 +871,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 			-- Vznese se, dvakrat se otoci a kostky v barvach zivlu se k nemu stahuji
 			local u = math.clamp(dt / ZAR, 0, 1)
 			nahoru = VZNOS * a.k * hladce(u) + 0.08 * math.sin(dt * 9)
-			kolem = 4 * math.pi * u * u
+			kolem = (4 * math.pi + a.natoceni) * u * u
 			if #a.kostky == 0 then
 				for i = 1, KOSTEK do
 					local barva = if i % 3 == 0 then ZLATA else a.barvy[i % #a.barvy + 1]
@@ -685,6 +885,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 				p.CFrame = CFrame.new(stoji.Position + Vector3.new(math.cos(uhel) * dal, nahoru + a.vyska * (0.1 + 0.8 * ((i / KOSTEK + v * 1.5) % 1)), math.sin(uhel) * dal))
 					* CFrame.Angles(uhel, uhel * 2, 0)
 			end
+			kreslitZamotek(a, dt, stoji.Position + Vector3.new(0, nahoru, 0))
 		end
 		if dt >= ZAR and dt < VYSKOK then
 			-- Pred vyskokem se prikrci (velikost stahuje PohybMazlicka)
@@ -735,9 +936,13 @@ local function kresli(a: Akt, t: number, rychlost: number)
 			if gui then
 				gui:SetAttribute("Faze", a.rustFaze)
 			end
-			if a.moje then
-				ukazatKartu(a.druh, a.rustPred, a.rustFaze)
+			if a.film then
+				Sceny.zablesk(a.film, 0.75, 0.45)
+				Sceny.otrast(a.film, if a.rustFaze >= 3 then 0.5 else 0.28)
+			elseif a.moje then
+				ukazatKartu(a.druh, a.rustPred, a.rustFaze, a.urovenPred, a.rustLevel)
 			end
+			prasknout(a, stoji.Position + Vector3.new(0, nahoru + a.vyska * 0.5, 0))
 		end
 		if dt >= VYSKOK and dt < VYSKOK + VYSKOK_TRVA then
 			local u = (dt - VYSKOK) / VYSKOK_TRVA
@@ -777,6 +982,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 		a.cisloOd = t
 	end
 
+	a.nahoru = nahoru
 	-- Mazlicek: po dobu pohybu ho drzi tento modul
 	local tvor = a.model
 	if tvor then
@@ -906,7 +1112,7 @@ local function prijmout(z: Zprava)
 		-- Vybeh neni videt: majitel aspon uslysi povyseni a pri dorusteni dostane kartu
 		if moje and faze > fazePred then
 			Zvuky.hrat("rust")
-			ukazatKartu(druh, fazePred, faze)
+			ukazatKartu(druh, fazePred, faze, z.pred, z.level)
 		elseif moje and z.level > z.pred then
 			Zvuky.hrat("level")
 		end
@@ -979,8 +1185,18 @@ local function prijmout(z: Zprava)
 			stary = nil,
 			staraVyska = 0,
 			zare = nil,
+			zamotek = {},
 			stitek = nil,
 			stitekOd = 0,
+			film = nil,
+			filmZkousen = false,
+			filmOd = 0,
+			filmSmer = Vector3.zAxis,
+			filmZaber = 8,
+			natoceni = 0,
+			nahoru = 0,
+			urovenPred = z.pred,
+			napsano = false,
 		}
 		akty[klic] = novy
 		a = novy
@@ -1017,6 +1233,7 @@ local function prijmout(z: Zprava)
 			akt.k = math.clamp(akt.vyska / 2.2, 0.6, 1.5)
 		end
 		zahoditBobule(akt)
+		akt.natoceni = 0
 		akt.krmi = true
 		akt.smer = nil
 		akt.cesta = 0
@@ -1080,6 +1297,14 @@ local function prijmout(z: Zprava)
 		akt.rustPred = fazePred
 		akt.rustOd = if typeof(z.mera) == "number" then math.clamp(z.mera, 0.4, 1) else 0.78
 		akt.rustLevel = z.level
+		if akt.film then
+			akt.filmOd = akt.rust :: number -- dalsi faze behem filmu: zaber zacne znovu
+		else
+			akt.urovenPred = z.pred
+			akt.filmZkousen = false
+			akt.natoceni = 0
+		end
+		akt.napsano = false
 		akt.vyskocil = false
 		akt.povyseni = nil
 		local model = najitModel(akt)

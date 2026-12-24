@@ -187,6 +187,8 @@ local Texty = {
 	vyrostl = function(jmeno: string, faze: number): string
 		return if faze >= 3 then `{jmeno} grew into an Adult!` else `{jmeno} grew into a Junior!`
 	end,
+	VYROSTL_SILA = "Power", -- srovnani sil ve filmu a na karte
+	VYROSTL_ZLATO = "Gold/min",
 	VYROSTL = "Grew up!", -- stitek nad mazlickem ve vybehu, pod nim je jmeno nove faze
 	-- Male cislo nad mazlickem po povyseni uvnitr faze
 	urovenKratce = function(cislo: number): string
@@ -357,9 +359,14 @@ local Texty = {
 	PLOUT_DOMU = "Sail home",
 	POSLECH = "Listen",
 	PLACHTY = "Sails",
-	PLACHTY_NAPOVEDA = "Tap an owned sail to fly it. Pick a missing one to earn on your next clean run.",
-	PLACHTA_VLAJE = "Flying",
-	PLACHTA_CIL = "Goal",
+	PLACHTY_NAPOVEDA = "Your next clean run at the Egg Hunt brings this sail.",
+	PLACHTY_VYBER = "Fly it",
+	PLACHTY_VLAJE = "Flying!",
+	PLACHTY_CIL = "Set as goal",
+	PLACHTY_CIL_ZRUSIT = "Clear goal",
+	PLACHTY_MAM = "This sail is yours",
+	PLACHTY_CHYBI = "Finish an Egg Hunt to win a sail",
+	PLACHTY_VLAJKA = "Everybody sees it on your boat",
 	RADA_PRISTAV = "Join the next Egg Hunt at the Harbor for a rare or epic egg and a sail!",
 	krokPrace = function(jmeno: string, krok: number, kroku: number): string
 		return `{jmeno}  {krok}/{kroku}`
@@ -415,10 +422,10 @@ local Texty = {
 			return `{name} egg secured!`
 		end,
 		winSail = function(time: string): string
-			return `{time}  New sail! Your egg is in Nests.`
+			return `{time}  New sail! The egg is yours.`
 		end,
 		winEgg = function(time: string): string
-			return `{time}  Your egg is in Nests.`
+			return `{time}  The egg is yours!`
 		end,
 		again = function(time: string): string
 			return `Finished in {time}`
@@ -786,6 +793,18 @@ Texty.VYBAVA_POPIS = {
 	strasak = "Chance to harvest double",
 } :: { [string]: string }
 Texty.DVOJITA_SKLIZEN = "Double harvest!"
+-- Vzacna uroda (Plodiny.VZACNE): napis nad polem, znacka v okne Farm a stitek po sklizni
+Texty.VZACNA = { obri = "Giant", zlata = "Golden" } :: { [string]: string }
+function Texty.vzacnaPlodina(vzacna: string, jmeno: string): string
+	return `{Texty.VZACNA[vzacna]} {jmeno}!`
+end
+function Texty.vzacnaZnacka(vzacna: string, nasobek: number): string
+	return `{Texty.VZACNA[vzacna]} x{nasobek}`
+end
+function Texty.vzacnaSklizen(vzacna: string, nasobek: number): string
+	return `{Texty.VZACNA[vzacna]} harvest x{nasobek}!`
+end
+Texty.FARMA_CO_SAZET = "What shall we grow?"
 Texty.VYBAVA_MAX = "MAX"
 -- ucinek = Plodiny.ucinek(id, stupen): nasobek casu, nasobek jidla, nebo sance. Stupen 0 nic neprida.
 local function procenta(id: string, ucinek: number): number
@@ -891,9 +910,19 @@ Texty.KNIHA_ZPET = "< My Pets"
 Texty.KNIHA_NEZNAMY = "???"
 Texty.KNIHA_NEOBJEVEN = "Not discovered yet"
 Texty.KNIHA_JAK = "How to get"
-Texty.KNIHA_OBCHOD = "Shop or the sea nests"
 Texty.KNIHA_NOVY = "NEW!"
-Texty.KNIHA_CISLA_NEZNAMA = "Power ?  ·  HP ?"
+-- Obrazkova kniha (24. 12.): obsah, recept a zlata kniha za celou sbirku
+Texty.KNIHA_PRVNI = "First pets"
+Texty.KNIHA_KRIZENCI = "Hybrids"
+Texty.KNIHA_VEJCE_OBCHOD = "Shop"
+Texty.KNIHA_HNIZDO = "Sea nest"
+Texty.KNIHA_LOV = "Egg Hunt"
+Texty.KNIHA_ZLATA = "Golden Book"
+Texty.KNIHA_ZLATA_POPIS = "Find every pet to turn this book gold"
+Texty.KNIHA_ZLATA_HOTOVO = "You found them all. What a collector!"
+function Texty.knihaMinuta(zlato: string): string
+	return `{zlato}/min`
+end
 -- Rada, kdyz hrac nema co delat a na skalkach v mori ceka vejce (Systems/Skalky)
 Texty.RADA_SKALKY = "Egg nests wait on the rocks in the sea. Swim out and bring an egg home!"
 
@@ -963,15 +992,6 @@ end
 
 function Texty.knihaMam(pocet: number): string
 	return if pocet == 0 then "You have none right now" else `You have {pocet}`
-end
-
-function Texty.knihaKrizit(zivelA: string, zivelB: string): string
-	return `Breed {clen(zivelA)} {zivelA} pet with {clen(zivelB)} {zivelB} pet at the Breeding Den`
-end
-
--- Zakladni cisla druhu na urovni 1
-function Texty.knihaCisla(sila: number, zivoty: number, prijem: number): string
-	return `Power {sila}  ·  HP {zivoty}  ·  +{prijem} gold/min`
 end
 
 -- T47 (pruchod noveho hrace): rady k setbe, k rozestavenemu mostu a k novemu ostrovu
@@ -1102,6 +1122,34 @@ end
 function Texty.utokCeka(tahu: number): string
 	return if tahu == 1 then "1 turn" else `{tahu} turns`
 end
+-- Pruh souboje (client/PruhSouboje)
+Texty.BOJ_SUPER = "Super effective!"
+Texty.BOJ_SLABE = "Not very effective"
+Texty.BOJ = {
+	tvujTah = "Your turn!",
+	jehoTah = "Watch out!",
+	mujUtok = "Go!",
+	proti = "VS",
+	konec = "The end",
+	silny = function(zivel: string): string
+		return `Strong vs {zivel}`
+	end,
+	slaby = function(zivel: string): string
+		return `Weak vs {zivel}`
+	end,
+	beze = "Normal damage",
+	pomoc = "Helps you",
+	zivlem = function(zivel: string): string
+		return `{zivel} power`
+	end,
+	nabiji = function(tahu: number): string
+		return `Ready in {Texty.utokCeka(tahu)}`
+	end,
+	hori = "Burning",
+	stit = "Shield",
+	posila = "Powered up",
+	vejce = "Egg",
+}
 Texty.DOJO = {
 	jmeno = "Training Dojo",
 	kratce = "Dojo",
@@ -1127,5 +1175,28 @@ Texty.DOJO = {
 		return if co == "vys" then `{utok} is now level {uroven}!` elseif co == "slot" then `{utok} is ready!` else `Learned {utok}!`
 	end,
 }
+
+-- Hlazeni a prani mazlicku (24. 12., Controllers/Prani). Klice pohladit az trik = napis v bubline.
+Texty.PRANI = {
+	pohladit = "Pet me!",
+	svacina = "Snack?",
+	beh = "Run with me!",
+	trik = "Watch this!",
+	hladit = "Pet",
+	nakrmit = "Give snack",
+	tancovat = "Do a trick",
+	cizi = function(majitel: string, mazlicek: string): string
+		return `{majitel}'s {mazlicek}`
+	end,
+	odmena = function(xp: number, zlato: number): string
+		return if xp <= 0 then `+{zlato} gold` elseif zlato <= 0 then `+{xp} XP` else `+{xp} XP  +{zlato} gold`
+	end,
+} :: any
+
+-- Filmove sceny (24. 12., client/Sceny.film)
+Texty.STAVBA_HOTOVA = "New building!"
+Texty.PRILET_VITEJ = "Welcome to"
+Texty.PRILET_CIL = "Pick your first pet egg!"
+Texty.CIL_VEZ = "Bring your egg here!"
 
 return Texty

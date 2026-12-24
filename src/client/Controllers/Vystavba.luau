@@ -2,6 +2,8 @@
 -- Vystavba (zadani autora 20. 12.: vizualni stranka). Nove stavby nevznikaji strihem:
 --   postavena farma, arena, chovna nebo habitat  -> dily vyrostou od zeme nahoru (0,8 s), prach, hvezdy
 --   vylepsena farma nebo habitat                 -> novy model se stejne "prestavi" (0,6 s), hvezdy
+--   nova arena, chovna nebo dojo na vlastnim ostrove (mimo Build) -> k tomu kratky film (Sceny.film):
+--                                                   kamera stavbu za rustu obejde a dole je jeji jmeno
 --   presunuta stavba                             -> kratke dosednuti z vysky s prachem (0,22 s)
 -- Jen na klientovi a jen na pohled. Server posila hotovy model a nic noveho po siti nechodi:
 -- zmenu pozname podle toho, co se objevilo ve slozce Obsah ostrova, a porovname to s tim, co tam bylo.
@@ -26,10 +28,13 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
+local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Texty = require(ReplicatedStorage.Shared.Texty)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Sceny = require(script.Parent.Parent.Sceny)
 local Prochazka = require(script.Parent.Prochazka)
 
 local Vystavba = {}
@@ -45,6 +50,18 @@ local KLID = 1 -- sekund bez prirustku, po kterych je ostrov nacteny
 local NEJMENSI = 0.02 -- meritko dilu, ktery jeste nevyrostl
 local POKUSU = 60 -- kolikrat (dvakrat za snimek) zkusime, jestli uz dorazily deti noveho modelu
 local PRESAH = 1.25 -- prekmit: dil prerostne asi o 6 % a vrati se
+
+-- Film nove velke stavby
+local FILM_TRVA = 3.1
+local FILM_NAJEZD = 0.5
+local FILM_POCKA = 0.4 -- o kolik pozdeji stavba zacne rust, at ji kamera stihne
+local FILM_NAPIS = 1.15
+local FILM_DALKA = 140 -- hrac dal od stavby ho nedostane
+local VELKE: { [string]: { jmeno: string, strana: number } } = {
+	Arena = { jmeno = Texty.ARENA, strana = Stavby.ARENA },
+	BreedingDen = { jmeno = Texty.CHOVNA, strana = Stavby.CHOVNA },
+	TrainingDojo = { jmeno = Texty.DOJO.jmeno, strana = Stavby.DOJO },
+}
 
 local PRACH = Color3.fromRGB(226, 214, 190)
 local ZLATA = Color3.fromRGB(255, 214, 92)
@@ -322,7 +339,24 @@ local function krokAnimace(klic: string, a: Animace, ted: number)
 			if a.druh == "dosed" then
 				prach(CFrame.new((x0 + x1) / 2, a.zeme, (z0 + z1) / 2), x1 - x0 + 2, z1 - z0 + 2, 18)
 			else
-				hvezdy(Vector3.new((x0 + x1) / 2, vrch + 1, (z0 + z1) / 2))
+				local dole = Vector3.new((x0 + x1) / 2, a.zeme, (z0 + z1) / 2)
+				local sirka = math.clamp(math.max(x1 - x0, z1 - z0), 4, 24)
+				hvezdy(Vector3.new(dole.X, vrch + 1, dole.Z))
+				if a.druh == "rust" then
+					Sceny.sloup(workspace, dole, sirka * 0.8, 24, ZLATA, 0.7)
+				end
+				Sceny.castice("BuildEffect", dole + Vector3.new(0, 0.8, 0), {
+					barva = ZLATA,
+					barva2 = BILA,
+					pocet = 26,
+					velikost = 1.1,
+					rychlost = NumberRange.new(sirka * 1.6, sirka * 1.8),
+					zivot = NumberRange.new(0.5, 0.75),
+					rozptyl = 0,
+					tiha = 0,
+					brzda = 3,
+					kolem = true,
+				})
 				Prochazka.oslava(Vector3.new((x0 + x1) / 2, a.zeme, (z0 + z1) / 2), 34, 1.2)
 			end
 		end
@@ -425,6 +459,46 @@ local function vsechno(_: BasePart): boolean
 	return true
 end
 
+-- Kratky film nove stavby. Kamera zacne na strane, odkud se hrac diva, a kousek stavbu obejde. Objeveni
+-- ruiny ma vlastni, dulezitejsi scenu (Controllers/Objev) a tuhle nahradi.
+local function filmStavby(o: Ostrov, model: Instance, zeme: number): boolean
+	local velka = VELKE[model.Name]
+	local kamera = workspace.CurrentCamera
+	local postava = hrac.Character
+	if not velka or not kamera or not postava or not model:IsA("PVInstance") or o.model:GetAttribute("VlastnikId") ~= hrac.UserId then
+		return false
+	end
+	local p = model:GetPivot().Position
+	local stred = Vector3.new(p.X, zeme + 2, p.Z)
+	if (postava:GetPivot().Position - stred).Magnitude > FILM_DALKA then
+		return false
+	end
+	local ode = (kamera.CFrame.Position - stred) * Vector3.new(1, 0, 1)
+	local smer = if ode.Magnitude > 1 then ode.Unit else Vector3.zAxis
+	local napsano = false
+	local f: Sceny.Film? = nil
+	f = Sceny.film({
+		jmeno = "BuildScene",
+		vaha = 1,
+		najezd = FILM_NAJEZD,
+		nejdele = FILM_TRVA + 2,
+		zaber = function(t: number)
+			if t >= FILM_TRVA or model.Parent == nil then
+				return nil
+			end
+			if t >= FILM_NAPIS and not napsano then
+				napsano = true
+				Sceny.napsat(f, { maly = Texty.STAVBA_HOTOVA, velky = velka.jmeno })
+			end
+			local u = t / FILM_TRVA
+			local kam = CFrame.Angles(0, math.rad(-20 + 40 * Sceny.hladce(u)), 0):VectorToWorldSpace(smer)
+			local kde = stred + kam * (velka.strana * 1.35 - 2 * u) + Vector3.new(0, 11 - 2 * u, 0)
+			return CFrame.lookAt(kde, stred), 58
+		end,
+	})
+	return f ~= nil
+end
+
 -- Arena a chovna: cely model krome souboje a stavu krizeni
 local function budova(o: Ostrov, model: Instance, ticho: boolean)
 	local misto = model:GetAttribute("Misto")
@@ -433,6 +507,10 @@ local function budova(o: Ostrov, model: Instance, ticho: boolean)
 		spustit(o, model.Name, udalost, model, model, function(dil: BasePart): boolean
 			return not mimo(dil, model)
 		end)
+		local a = animace[`{o.id}/{model.Name}`]
+		if udalost == "rust" and a and filmStavby(o, model, a.zeme) then
+			a.od += FILM_POCKA
+		end
 	end
 end
 

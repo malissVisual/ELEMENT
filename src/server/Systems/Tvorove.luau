@@ -721,6 +721,37 @@ function Tvorove.pridatXp(data: Data.DataHrace, tvor: Data.Tvor, kolik: number)
 	end
 end
 
+-- Vydelek vsech mazlicku s domovem za minutu (velikost odmeny za prani, Systems/Prani)
+function Tvorove.prijemZaMinutu(data: Data.DataHrace): number
+	local celkem = 0
+	for _, prijem in prijmy(data) do
+		celkem += prijem * 60
+	end
+	return celkem
+end
+
+-- Jen na pohled: klienti podle toho ve vybehu prehraji krmeni, povyseni a dorustani (Controllers/Krmeni).
+-- mera = kolikrat mensi byl model pred krmenim (po zmene urovne ho server stavi znovu a vetsi).
+-- Volat pred obnovit().
+function Tvorove.ukazatKrmeni(hrac: Player, tvor: Data.Tvor, pred: number)
+	Sit.zprava("Krmeni"):FireAllClients({
+		majitel = hrac.UserId,
+		ostrov = hrac:GetAttribute("Ostrov"),
+		habitat = tvor.domov,
+		tvor = tvor.id,
+		druh = tvor.druh,
+		pred = pred,
+		level = tvor.level,
+		mera = Tvorove.krokVzhledu(pred) / Tvorove.krokVzhledu(tvor.level),
+	})
+end
+
+-- funkce(hrac, id mazlicka) po kazdem nakrmeni (Systems/Prani)
+local poNakrmeni: { (hrac: Player, id: number) -> () } = {}
+function Tvorove.poNakrmeni(funkce: (hrac: Player, id: number) -> ())
+	table.insert(poNakrmeni, funkce)
+end
+
 -- Nakrmi tvora: jidlo se zmeni na XP, dost XP zvedne level
 local function nakrmit(hrac: Player, idTvora: unknown)
 	local data = prijmout(hrac)
@@ -749,22 +780,13 @@ local function nakrmit(hrac: Player, idTvora: unknown)
 	if Config.PROTOTYP.PARTAK and tvor.id == data.partak then
 		-- Partak neni ve vybehu: radost z jidla ukaze Controllers/Partak u hrace
 		Sit.zprava("Partak"):FireAllClients(hrac, "krmeni", davka)
-		obnovit(hrac)
-		return
+	else
+		Tvorove.ukazatKrmeni(hrac, tvor, pred)
 	end
-	-- Jen na pohled: klienti podle toho ve vybehu prehraji krmeni, povyseni a dorustani (Controllers/Krmeni).
-	-- mera = kolikrat mensi byl model pred krmenim (po zmene urovne ho server stavi znovu a vetsi).
-	Sit.zprava("Krmeni"):FireAllClients({
-		majitel = hrac.UserId,
-		ostrov = hrac:GetAttribute("Ostrov"),
-		habitat = tvor.domov,
-		tvor = tvor.id,
-		druh = tvor.druh,
-		pred = pred,
-		level = tvor.level,
-		mera = Tvorove.krokVzhledu(pred) / Tvorove.krokVzhledu(tvor.level),
-	})
 	obnovit(hrac)
+	for _, funkce in poNakrmeni do
+		funkce(hrac, tvor.id)
+	end
 end
 
 -- Krizeni (den 12, od 20. 12. v chovne): dva ruzni tvorove zacnou v chovne krizeni. Vysledek se

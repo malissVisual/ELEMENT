@@ -9,18 +9,22 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
-local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Uroda = require(ReplicatedStorage.Shared.Uroda)
+local DenNoc = require(script.Parent.DenNoc)
+local Zvuky = require(script.Parent.Zvuky)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
+local Scenka = require(script.Parent.Parent.Scenka)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
+local ZivaFarma = require(script.Parent.Parent.ZivaFarma)
 
 local Vyloha = {}
 
@@ -52,140 +56,294 @@ local cekam = 0 -- os.clock(), kdy hrac klepl na plodinu (server zasazeni jeste 
 local obnovit: (() -> ())? = nil
 
 ---------------------------------------------------------------------------------------------------
--- Kostickove modely
+-- Zive jeviste: farma na sve urovni i s koupenou vybavou a s tim, co na ni prave roste. Pohyby jsou stejne
+-- jako ve svete (client/ZivaFarma). Koupena vec prileti s poskokem, protoze se stavi jen to, co se zmenilo.
 ---------------------------------------------------------------------------------------------------
 
-local function sedy(barva: Color3): Color3
-	local h, s, v = barva:ToHSV()
-	return Color3.fromHSV(h, s * 0.12, 0.35 + v * 0.4)
-end
-
--- Zraly plod jako samostatny model (ikona nad farmou, pult vylohy). Spodek lezi v pocatku, plod je
--- asi 2 study vysoky. zamceny = sedy.
-function Vyloha.plod(id: string, zamceny: boolean?): Model
-	local model = Instance.new("Model")
-	model.Name = "Crop"
-	local plodina = Plodiny.najit(id)
-	local barva = if plodina then plodina.barva else rgb(200, 60, 110)
-	local function kostka(jmeno: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3)
-		local p = Studs.dil(model, jmeno, CFrame.new(x, y + sy / 2, z), Vector3.new(sx, sy, sz), if zamceny then sedy(c) else c)
-		p.CanCollide = false
-		p.CanTouch = false
-		p.CanQuery = false
-		p.CastShadow = false
-	end
-	local list, stopka = rgb(76, 160, 70), rgb(92, 120, 50)
-	if id == "meloun" then
-		kostka("Fruit", 0, 0, 0, 2.4, 1.6, 1.8, barva)
-		kostka("Stripe", -0.6, 0, 0, 0.4, 1.66, 1.86, rgb(44, 128, 64))
-		kostka("Stripe", 0.6, 0, 0, 0.4, 1.66, 1.86, rgb(44, 128, 64))
-		kostka("Stalk", 0, 1.66, 0, 0.3, 0.3, 0.3, stopka)
-	elseif id == "dyne" then
-		local tmava = barva:Lerp(rgb(120, 60, 20), 0.3)
-		kostka("Fruit", 0, 0, 0, 2, 1.7, 2, barva)
-		kostka("Rib", 0, 0.1, 0, 0.5, 1.5, 2.08, tmava)
-		kostka("Rib", 0, 0.14, 0, 2.08, 1.42, 0.5, tmava)
-		kostka("Stalk", 0, 1.7, 0, 0.5, 0.6, 0.5, stopka)
-	elseif id == "kukurice" then
-		kostka("Husk", 0, 0, 0, 1.5, 0.9, 1.3, rgb(120, 180, 80))
-		kostka("Fruit", 0, 0.5, 0, 1, 1.9, 1, barva)
-		kostka("Kernels", 0, 0.9, 0, 1.06, 0.3, 1.06, barva:Lerp(Color3.new(1, 1, 1), 0.35))
-		kostka("Kernels", 0, 1.6, 0, 1.06, 0.3, 1.06, barva:Lerp(Color3.new(1, 1, 1), 0.35))
-		kostka("Leaf", -0.8, 0, 0, 0.3, 1.5, 0.8, list)
-		kostka("Leaf", 0.8, 0, 0, 0.3, 1.5, 0.8, list)
-	elseif id == "hvezda" then
-		kostka("Fruit", 0, 0.8, 0, 2.2, 0.7, 0.8, barva)
-		kostka("Fruit", 0, 0.5, 0, 1, 1.7, 0.74, barva)
-		kostka("Point", -0.55, 0, 0, 0.6, 0.9, 0.7, barva)
-		kostka("Point", 0.55, 0, 0, 0.6, 0.9, 0.7, barva)
-		kostka("Glow", 0, 0.95, 0, 0.5, 0.5, 0.9, rgb(255, 226, 110))
-	else
-		kostka("Berry", -0.52, 0, 0.1, 1, 1, 1, barva)
-		kostka("Berry", 0.52, 0, -0.14, 1, 1, 1, barva:Lerp(Color3.new(1, 1, 1), 0.14))
-		kostka("Berry", 0, 0.92, 0, 1, 1, 1, barva)
-		kostka("Leaf", 0.12, 1.92, 0, 0.9, 0.2, 0.6, list)
-		kostka("Stem", 0, 1.92, 0, 0.24, 0.5, 0.24, stopka)
-	end
-	model.WorldPivot = CFrame.new()
-	return model
-end
-
----------------------------------------------------------------------------------------------------
--- Zive jeviste: farma na sve urovni i s koupenou vybavou a s tim, co na ni prave roste
----------------------------------------------------------------------------------------------------
-
-type Jeviste = { ukaz: (kde: Farma?, plodina: Plodiny.Plodina?, faze: number) -> (), tocit: (t: number) -> () }
+type Cast = { model: Model, klic: string, od: number, s: ZivaFarma.Skupina }
+type Let = { model: Model, start: Vector3, bod: Vector3, ceka: number, od: number }
+type Jeviste = {
+	ukaz: (cislo: number, kde: Farma, plodina: Plodiny.Plodina?, faze: number, vzacna: string?, zbyva: number) -> (),
+	krok: (t: number, dt: number) -> (),
+	sklidit: () -> (), -- plody vyskoci a vyleti dolu k tlacitku
+	vyska: (h: number) -> (),
+	vycistit: () -> (),
+}
+local MISTO = CFrame.identity
+local PRICHOD = 0.5 -- jak dlouho prileti nova vec
 
 local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
-	local pohled = Instance.new("ViewportFrame")
-	pohled.Name = "Scene"
-	pohled.Size = UDim2.fromOffset(w, h)
-	pohled.BackgroundColor3 = hex("8FD6F0")
-	pohled.BorderSizePixel = 0
-	pohled.Ambient = rgb(170, 176, 186)
-	pohled.LightColor = rgb(255, 248, 232)
-	pohled.LightDirection = Vector3.new(0.4, -1, 0.7)
+	local obloha = Styl.ram(rodic, "Sky", 0, 0, w, h, nil, 16)
+	obloha.BackgroundTransparency = 0
+	obloha.ClipsDescendants = true
+	local mraky: { { f: Frame, sirka: number, rychlost: number, od: number } } = {}
+	for i, m in { { 70, 9, 22 }, { 46, 14, 58 }, { 58, 6, 88 } } do
+		local f = Styl.ram(obloha, "Cloud", 0, m[3], m[1], 16, Color3.new(1, 1, 1), 8)
+		f.BackgroundTransparency = 0.25
+		Styl.ram(f, "Puff", m[1] * 0.25, -9, m[1] * 0.42, 18, Color3.new(1, 1, 1), 9).BackgroundTransparency = 0.25
+		mraky[i] = { f = f, sirka = m[1], rychlost = m[2], od = i * 97 }
+	end
+	local pohled, kamera = Scenka.pohled(obloha, 28)
+	pohled.ZIndex = 2
 	Styl.zaoblit(pohled, 16)
-	pohled.Parent = rodic
-	local kamera = Instance.new("Camera")
-	kamera.FieldOfView = 28
-	kamera.Parent = pohled
-	pohled.CurrentCamera = kamera
-	local trava = Instance.new("Model")
-	Studs.dil(trava, "Grass", CFrame.new(0, -0.5, -20), Vector3.new(160, 1, 70), rgb(118, 196, 104))
-	trava.Parent = pohled
+	Scenka.kvadr(pohled, "Grass", 0, -0.5, -20, 160, 1, 70, rgb(118, 196, 104))
+	for i, k in { { -15, 5, 3 }, { -10, 4, 2 }, { 10, 5, 2.4 }, { 15, 4, 3.4 }, { 20, 6, 2.6 }, { -21, 6, 3.6 } } do
+		Scenka.kvadr(pohled, "Bush", k[1], k[3] / 2, 13, k[2], k[3], 3, if i % 2 == 0 then rgb(88, 170, 86) else rgb(76, 152, 80))
+	end
+	Scenka.kvadr(pohled, "Bed", 0, Uroda.VRCH_ZAHONU / 2, 0, 7.8, Uroda.VRCH_ZAHONU, 7.8, rgb(92, 62, 42))
+	local zivot = Instance.new("Model") -- slepice a koure
+	zivot.Name = "Life"
+	zivot.Parent = pohled
 
-	local klic = ""
-	local farma: Model? = nil
+	local davka = ZivaFarma.davka()
+	local cisloFarmy = 0
+	local casti: { [string]: Cast } = {}
+	local domek: ZivaFarma.Domek? = nil
+	local rostliny: { ZivaFarma.Rostlina } = {}
+	local rosteId, rosteFaze, rosteVzacna = "", 0, nil :: string?
+	local fazeOd, dozraje, trva = 0, 0, 1
+	local utrzeno = 0
+	local lety: { Let } = {}
+	local pomer = w / h
 	local stred, dalka = Vector3.zero, 30
+	local cilStred, cilDalka = Vector3.zero, 30
 	local smer = Vector3.new(-0.3, 0.32, -1).Unit
+	local minulaNoc = -1
+
+	-- Postavi cast farmy, kdyz se zmenil jeji klic. Vraci true, kdyz je nova.
+	local function cast(jmeno: string, klic: string, prileti: boolean, stavba: (Model) -> ()): boolean
+		local stara = casti[jmeno]
+		if stara and stara.klic == klic then
+			return false
+		end
+		if stara then
+			stara.model:Destroy()
+		end
+		local m = Instance.new("Model")
+		m.Name = jmeno
+		stavba(m)
+		m.Parent = pohled
+		local dily: { BasePart } = {}
+		local soucet = Vector3.zero
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(dily, d)
+				soucet += d.Position
+			end
+		end
+		-- Vec roste ze zeme pod svym stredem
+		local zaklad = if #dily > 0 then CFrame.new(soucet.X / #dily, Uroda.VRCH_ZAHONU, soucet.Z / #dily) else MISTO
+		casti[jmeno] = { model = m, klic = klic, od = if prileti then os.clock() else -10, s = ZivaFarma.skupina(dily, zaklad) }
+		return true
+	end
+
+	-- Kamera ustoupi tak, aby se vesel cely domek i zahon
+	local function zamerit(hned: boolean)
+		local dum = casti.House
+		local min, max = Vector3.new(-3.9, 0, -3.9), Vector3.new(3.9, 1, 3.9)
+		if dum then
+			for i, misto in dum.s.mista do
+				local p, pul = (dum.s.zaklad * misto).Position, dum.s.velikosti[i] / 2
+				min, max = min:Min(p - pul), max:Max(p + pul)
+			end
+		end
+		local osy = CFrame.lookAt(Vector3.zero, -smer)
+		local tangens = math.tan(math.rad(kamera.FieldOfView / 2))
+		cilStred, cilDalka = (min + max) / 2, 0
+		for x = -1, 1, 2 do
+			for y = -1, 1, 2 do
+				for z = -1, 1, 2 do
+					local roh = osy:VectorToObjectSpace((max - min) * Vector3.new(x, y, z) / 2)
+					cilDalka = math.max(cilDalka, roh.Z + math.max(math.abs(roh.X) / pomer, math.abs(roh.Y)) / tangens)
+				end
+			end
+		end
+		cilDalka = math.max(cilDalka * 1.04, 18)
+		if hned then
+			stred, dalka = cilStred, cilDalka
+		end
+	end
+
+	local function ukaz(cislo: number, kde: Farma, plodina: Plodiny.Plodina?, faze: number, vzacna: string?, zbyva: number)
+		local stejna = cislo == cisloFarmy
+		cisloFarmy = cislo
+		local videna = if faze >= Uroda.ROSTE then vzacna else nil -- vzacna uroda se prozradi az s prvnim plodem
+		local obri = videna == "obri"
+		local uroven = Plodiny.urovenFarmy(kde)
+		cast("Soil", tostring(Plodiny.stupen(kde, "puda")), false, function(m: Model)
+			Uroda.radky(m, MISTO, Plodiny.stupen(kde, "puda"))
+		end)
+		local stary = domek
+		if not casti.House or casti.House.klic ~= tostring(uroven) then
+			if stary then
+				ZivaFarma.zrusit(stary)
+			end
+			cast("House", tostring(uroven), stejna, function(m: Model)
+				Uroda.domek(m, MISTO, uroven)
+			end)
+			local novy = ZivaFarma.domek(casti.House.model, MISTO, uroven)
+			ZivaFarma.podrobne(novy, zivot)
+			domek = novy
+			zamerit(not stejna)
+		end
+		for _, vec in Plodiny.VYBAVA do
+			local nova = cast("Gear_" .. vec.id, `{Plodiny.stupen(kde, vec.id)}:{obri}`, stejna, function(m: Model)
+				Uroda.vybava(m, MISTO, kde, obri, vec.id)
+			end)
+			if nova and stejna and domek then
+				ZivaFarma.radost(domek, os.clock(), 1.2)
+			end
+		end
+		local id = if plodina then plodina.id else ""
+		if cast("Crops", `{id}:{faze}:{videna or ""}`, false, function(m: Model)
+			if plodina then
+				Uroda.osadit(m, MISTO, plodina, faze, videna)
+			end
+		end) then
+			rostliny = ZivaFarma.rostliny(casti.Crops.model, MISTO, videna)
+			rosteId, rosteFaze, rosteVzacna = id, faze, videna
+			fazeOd = if stejna then os.clock() else -10
+			utrzeno = 0
+		elseif not stejna then
+			fazeOd = -10
+			utrzeno = 0
+		end
+		dozraje = os.clock() + zbyva
+		trva = if plodina then Plodiny.cas(plodina, kde) else 1
+	end
+
+	local function sklidit()
+		local plodina = rosteId
+		if plodina == "" or utrzeno > 0 then
+			return
+		end
+		local ted = os.clock()
+		utrzeno = ted
+		if domek then
+			ZivaFarma.radost(domek, ted, 1.6)
+		end
+		local mista = Uroda.mistaRostlin(rosteVzacna)
+		for i = 1, 7 do
+			local model = ZivaFarma.plod(plodina, false, rosteVzacna)
+			model:ScaleTo(if rosteVzacna == "obri" then 0.9 else 0.65)
+			model.Parent = pohled
+			local kde = mista[(i - 1) % #mista + 1]
+			local start = if i % 2 == 1 then Vector3.new(-0.7, 1.4, 1) else Vector3.new(kde.X, 1.6, kde.Z)
+			table.insert(lety, { model = model, start = start, bod = Vector3.new((i - 4) * 1.05, 0.4, -4.2 - (i % 2) * 0.8), ceka = 0.42 + i * 0.05, od = ted })
+		end
+	end
+
+	local function krokLetu(t: number)
+		for i = #lety, 1, -1 do
+			local l = lety[i]
+			local u = t - l.od
+			local v = (u - l.ceka) / 0.35
+			if v >= 1 then
+				l.model:Destroy()
+				table.remove(lety, i)
+				continue
+			end
+			local kde: Vector3
+			if v < 0 then
+				local a = math.min(u / 0.36, 1)
+				kde = l.start:Lerp(l.bod, a) + Vector3.new(0, if a < 1 then math.sin(a * math.pi) * 3.4 else math.abs(math.sin((u - 0.36) * 9)) * 0.5, 0)
+			else
+				-- Dolu ke kamere, kde je tlacitko a pocet jidla
+				kde = l.bod:Lerp((kamera.CFrame * CFrame.new(0, -dalka * 0.17, -dalka * 0.5)).Position, v * v)
+			end
+			l.model:PivotTo(CFrame.new(kde) * CFrame.Angles(0, u * 5 + i, 0))
+		end
+	end
+
+	local function krok(t: number, dt: number)
+		local noc = DenNoc.noc()
+		if math.abs(noc - minulaNoc) > 0.03 then
+			minulaNoc = noc
+			Scenka.prechod(obloha, hex("6FC3F7"):Lerp(hex("1B2A5C"), noc), hex("DDF3FF"):Lerp(hex("6A5C9E"), noc))
+			pohled.Ambient = rgb(178, 185, 204):Lerp(rgb(104, 112, 160), noc)
+			pohled.LightColor = rgb(255, 246, 220):Lerp(rgb(150, 160, 215), noc)
+		end
+		for _, m in mraky do
+			m.f.Position = UDim2.fromOffset((m.od + t * m.rychlost) % (w + m.sirka) - m.sirka, m.f.Position.Y.Offset)
+		end
+		local plynule = math.min(1, dt * 5)
+		stred, dalka = stred:Lerp(cilStred, plynule), dalka + (cilDalka - dalka) * plynule
+		kamera.CFrame = CFrame.lookAt(stred + CFrame.Angles(0, math.sin(t * 0.5) * 0.16, 0) * smer * dalka, stred)
+
+		local prichazi = false
+		for jmeno, c in casti do
+			if c.od > 0 then
+				local u = (t - c.od) / PRICHOD
+				if u >= 1 then
+					c.od = -10
+					ZivaFarma.nastavit(c.s, c.s.zaklad, 1, davka)
+				else
+					ZivaFarma.nastavit(c.s, c.s.zaklad, ZivaFarma.pruzne(u), davka)
+					prichazi = prichazi or jmeno == "House"
+				end
+			end
+		end
+		local mera = 1
+		if rosteId ~= "" then
+			mera = Uroda.mera(rosteId, rosteFaze, 1 - (dozraje - t) / trva, rosteVzacna)
+			local u = (t - fazeOd) / 0.45
+			if u < 1 then
+				mera *= 0.6 + 0.4 * ZivaFarma.pruzne(u)
+			end
+			if utrzeno > 0 then
+				if t - utrzeno > 2.5 then
+					utrzeno = 0 -- server sklizen nepotvrdil
+				else
+					mera *= math.clamp(1 - (t - utrzeno) / 0.16, 0.02, 1)
+				end
+			end
+			ZivaFarma.krokRostlin(rostliny, t, mera, rosteFaze >= Uroda.ZRALA and utrzeno == 0, davka)
+		end
+		if domek then
+			local vrch = if rosteVzacna == "obri" and utrzeno == 0
+				then Uroda.VRCH_ZAHONU + Uroda.HREBEN + Uroda.vyska(rosteId, rosteFaze, rosteVzacna) * mera
+				else nil
+			ZivaFarma.krokDomku(domek, t, dt, noc, not prichazi, vrch, davka)
+		end
+		krokLetu(t)
+		ZivaFarma.provest(davka, false)
+	end
+
 	return {
-		ukaz = function(kde: Farma?, plodina: Plodiny.Plodina?, faze: number)
-			local novy = if kde
-				then `{Plodiny.urovenFarmy(kde)}:{Plodiny.stupen(kde, "kropeni")}:{Plodiny.stupen(kde, "puda")}:{Plodiny.stupen(kde, "strasak")}:{if plodina then plodina.id else ""}:{faze}`
-				else "prazdna"
-			if novy == klic then
-				return
+		ukaz = ukaz,
+		krok = krok,
+		sklidit = sklidit,
+		vyska = function(nova: number)
+			if obloha.Size.Y.Offset ~= nova then
+				obloha.Size = UDim2.fromOffset(w, nova)
+				pomer = w / nova
+				zamerit(true)
 			end
-			klic = novy
-			if farma then
-				farma:Destroy()
-			end
-			local m = Instance.new("Model")
-			m.Name = "Farm"
-			local misto = CFrame.new()
-			Studs.dil(m, "Bed", CFrame.new(0, Uroda.VRCH_ZAHONU / 2, 0), Vector3.new(7.8, Uroda.VRCH_ZAHONU, 7.8), rgb(92, 62, 42))
-			if kde then
-				Uroda.radky(m, misto, Plodiny.stupen(kde, "puda"))
-				Uroda.domek(m, misto, Plodiny.urovenFarmy(kde))
-				Uroda.vybava(m, misto, kde)
-				if plodina then
-					Uroda.osadit(m, misto, plodina, faze)
-				end
-			end
-			m.Parent = pohled
-			farma = m
-			-- Kamera ustoupi tak, aby se veslo vsech osm rohu
-			local obal, rozmery = m:GetBoundingBox()
-			local osy = CFrame.lookAt(Vector3.zero, -smer)
-			local tangens = math.tan(math.rad(kamera.FieldOfView / 2))
-			stred, dalka = obal.Position, 0
-			for x = -1, 1, 2 do
-				for y = -1, 1, 2 do
-					for z = -1, 1, 2 do
-						local roh = osy:VectorToObjectSpace(obal:VectorToWorldSpace(rozmery * Vector3.new(x, y, z) / 2))
-						dalka = math.max(dalka, roh.Z + math.max(math.abs(roh.X) / (w / h), math.abs(roh.Y)) / tangens)
-					end
-				end
-			end
-			dalka = math.max(dalka * 1.04, 18)
-			kamera.CFrame = CFrame.lookAt(stred + smer * dalka, stred)
 		end,
-		tocit = function(t: number)
-			local s = CFrame.Angles(0, math.sin(t * 0.5) * 0.16, 0) * smer
-			kamera.CFrame = CFrame.lookAt(stred + s * dalka, stred)
+		vycistit = function()
+			for _, l in lety do
+				l.model:Destroy()
+			end
+			table.clear(lety)
+			cisloFarmy = 0 -- po otevreni nic neprilita
 		end,
 	}
+end
+
+-- Jiskry z hvezdicek pres jeviste po nakupu
+local function jiskry(rodic: GuiObject, x: number, y: number)
+	for i = 1, 8 do
+		local f = Obrazky.ikona(rodic, "Passy", UDim2.fromOffset(x, y), 20)
+		f.ZIndex = 6
+		local uhel = i / 8 * 2 * math.pi
+		TweenService:Create(f, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.fromOffset(x + math.cos(uhel) * 92, y + math.sin(uhel) * 66),
+			Size = UDim2.fromOffset(5, 5),
+		}):Play()
+		task.delay(0.6, function()
+			f:Destroy()
+		end)
+	end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -237,7 +395,7 @@ local function mistoFarmy(cislo: number): Vector3?
 	return if zahon and zahon:IsA("BasePart") then zahon.Position else nil
 end
 
-type KartaPlodiny = { b: TextButton, obtah: UIStroke, stin: Frame, udaje: Frame, zamek: Frame, jidlo: TextLabel, cas: TextLabel, cena: TextLabel }
+type KartaPlodiny = { misto: Frame, kamera: Camera?, pohled: ViewportFrame?, model: Model?, klic: string, jde: boolean, b: TextButton, obtah: UIStroke, stin: Frame, udaje: Frame, zamek: Frame, jidlo: TextLabel, cas: TextLabel, cena: TextLabel }
 type KartaVybavy = { ram: Frame, dilky: { Frame }, ucinek: TextLabel, dalsi: TextLabel, koupit: Styl.Tlacitko, znak: Frame }
 
 local function postavit()
@@ -267,7 +425,18 @@ local function postavit()
 	-- Vlevo farma, co na ni roste, a dum
 	local levy = Styl.ram(panel, "Stage", 14, 44, 264, 342, Styl.VNITREK, 16)
 	local jeviste = postavitJeviste(levy, 264, 200)
-	Styl.ram(levy, "Cover", 0, 184, 264, 40, Styl.VNITREK)
+	local kryt = Styl.ram(levy, "Cover", 0, 184, 264, 40, Styl.VNITREK)
+	-- Znacka vzacne urody a otazka slepice nad prazdnou farmou
+	local znacka = Styl.ram(levy, "Rare", 10, 10, 128, 30, Styl.ZLATA, 10)
+	znacka.ZIndex = 3
+	Styl.obtah(znacka, Styl.INK, 2.5)
+	local znackaText = Styl.text(znacka, "Text", 4, 3, 120, 24, 17, Styl.INK)
+	znacka.Visible = false
+	local otazka = Styl.ram(levy, "Ask", 37, 144, 190, 32, Styl.KREM, 12)
+	otazka.ZIndex = 3
+	Styl.obtah(otazka, Styl.INK, 2.5)
+	Styl.text(otazka, "Text", 4, 4, 182, 24, 17, Styl.INK).Text = Texty.FARMA_CO_SAZET
+	otazka.Visible = false
 	local dole = Styl.ram(levy, "House", 0, 184, 264, 158)
 	local roste = Styl.ram(dole, "Growing", 10, 10, 244, 46, Styl.KARTA, 11)
 	local rosteZnak = Obrazky.misto(roste, UDim2.fromOffset(24, 23), 34)
@@ -334,7 +503,7 @@ local function postavit()
 		Styl.zaoblit(b, 13)
 		Styl.okraj(b, 130, 5)
 		local obtah = Styl.obtah(b, Styl.INK, 2.5)
-		Obrazky.ikona(b, plodina.id, UDim2.fromOffset(42, 27), 42)
+		local misto = Styl.ram(b, "Fruit", 6, 2, 72, 48)
 		Styl.text(b, "Name", 3, 49, 78, 20, 16).Text = plodina.jmeno
 		local udaje = Styl.ram(b, "Numbers", 0, 0, 84, 130)
 		local function radek(y: number, klic: string, barva: Color3): TextLabel
@@ -353,7 +522,7 @@ local function postavit()
 		zamek.ZIndex = 5
 		Obrazky.ikona(zamek, "Zamek", UDim2.fromOffset(42, 14), 26)
 		Styl.text(zamek, "Needs", 2, 30, 80, 20, 15, Styl.TLUMENA).Text = Texty.farmaPotrebaDum(plodina.uroven)
-		plodiny[plodina.id] = { b = b, obtah = obtah, stin = stin, udaje = udaje, zamek = zamek, jidlo = jidlo, cas = cas, cena = cena }
+		plodiny[plodina.id] = { misto = misto, kamera = nil, pohled = nil, model = nil, klic = "", jde = false, b = b, obtah = obtah, stin = stin, udaje = udaje, zamek = zamek, jidlo = jidlo, cas = cas, cena = cena }
 		prst(b, function()
 			local s = stav
 			local kde = if s then s.zahony[vybrana] else nil
@@ -440,6 +609,53 @@ local function postavit()
 	Styl.znak(postavitB.obsah, "Zlato", 28, 3)
 	local postavitCena = Styl.volnyText(postavitB.obsah, "Price", 48, 20, Styl.INK, 4)
 
+	-- Skutecny plod na karte plodiny. Sedy, dokud ho dum neumi.
+	local function ukazPlod(k: KartaPlodiny, id: string, zamceny: boolean)
+		local klic = `{id}:{zamceny}`
+		if k.klic == klic then
+			return
+		end
+		k.klic = klic
+		local pohled = k.pohled
+		if not pohled then
+			local novy, kamera = Scenka.pohled(k.misto, 24)
+			kamera.CFrame = CFrame.lookAt(Vector3.new(0, 1.15, 0) + Vector3.new(-0.3, 0.42, -1).Unit * 7.4, Vector3.new(0, 1.15, 0))
+			k.pohled, k.kamera = novy, kamera
+			pohled = novy
+		end
+		if k.model then
+			k.model:Destroy()
+		end
+		local model = ZivaFarma.plod(id, zamceny)
+		model.Parent = pohled
+		k.model = model
+	end
+
+	-- Co na vybrane farme roste, je-li to vzacne a uz videt
+	local function videnaVzacna(s: Stav): string?
+		local kde, pole = s.zahony[vybrana], s.farma[vybrana]
+		local plodina = if pole then Plodiny.najit(pole.plodina) else nil
+		if not kde or not pole or not plodina then
+			return nil
+		end
+		local _, vzacna = Plodiny.rozlozit(pole.plodina)
+		return if Uroda.faze(Plodiny.cas(plodina, kde), pole.zbyva - (os.clock() - stavPrijat), 0) >= Uroda.ROSTE then vzacna else nil
+	end
+
+	local function sklizeno(s: Stav)
+		jidloPred = s.jidlo
+		local pole = s.farma[vybrana]
+		if not pole or pole.plodina == "" or pole.zbyva > os.clock() - stavPrijat then
+			return
+		end
+		jeviste.sklidit()
+		local vzacna = videnaVzacna(s)
+		if vzacna then
+			Zvuky.hrat("vzacnaSklizen")
+			Styl.vyletet(levy, 132, 128, Texty.vzacnaSklizen(vzacna, Plodiny.VZACNE[vzacna].NASOBEK), Styl.ZLATA)
+		end
+	end
+
 	local prekreslit: () -> ()
 	prst(postavitB.t, function()
 		o.zavrit()
@@ -448,7 +664,7 @@ local function postavit()
 	prst(sklidit.t, function()
 		local s = stav
 		if s then
-			jidloPred = s.jidlo
+			sklizeno(s)
 			Sit.zprava("Sklidit"):FireServer(vybrana)
 		end
 	end)
@@ -465,7 +681,7 @@ local function postavit()
 			return
 		end
 		if zralych(s) >= 2 then
-			jidloPred = s.jidlo
+			sklizeno(s)
 			Sit.zprava("Sklidit"):FireServer("vse")
 		else
 			vsechny = not vsechny
@@ -494,6 +710,7 @@ local function postavit()
 			end
 			if stejna and predtim and stupen > predtim.stupne[vec.id] then
 				Styl.poskocit(k.ram, 1.1)
+				jiskry(levy, 132, 110)
 			end
 			k.ucinek.Text = Texty.ucinekVybavy(vec.id, Plodiny.ucinek(vec.id, stupen))
 			local cena = Plodiny.cenaVybavy(kde, vec.id)
@@ -515,6 +732,7 @@ local function postavit()
 		end
 		if stejna and predtim and uroven > predtim.stupne.domek then
 			Styl.poskocit(hvezdy[uroven], 1.8)
+			jiskry(levy, 132, 90)
 		end
 		minule = { cislo = vybrana, stupne = stupne }
 	end
@@ -559,13 +777,16 @@ local function postavit()
 		pravy.Visible = kde ~= nil
 		dole.Visible = kde ~= nil
 		nestoji.Visible = kde == nil
+		kryt.Visible = kde ~= nil
+		jeviste.vyska(if kde then 200 else 342)
 		if not kde or not pole then
 			local cena = Config.BUDOVY.ZAHONY[#s.zahony + 1] or 0
 			postavitCena.Text = if cena == 0 then Texty.FARMA_ZDARMA else Styl.sCarkami(cena)
 			nestojiText.Text = if #s.zahony == 0 then Texty.FARMA_PRVNI else Texty.FARMA_NESTOJI
 			postavitB.t.BackgroundColor3 = if zlato() >= cena then Styl.ZLATA else Styl.VYPNUTA
 			postavitB.t.Active = zlato() >= cena
-			jeviste.ukaz({ o = 1, x = 0, z = 0, uroven = 1 }, nil, 0) -- nahled nove farmy
+			znacka.Visible, otazka.Visible = false, false
+			jeviste.ukaz(vybrana, { o = 1, x = 0, z = 0, uroven = 1 }, nil, 0, nil, 0) -- nahled nove farmy
 			return
 		end
 
@@ -573,12 +794,22 @@ local function postavit()
 		local roste_ = Plodiny.najit(pole.plodina)
 		local zbyva = pole.zbyva - ubehlo
 		local zrala = roste_ ~= nil and zbyva <= 0
-		jeviste.ukaz(kde, roste_, if roste_ then Uroda.faze(Plodiny.cas(roste_, kde), zbyva, 0) else 0)
+		local _, vzacna = Plodiny.rozlozit(pole.plodina)
+		jeviste.ukaz(vybrana, kde, roste_, if roste_ then Uroda.faze(Plodiny.cas(roste_, kde), zbyva, 0) else 0, vzacna, zbyva)
+		local videna = videnaVzacna(s)
+		if videna then
+			znackaText.Text = Texty.vzacnaZnacka(videna, Plodiny.VZACNE[videna].NASOBEK)
+			if not znacka.Visible then
+				Styl.poskocit(znacka, 0.4)
+			end
+		end
+		znacka.Visible = videna ~= nil
+		otazka.Visible = roste_ == nil
 		sklidit.t.Visible = zrala
 		roste.Visible = not zrala
 		if roste_ and zrala then
 			Obrazky.nastav(sklidit.znak :: Frame, roste_.id)
-			sklidit.napis.Text = Texty.farmaSklidit(Styl.sCarkami(Plodiny.sklizen(roste_, kde) * nasobekJidla()))
+			sklidit.napis.Text = Texty.farmaSklidit(Styl.sCarkami(Plodiny.sklizen(roste_, kde, vzacna) * nasobekJidla()))
 		else
 			Obrazky.nastav(rosteZnak, if roste_ then roste_.id else "Farma")
 			rosteJmeno.Text = if roste_ then roste_.jmeno else Texty.FARMA_VYBER
@@ -608,6 +839,8 @@ local function postavit()
 			local farem = if vsechny then math.max(1, prazdnych(s, p)) else 1
 			local tahle = not vsechny and roste_ ~= nil and roste_.id == p.id
 			local jde = if vsechny then prazdnych(s, p) > 0 else odemcena and roste_ == nil
+			k.jde = jde
+			ukazPlod(k, p.id, not odemcena)
 			k.udaje.Visible = odemcena
 			k.zamek.Visible = not odemcena
 			k.stin.Visible = not jde and not tahle
@@ -643,6 +876,7 @@ local function postavit()
 			toceni = nil
 		end
 		cekam, jidloPred, minule, hlaskaDo = 0, nil, nil, 0
+		jeviste.vycistit()
 		if not otevrene then
 			zeSveta, vsechny = false, false
 			return
@@ -669,8 +903,18 @@ local function postavit()
 			Styl.poskocit(vybava[vec.id].ram, 0.7, n * 0.02)
 			n += 1
 		end
-		toceni = RunService.RenderStepped:Connect(function()
-			jeviste.tocit(os.clock())
+		toceni = RunService.RenderStepped:Connect(function(dt: number)
+			local t = os.clock()
+			jeviste.krok(t, math.min(dt, 0.1))
+			otazka.Position = UDim2.fromOffset(37, 144 + math.round(3 * math.sin(t * 3)))
+			-- Plody, ktere jde prave zasadit, se toci a jeden po druhem poskoci
+			for i, p in Plodiny.SEZNAM do
+				local k = plodiny[p.id]
+				if k.model and k.jde then
+					local c = (t - i * 0.22) % 2.6
+					k.model:PivotTo(CFrame.new(0, if c < 0.4 then 0.4 * math.sin(c / 0.4 * math.pi) else 0, 0) * CFrame.Angles(0, t * 0.9 + i, 0))
+				end
+			end
 		end)
 	end)
 end

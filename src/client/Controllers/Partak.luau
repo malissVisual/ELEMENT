@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Arena = require(ReplicatedStorage.Shared.Arena)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Molo = require(ReplicatedStorage.Shared.Molo)
@@ -74,6 +75,10 @@ type Parta = {
 	level: number,
 	cekaXp: number, -- ziskane XP, ktere se jeste neukazalo (partak je pri souboji schovany)
 	cekaPred: number?, -- uroven pred povysenim, ktere se jeste neukazalo
+	dluh: number, -- cas od posledniho kroku
+	tuli: Model?, -- postava, ktera ho hladi (Controllers/Prani)
+	tuliOd: number,
+	tuliDo: number,
 }
 
 local ja = Players.LocalPlayer
@@ -199,6 +204,7 @@ local function obnovit(hrac: Player)
 			odkud = Vector3.zero, bezZeme = 0, trik = 0, trikOd = 0, pozdravil = 0, kDruhemu = nil,
 			id = id, level = level, cekaXp = 0, cekaPred = nil,
 			ospaly = false, dalsiCin = 0, zzz = 0, kam = nil, kamDo = 0, skokOd = 0, hracLeti = false,
+			dluh = 0, tuli = nil, tuliOd = 0, tuliDo = 0,
 		}
 		if stary and stary.id == id then
 			-- Tentyz mazlicek po povyseni: pokracuje tam, kde byl, a povyseni se oslavi, az bude videt
@@ -207,6 +213,7 @@ local function obnovit(hrac: Player)
 			novy.stojiOd = stary.stojiOd
 			novy.vozi, novy.zmena, novy.odkud = stary.vozi, stary.zmena, stary.odkud
 			novy.trik, novy.trikOd, novy.pozdravil = stary.trik, stary.trikOd, stary.pozdravil
+			novy.tuli, novy.tuliOd, novy.tuliDo = stary.tuli, stary.tuliOd, stary.tuliDo
 			novy.cekaXp = stary.cekaXp
 			novy.cekaPred = stary.cekaPred or (if level > stary.level then stary.level else nil)
 		end
@@ -228,7 +235,7 @@ local function bojuje(hrac: Player): boolean
 	local ostrov = ostrovy and ostrovy:FindFirstChild("Ostrov_" .. tostring(hrac:GetAttribute("Ostrov")))
 	local obsah = ostrov and ostrov:FindFirstChild("Obsah")
 	local arena = obsah and obsah:FindFirstChild("Arena")
-	return arena ~= nil and arena:FindFirstChild("Fight", true) ~= nil
+	return arena ~= nil and arena:FindFirstChild(Arena.JMENO_SOUBOJE) ~= nil
 end
 
 -- Napis, ktery nad partakem vyleti a zmizi
@@ -342,6 +349,8 @@ local function nalada(p: Parta, ted: number): string?
 		return "leti"
 	elseif p.vozi then
 		return "sedi"
+	elseif ted < p.tuliDo and not p.jde then
+		return "radost"
 	elseif p.jde or ted - p.zmena < 0.4 then
 		return nil
 	end
@@ -412,6 +421,16 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 
 	-- Misto za hracem; kdyz je za nim zed, zustane pred ni
 	local cil = kde - vpred * 3.4 + vpravo * 1.8
+	-- Hladi ho nekdo? Prijde az k nemu a zustane u nej
+	local tuli = if ted < p.tuliDo and not p.vozi then p.tuli else nil
+	if tuli and tuli.Parent and p.kresli then
+		local u = tuli:GetPivot().Position
+		local od = (p.pos - u) * VODOROVNE
+		cil = u + (if od.Magnitude > 0.1 then od.Unit else vpravo) * 2.3
+		p.kDruhemu = Vector3.new(u.X, p.pos.Y + 1.5, u.Z)
+	else
+		tuli = nil
+	end
 	local zed = workspace:Raycast(kde, cil - kde, paprsek)
 	if zed then
 		cil = kde + (cil - kde).Unit * math.max(0, zed.Distance - 1)
@@ -450,7 +469,7 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 			dal = 0
 		end
 		-- Rozbehne se, az kdyz se hrac vzdali, a dobehne az na misto
-		if dal > 2.4 and (rychlost > 1 or dal > 6) then
+		if dal > 2.4 and (rychlost > 1 or dal > 6) or (tuli and dal > 0.6) then
 			p.jde = true
 			if p.ospaly then
 				p.ospaly = false
@@ -465,7 +484,9 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 			p.pos += kCili.Unit * ujel
 			chciSmer = math.atan2(-kCili.X, -kCili.Z)
 			p.stojiOd = ted
-			p.kDruhemu = nil
+			if not tuli then
+				p.kDruhemu = nil
+			end
 		else
 			-- Stoji: diva se na kamarada, na hrace nebo po okoli. Telo otoci, az kdyz by hlava nestacila.
 			if ted > p.kamDo then
@@ -506,8 +527,13 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 		poskok = 4 * s * (1 - s) * (if p.vozi then 0.6 else 2.7)
 		houpani = 0.4 * math.cos(s * math.pi)
 	end
+	-- Pri hlazeni se naklani ze strany na stranu a opira se o ruku
+	local naklon = 0
+	if tuli and not p.jde then
+		naklon = 0.13 * math.sin((ted - p.tuliOd) * 6.5) * math.clamp((p.tuliDo - ted) / 0.25, 0, 1)
+	end
 	podobaTed.model:PivotTo(CFrame.new(pozice + Vector3.new(0, poskok, 0)) * CFrame.Angles(0, p.smer, 0)
-		* CFrame.Angles(houpani, 0, 0) * pozaTriku(p, podobaTed.vyska, ted))
+		* CFrame.Angles(houpani, 0, naklon) * pozaTriku(p, podobaTed.vyska, ted))
 	jina.model.Parent = nil
 	podobaTed.model.Parent = slozka
 	p.kresli = true
@@ -596,6 +622,73 @@ local function vyhody()
 	end
 end
 
+-- Kde je partak hrace a jeho hlava (bublina s pranim). nil = zrovna neni videt.
+function Partak.kde(hrac: Player): (Model?, BasePart?)
+	local p = party[hrac]
+	if not p or not p.kresli then
+		return nil, nil
+	end
+	local podobaTed = if p.vozi then p.rameno else p.zem
+	return podobaTed.model, if podobaTed.kostra then podobaTed.kostra.hlava else nil
+end
+
+-- Partaci, ktere jde pohladit: stoji na zemi do `dosah` studu od mista. Vraci majitele a polohu nejblizsiho.
+-- prosi = vlastni partak ma prani: vyzva u nej pocka jen chvilku a ma prednost.
+function Partak.kPohlazeni(misto: Vector3, dosah: number, prosi: boolean): (Player?, Vector3?)
+	local ted = os.clock()
+	local nej: Parta? = nil
+	for _, p in party do
+		local prednost = prosi and p.hrac == ja
+		if p.kresli and not p.vozi and not p.jde and p.trik == 0 and ted - p.stojiOd > (if prednost then 0.3 else 1.8) then
+			local d = if prednost then 0 else ((p.pos - misto) * VODOROVNE).Magnitude
+			if d < dosah and math.abs(p.pos.Y - misto.Y) < 9 then
+				dosah = d
+				nej = p
+			end
+		end
+	end
+	if nej then
+		return nej.hrac, nej.pos
+	end
+	return nil, nil
+end
+
+-- Partak hrace se zaraduje (splnene prani)
+function Partak.zaraduj(hrac: Player, doba: number)
+	local p = party[hrac]
+	if p then
+		zaradovat(p, doba)
+	end
+end
+
+-- `postava` hladi partaka hrace
+function Partak.pritulit(hrac: Player, postava: Model, doba: number)
+	local p = party[hrac]
+	if p and p.kresli and not p.vozi then
+		p.tuli, p.tuliOd, p.tuliDo = postava, os.clock(), os.clock() + doba
+		p.stojiOd = p.tuliOd -- spici se probudi
+		p.ospaly = false
+	end
+end
+
+-- Vlastni partak predvede nahodny trik (klepnuti na nej, nebo vyzva pri prani)
+function Partak.predved(): boolean
+	local p = party[ja]
+	if not p or not p.kresli or os.clock() - p.trikOd < Pravidla.MEZI_TRIKY then
+		return false
+	end
+	local ktery = math.random(1, Pravidla.TRIKU)
+	trik(p, ktery)
+	Sit.zprava("Partak"):FireServer("trik", ktery)
+	return true
+end
+
+-- Controllers/Prani: klepnuti na vlastniho partaka splni jeho prani. true = trik se uz nedela.
+local priKlepnuti: (() -> boolean)? = nil
+function Partak.klepnutim(funkce: () -> boolean)
+	priKlepnuti = funkce
+end
+
 -- Kratke klepnuti na vlastniho partaka. Vstup se jen cte, takze nic neblokuje; stavba pod prstem ma prednost.
 local function klepnuti(bod: Vector3)
 	local p = party[ja]
@@ -618,9 +711,9 @@ local function klepnuti(bod: Vector3)
 		end
 		dil = dil.Parent
 	end
-	local ktery = math.random(1, Pravidla.TRIKU)
-	trik(p, ktery)
-	Sit.zprava("Partak"):FireServer("trik", ktery)
+	if not (priKlepnuti and priKlepnuti()) then
+		Partak.predved()
+	end
 end
 
 function Partak.start()
@@ -748,8 +841,14 @@ function Partak.start()
 			prehled(ted, kamera)
 			vyhody()
 		end
+		local oko = kamera.CFrame.Position
 		for _, p in party do
-			pohnout(p, ted, math.min(dt, 0.1), kamera.CFrame.Position)
+			-- Cizi partaci v dalce se hybou jen dvacetkrat za sekundu (kazdy krok jsou dva paprsky a cely postoj)
+			p.dluh += dt
+			if p.hrac == ja or not p.kresli or p.dluh >= 0.05 or (p.pos - oko).Magnitude < 55 then
+				pohnout(p, ted, math.min(p.dluh, 0.1), oko)
+				p.dluh = 0
+			end
 		end
 	end)
 end

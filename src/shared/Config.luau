@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.35.0",
+	VERZE = "0.36.0",
 
 	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
 	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
@@ -13,6 +13,7 @@ local Config = {
 		LOV = true, -- Egg Hunt: casovany parkour
 		PIRAT = true, -- kapitan trat pokazde priveze a po lovu potopi (false = vsechny tri stoji porad)
 		UTOKY = true, -- naucene utoky mazlicku a Training Dojo
+		PRANI = true, -- hlazeni mazlicku a jejich prani v bubline (Systems/Prani)
 	},
 
 	ZLATO = {
@@ -133,6 +134,8 @@ local Config = {
 		KROPENI = { CENY = { 200, 900, 3000 }, CAS = { 0.85, 0.7, 0.55 } }, -- kolik casu rustu zbyde
 		PUDA = { CENY = { 250, 1000, 3500 }, JIDLO = { 1.25, 1.5, 2 } }, -- nasobek jidla ze sklizne
 		STRASAK = { CENY = { 300, 1200, 4000 }, SANCE = { 0.1, 0.2, 0.3 } }, -- sance na dvojitou sklizen
+		-- Vzacna uroda (24. 12.): server ji vylosuje pri zasazeni. V prumeru +10 % jidla (0,03 x 2 + 0,01 x 4).
+		VZACNE = { obri = { SANCE = 0.03, NASOBEK = 3 }, zlata = { SANCE = 0.01, NASOBEK = 5 } },
 	},
 
 	-- Ostrov hrace (velikosti jsou ve studech)

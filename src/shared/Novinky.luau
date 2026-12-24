@@ -6,6 +6,19 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.36.0",
+		nazev = "Pet Party",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Souboj", nazev = "Battles are a show", popis = "Big entrances, unique moves, new attack cards and a slow-motion final hit!" },
+			{ ikona = "Krizeni", nazev = "Pet your pets", popis = "Press F to cuddle. Pets make wishes too: grant them for XP and gold." },
+			{ ikona = "Farma", nazev = "Living farms", popis = "Crops sway, chickens roam and rare Giant or Golden crops can grow!" },
+			{ ikona = "Sbirka", nazev = "Movie moments", popis = "Hatching, growing up and new islands are now little movies." },
+			{ ikona = "Kniha", nazev = "Collection Book", popis = "Turn the pages, meet every pet at home and see how to get it." },
+			{ ikona = "Plachty", nazev = "Fly your sail", popis = "Try every sail on your own ship before you pick one." },
+		},
+	},
+	{
 		verze = "0.35.0",
 		nazev = "Sunset Isles",
 		den = "Dec 24",

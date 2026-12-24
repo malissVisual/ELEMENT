@@ -1,6 +1,7 @@
 --!strict
 -- Farma (den 9): hrac za zlato zasadi plodinu, ta roste v case a po sklizni da jidlo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Ploty = require(ReplicatedStorage.Shared.Ploty)
@@ -18,7 +19,7 @@ local Partak = require(script.Parent.Partak)
 
 local Farma = {}
 
-local nahoda = Random.new() -- dvojita sklizen se strasakem
+local nahoda = Random.new() -- dvojita sklizen se strasakem a vzacna uroda
 
 local HLINA = Color3.fromRGB(92, 62, 42) -- tmava hlina v brazdach, radky na ni jsou svetlejsi
 
@@ -27,6 +28,17 @@ local function cisloPole(hodnota: unknown): number?
 		return hodnota
 	end
 	return nil
+end
+
+-- Vyroste vzacna uroda? Zkouska ve Studiu: workspace:SetAttribute("VzacnaPlodina", "obri" | "zlata"), nil = los.
+local function losVzacne(): string?
+	if RunService:IsStudio() then
+		local zkouska = workspace:GetAttribute("VzacnaPlodina")
+		if typeof(zkouska) == "string" and Plodiny.VZACNE[zkouska] then
+			return zkouska
+		end
+	end
+	return Plodiny.vylosovat(nahoda:NextNumber())
 end
 
 -- Zasadi plodinu na jednu farmu. Vraci, jestli se to povedlo (stav neposila).
@@ -43,7 +55,7 @@ local function zasit(hrac: Player, data: Data.DataHrace, index: number, plodina:
 	if not Data.pridatZlato(hrac, -plodina.cena) then
 		return false
 	end
-	data.farma[index] = { plodina = plodina.id, hotovo = os.time() + Plodiny.cas(plodina, data.zahony[index]) }
+	data.farma[index] = { plodina = Plodiny.zapsat(plodina.id, losVzacne()), hotovo = os.time() + Plodiny.cas(plodina, data.zahony[index]) }
 	return true
 end
 
@@ -81,7 +93,8 @@ local function sklizet(hrac: Player, data: Data.DataHrace, index: number): boole
 		return false
 	end
 	local farma = data.zahony[index]
-	local jidlo = Plodiny.sklizen(plodina, farma) * (if Passy.ma(hrac, "DVOJITE_JIDLO") then 2 else 1)
+	local _, vzacna = Plodiny.rozlozit(zasazeno.plodina)
+	local jidlo = Plodiny.sklizen(plodina, farma, vzacna) * (if Passy.ma(hrac, "DVOJITE_JIDLO") then 2 else 1)
 	-- Strasak: obcas je sklizen dvojita. Atribut je jen pro oslavu u pocitadla (Controllers/Sber).
 	local sance = Plodiny.sanceDvojite(farma)
 	if sance > 0 and nahoda:NextNumber() < sance then
@@ -133,23 +146,41 @@ local function sebratVse(hrac: Player, habitat: unknown)
 	end
 end
 
--- Co na zahonu prave roste a v jake fazi. Podle toho se pozna, ze je cas rostliny vymenit.
-local function stavPole(pole: Data.Pole, farma: any, ted: number): (Plodiny.Plodina?, number, string)
+-- Co na zahonu prave roste a v jake fazi ("dyne:3", vzacna "dyne:3:zlata"). Podle toho se pozna, ze je cas
+-- rostliny vymenit. Vzacna uroda se prozradi az s prvnim plodem.
+local function stavPole(pole: Data.Pole, farma: any, ted: number): (Plodiny.Plodina?, number, string, string?)
 	local plodina = Plodiny.najit(pole.plodina)
 	if not plodina then
-		return nil, 0, ""
+		return nil, 0, "", nil
 	end
 	local faze = Uroda.faze(Plodiny.cas(plodina, farma), pole.hotovo, ted)
-	return plodina, faze, `{plodina.id}:{faze}`
+	local _, vzacna = Plodiny.rozlozit(pole.plodina)
+	if vzacna and faze >= Uroda.ROSTE then
+		return plodina, faze, `{plodina.id}:{faze}:{vzacna}`, vzacna
+	end
+	return plodina, faze, `{plodina.id}:{faze}`, nil
+end
+
+-- Vybava farmy. Pod obri plodinou se postrikovac a kompost nekresli.
+local function vybavit(vybava: Instance, misto: CFrame, farma: any, obri: boolean)
+	vybava:SetAttribute("Obri", obri)
+	Uroda.vybava(vybava, misto, farma, obri)
 end
 
 -- Postavi rostliny do slozky zahonu a poznaci si, v jakem stavu jsou
 local function osadit(uroda: Instance, misto: CFrame, pole: Data.Pole, farma: any, ted: number)
-	local plodina, faze, stav = stavPole(pole, farma, ted)
+	local plodina, faze, stav, vzacna = stavPole(pole, farma, ted)
 	uroda:SetAttribute("Stav", stav)
 	if plodina then
-		Uroda.osadit(uroda, misto, plodina, faze)
+		Uroda.osadit(uroda, misto, plodina, faze, vzacna)
 	end
+end
+
+-- Kdy plodina dozraje a jak dlouho roste: klient podle toho kresli rust plynule (Controllers/Farmy)
+local function casRustu(uroda: Instance, pole: Data.Pole, farma: any)
+	local plodina = Plodiny.najit(pole.plodina)
+	uroda:SetAttribute("Do", if plodina then pole.hotovo else nil)
+	uroda:SetAttribute("Cas", if plodina then Plodiny.cas(plodina, farma) else nil)
 end
 
 -- Farmy stoji tam, kam je hrac postavil. Kazda ma vzadu domecek podle urovne (Dum_i s atributem
@@ -206,7 +237,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		Uroda.radky(model, misto, Plodiny.stupen(kde, "puda"))
 		local cedule = Instance.new("Model")
 		cedule.Name = "Cedule_" .. i
-		cedule:SetAttribute("Plodina", pole.plodina)
+		cedule:SetAttribute("Plodina", (Plodiny.rozlozit(pole.plodina)))
 		Uroda.cedule(cedule, misto, Plodiny.najit(pole.plodina))
 		cedule.Parent = model
 
@@ -219,11 +250,13 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 
 		local vybava = Instance.new("Model")
 		vybava.Name = "Vybava_" .. i
-		Uroda.vybava(vybava, misto, kde)
+		local _, _, _, vzacna = stavPole(pole, kde, ted)
+		vybavit(vybava, misto, kde, vzacna == "obri")
 		vybava.Parent = model
 
 		local uroda = Instance.new("Model")
 		uroda.Name = "Uroda_" .. i
+		casRustu(uroda, pole, kde)
 		osadit(uroda, misto, pole, kde, ted)
 		uroda.Parent = model
 	end
@@ -241,14 +274,20 @@ function prerust(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	for i, pole in data.farma do
 		local kde = data.zahony[i]
 		local cedule = model:FindFirstChild("Cedule_" .. i)
-		if kde and cedule and cedule:GetAttribute("Plodina") ~= pole.plodina then
+		if kde and cedule and cedule:GetAttribute("Plodina") ~= (Plodiny.rozlozit(pole.plodina)) then
 			cedule:ClearAllChildren()
-			cedule:SetAttribute("Plodina", pole.plodina)
+			cedule:SetAttribute("Plodina", (Plodiny.rozlozit(pole.plodina)))
 			Uroda.cedule(cedule, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r), Plodiny.najit(pole.plodina))
 		end
 		local uroda = model:FindFirstChild("Uroda_" .. i)
 		if kde and uroda then
-			local _, _, stav = stavPole(pole, kde, ted)
+			local _, _, stav, vzacna = stavPole(pole, kde, ted)
+			casRustu(uroda, pole, kde)
+			local vybava = model:FindFirstChild("Vybava_" .. i)
+			if vybava and vybava:GetAttribute("Obri") ~= (vzacna == "obri") then
+				vybava:ClearAllChildren()
+				vybavit(vybava, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r), kde, vzacna == "obri")
+			end
 			if uroda:GetAttribute("Stav") ~= stav then
 				uroda:ClearAllChildren()
 				osadit(uroda, Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r), pole, kde, ted)

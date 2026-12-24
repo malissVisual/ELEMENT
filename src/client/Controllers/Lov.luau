@@ -3,9 +3,9 @@
 -- Mezi lovy je nahore jen maly stitek s dalsi trati a odpoctem. Jak se u brany zacnou schazet hraci,
 -- prijede vetsi pruh s vejcem a tlacitkem Join, ktere jede stejnou cestou jako tlacitko Harbor (zprava Cestovat).
 -- Pruh jde zavrit, pak do dalsiho lovu zustane jen stitek. V pristavu je misto nej ukazatel lobby (BlackwakeGui).
+-- Kdy se pozvanka a zprava o vitezi vejdou nahoru k ostatnim pruhum, rozhoduje client/Pruhy.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Course = require(ReplicatedStorage.Shared.Blackwake)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
@@ -14,7 +14,7 @@ local Rozvrh = require(ReplicatedStorage.Shared.Lov)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
-local Okna = require(script.Parent.Parent.Okna)
+local Pruhy = require(script.Parent.Parent.Pruhy)
 local Stavba = require(script.Parent.Parent.Stavba)
 
 local Text = Texty.BLACKWAKE
@@ -89,15 +89,12 @@ function Lov.start()
 	-- 420 x 66 jednotek. Pri nejmensim meritku 0,72 maji obe tlacitka na dotyk aspon 44 px.
 	local pruh = Instance.new("Frame")
 	pruh.Name = "Invite"
-	pruh.AnchorPoint = Vector2.new(0.5, 0)
 	pruh.Size = UDim2.fromOffset(420, 66)
 	pruh.BackgroundColor3 = TMAVA
-	pruh.Visible = false
 	pruh.Parent = gui
 	zaoblit(pruh, 14)
 	local pruhOkraj = okraj(pruh, ZLATA)
-	local pruhMera = Instance.new("UIScale")
-	pruhMera.Parent = pruh
+	local pozvanka = Pruhy.novy(gui, pruh, 80)
 	local vejce = Obrazky.misto(pruh, UDim2.fromOffset(34, 33), 58)
 	local nadpis = napis(pruh, "Title", UDim2.fromOffset(68, 4), UDim2.fromOffset(182, 24), 22, KREM)
 	local popis = napis(pruh, "Egg", UDim2.fromOffset(68, 27), UDim2.fromOffset(182, 19), 17, KREM)
@@ -111,21 +108,16 @@ function Lov.start()
 	-- Kratka zprava pro cely server: kdo dobehl prvni
 	local zprava = Instance.new("Frame")
 	zprava.Name = "First"
-	zprava.AnchorPoint = Vector2.new(0.5, 0)
 	zprava.Size = UDim2.fromOffset(420, 40)
 	zprava.BackgroundColor3 = TMAVA
-	zprava.Visible = false
 	zprava.Parent = gui
 	zaoblit(zprava, 12)
 	okraj(zprava, ZLATA)
 	local zpravaText = napis(zprava, "Label", UDim2.fromOffset(10, 4), UDim2.fromOffset(400, 32), 20, KREM)
-	local zpravaMera = Instance.new("UIScale")
-	zpravaMera.Parent = zprava
+	local vitez = Pruhy.novy(gui, zprava, 0)
 
 	local zavreny = -1 -- poradi lovu, jehoz pruh uz hrac zavrel
-	local varovaniDo, zpravaDo = 0, 0
-	local venku = false -- pruh je vysunuty
-	local animace: Tween? = nil
+	local varovaniDo = 0
 	-- Novacek ma nejdriv vylihnout prvniho mazlicka, pozvanka na lov by ho odvedla od zacatku
 	local novacek = true
 	Sit.zprava("Stav").OnClientEvent:Connect(function(stav: { startHotov: boolean?, tvorove: { any }? })
@@ -136,25 +128,6 @@ function Lov.start()
 	local function zaneprazdneny(): boolean
 		local kamera = workspace.CurrentCamera
 		return Stavba.poklada() or (kamera ~= nil and kamera.CameraType == Enum.CameraType.Scriptable)
-	end
-
-	-- Spodek HUDu uprostred nahore: rada (Hud) nebo jen horni lista. Cte se, nic se v ni nemeni.
-	local function podHudem(meritko: number): number
-		local dole = 66 * meritko
-		local hud = plocha:FindFirstChild("Hud")
-		local rada = hud and hud:FindFirstChild("Rada", true)
-		if rada and rada:IsA("GuiObject") and rada.Visible then
-			dole = math.max(dole, rada.AbsolutePosition.Y - gui.AbsolutePosition.Y + rada.AbsoluteSize.Y + 6)
-		end
-		return dole
-	end
-
-	-- Vysoky panel vybehu nebo jine okno pres stred obrazovky: pruh by pod nim jen prekazel
-	local function zakryto(ram: GuiObject): boolean
-		local panel = hrac:GetAttribute("PanelVybehu")
-		if typeof(panel) ~= "Rect" then return false end
-		local od, velikost = ram.AbsolutePosition, ram.AbsoluteSize
-		return od.X < panel.Max.X and od.X + velikost.X > panel.Min.X and od.Y < panel.Max.Y and od.Y + velikost.Y > panel.Min.Y
 	end
 
 	jit.Activated:Connect(function()
@@ -169,9 +142,12 @@ function Lov.start()
 	end)
 	Sit.zprava("Blackwake").OnClientEvent:Connect(function(akce: string, hodnota: any)
 		if akce ~= "first" then return end
+		-- Vitez vidi svuj cas v ukazateli trati, druhy pruh s tymz by jen prekazel
+		if hodnota.name == hrac.DisplayName then return end
 		local trat = Text.courses[hodnota.id]
-		zpravaText.Text = Text.first(hodnota.name, if trat then trat.title else "", Rozvrh.time(hodnota.time))
-		zpravaDo = os.clock() + 6
+		Pruhy.ohlasit(vitez, 6, function()
+			zpravaText.Text = Text.first(hodnota.name, if trat then trat.title else "", Rozvrh.time(hodnota.time))
+		end, 25)
 	end)
 
 	local function obnovit()
@@ -183,7 +159,6 @@ function Lov.start()
 		local jmeno = Text.courses[trat.id].title
 		local barva = vzacnost.barva
 		local meritko = math.clamp(math.min(rozmer.X / 790, rozmer.Y / 500), 0.25, 1) -- stejne jako Hud
-		local velke = math.clamp(meritko, 0.72, 1)
 
 		local builder = plocha:FindFirstChild("IslandBuilder")
 		local stavi = builder ~= nil and builder:IsA("ScreenGui") and builder.Enabled
@@ -202,8 +177,6 @@ function Lov.start()
 		stitekOkraj.Color = barva
 		stitekText.Text = if stav.phase == "open" then `{jmeno}  {Text.open}  {cisloCasu}` else `{jmeno}  {cisloCasu}`
 
-		local dole = podHudem(meritko)
-		pruhMera.Scale, zpravaMera.Scale = velke, velke
 		pruhOkraj.Color = barva
 		Obrazky.portret(vejce, trat.egg, true)
 		nadpis.Text = jmeno
@@ -211,27 +184,8 @@ function Lov.start()
 		popis.TextColor3 = barva:Lerp(KREM, 0.25)
 		cas.Text = if os.clock() < varovaniDo then Text.busy elseif stav.phase == "open" then `{Text.open}  {cisloCasu} {Text.left}` else `{Text.opens} {cisloCasu}`
 
-		local kde = UDim2.new(0.5, 0, 0, dole)
-		local chci = ukazat and bezi and zavreny ~= stav.nextIndex and not Okna.jeOtevrene() and not zakryto(pruh)
-		if chci and not venku then
-			venku = true
-			pruh.Position = UDim2.new(0.5, 0, 0, -90)
-			pruh.Visible = true
-			animace = TweenService:Create(pruh, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = kde })
-			if animace then animace:Play() end
-		elseif not chci and venku then
-			venku = false
-			if animace then animace:Cancel() end
-			pruh.Visible = false
-		elseif venku and (not animace or animace.PlaybackState ~= Enum.PlaybackState.Playing) then
-			pruh.Position = kde
-		end
-		stitek.Visible = ukazat and not venku and sirka >= 150
-
-		-- V pristavu lezi zprava pod ukazatelem lobby (BlackwakeGui: 56 vysoky, zacina na 69)
-		local pod = if hrac:GetAttribute("VPristavu") == true then 130 * math.max(meritko, 0.72) elseif venku then dole + 72 * velke else dole
-		zprava.Position = UDim2.new(0.5, 0, 0, pod)
-		zprava.Visible = os.clock() < zpravaDo and not stavi and not scena
+		pozvanka.chci = ukazat and bezi and zavreny ~= stav.nextIndex
+		stitek.Visible = ukazat and not pozvanka.videt and sirka >= 150
 	end
 	while true do
 		obnovit()

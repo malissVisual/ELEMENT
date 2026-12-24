@@ -40,8 +40,37 @@ function Plodiny.misto(pole: number): Vector3
 	return STARE_ZAHONY[(pole - 1) % #STARE_ZAHONY + 1]
 end
 
+-- Vzacna uroda (24. 12.): obri nebo zlata plodina. Je zapsana rovnou v poli `plodina` profilu za znamenkem
+-- plus ("dyne+zlata"), takze nepotrebuje nove pole a stare profily plati. Losuje ji server pri zasazeni.
+export type Vzacna = { SANCE: number, NASOBEK: number }
+Plodiny.VZACNE = (Config.FARMA.VZACNE :: any) :: { [string]: Vzacna }
+
+-- "dyne+zlata" -> "dyne", "zlata"; "dyne" -> "dyne", nil
+function Plodiny.rozlozit(zapis: string): (string, string?)
+	local id, vzacna = string.match(zapis, "^(%a+)%+(%a+)$")
+	if id and vzacna and Plodiny.VZACNE[vzacna] then
+		return id, vzacna
+	end
+	return zapis, nil
+end
+
+function Plodiny.zapsat(id: string, vzacna: string?): string
+	return if vzacna then `{id}+{vzacna}` else id
+end
+
+-- los = nahodne cislo 0 az 1. Vraci druh vzacne urody, nebo nil (vetsinou).
+function Plodiny.vylosovat(los: number): string?
+	if los < Plodiny.VZACNE.zlata.SANCE then
+		return "zlata"
+	elseif los < Plodiny.VZACNE.zlata.SANCE + Plodiny.VZACNE.obri.SANCE then
+		return "obri"
+	end
+	return nil
+end
+
+-- Najde plodinu podle id i podle zapisu z pole farmy (vcetne vzacne)
 function Plodiny.najit(id: string): Plodina?
-	return podleId[id]
+	return podleId[(Plodiny.rozlozit(id))]
 end
 
 -- Uroven farmy z profilu nebo ze stavu, ktery dostal klient. Farma ulozena pred urovnemi pole
@@ -129,9 +158,10 @@ function Plodiny.cas(plodina: Plodina, farma: any): number
 	return math.max(1, math.ceil(plodina.cas * Plodiny.ucinek("kropeni", Plodiny.stupen(farma, "kropeni"))))
 end
 
--- Kolik jidla da jedna sklizen na teto farme (bez passu a bez strasaka)
-function Plodiny.sklizen(plodina: Plodina, farma: any): number
-	return math.floor(plodina.jidlo * Plodiny.ucinek("puda", Plodiny.stupen(farma, "puda")) + 0.5)
+-- Kolik jidla da jedna sklizen na teto farme (bez passu a bez strasaka). vzacna = "obri", "zlata" nebo nil.
+function Plodiny.sklizen(plodina: Plodina, farma: any, vzacna: string?): number
+	local popis = if vzacna then Plodiny.VZACNE[vzacna] else nil
+	return math.floor(plodina.jidlo * Plodiny.ucinek("puda", Plodiny.stupen(farma, "puda")) + 0.5) * (if popis then popis.NASOBEK else 1)
 end
 
 -- Sance, ze sklizen bude dvojita (0 az 1)

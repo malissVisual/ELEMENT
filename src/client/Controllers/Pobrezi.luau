@@ -23,6 +23,7 @@ local PREHLED = 0.5
 local PENA = 2 -- o kolik studu saha pena za pisek
 local MELCINA = 6.5 -- a melcina
 local DOSAH_VLN = 170 -- dal od kamery se pena nehybe
+local DOSAH_PRUHU = 80 -- a pruh, jehoz okraj je od ni dal nez tolik studu (zmena velikosti dilu je draha)
 local NEJVIC_VLN = 60
 local ROZKMIT = 0.8 -- o kolik studu se okraj peny vysouva a zasouva
 local KROK_VLN = 1 / 15
@@ -159,8 +160,16 @@ local function prehled(oko: Vector3)
 		end
 	end
 	if vybrany then
-		for n = 1, math.min(#vybrany.pena, NEJVIC_VLN) do
-			vlni[n] = vybrany.pena[n]
+		-- Pruh ma okraj na dvou brezich; hybe se, jen kdyz je kamera aspon k jednomu blizko
+		for _, p in vybrany.pena do
+			local m = p.cf:PointToObjectSpace(oko)
+			local kBrehu = math.abs(math.abs(m.Z) - p.velikost.Z / 2)
+			if m.X * m.X + kBrehu * kBrehu < DOSAH_PRUHU * DOSAH_PRUHU then
+				table.insert(vlni, p)
+				if #vlni >= NEJVIC_VLN then
+					break
+				end
+			end
 		end
 	end
 end

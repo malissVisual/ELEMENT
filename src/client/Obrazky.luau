@@ -67,9 +67,15 @@ vzory.Omraceni = "......#####/.....#yyy#/....#yyy#/...#yyy#/..#yyyy###/.#yyyyyyy
 vzory.Posila = ".....##/....#oo#/...#oyyo#/..#oyyyyo#/.#oyyyyyyo#/#oooyyyyooo#/####oyyo####/...#oyyo#/...#oyyo#/...######/...#oyyo#/...######"
 vzory.Dojo = "############/#rrrrrrrrrr#/.##########/..#r#..#r#/.##########/.#pppppppp#/.##########/..#r#..#r#/..#r#..#r#/..#r#..#r#/..#r#..#r#/..###..###"
 vzory.Plamen = vzory.Ohen
+-- Prani mazlicku (24. 12.): bota v behu a nota
+vzory.Beh = "/...###/..#rrr#/..#rrrr##/s.#rrwrr###/..#rrrwrrrr#/ss#rrrrrrrr#/..#wwwwwwww#/s.#ssssssss#/..##########"
+vzory.Tanec = "....########/....#uuuuuu#/....#u####u#/....#u#..#u#/....#u#..#u#/....#u#..#u#/.####u#.##u#/#uuuuu##uuu#/#uwuuu##uwu#/#uuuu#.#uuu#/.####...###"
 -- Hvezda urovne, kterou dum farmy jeste nema (stejny tvar jako Passy, jen seda)
 local seda = string.gsub(vzory.Passy, "[wyo]", "n")
 vzory.HvezdaNe = seda
+-- Koruna zlate knihy, dokud sbirka neni cela
+local sedaKoruna = string.gsub(vzory.Koruna, "[yor]", "n")
+vzory.KorunaNe = sedaKoruna
 
 function Obrazky.misto(rodic: GuiObject, pozice: UDim2, velikost: number): Frame
 	local f = Instance.new("Frame")

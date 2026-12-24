@@ -2,7 +2,7 @@
 -- Okno Battle podle navrhu z Figmy (24. 12.): vyber bojovnika. Nahore arena, kde proti sobe stoji hracuv
 -- mazlicek a dalsi souper z pribehu, dychaji a rvou na sebe. Dole rada mazlicku serazena podle toho, kdo
 -- ma nejlepsi sanci; zelena karta ma vyhodu zivlu, cervena nevyhodu (stejny vypocet jako na serveru).
--- Samotny souboj zustava v pruhu u dolniho okraje (Hud.postavitSouboj).
+-- Samotny souboj se ovlada kartami pres obrazovku (client/PruhSouboje) a hraje v arene (Controllers/Zapas).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 

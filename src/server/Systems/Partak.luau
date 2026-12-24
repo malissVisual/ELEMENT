@@ -17,6 +17,12 @@ local posledniXp: { [Player]: { [string]: number } } = {}
 type Chuze = { kde: Vector3?, draha: number, od: number }
 local chuze: { [Player]: Chuze } = {}
 local ceka: { [Player]: boolean } = {}
+local poTriku: { (hrac: Player) -> () } = {}
+
+-- funkce(hrac), kdyz partak predvedl trik (Systems/Prani)
+function Partak.poTriku(funkce: (hrac: Player) -> ())
+	table.insert(poTriku, funkce)
+end
 
 local function zverejnit(hrac: Player, data: Data.DataHrace)
 	for _, tvor in data.tvorove do
@@ -150,6 +156,9 @@ function Partak.start()
 			if hrac:GetAttribute("PartakId") and ted - (posledniTrik[hrac] or 0) >= Pravidla.MEZI_TRIKY - 0.2 then
 				posledniTrik[hrac] = ted
 				zprava:FireAllClients(hrac, "trik", cislo)
+				for _, funkce in poTriku do
+					funkce(hrac)
+				end
 			end
 		end
 	end)

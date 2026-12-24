@@ -99,6 +99,12 @@ local function cislo(misto: Vector3, text: string, barva: Color3, sirka: number?
 	TweenService:Create(napis, mizet, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 end
 
+-- Jednorazove castice a cislo pouziva i Controllers/Farmy
+function Efekty.castice(misto: Vector3, c: Castice)
+	vypustit(kotva(misto, 2), c)
+end
+Efekty.cislo = cislo
+
 -- Obsah ostrova mistniho hrace (habitaty a mazlicci), nebo nil, kdyz jeste neni videt
 local function mujObsah(): Instance?
 	local ostrovy = workspace:FindFirstChild("Ostrovy")

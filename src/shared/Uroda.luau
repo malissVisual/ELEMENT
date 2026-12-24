@@ -28,6 +28,9 @@ Uroda.DELKA_RADKU = 4.2
 Uroda.STRED_RADKU = -1.2 -- mistni Z stredu radku: pole saha od -3,3 po 0,9
 -- Na kazdem radku roste jedna rostlina, stridave vpredu a vzadu
 Uroda.MISTA = { Vector3.new(-2.4, 0, -2), Vector3.new(0, 0, -0.5), Vector3.new(2.4, 0, -2) }
+-- Obri plodina (Plodiny.VZACNE) roste jedina uprostred pole, mezi cedulkou a strasakem
+Uroda.MISTO_OBRA = Vector3.new(-0.2, 0, -1.5)
+Uroda.MERA_OBRA = 1.9
 -- Cedulka stoji na konci leveho radku pred domkem a diva se k brance
 Uroda.CEDULE = Vector3.new(-2.6, 0, 0.5)
 Uroda.DOMEK_OD = 0.9 -- od tohoto mistniho Z dozadu patri pudorys domku (vcetne presahu strechy)
@@ -48,6 +51,7 @@ local BARVY: { [string]: Color3 } = {
 	slupka = rgb(150, 200, 90),
 	zlata = rgb(255, 214, 92),
 }
+local ZLATY_PLOD = rgb(255, 200, 44)
 
 -- Jeden dil rostliny. x a z = posun od stredu rostliny, y = spodek dilu nad hrebenem radku.
 -- barva = klic z BARVY, "plod" = barva plodiny, "seminko" = jeji svetly odstin.
@@ -128,6 +132,32 @@ local function model(id: string, faze: number): { Dil }
 	return faze4[math.clamp(faze, 1, #faze4)]
 end
 
+-- Kde na poli stoji rostliny (obri je jen jedna)
+function Uroda.mistaRostlin(vzacna: string?): { Vector3 }
+	return if vzacna == "obri" then { Uroda.MISTO_OBRA } else Uroda.MISTA
+end
+
+-- Vyska rostliny nad hrebenem radku
+function Uroda.vyska(id: string, faze: number, vzacna: string?): number
+	local vrch = 0
+	for _, dil in model(id, faze) do
+		vrch = math.max(vrch, dil.y + dil.sy)
+	end
+	return vrch * (if vzacna == "obri" and faze >= Uroda.ROSTE then Uroda.MERA_OBRA else 1)
+end
+
+-- Meritko rostliny uvnitr faze, aby rostla plynule: faze zacina tak vysoka, jak skoncila ta predchozi.
+-- podil = kolik casu rustu uz ubehlo (0 az 1).
+function Uroda.mera(id: string, faze: number, podil: number, vzacna: string?): number
+	if faze >= Uroda.ZRALA then
+		return 1
+	end
+	local od = if faze == Uroda.SEMINKO then 0 elseif faze == Uroda.VYHONEK then Uroda.OD_VYHONKU else Uroda.OD_PLODU
+	local po = if faze == Uroda.SEMINKO then Uroda.OD_VYHONKU elseif faze == Uroda.VYHONEK then Uroda.OD_PLODU else 1
+	local start = if faze == Uroda.SEMINKO then 0.55 else math.clamp(Uroda.vyska(id, faze - 1) / Uroda.vyska(id, faze, vzacna), 0.4, 0.95)
+	return start + (1 - start) * math.clamp((podil - od) / (po - od), 0, 1)
+end
+
 -- Kolik dilu ma plodina na jednom zahonu v dane fazi
 function Uroda.dilu(id: string, faze: number): number
 	return #Uroda.MISTA * #model(id, faze)
@@ -154,8 +184,35 @@ function Uroda.cedule(rodic: Instance, misto: CFrame, plodina: Plodiny.Plodina?)
 end
 
 -- Rostliny jedne plodiny v dane fazi. misto = stred zahonu na povrchu travy.
-function Uroda.osadit(rodic: Instance, misto: CFrame, plodina: Plodiny.Plodina, faze: number)
+-- vzacna = "obri" (jedna velka) nebo "zlata" (zlate plody, zlatave listy a hvezda); ukaze se od faze ROSTE.
+function Uroda.osadit(rodic: Instance, misto: CFrame, plodina: Plodiny.Plodina, faze: number, vzacna: string?)
 	local zem = Uroda.VRCH_ZAHONU + Uroda.HREBEN
+	local druh = if faze >= Uroda.ROSTE then vzacna else nil
+	if druh == "obri" then
+		local m = Uroda.MERA_OBRA
+		for _, dil in model(plodina.id, faze) do
+			local barva = if dil.barva == "plod" then plodina.barva else BARVY[dil.barva] or BARVY.list
+			local cf = misto * CFrame.new(Uroda.MISTO_OBRA.X + dil.x * m, zem + (dil.y + dil.sy / 2) * m, Uroda.MISTO_OBRA.Z + dil.z * m)
+			ozdoba(Studs.dil(rodic, dil.jmeno, cf, Vector3.new(dil.sx, dil.sy, dil.sz) * m, barva))
+		end
+		return
+	elseif druh == "zlata" then
+		local vrch = Uroda.vyska(plodina.id, faze)
+		for _, kde in Uroda.MISTA do
+			for _, dil in model(plodina.id, faze) do
+				local plod = dil.barva == "plod" or dil.barva == "nezraly" or dil.barva == "slupka"
+				local barva = if plod then ZLATY_PLOD else (BARVY[dil.barva] or BARVY.list):Lerp(BARVY.zlata, 0.45)
+				local cf = misto * CFrame.new(kde.X + dil.x, zem + dil.y + dil.sy / 2, kde.Z + dil.z)
+				local p = Studs.dil(rodic, dil.jmeno, cf, Vector3.new(dil.sx, dil.sy, dil.sz), barva)
+				p.Reflectance = if plod then 0.2 else 0
+				ozdoba(p)
+			end
+			local hvezda = Studs.dil(rodic, "Star", misto * CFrame.new(kde.X, zem + vrch + 0.45, kde.Z) * CFrame.Angles(0, 0, math.rad(45)), Vector3.new(0.5, 0.5, 0.3), BARVY.zlata)
+			hvezda.Material = Enum.Material.Neon
+			ozdoba(hvezda)
+		end
+		return
+	end
 	for _, kde in Uroda.MISTA do
 		for _, dil in model(plodina.id, faze) do
 			local barva = if dil.barva == "plod"
@@ -185,6 +242,7 @@ local SLAMA = rgb(206, 176, 96)
 local BEDNA = rgb(170, 128, 84)
 local KOV = rgb(150, 150, 156)
 local STODOLA = rgb(150, 74, 58)
+local CERVENA = rgb(198, 64, 52)
 local VRATA = rgb(104, 52, 42)
 local SINDEL = rgb(96, 60, 44)
 local SUD = rgb(156, 104, 62)
@@ -213,12 +271,15 @@ local DOMKY: { { Kus } } = {
 		k("ShedDoor", -0.3, 1.27, 0, 2.1, 1, 0.1, TMAVE_DREVO),
 		k("ShedRoof", -0.3, 2.3, 2.9, 3.2, 4.2, 2.6, SLAMA),
 		k("ShedRoof", -0.3, 2.95, 3.2, 3.5, 4.2, 1.3, SLAMA),
+		k("ShedWindow", -1.55, 1.27, 1.2, 2, 0.7, 0.1, SKLO),
+		k("Chimney", 1.1, 2.9, 3.5, 4.5, 0.5, 0.5, KOV),
+		k("ChimneyCap", 1.1, 2.9, 4.5, 4.7, 0.75, 0.75, OBRUC),
 		k("Crate", 2.5, 2.5, 0, 1.2, 1.2, 1.2, BEDNA),
 		k("ToolHandle", -2.75, 1.9, 0, 2.2, 0.25, 0.25, TMAVE_DREVO),
 		k("ToolHead", -2.75, 1.9, 2.2, 2.5, 0.8, 0.25, KOV),
 	},
 	{
-		k("BarnWall", -0.7, 2.35, 0, 3, 4.6, 2.1, STODOLA, true),
+		k("BarnWall", -0.7, 2.35, 0, 3, 4.6, 2.1, CERVENA, true),
 		k("BarnDoor", -0.7, 1.27, 0, 2.3, 1.8, 0.1, VRATA),
 		k("BarnTrim", -0.7, 1.25, 2.3, 2.55, 2.2, 0.14, KREM),
 		k("BarnTrim", -0.7, 1.24, 0, 2.3, 0.14, 0.14, KREM),
@@ -227,6 +288,16 @@ local DOMKY: { { Kus } } = {
 		k("BarnRoof", -0.7, 2.35, 3, 3.45, 5.2, 2.8, SINDEL),
 		k("BarnRoof", -0.7, 2.35, 3.45, 3.9, 5.2, 1.9, SINDEL),
 		k("BarnRoof", -0.7, 2.35, 3.9, 4.35, 5.2, 1, SINDEL),
+		-- Vikyr na seno, komin a cerpadlo s vetrnikem nad sudem
+		k("BarnLoft", -0.7, 1.6, 3, 4.6, 1.8, 1.4, CERVENA),
+		k("BarnWindow", -0.7, 0.87, 3.4, 4.3, 0.9, 0.1, SKLO),
+		k("BarnLoftRoof", -0.7, 1.6, 4.6, 5, 2.4, 1.9, SINDEL),
+		k("Chimney", -2.7, 2.9, 3.45, 5, 0.6, 0.6, KOV),
+		k("ChimneyCap", -2.7, 2.9, 5, 5.2, 0.8, 0.8, OBRUC),
+		k("PumpTower", 2.7, 2.4, 1.5, 5.8, 0.45, 0.45, BILA),
+		k("PumpHub", 2.7, 2, 5.2, 5.6, 0.4, 0.5, OBRUC),
+		k("PumpSail", 2.7, 1.72, 4.1, 6.7, 0.5, 0.12, KREM),
+		k("PumpSail", 2.7, 1.7, 5.15, 5.65, 2.6, 0.12, KREM),
 		k("Barrel", 2.7, 2.4, 0, 1.5, 1.3, 1.3, SUD),
 		k("BarrelBand", 2.7, 2.4, 0.9, 1.1, 1.4, 1.4, OBRUC),
 	},
@@ -274,6 +345,8 @@ local DOMKY: { { Kus } } = {
 		k("SiloBand", 2.4, 2.4, 4.2, 4.4, 1.9, 1.9, BRIDLICE),
 		k("SiloCap", 2.4, 2.4, 6.2, 6.6, 2.2, 2.2, ZLATO),
 		k("SiloTip", 2.4, 2.4, 6.6, 7.1, 1.2, 1.2, ZLATO),
+		k("VanePole", 2.4, 2.4, 7.1, 8.3, 0.2, 0.2, OBRUC),
+		k("Vane", 2.75, 2.4, 7.8, 8.15, 1.2, 0.15, ZLATO),
 	},
 	{
 		k("EstateBase", -1.1, 2.3, 0, 0.6, 4.6, 2.2, TMAVY_KAMEN),
@@ -294,6 +367,8 @@ local DOMKY: { { Kus } } = {
 		k("EstateWindow", -1.1, 1.47, 7.3, 8.1, 0.8, 0.1, SVETLO),
 		k("EstateRoof", -1.1, 2.3, 8.4, 8.9, 2.6, 2.2, ZLATO),
 		k("EstateRoof", -1.1, 2.3, 8.9, 9.4, 1.4, 1.2, ZLATO),
+		k("Chimney", -3, 2.9, 6.5, 8.2, 0.8, 0.8, TMAVY_KAMEN),
+		k("ChimneyCap", -3, 2.9, 8.2, 8.45, 1, 1, OBRUC),
 		k("FlagPole", -1.1, 2.3, 9.4, 11, 0.2, 0.2, OBRUC),
 		k("Flag", -0.45, 2.3, 10.2, 11, 1.1, 0.15, KVET),
 		-- Vetrny mlyn: lopaty jsou pred vezi, vysoko nad polem
@@ -437,8 +512,12 @@ local function kapky(hlavice: Instance, stupen: number)
 end
 
 -- Vybava jedne farmy. farma = zaznam ze zahony (stupne v polich kropeni, puda a strasak).
-function Uroda.vybava(rodic: Instance, misto: CFrame, farma: any)
+-- obri = na poli roste obri plodina: postrikovac a kompost jsou pod ni a nekresli se. jen = id jedine vybavy.
+function Uroda.vybava(rodic: Instance, misto: CFrame, farma: any, obri: boolean?, jen: string?)
 	for id, stupne in VYBAVA do
+		if (jen and jen ~= id) or (obri and id ~= "strasak") then
+			continue
+		end
 		local stupen = Plodiny.stupen(farma, id)
 		local kusy = stupne[stupen]
 		if kusy then

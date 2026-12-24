@@ -26,12 +26,15 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
+local Farmy = require(script.Parent.Farmy)
 local Hud = require(script.Parent.Hud)
 local Vyloha = require(script.Parent.Vyloha)
+local Zvuky = require(script.Parent.Zvuky)
 local Klik = require(script.Parent.Parent.Klik)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local Stavba = require(script.Parent.Parent.Stavba)
+local ZivaFarma = require(script.Parent.Parent.ZivaFarma)
 
 local Sber = {}
 
@@ -70,6 +73,7 @@ type Chci = {
 	podpis: string, -- druh ikony a co ukazuje; kdyz se zmeni, ikona se postavi znovu
 	druh: string, -- "plod" | "seminko" | "cas" | "vejce"
 	id: string, -- id plodiny nebo druhu mazlicka
+	vzacna: string?, -- "obri" nebo "zlata" uroda (Plodiny.VZACNE)
 	misto: Vector3, -- spodek ikony
 	moje: boolean,
 	akce: (() -> ())?,
@@ -368,6 +372,14 @@ local function stiskNadGui(): boolean
 	return false
 end
 
+-- Sklizena obri nebo zlata uroda: znelka a stitek u pocitadla (kolik jidla da, rozhodl server)
+local function oslavitVzacnou(vzacna: string?)
+	if vzacna then
+		Zvuky.hrat("vzacnaSklizen")
+		stitek("Jidlo", Texty.vzacnaSklizen(vzacna, Plodiny.VZACNE[vzacna].NASOBEK), if vzacna == "zlata" then rgb(255, 222, 77) else rgb(170, 255, 140), 2)
+	end
+end
+
 local function spustit(klic: string)
 	local ik = ikony[klic]
 	if not ik or not ik.chci.akce or not povoleno() then
@@ -378,7 +390,20 @@ local function spustit(klic: string)
 	akce()
 	if c.druh == "plod" then
 		klikl.Jidlo = os.clock()
-		prilet(c.id, KOLIK[c.id] or 3, ik.zaklad.Position + Vector3.new(0, 1, 0), "Jidlo")
+		-- Plody vyskoci z farmy a doleti k hraci (Controllers/Farmy), od nej kazdy leti dal k pocitadlu.
+		-- Kdyz je farma daleko, leti obrazky rovnou od ikony.
+		local ostrov, n = string.match(klic, "^(%d+)/farma/(%d+)$")
+		local dolet = 0
+		if Farmy.sklidit(tonumber(ostrov) or 0, tonumber(n) or 0, nil, function(kde: Vector3)
+			dolet += 1
+			Zvuky.hrat("plod", 1 + 0.07 * dolet)
+			prilet(c.id, 1, kde, "Jidlo")
+		end) then
+			doletne.Jidlo = os.clock() + Farmy.DOLET + 0.66 -- "+N" pocka na posledni plod
+		else
+			prilet(c.id, KOLIK[c.id] or 3, ik.zaklad.Position + Vector3.new(0, 1, 0), "Jidlo")
+		end
+		oslavitVzacnou(c.vzacna)
 		-- Ikona zmizi hned; kdyby server sklizen odmitl, za chvili se vrati
 		skryte[klic] = { podpis = c.podpis, dokdy = os.clock() + 2.5 }
 		zrusit(klic)
@@ -525,8 +550,8 @@ local function postavit(klic: string, c: Chci): Ikona
 
 	local model: Model? = nil
 	if c.druh == "plod" then
-		local plod = Vyloha.plod(c.id)
-		plod:ScaleTo(1.5)
+		local plod = ZivaFarma.plod(c.id, false, c.vzacna)
+		plod:ScaleTo(if c.vzacna == "obri" then 2.2 else 1.5)
 		model = plod
 	elseif c.druh == "vejce" then
 		local druh = Druhy.najit(c.id)
@@ -839,19 +864,21 @@ local function prohlednout()
 			local zem = if zahon and zahon:IsA("BasePart") then zahon.Position + Vector3.new(0, 1.6, 0) else nil
 			-- Majitel vi stav hned ze zpravy Stav, host z atributu rostlin (server ho meni do 3 sekund)
 			local id, zrala = "", false
+			local vzacna: string? = nil
 			local zbyva = 0
 			local pole = if moje and s then s.farma[n] else nil
 			if pole then
-				id = pole.plodina
+				id, vzacna = Plodiny.rozlozit(pole.plodina)
 				zbyva = pole.zbyva - ubehlo
 				zrala = id ~= "" and zbyva <= 0
 			else
 				local uroda = farma:FindFirstChild("Uroda_" .. n)
 				local popis = if uroda then uroda:GetAttribute("Stav") else nil
 				if typeof(popis) == "string" then
-					local plodina, faze = string.match(popis, "^(%a+):(%d+)$")
+					local plodina, faze, druh = string.match(popis, "^(%a+):(%d+):?(%a*)$")
 					id = plodina or ""
 					zrala = faze == "4"
+					vzacna = if druh and Plodiny.VZACNE[druh] then druh else nil
 				end
 			end
 			local plodina = Plodiny.najit(id)
@@ -879,9 +906,10 @@ local function prohlednout()
 			end
 			if plodina and zrala then
 				chci[klic] = {
-					podpis = "plod:" .. id,
+					podpis = `plod:{id}:{vzacna or ""}`,
 					druh = "plod",
 					id = id,
+					vzacna = vzacna,
 					misto = vrch + Vector3.new(0, 1.4, 0),
 					moje = moje,
 					akce = if moje then function()
@@ -1054,15 +1082,18 @@ end
 local function sebranoVse()
 	local muj = hrac:GetAttribute("Ostrov")
 	local letu = 0
+	local vzacna: string? = nil
 	for klic, ik in ikony do
 		if ik.chci.druh == "plod" and ik.chci.moje and letu < 24 then
 			klikl.Jidlo = os.clock()
 			prilet(ik.chci.id, 3, ik.zaklad.Position + Vector3.new(0, 1, 0), "Jidlo")
 			skryte[klic] = { podpis = ik.chci.podpis, dokdy = os.clock() + 2.5 }
+			vzacna = if vzacna == "zlata" then vzacna else ik.chci.vzacna or vzacna
 			zrusit(klic)
 			letu += 3
 		end
 	end
+	oslavitVzacnou(vzacna)
 	for mince in guiMinci do
 		local zasah = mince:FindFirstChild("Hit")
 		if zasah and zasah:IsA("BasePart") and letu < 36 and muj ~= nil then

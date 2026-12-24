@@ -4,9 +4,9 @@
 --   vsichni okolo  nad dominantou noveho ostrova vyskoci velky napis se jmenem ostrova a na konci
 --                  mostu vyletí konfety (ty u posledniho kusu dela server)
 --   majitel        kratky prulet kamery: od mostu pres novy ostrov k jeho dominante a zpet k postave
---                  (asi 3 s, klepnutim se preskoci stejne jako lihnuti)
+--                  (asi 4 s, klepnutim se preskoci). HUD, jmeno dole a navrat resi Sceny.film.
 -- Host kameru nedostava. Majitel ji nedostane take tehdy, kdyz neni doma (molo, navsteva), stavi
--- z nadhledu, nebo mu kameru prave drzi jina scena.
+-- z nadhledu, nebo mu kameru prave drzi dulezitejsi scena; vidi pak napis ve svete jako host.
 -- Vsechno je jen na pohled: ostrov odemkl server. Mistni dily lezi ve slozce workspace.IslandScene.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,11 +31,10 @@ local JMENO_CASTIC = "IslandEffect"
 local DOHLED = 700 -- dal od noveho ostrova se nic nehraje
 
 -- Casy v sekundach od zpravy ze serveru
-local NAD_MOST = 0.55 -- kamera je nad zacatkem mostu
-local U_DOMINANTY = 2.05 -- doletela k dominante
-local ZPET = 2.7 -- vraci se k hraci
-local KONEC = 3.25
-local NAPIS = 1.25 -- vyskoci napis
+local NAD_MOST = 0.6 -- kamera je nad zacatkem mostu
+local U_DOMINANTY = 2.45 -- doletela k dominante
+local KONEC = 3.9 -- konec zaberu, potom se kamera vrati
+local NAPIS = 1.55 -- vyskoci napis
 local NAPIS_TRVA = 3.6
 local ZORNE_POLE = 62
 
@@ -47,9 +46,11 @@ local DOMINANTA: { [number]: Vector3 } = {
 }
 -- Odkud se na ni kamera na konci diva (vzhledem ke stredu ostrova) a jak vysoko nad ni je napis
 local POHLED: { [number]: Vector3 } = {
-	[2] = Vector3.new(-14, 14, 22),
-	[3] = Vector3.new(9, 11, 25),
+	[2] = Vector3.new(-14, 12, 12),
+	[3] = Vector3.new(9, 11, 13),
 }
+-- O kolik nad dominantu kamera miri: vejde se i silueta za plazi (obri tresen, ledova hora) a dole je napis
+local MIRI: { [number]: number } = { [2] = 4, [3] = 9 }
 local NAD: { [number]: number } = { [2] = 12, [3] = 8.5 }
 
 local BARVY_KONFET = { Color3.fromRGB(255, 221, 120), Color3.fromRGB(255, 120, 150), Color3.fromRGB(120, 226, 255), Color3.fromRGB(150, 230, 120) }
@@ -59,46 +60,17 @@ type Zprava = { majitel: number, ostrov: number, cislo: number, povrch: CFrame }
 type Scena = {
 	cas: number,
 	slozka: Folder,
-	kamera: boolean, -- majitel s kamerou
-	odkud: CFrame?,
-	fovOd: number,
+	film: Sceny.Film?, -- majitel s kamerou
 	body: { Vector3 }, -- kudy kamera leti
 	cile: { Vector3 }, -- kam se pri tom diva
 	napisKde: Vector3,
-	napis: Part?,
+	napis: boolean,
 	jmeno: string,
 	konfety: boolean,
 	konecMostu: CFrame,
-	gui: ScreenGui?,
-	vraceno: boolean,
 }
 
 local scena: Scena? = nil
-
-local function jsemDoma(): boolean
-	local naOstrove = hrac:GetAttribute("NaOstrove")
-	return hrac:GetAttribute("VPristavu") ~= true and (naOstrove == nil or naOstrove == hrac:GetAttribute("Ostrov"))
-end
-
-local function stavim(): boolean
-	local gui = hrac:FindFirstChildOfClass("PlayerGui")
-	local stavba = gui and gui:FindFirstChild("IslandBuilder")
-	return stavba ~= nil and stavba:IsA("ScreenGui") and stavba.Enabled
-end
-
--- Hladka krivka pres ridici body (Catmull-Rom), u = 0 az 1 pres celou cestu
-local function poCeste(body: { Vector3 }, u: number): Vector3
-	local useku = #body - 1
-	local kde = math.clamp(u, 0, 1) * useku
-	local i = math.min(math.floor(kde), useku - 1)
-	local v = kde - i
-	local p0 = body[math.max(i, 1)]
-	local p1 = body[i + 1]
-	local p2 = body[i + 2]
-	local p3 = body[math.min(i + 3, #body)]
-	local v2, v3 = v * v, v * v * v
-	return 0.5 * ((2 * p1) + (p2 - p0) * v + (2 * p0 - 5 * p1 + 4 * p2 - p3) * v2 + (3 * p1 - p0 - 3 * p2 + p3) * v3)
-end
 
 local function postavitNapis(s: Scena)
 	local dil = Sceny.kotva(s.slozka, "Sign", s.napisKde)
@@ -135,8 +107,10 @@ local function postavitNapis(s: Scena)
 	radek("Unlocked", Texty.OSTROV_ODEMCEN, Sceny.BILA, 0.6, 0.4)
 	tabule.Parent = dil
 	TweenService:Create(mera, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	s.napis = dil
-	-- Hvezdy kolem napisu
+end
+
+-- Hvezdy nad dominantou
+local function vypustitHvezdy(s: Scena)
 	for _, barva in BARVY_KONFET do
 		Sceny.castice(JMENO_CASTIC, s.napisKde, {
 			barva = barva,
@@ -169,67 +143,25 @@ local function vypustitKonfety(s: Scena)
 	end
 end
 
-local function vratitKameru(s: Scena)
-	if s.kamera and not s.vraceno then
-		s.vraceno = true
-		RunService:UnbindFromRenderStep(JMENO_KROKU .. "Camera")
-		Sceny.vratitKameru()
-		local gui = s.gui
-		if gui then
-			s.gui = nil
-			gui:Destroy()
-		end
-	end
-end
-
 local function ukoncit(s: Scena)
 	if scena ~= s then
 		return
 	end
 	scena = nil
 	RunService:UnbindFromRenderStep(JMENO_KROKU)
-	vratitKameru(s)
+	Sceny.konecFilmu(s.film)
 	s.slozka:Destroy()
 end
 
--- Kamera majitele. Bezi az za kamerou hry, at behem pruletu plati pohled sceny.
-local function krokKamery()
-	local s = scena
-	local kamera = workspace.CurrentCamera
-	if not s or not kamera or s.vraceno then
-		return
-	end
+-- Kamera majitele: podel mostu pres ostrov k dominante, tam se uz jen pomalu sune dal
+local function zaber(s: Scena): (CFrame?, number?)
 	local t = s.cas
-	if t >= KONEC then
-		vratitKameru(s)
-		return
+	if scena ~= s or t >= KONEC then
+		return nil
 	end
-	local odkud = s.odkud
-	if not odkud then
-		odkud = kamera.CFrame
-		s.odkud = odkud
-		s.fovOd = kamera.FieldOfView
-	end
-	local pohled: CFrame
-	local prvni = CFrame.lookAt(s.body[1], s.cile[1])
-	if t < NAD_MOST then
-		pohled = (odkud :: CFrame):Lerp(prvni, Sceny.hladce(t / NAD_MOST))
-	else
-		local u = Sceny.hladce((t - NAD_MOST) / (U_DOMINANTY - NAD_MOST))
-		-- Po doleteni se uz jen pomalu sune dal
-		local drift = math.clamp((t - U_DOMINANTY) / (ZPET - U_DOMINANTY), 0, 1) * 0.04
-		local kde = poCeste(s.body, math.min(u * 0.96 + drift, 1))
-		local cil = poCeste(s.cile, u)
-		pohled = CFrame.lookAt(kde, cil)
-		if t >= ZPET then
-			pohled = pohled:Lerp(odkud :: CFrame, Sceny.hladce((t - ZPET) / (KONEC - ZPET)))
-		end
-	end
-	local zuzeni = if t < ZPET then Sceny.ven(t / NAD_MOST) else 1 - Sceny.hladce((t - ZPET) / (KONEC - ZPET))
-	kamera.CameraType = Enum.CameraType.Scriptable
-	kamera.CFrame = pohled
-	kamera.FieldOfView = s.fovOd + (ZORNE_POLE - s.fovOd) * zuzeni
-	kamera.Focus = CFrame.new(s.napisKde)
+	local u = Sceny.hladce((t - NAD_MOST) / (U_DOMINANTY - NAD_MOST))
+	local drift = math.clamp((t - U_DOMINANTY) / (KONEC - U_DOMINANTY), 0, 1) * 0.05
+	return CFrame.lookAt(Sceny.poCeste(s.body, u * 0.95 + drift), Sceny.poCeste(s.cile, u)), ZORNE_POLE
 end
 
 local function krok(dt: number)
@@ -239,8 +171,14 @@ local function krok(dt: number)
 	end
 	s.cas += math.min(dt, 0.1) * Sceny.rychlost("IslandSceneSpeed")
 	local t = s.cas
-	if t >= NAPIS and not s.napis and t < NAPIS + NAPIS_TRVA then
-		postavitNapis(s)
+	if t >= NAPIS and not s.napis then
+		s.napis = true
+		vypustitHvezdy(s)
+		if s.film then
+			Sceny.napsat(s.film, { maly = Texty.OSTROV_ODEMCEN, velky = s.jmeno, barva = Sceny.ZLATA })
+		else
+			postavitNapis(s)
+		end
 	end
 	if t >= NAPIS - 0.35 and not s.konfety then
 		s.konfety = true
@@ -273,21 +211,16 @@ local function zacit(z: Zprava)
 	local dominanta = (uBrehu * CFrame.new(DOMINANTA[z.cislo] or Vector3.new(0, 6, 48))).Position
 	local pohled = (uBrehu * CFrame.new(POHLED[z.cislo] or Vector3.new(0, 12, 32))).Position
 	local napisKde = dominanta + Vector3.new(0, NAD[z.cislo] or 10, 0)
-	-- Kamera miri kousek pod napis: ten pak sedi nad stredem obrazovky, ale pod napovedou v HUD.
-	-- Na nizke obrazovce (telefon) zabira napoveda vic, proto miri primo na napis.
-	local stredNapisu = dominanta:Lerp(napisKde, if kamera.ViewportSize.Y < 500 then 1 else 0.75)
+	local cil = dominanta + Vector3.new(0, MIRI[z.cislo] or 0, 0)
 
 	local slozka = Instance.new("Folder")
 	slozka.Name = JMENO_SLOZKY
 	slozka.Parent = workspace
 
-	local sKamerou = z.majitel == hrac.UserId and jsemDoma() and not stavim() and kamera.CameraType ~= Enum.CameraType.Scriptable
 	local s: Scena = {
 		cas = 0,
 		slozka = slozka,
-		kamera = sKamerou,
-		odkud = nil,
-		fovOd = 70,
+		film = nil,
 		-- Nad zacatkem mostu, podel mostu, pres stred ostrova, pred dominantu
 		body = {
 			(osa * CFrame.new(7, 15, -12)).Position,
@@ -299,31 +232,31 @@ local function zacit(z: Zprava)
 		cile = {
 			(osa * CFrame.new(0, 2, delka)).Position,
 			(stred * CFrame.new(0, 3, -30)).Position,
-			stredNapisu, -- od pulky cesty uz se diva na dominantu: napis vyskoci do stredu zaberu
-			stredNapisu,
-			stredNapisu,
+			cil, -- od pulky cesty uz se diva na dominantu
+			cil,
+			cil,
 		},
 		napisKde = napisKde,
-		napis = nil,
+		napis = false,
 		jmeno = popis.jmeno,
 		konfety = false,
 		konecMostu = osa * CFrame.new(0, Mosty.VRCH, delka),
-		gui = nil,
-		vraceno = false,
 	}
 	scena = s
 	RunService:BindToRenderStep(JMENO_KROKU, Enum.RenderPriority.Camera.Value - 1, krok)
-	if sKamerou then
-		s.gui = Sceny.preskoceni("IslandScene", function()
-			vratitKameru(s)
-		end)
-		-- HUD pri pruletu zustava: na nizke obrazovce by rada lezela pres dlazdice menu
-		local rada = s.gui and s.gui:FindFirstChild("Hint", true)
-		if rada and rada:IsA("TextLabel") and kamera.ViewportSize.Y < 500 then
-			rada.Position = UDim2.fromScale(0.5, 0.7)
-			rada.Size = UDim2.new(0.6, 0, 0, 18)
-		end
-		RunService:BindToRenderStep(JMENO_KROKU .. "Camera", Enum.RenderPriority.Camera.Value + 2, krokKamery)
+	if z.majitel == hrac.UserId then
+		s.film = Sceny.film({
+			jmeno = "IslandScene",
+			vaha = 4,
+			atribut = "IslandSceneSpeed",
+			najezd = NAD_MOST,
+			zaber = function()
+				return zaber(s)
+			end,
+			konec = function()
+				s.film = nil
+			end,
+		})
 	end
 end
 

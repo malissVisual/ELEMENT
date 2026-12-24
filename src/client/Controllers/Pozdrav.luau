@@ -49,6 +49,8 @@ local function nearest(point: Vector3, gallery: Instance?): (Model?, CFrame, num
                 local content = island:FindFirstChild("Obsah")
                 if not content then continue end
                 for _,plot in content:GetChildren() do
+                    local floor = plot:GetAttribute("Podlaha")
+                    if typeof(floor) ~= "CFrame" or (floor.Position-point).Magnitude > 45 then continue end
                     -- Habitat (od 0.29.0) ma mazlicku vic: kazdy je model Tvor_<id> primo ve slozce habitatu
                     for _,holder in plot:GetChildren() do
                         if string.sub(holder.Name,1,5)=="Tvor_" then consider(holder:FindFirstChild("Vzhled")) end

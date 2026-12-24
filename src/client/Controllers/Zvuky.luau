@@ -18,6 +18,10 @@ local ZVUKY: { [string]: Popis } = {
 	rust = { zvuk = "rbxassetid://9116394876", hlasitost = 0.8, rychlost = 0.85 }, -- dorostl do dalsi faze: stejny zvuk hloubeji
 	stavba = { zvuk = "rbxassetid://9120914507", hlasitost = 0.5, rychlost = 0.8 },
 	sklizen = { zvuk = "rbxassetid://9120914507", hlasitost = 0.4, rychlost = 1.5 },
+	-- Farma (Controllers/Farmy a Sber): kazdy sebrany plod cinkne o kousek vys, vzacna uroda ma vlastni znelku
+	plod = { zvuk = "rbxassetid://12221976", hlasitost = 0.4, rychlost = 1.3 },
+	vzacna = { zvuk = "rbxassetid://9116394876", hlasitost = 0.7, rychlost = 1.45 }, -- na poli se objevil obri nebo zlaty plod
+	vzacnaSklizen = { zvuk = "rbxassetid://9114898840", hlasitost = 0.6, rychlost = 1.35 },
 	vyhra = { zvuk = "rbxassetid://9114898840", hlasitost = 0.6, rychlost = 1 },
 	prohra = { zvuk = "rbxassetid://9120914507", hlasitost = 0.5, rychlost = 0.5 },
 	-- Nove udalosti z 20. 12.: stejne zvuky v jine vysce, zadny novy asset
@@ -61,9 +65,11 @@ local Zvuky = {}
 
 local prehravace: { [string]: AudioPlayer } = {}
 
-function Zvuky.hrat(jmeno: string)
+-- vyska = nasobek rychlosti zvuku (vyssi ton), bez udani zakladni
+function Zvuky.hrat(jmeno: string, vyska: number?)
 	local prehravac = prehravace[jmeno]
 	if prehravac then
+		prehravac.PlaybackSpeed = ZVUKY[jmeno].rychlost * (vyska or 1)
 		prehravac.TimePosition = 0
 		prehravac:Play()
 	end

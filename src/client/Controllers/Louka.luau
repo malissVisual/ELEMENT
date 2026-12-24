@@ -29,6 +29,7 @@ local rgb = Color3.fromRGB
 local hrac = Players.LocalPlayer
 
 local PREHLED = 0.5 -- jak casto se smycka diva po zmenach (sekundy)
+local DOSTAVENO = 4 -- tak dlouho po zmene uz stavba stoji (Controllers/Vystavba)
 local DOHLED = 300 -- dal od nejblizsiho ostrova (pristav) louka neni
 local MRIZ = 2 -- strana ctverce mrize obsazenych mist (study)
 local OKOLI = 0.8 -- o kolik studu kolem dilu je misto jeste obsazene
@@ -52,6 +53,8 @@ type Kus = {
 	videt: boolean,
 }
 
+type Cast = { policka: { number }, pribylo: RBXScriptConnection, ubylo: RBXScriptConnection }
+
 -- Skupina = domovsky ostrov jednoho hrace a jeho dalsi ostrovy za mostem (model Ostrov_<n>)
 type Skupina = {
 	model: Model,
@@ -59,8 +62,14 @@ type Skupina = {
 	kusy: { [number]: { Kus } }, -- podle cisla ostrova
 	obsah: Instance?, -- slozka staveb, ktera se prave sleduje
 	dalsi: Instance?, -- slozka dalsich ostrovu, ktera se prave sleduje
+	ozdoby: Instance?, -- slozka Dekorace, ktera se prave sleduje
 	spojeni: { RBXScriptConnection },
 	zmena: boolean, -- od posledniho prepoctu na ostrove neco pribylo nebo ubylo
+	-- Obsazena policka po castech (jeden vybeh, jedna parcela, jeden dalsi ostrov): po zmene se projde jen
+	-- jeji cast, ne tisice dilu cele skupiny
+	casti: { [Instance]: Cast },
+	spinave: { [Instance]: boolean },
+	znovu: { [Instance]: number }, -- stavba se pri staveni zveda a zvetsuje: po dostaveni se premeri jeste jednou
 }
 
 ---------------------------------------------------------------------------------------------------
@@ -266,42 +275,107 @@ local function klic(ix: number, iz: number): number
 	return (ix + 512) * 1024 + (iz + 512)
 end
 
--- Zapise do mrize vsechny dily pod `koren`, ktere stoji na zemi. Zem dalsich ostrovu (Shore, Ground),
+local function preskocit(jmeno: string): boolean
+	return jmeno == "Shore" or jmeno == "Ground" or string.sub(jmeno, 1, 5) == "Tvor_" or string.sub(jmeno, 1, 8) == "Preview_"
+end
+
+-- Zapise do mrize `d` a vsechny dily pod nim, ktere stoji na zemi. Zem dalsich ostrovu (Shore, Ground),
 -- nahled zamceneho ostrova a mazlicky (ti se prochazeji) vynechava.
-local function zapsat(koren: Instance, povrch: CFrame, mriz: { [number]: boolean })
-	for _, d in koren:GetChildren() do
-		local jmeno = d.Name
-		if jmeno == "Shore" or jmeno == "Ground" or string.sub(jmeno, 1, 5) == "Tvor_" or string.sub(jmeno, 1, 8) == "Preview_" then
-			continue
-		end
-		if d:IsA("BasePart") and d.Transparency < 0.99 then
-			local m = povrch:ToObjectSpace(d.CFrame)
-			local pul = d.Size / 2
-			local px, py, pz = m.RightVector, m.UpVector, m.LookVector
-			local ey = math.abs(px.Y) * pul.X + math.abs(py.Y) * pul.Y + math.abs(pz.Y) * pul.Z
-			local my = m.Y - Obrys.vyska(1, m.X, m.Z) -- vyska nad zemi terasy (dalsi ostrovy jsou rovne)
-			if my - ey <= NAD_ZEMI and my + ey >= 0.02 then
-				local ex = math.abs(px.X) * pul.X + math.abs(py.X) * pul.Y + math.abs(pz.X) * pul.Z + OKOLI
-				local ez = math.abs(px.Z) * pul.X + math.abs(py.Z) * pul.Y + math.abs(pz.Z) * pul.Z + OKOLI
-				for ix = math.floor((m.X - ex) / MRIZ), math.floor((m.X + ex) / MRIZ) do
-					for iz = math.floor((m.Z - ez) / MRIZ), math.floor((m.Z + ez) / MRIZ) do
-						mriz[klic(ix, iz)] = true
-					end
+local function zapsat(d: Instance, povrch: CFrame, mriz: { [number]: boolean })
+	if preskocit(d.Name) then
+		return
+	end
+	if d:IsA("BasePart") and d.Transparency < 0.99 then
+		local m = povrch:ToObjectSpace(d.CFrame)
+		local pul = d.Size / 2
+		local px, py, pz = m.RightVector, m.UpVector, m.LookVector
+		local ey = math.abs(px.Y) * pul.X + math.abs(py.Y) * pul.Y + math.abs(pz.Y) * pul.Z
+		local my = m.Y - Obrys.vyska(1, m.X, m.Z) -- vyska nad zemi terasy (dalsi ostrovy jsou rovne)
+		if my - ey <= NAD_ZEMI and my + ey >= 0.02 then
+			local ex = math.abs(px.X) * pul.X + math.abs(py.X) * pul.Y + math.abs(pz.X) * pul.Z + OKOLI
+			local ez = math.abs(px.Z) * pul.X + math.abs(py.Z) * pul.Y + math.abs(pz.Z) * pul.Z + OKOLI
+			for ix = math.floor((m.X - ex) / MRIZ), math.floor((m.X + ex) / MRIZ) do
+				for iz = math.floor((m.Z - ez) / MRIZ), math.floor((m.Z + ez) / MRIZ) do
+					mriz[klic(ix, iz)] = true
 				end
 			end
 		end
-		zapsat(d, povrch, mriz)
 	end
+	for _, dite in d:GetChildren() do
+		zapsat(dite, povrch, mriz)
+	end
+end
+
+-- Mazlicek, mince nad vybehem a rostliny na zahonu se meni porad, ale louce na nich nezalezi:
+-- policka pod nimi zabira uz jejich stavba.
+local function zanedbat(prvek: Instance, cast: Instance): boolean
+	local d: Instance? = prvek
+	while d and d ~= cast do
+		local jmeno = d.Name
+		if preskocit(jmeno) or jmeno == "Coin" or string.sub(jmeno, 1, 6) == "Uroda_" then
+			return true
+		end
+		d = d.Parent
+	end
+	return false
+end
+
+-- Od ted sleduje jednu cast skupiny. nova = prave se stavi, ne ze uz stala, kdyz hrac prisel
+local function pridatCast(s: Skupina, cast: Instance, nova: boolean)
+	if s.casti[cast] or preskocit(cast.Name) then
+		return
+	end
+	-- Kdyz prvek ze sveta uz zmizel, rodice nema: cast proto zna spojeni samo
+	local function zmena(prvek: Instance)
+		if prvek:IsA("BasePart") and s.casti[cast] and not zanedbat(prvek, cast) then
+			s.spinave[cast] = true
+			s.znovu[cast] = os.clock() + DOSTAVENO
+			s.zmena = true
+		end
+	end
+	s.casti[cast] = {
+		policka = {},
+		pribylo = cast.DescendantAdded:Connect(zmena),
+		ubylo = cast.DescendantRemoving:Connect(zmena),
+	}
+	s.spinave[cast] = true
+	if nova then
+		s.znovu[cast] = os.clock() + DOSTAVENO
+	end
+	s.zmena = true
+end
+
+local function zapomenoutCast(s: Skupina, cast: Instance)
+	local c = s.casti[cast]
+	if c then
+		c.pribylo:Disconnect()
+		c.ubylo:Disconnect()
+	end
+	s.casti[cast] = nil
+	s.spinave[cast] = nil
+	s.znovu[cast] = nil
+	s.zmena = true
 end
 
 -- Ukaze drobnosti na volnych mistech a schova ty, na kterych neco stoji
 local function prepocitat(s: Skupina)
 	local povrch = s.model:GetPivot()
+	for cast in s.spinave do
+		local c = s.casti[cast]
+		if c then
+			local obsazene: { [number]: boolean } = {}
+			zapsat(cast, povrch, obsazene)
+			table.clear(c.policka)
+			for policko in obsazene do
+				table.insert(c.policka, policko)
+			end
+		end
+	end
+	table.clear(s.spinave)
 	local mriz: { [number]: boolean } = {}
-	for _, jmeno in { "Dekorace", "Islands", "Obsah" } do
-		local koren = s.model:FindFirstChild(jmeno)
-		if koren then
-			zapsat(koren, povrch, mriz)
+	for _, c in s.casti do
+		for _, policko in c.policka do
+			mriz[policko] = true
 		end
 	end
 	for _, kusy in s.kusy do
@@ -351,6 +425,9 @@ local function zrusit()
 	for _, spoj in s.spojeni do
 		spoj:Disconnect()
 	end
+	for cast in s.casti do
+		zapomenoutCast(s, cast)
+	end
 	for _, kusy in s.kusy do
 		zahodit(kusy)
 	end
@@ -363,20 +440,37 @@ local function sledovat(s: Skupina)
 		spoj:Disconnect()
 	end
 	table.clear(s.spojeni)
-	local function zmena()
-		s.zmena = true
+	for cast in s.casti do
+		zapomenoutCast(s, cast)
+	end
+	-- Deti slozky jsou casti; parcely lezi o slozku hloubeji (Obsah.Zones)
+	local function slozka(koren: Instance)
+		local function dite(d: Instance, nova: boolean)
+			if koren == s.obsah and d.Name == "Zones" then
+				slozka(d)
+			else
+				pridatCast(s, d, nova)
+			end
+		end
+		table.insert(s.spojeni, koren.ChildAdded:Connect(function(d: Instance)
+			dite(d, true)
+		end))
+		for _, d in koren:GetChildren() do
+			dite(d, false)
+		end
 	end
 	local obsah = s.model:FindFirstChild("Obsah")
-	s.obsah = obsah
-	if obsah then
-		table.insert(s.spojeni, obsah.DescendantAdded:Connect(zmena))
-		table.insert(s.spojeni, obsah.DescendantRemoving:Connect(zmena))
-	end
 	local dalsi = s.model:FindFirstChild("Islands")
-	s.dalsi = dalsi
+	local ozdoby = s.model:FindFirstChild("Dekorace")
+	s.obsah, s.dalsi, s.ozdoby = obsah, dalsi, ozdoby
+	if obsah then
+		slozka(obsah)
+	end
 	if dalsi then
-		table.insert(s.spojeni, dalsi.ChildAdded:Connect(zmena))
-		table.insert(s.spojeni, dalsi.ChildRemoved:Connect(zmena))
+		slozka(dalsi)
+	end
+	if ozdoby then
+		pridatCast(s, ozdoby, false)
 	end
 	s.zmena = true
 end
@@ -426,11 +520,11 @@ local function krok()
 		local slozka = Instance.new("Folder")
 		slozka.Name = "Meadow"
 		slozka.Parent = workspace
-		s = { model = model, slozka = slozka, kusy = {}, obsah = nil, dalsi = nil, spojeni = {}, zmena = true }
+		s = { model = model, slozka = slozka, kusy = {}, obsah = nil, dalsi = nil, ozdoby = nil, spojeni = {}, zmena = true, casti = {}, spinave = {}, znovu = {} }
 		skupina = s
 		sledovat(s)
 	end
-	if s.model:FindFirstChild("Obsah") ~= s.obsah or s.model:FindFirstChild("Islands") ~= s.dalsi then
+	if s.model:FindFirstChild("Obsah") ~= s.obsah or s.model:FindFirstChild("Islands") ~= s.dalsi or s.model:FindFirstChild("Dekorace") ~= s.ozdoby then
 		sledovat(s)
 	end
 	-- Louka je na domovskem ostrove a na dalsich, ktere uz stoji (zamceny ostrov je jen nahled)
@@ -444,6 +538,19 @@ local function krok()
 		elseif not stoji and kusy then
 			zahodit(kusy)
 			s.kusy[i] = nil
+		end
+	end
+	local ted = os.clock()
+	for cast in s.casti do
+		if not cast:IsDescendantOf(s.model) then
+			zapomenoutCast(s, cast)
+		end
+	end
+	for cast, kdy in s.znovu do
+		if ted >= kdy then
+			s.znovu[cast] = nil
+			s.spinave[cast] = true
+			s.zmena = true
 		end
 	end
 	if s.zmena then

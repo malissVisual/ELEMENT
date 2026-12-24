@@ -3,9 +3,9 @@
 -- ktery lezel na ruine, server ruinu promeni ve stavbu a posle vsem zpravu Objeveno. Klient ji prehraje:
 --   vsichni okolo  nad stavbou vyskoci velky napis "Arena discovered!" / "Breeding Den discovered!" a hvezdy
 --   majitel        kratky prulet kamery kolem stavby, ktera prave roste (rust dela Controllers/Vystavba),
---                  asi 3 s, klepnutim se preskoci stejne jako prulet nad novym ostrovem
+--                  asi 3,5 s, klepnutim se preskoci. HUD, napis dole a navrat resi Sceny.film.
 -- Host kameru nedostava. Majitel ji nedostane take tehdy, kdyz neni doma, stavi z nadhledu, nebo mu kameru
--- prave drzi jina scena. Vsechno je jen na pohled: o objeveni rozhodl server.
+-- prave drzi dulezitejsi scena; vidi pak napis ve svete jako host. Vsechno je jen na pohled: o objeveni rozhodl server.
 -- Mistni dily lezi ve slozce workspace.DiscoveryScene.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,11 +29,10 @@ local DOHLED = 420 -- dal od stavby se nic nehraje
 
 -- Casy v sekundach od zpravy ze serveru
 local U_STAVBY = 0.6 -- kamera doletela pred stavbu
-local ZPET = 2.75 -- vraci se k hraci
-local KONEC = 3.3
+local KONEC = 3.5 -- konec zaberu, potom se kamera vrati
 local NAPIS = 0.85 -- vyskoci napis (stavba uz skoro vyrostla)
 local NAPIS_TRVA = 3.4
-local ZORNE_POLE = 60
+local ZORNE_POLE = 58
 local NAD_STAVBOU = 12.5 -- jak vysoko nad zemi je napis
 
 local BARVY = { Color3.fromRGB(255, 221, 120), Color3.fromRGB(255, 120, 150), Color3.fromRGB(120, 226, 255), Color3.fromRGB(150, 230, 120) }
@@ -43,31 +42,16 @@ type Zprava = { majitel: number, ostrov: number, typ: string, misto: CFrame }
 type Scena = {
 	cas: number,
 	slozka: Folder,
-	kamera: boolean, -- majitel s kamerou
-	odkud: CFrame?,
-	fovOd: number,
+	film: Sceny.Film?, -- majitel s kamerou
 	misto: CFrame,
 	cil: Vector3, -- kam se kamera diva
 	napisKde: Vector3,
 	napis: boolean,
 	text: string,
 	majitel: boolean,
-	gui: ScreenGui?,
-	vraceno: boolean,
 }
 
 local scena: Scena? = nil
-
-local function jsemDoma(): boolean
-	local naOstrove = hrac:GetAttribute("NaOstrove")
-	return hrac:GetAttribute("VPristavu") ~= true and (naOstrove == nil or naOstrove == hrac:GetAttribute("Ostrov"))
-end
-
-local function stavim(): boolean
-	local gui = hrac:FindFirstChildOfClass("PlayerGui")
-	local stavba = gui and gui:FindFirstChild("IslandBuilder")
-	return stavba ~= nil and stavba:IsA("ScreenGui") and stavba.Enabled
-end
 
 local function postavitNapis(s: Scena)
 	local dil = Sceny.kotva(s.slozka, "Sign", s.napisKde)
@@ -105,6 +89,10 @@ local function postavitNapis(s: Scena)
 	end
 	tabule.Parent = dil
 	TweenService:Create(mera, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
+-- Hvezdy nad stavbou, prach u zeme a radost mazlicku okolo
+local function oslavit(s: Scena)
 	for _, barva in BARVY do
 		Sceny.castice(JMENO_CASTIC, s.napisKde, {
 			barva = barva,
@@ -132,63 +120,26 @@ local function postavitNapis(s: Scena)
 	})
 end
 
-local function vratitKameru(s: Scena)
-	if s.kamera and not s.vraceno then
-		s.vraceno = true
-		RunService:UnbindFromRenderStep(JMENO_KROKU .. "Camera")
-		Sceny.vratitKameru()
-		local gui = s.gui
-		if gui then
-			s.gui = nil
-			gui:Destroy()
-		end
-	end
-end
-
 local function ukoncit(s: Scena)
 	if scena ~= s then
 		return
 	end
 	scena = nil
 	RunService:UnbindFromRenderStep(JMENO_KROKU)
-	vratitKameru(s)
+	Sceny.konecFilmu(s.film)
 	s.slozka:Destroy()
 end
 
--- Kamera majitele: doleti pred dvere stavby, pomalu ji obleti o kus kruhu a vrati se k postave.
--- Bezi az za kamerou hry, at behem pruletu plati pohled sceny.
-local function krokKamery()
-	local s = scena
-	local kamera = workspace.CurrentCamera
-	if not s or not kamera or s.vraceno then
-		return
-	end
+-- Kamera majitele: oblet od leveho predniho rohu k pravemu (dvere jsou na strane -Z stavby)
+local function zaber(s: Scena): (CFrame?, number?)
 	local t = s.cas
-	if t >= KONEC then
-		vratitKameru(s)
-		return
+	if scena ~= s or t >= KONEC then
+		return nil
 	end
-	local odkud = s.odkud
-	if not odkud then
-		odkud = kamera.CFrame
-		s.odkud = odkud
-		s.fovOd = kamera.FieldOfView
-	end
-	-- Oblet: od leveho predniho rohu k pravemu (dvere jsou na strane -Z stavby)
-	local u = math.clamp((t - U_STAVBY * 0.5) / (ZPET - U_STAVBY * 0.5), 0, 1)
+	local u = math.clamp((t - U_STAVBY * 0.5) / (KONEC - U_STAVBY * 0.5), 0, 1)
 	local uhel = math.rad(-34 + 58 * Sceny.hladce(u))
-	local kde = (s.misto * CFrame.Angles(0, uhel, 0) * CFrame.new(0, 15 - 2 * u, -33 + 3 * u)).Position
-	local pohled = CFrame.lookAt(kde, s.cil)
-	if t < U_STAVBY then
-		pohled = (odkud :: CFrame):Lerp(pohled, Sceny.hladce(t / U_STAVBY))
-	elseif t >= ZPET then
-		pohled = pohled:Lerp(odkud :: CFrame, Sceny.hladce((t - ZPET) / (KONEC - ZPET)))
-	end
-	local zuzeni = if t < ZPET then Sceny.ven(t / U_STAVBY) else 1 - Sceny.hladce((t - ZPET) / (KONEC - ZPET))
-	kamera.CameraType = Enum.CameraType.Scriptable
-	kamera.CFrame = pohled
-	kamera.FieldOfView = s.fovOd + (ZORNE_POLE - s.fovOd) * zuzeni
-	kamera.Focus = CFrame.new(s.cil)
+	local kde = (s.misto * CFrame.Angles(0, uhel, 0) * CFrame.new(0, 13 - 2 * u, -30 + 4 * u)).Position
+	return CFrame.lookAt(kde, s.cil), ZORNE_POLE
 end
 
 local function krok(dt: number)
@@ -200,7 +151,13 @@ local function krok(dt: number)
 	local t = s.cas
 	if t >= NAPIS and not s.napis then
 		s.napis = true
-		postavitNapis(s)
+		oslavit(s)
+		if s.film then
+			Sceny.otrast(s.film, 0.2)
+			Sceny.napsat(s.film, { velky = s.text, pod = Texty.OBJEVENO_POPIS, barva = Sceny.ZLATA })
+		else
+			postavitNapis(s)
+		end
 	end
 	if t >= NAPIS + NAPIS_TRVA then
 		ukoncit(s)
@@ -253,40 +210,34 @@ local function zacit(z: Zprava)
 	slozka.Parent = workspace
 
 	local majitel = z.majitel == hrac.UserId
-	local sKamerou = majitel and jsemDoma() and not stavim() and kamera.CameraType ~= Enum.CameraType.Scriptable
 	local napisKde = (z.misto * CFrame.new(0, NAD_STAVBOU, 0)).Position
-	local stred = (z.misto * CFrame.new(0, 3.5, 0)).Position
 	local s: Scena = {
 		cas = 0,
 		slozka = slozka,
-		kamera = sKamerou,
-		odkud = nil,
-		fovOd = 70,
+		film = nil,
 		misto = z.misto,
-		-- Kamera miri mezi stavbu a napis: napis sedi nad stredem obrazovky, ale pod napovedou v HUD.
-		-- Na nizke obrazovce (telefon) saha napoveda do tretiny vysky, proto miri primo na napis:
-		-- ten pak sedi uprostred a stavba pod nim.
-		cil = stred:Lerp(napisKde, if kamera.ViewportSize.Y < 500 then 1 else 0.45),
+		-- Napis je dole na obrazovce, proto kamera miri nizko: stavba sedi nad nim
+		cil = (z.misto * CFrame.new(0, 2, 0)).Position,
 		napisKde = napisKde,
 		napis = false,
 		text = Texty.objeveno(z.typ == "arena"),
 		majitel = majitel,
-		gui = nil,
-		vraceno = false,
 	}
 	scena = s
 	RunService:BindToRenderStep(JMENO_KROKU, Enum.RenderPriority.Camera.Value - 1, krok)
-	if sKamerou then
-		s.gui = Sceny.preskoceni("DiscoveryScene", function()
-			vratitKameru(s)
-		end)
-		-- HUD pri pruletu zustava: na nizke obrazovce by rada lezela pres dlazdice menu
-		local rada = s.gui and s.gui:FindFirstChild("Hint", true)
-		if rada and rada:IsA("TextLabel") and kamera.ViewportSize.Y < 500 then
-			rada.Position = UDim2.fromScale(0.5, 0.7)
-			rada.Size = UDim2.new(0.6, 0, 0, 18)
-		end
-		RunService:BindToRenderStep(JMENO_KROKU .. "Camera", Enum.RenderPriority.Camera.Value + 2, krokKamery)
+	if majitel then
+		s.film = Sceny.film({
+			jmeno = "DiscoveryScene",
+			vaha = 3,
+			atribut = "DiscoverySceneSpeed",
+			najezd = U_STAVBY,
+			zaber = function()
+				return zaber(s)
+			end,
+			konec = function()
+				s.film = nil
+			end,
+		})
 	end
 end
 
