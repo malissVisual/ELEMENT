@@ -42,7 +42,6 @@ local Sber = {}
 local hrac = Players.LocalPlayer
 local rgb = Color3.fromRGB
 local FONT = Styl.PISMO
-local TMAVA = rgb(21, 36, 61)
 
 local PREHLED = 0.25 -- jak casto se ikony porovnaji se svetem (sekundy)
 local PRST = 72 -- plocha pro prst kolem ikony v pixelech
@@ -243,18 +242,18 @@ local function stitek(cil: string, popis: string, barva: Color3, radek: number)
 			return
 		end
 		local m = karta.AbsoluteSize.Y / 46
-		-- Stitek s tmavym podkladem: pod pocitadlem Gold lezi tlacitko Collect a cislo by se v nem ztratilo
+		-- Stitek s vlastnim podkladem: pod pocitadlem Gold lezi tlacitko Collect a cislo by se v nem ztratilo
 		local napis = Instance.new("TextLabel")
 		napis.Name = "Plus"
 		napis.AnchorPoint = Vector2.new(0.5, 0)
-		napis.BackgroundColor3 = TMAVA
-		napis.BackgroundTransparency = 0.05
+		napis.BackgroundColor3 = Styl.PANEL
 		napis.AutomaticSize = Enum.AutomaticSize.X
 		napis.Size = UDim2.fromOffset(0, 26 * m)
 		napis.Position = UDim2.fromOffset(karta.AbsolutePosition.X + karta.AbsoluteSize.X / 2, karta.AbsolutePosition.Y + karta.AbsoluteSize.Y + (radek * 32 - 6) * m)
 		napis.FontFace = FONT
 		napis.TextSize = math.max(14, 22 * m)
 		napis.TextColor3 = barva
+		Styl.citelny(napis, 18)
 		napis.Text = popis
 		napis.ZIndex = 5
 		local roh = Instance.new("UICorner")

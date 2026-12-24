@@ -432,10 +432,10 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenP
 	sipka.AnchorPoint = Vector2.new(0.5, 0.5)
 	sipka.Position = UDim2.fromOffset(64, 31)
 	sipka.Size = UDim2.fromOffset(22, 26)
-	sipka.Font = Enum.Font.GothamBold
+	sipka.FontFace = Styl.PISMO
 	sipka.TextScaled = true
 	sipka.Text = "→"
-	sipka.TextColor3 = Styl.ZLATA
+	sipka.TextColor3 = Styl.TEXT
 	sipka.Parent = ram
 	local novy = Obrazky.misto(ram, UDim2.fromOffset(106, 30), 52)
 	novy.Name = "After"

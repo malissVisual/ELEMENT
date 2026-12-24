@@ -188,7 +188,7 @@ function Pisen.start()
 	ostrovy.BackgroundColor3 = Styl.MODRA
 	ostrovy.FontFace = FONT
 	ostrovy.TextSize = 21
-	ostrovy.TextColor3 = Color3.new(1, 1, 1)
+	ostrovy.TextColor3 = Styl.TEXT
 	ostrovy.Text = Texty.NAVSTEVY.ostrovy
 	ostrovy.Visible = false
 	ostrovy.Parent = plocha
@@ -246,6 +246,13 @@ function Pisen.start()
 	end)
 
 	local aktivni: ProximityPrompt? = nil
+	-- Pri rybareni je na stejnem miste tlacitko prutu, vyzva pocka
+	local function srovnat()
+		local ted = if hrac:GetAttribute("Rybari") == true then nil else aktivni
+		akce.Visible = ted ~= nil
+		ostrovy.Visible = ted ~= nil and Config.PROTOTYP.NAVSTEVY and ted.Name == "Visit"
+	end
+	hrac:GetAttributeChangedSignal("Rybari"):Connect(srovnat)
 	ProximityPromptService.PromptShown:Connect(function(prompt)
 		-- Vyzvy z Controllers/Navstevy maji hotovy napis a spousti se samy (Triggered)
 		local vlastni = prompt.Name == "GiveHeart" or prompt.Name == "Islands"
@@ -255,8 +262,7 @@ function Pisen.start()
 		if vlastni then
 			aktivni = prompt
 			akce.Text = prompt.ActionText
-			akce.Visible = true
-			ostrovy.Visible = false
+			srovnat()
 			return
 		end
 		local kdo = majitel(prompt)
@@ -265,14 +271,12 @@ function Pisen.start()
 		akce.Text = if prompt.Name == "PlaySong" then Texty.poslechnout(jmenoMajitele)
 			elseif kdo == hrac then Texty.PLOUT_DOMU
 			else Texty.navstivit(jmenoMajitele)
-		akce.Visible = true
-		ostrovy.Visible = Config.PROTOTYP.NAVSTEVY and prompt.Name == "Visit"
+		srovnat()
 	end)
 	ProximityPromptService.PromptHidden:Connect(function(prompt)
 		if aktivni == prompt then
 			aktivni = nil
-			akce.Visible = false
-			ostrovy.Visible = false
+			srovnat()
 		end
 	end)
 	local function spustit()

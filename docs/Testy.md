@@ -1165,3 +1165,18 @@ Zaškrtnuté kroky prošly v Play 24. 12. s jedním hráčem na PC a zkušebním
 7. [x] **Kniha:** neobjevený druh je jen tmavý stín.
 8. [x] **Korunka strážců** sedí na hlavě (Old Thornback v Play, ostatní tři jen návrh polohy v Edit).
 9. [ ] **Skutečný telefon** s plným ostrovem a dva hráči.
+
+## T72 Svěží UI (stále 0.44.1)
+
+Zaškrtnuté kroky prošly v Play 24. 12. s jedním hráčem a zkušebním profilem. Měřič je `tools/ui_kontrola.luau`.
+
+1. [x] **Hlavní obrazovka** na PC i na simulovaném iPhonu 16: světlé štítky, lišta dole, měřič 0 problémů.
+2. [x] **Okna** My Pets, Collection, Battle, Farm, Feeding, Shop, Nests, Passes, Breed, Dojo, Pet Training, úkoly, denní úkoly, novinky a panel výběhu: světlá, měřič 0 problémů.
+3. [x] **Stavění:** nabídka, výběr živlu, položení domu, mapa ostrova a karta stavby na telefonu.
+4. [x] **Nákup:** vejce za 50 zlata se koupí a začne se líhnout.
+5. [x] **Krmení:** čtyři hody zvednou Puddlefina z úrovně 7 na 8.
+6. [x] **Souboj:** celý až po výhru na PC, první tah na telefonu.
+7. [x] **Nový hráč:** přílet, uvítání a první cíl.
+8. [ ] **Ikony** jsou vidět všude (až po nahrání obrázku na Roblox).
+9. [ ] **Plavba, rybaření, přístav a návštěvy** v novém vzhledu. Prošlo: přístav, ukazatel závodu před startem, rybaření, dalekohled, okna Islands a Sails. Zbývá: průběh závodu a návštěva cizího ostrova.
+10. [ ] **Skutečný telefon.**

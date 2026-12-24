@@ -163,9 +163,10 @@ function vyhodnotit(t: TextLabel | TextButton)
 	local barva = if podklad then prizpusobit(z.chce, podklad, z.velky) elseif z.chce == Styl.TEXT then Styl.BILA else z.chce
 	z.dal = barva
 	t.TextColor3 = barva
-	local obrys = t:FindFirstChildOfClass("UIStroke")
-	if obrys then
-		obrys.Enabled = podklad == nil -- obrys potrebuji jen pismena nad svetem
+	for _, obrys in t:GetChildren() do
+		if obrys:IsA("UIStroke") and obrys.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
+			obrys.Enabled = podklad == nil -- obrys potrebuji jen pismena nad svetem
+		end
 	end
 end
 
@@ -386,12 +387,7 @@ function Styl.tlacitko(rodic: Instance, jmeno: string, x: number, y: number, w: 
 	napis.FontFace = Styl.PISMO
 	if znak then
 		-- Bily znak (sipka, krizek) ma barvu napisu
-		napis:GetPropertyChangedSignal("TextColor3"):Connect(function()
-			local ted = znak:GetAttribute("Icon")
-			if typeof(ted) == "string" then
-				Obrazky.nastav(znak, ted, napis.TextColor3)
-			end
-		end)
+		Obrazky.podleTextu(znak, napis)
 	end
 	return { t = t, napis = napis, znak = znak, obtah = obtah, obsah = obsah }
 end

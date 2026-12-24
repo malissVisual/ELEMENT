@@ -33,6 +33,7 @@ local function podklad(t)
 	return nil
 end
 local textu, problemy = 0, {}
+local BILE = { Krizek = true, Otocit = true, Vlevo = true, Vpravo = true, Presun = true, Potvrdit = true }
 local plocha = workspace.CurrentCamera.ViewportSize
 for _, t in gui:GetDescendants() do
 	if (t:IsA("TextLabel") or t:IsA("TextButton")) and t.Text ~= "" and t.TextTransparency < 0.5 and t.AbsoluteSize.X > 1 and videt(t) then
@@ -64,8 +65,19 @@ for _, t in gui:GetDescendants() do
 				table.insert(problemy, "nevejde se  " .. jmeno)
 			end
 		end
-	elseif t:IsA("ImageLabel") and t.Name == "Obrazek" and t.Image == "rbxassetid://0" then
-		problemy.atlas = true
+	elseif t:IsA("ImageLabel") and t.Name == "Obrazek" then
+		if t.Image == "rbxassetid://0" then
+			problemy.atlas = true
+		end
+		-- Bile znaky (IkonyAtlas.BILE) musi byt videt i na svetlem tlacitku
+		local klic = t.Parent and t.Parent:GetAttribute("Icon")
+		if BILE[klic] and videt(t) then
+			local pod = podklad(t)
+			local k = if pod then kontrast(t.ImageColor3, pod) else 21
+			if k < 2.95 then
+				table.insert(problemy, string.format("znak neni videt %.1f  %s  %s", k, klic, (string.gsub(t.Parent:GetFullName(), "^.-PlayerGui%.", ""))))
+			end
+		end
 	end
 end
 if problemy.atlas then table.insert(problemy, "ikony: v IkonyAtlas chybi cislo nahraneho obrazku") end

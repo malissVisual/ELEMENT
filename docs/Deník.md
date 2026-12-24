@@ -2023,3 +2023,13 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Opravené nálezy:** neobjevený druh byl v knize vidět barevně, jídlo letělo mimo tlamu, korunka strážce se vznášela nad ušima, kamera po výhře uřízla Maxovi hlavu.
 - **Neověřeno:** skutečný telefon, plný ostrov mazlíčků, dva klienti, korunky zbylých tří strážců v souboji.
 - **První další krok:** tři dungeony podle [[STAV]].
+
+### Svěží UI v celé hře, stále 0.44.1 · 24. 12. 21:00 (Claude)
+
+- **Přání autora:** lepší a svěžejší UI v celé hře s pomocí Canvy, staré vypadalo jako z roku 1980. Plán i nahrání ikon schválil.
+- **Hráč uvidí:** světlá okna, kulatá tlačítka a čitelné písmo. Plovoucí jmenovky mazlíčků a oznámení kapitána jsou taky světlé.
+- **Kontrola zdroje a sestavení:** `luau_check` 279 souborů bez nálezu, sestavení 205516.
+- **Play, 1 klient na PC a simulovaný iPhone 16, zkušební profil:** [[Testy#T72 Svěží UI (stále 0.44.1)|T72]] kroky 1 až 7 a část kroku 9. Měřič `tools/ui_kontrola.luau` hlásí na prošlých obrazovkách 0 problémů. Na PC 60 snímků za sekundu.
+- **Opravené nálezy:** nápis závodu v přístavu byl světlý na světlém, 22 bílých symbolů by po nahrání ikon nebylo vidět (před opravou 22 špatně, po ní 0 z 24), tlačítko Islands bylo bílé na šedém, při rybaření trčela za tlačítkem výzva od člunu.
+- **Neověřeno:** ikony (obrázek ještě není na Robloxu), průběh závodu, návštěva cizího ostrova, skutečný telefon, dva klienti.
+- **První další krok:** autor povolí složku `builds/ui/ikony` ve Studiu, pak nahrát obrázek a projít krok 8.

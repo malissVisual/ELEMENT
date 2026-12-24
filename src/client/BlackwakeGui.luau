@@ -131,10 +131,13 @@ function Gui.new(parent: Instance)
 	end
 	hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
-	local status = label(panel, "Status", cream, UDim2.fromOffset(12, 5), UDim2.fromOffset(346, 28), 19)
+	local status = label(panel, "Status", Styl.TEXT, UDim2.fromOffset(12, 5), UDim2.fromOffset(346, 28), 19)
 	local second = label(panel, "Detail", gold, UDim2.fromOffset(10, 30), UDim2.fromOffset(350, 21), 17)
 	local clock = label(panel, "Time", gold, UDim2.fromOffset(272, 5), UDim2.fromOffset(86, 26), 19)
 	clock.TextXAlignment = Enum.TextXAlignment.Right
+	for _, text in { status, second, clock } do
+		Styl.citelny(text, 18)
+	end
 	local segments: {Frame} = {}
 	local function measure(count: number)
 		local spacing = 348 / count
@@ -164,9 +167,9 @@ function Gui.new(parent: Instance)
 		local chase, done = mode == "chase", mode == "win" or mode == "again"
 		local progress = mode == "run" or mode == "hold"
 		panel.BackgroundColor3 = if chase then rust else Styl.PANEL
-		rim.Color = if chase then cream elseif done then cyan elseif mode == "open" then rarity.barva elseif waiting then Styl.INK else gold
-		status.TextColor3 = if done then cyan else cream
-		second.TextColor3 = if waiting then rarity.barva:Lerp(cream, 0.35) else gold
+		rim.Color = if chase then cream elseif done then cyan elseif mode == "open" then rarity.barva elseif waiting then Styl.OKRAJ else gold
+		status.TextColor3 = if done then Styl.ZELENA else Styl.TEXT
+		second.TextColor3 = if waiting then rarity.barva else gold
 		local walking = pads[step + 1] and pads[step + 1].kind == "Plank" or pads[step] and pads[step].kind == "Plank"
 		status.Text = if chase then Text.chase elseif mode == "win" then Text.win(egg) elseif mode == "again" then Text.again(info)
 			elseif mode == "over" then Text.over elseif mode == "check" then Text.checkpoint elseif mode == "full" then Text.full
@@ -188,7 +191,7 @@ function Gui.new(parent: Instance)
 		status.TextWrapped = true
 		for i, bar in segments do
 			bar.Visible = progress and i <= count
-			bar.BackgroundColor3 = if i < step then cyan elseif i == step then gold else rgb(61, 77, 95)
+			bar.BackgroundColor3 = if i < step then cyan elseif i == step then gold else Styl.DRAHA
 		end
 	end
 	return {update = update, panel = panel, capture = scare(parent)}

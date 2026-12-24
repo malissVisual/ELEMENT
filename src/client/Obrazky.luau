@@ -51,6 +51,19 @@ function Obrazky.nastav(f: Frame, klic: string, barva: Color3?)
 	obrazek.Parent = f
 end
 
+-- Bily znak (sipka, krizek) ma porad barvu textu vedle sebe
+function Obrazky.podleTextu(znak: Frame, napis: TextLabel)
+	local function obarvit()
+		local ted = znak:GetAttribute("Icon")
+		if typeof(ted) == "string" then
+			Obrazky.nastav(znak, ted, napis.TextColor3)
+		end
+	end
+	napis:GetPropertyChangedSignal("TextColor3"):Connect(obarvit)
+	znak:GetAttributeChangedSignal("Icon"):Connect(obarvit)
+	obarvit()
+end
+
 function Obrazky.ikona(rodic: GuiObject, klic: string, pozice: UDim2, velikost: number): Frame
 	local f = Obrazky.misto(rodic, pozice, velikost)
 	Obrazky.nastav(f, klic)

@@ -1,93 +1,66 @@
 # Náš styl UI
 
-Zpět na [[Mozek]] · Zkouška: [[Testy#T66 Kostkové UI (0.43.0)|T66]] · Svět a kamera: [[Řeč ostrovů]] · Mazlíčci: [[Mazlíčci v našem stylu]]
+Zpět na [[Mozek]] · Zkouška: [[Testy#T72 Svěží UI (stále 0.44.1)|T72]] · Svět a kamera: [[Řeč ostrovů]] · Mazlíčci: [[Mazlíčci v našem stylu]]
 
-> Zadání autora 24. 12. 2026: klidné pro oči, přitom „profesionální, ne obyčejné“. Platí od 0.43.0, barvy a hlavička od přestavby podle návrhu z Canvy 24. 12. večer. Zdroj je `src/client/Styl.luau`. Když se poznámka a kód liší, platí kód a poznámku oprav.
+> Přání autora 24. 12. 2026 večer: „teď je to jako hra z roku 1980, chci prostě lepší, svěžejší, aby to nebyl slop.“ Nahrazuje kostkové tmavé UI. Zdroj je `src/client/Styl.luau`. Když se poznámka a kód liší, platí kód a poznámku oprav.
 
-**Jedna věta:** tmavý klidný podklad a na něm barevné kostky s výstupky.
+**Jedna věta:** světlá čistá okna, kulatá tlačítka, ostré obrázky a text, který přečteš na první pohled. Kostky patří do světa, ne do oken.
 
 ## Barvy
 
 | Ve `Styl` | Barva | Kdy ji použít |
 |---|---|---|
-| `INK` | `0F1730` | Obrysy, tmavé štítky, dráha pruhů |
-| `PANEL`, `VNITREK`, `KARTA` | `18233F`, `202D50`, `2B3B66` | Okno, plocha v okně, karta. Tři stupně téže námořnické modré |
-| `KREM`, `TLUMENA` | `F1F4F8`, `AAB7D4` | Hlavní text, vedlejší text |
-| `ZELENA` | `2FB35C` | Hlavní akce, kterou hráč **teď může** udělat |
+| `PANEL` | `FBFAF6` | Okno, dolní lišta, měny |
+| `VNITREK`, `KARTA` | `F1F0F7`, `FFFFFF` | Plocha v okně, karta |
+| `TEXT`, `TLUMENA` | `23284A`, `666C8A` | Hlavní a vedlejší text |
+| `ZELENA` | `1FA552` | Hlavní akce, kterou hráč **teď může** udělat |
 | `VYLEPSENI` | `2F7BE8` | Vylepšení, také Take along |
-| `MODRA` | `3F5B92` | Vedlejší tlačítko vedle zeleného |
-| `ZALOZKA` | `C98A2C` | Vybraná záložka, také Send home |
-| `ZLATA` | `F5CB62` | Obrys vybraného, měna, nálepka |
-| `VYPNUTA` | `414B66` | Tlačítko, které teď nejde |
-| `CHYBI` | `F0A0A0` | Cena, na kterou hráč nemá |
-| `CERVENA` | `CC5A62` | Chyba, boj |
-| `KRIZEK` | `DE4B52` | Jen zavírací křížek |
+| `VYBER`, `ZALOZKA` | `7B4FE0` | Okraj vybraného, vybraná záložka |
+| `MODRA`, `KRIZEK` | `E9E8F3`, `F1F0F7` | Vedlejší tlačítko, zavření okna |
+| `ZLATA` | `F2B01E` | Měna, nálepka |
+| `DRAHA`, `OKRAJ` | `E1E1EC`, `E3E3ED` | Dráha pruhu a štítek s číslem, klidný okraj karty |
+| `VYPNUTA` | `D5D6E2` | Tlačítko, které teď nejde |
+| `CHYBI`, `CERVENA` | `D23B44`, `E0444C` | Cena, na kterou hráč nemá. Chyba a zrušení |
+| `INK` | `23284A` | Jen stín, clona a obrys písmen nad světem |
 
-**Barva obsahu** se bere z pravidel hry, nevymýšlí se v okně: plodina z `Plodiny`, živel z `Druhy.BARVY_ELEMENTU`, vzácnost z `Krizeni.STUPNE`.
+**Barva obsahu** se bere z pravidel hry: plodina z `Plodiny`, živel z `Druhy.BARVY_ELEMENTU`, vzácnost z `Krizeni.STUPNE`. Na kartě je vždy jen jako světlý nádech (`Styl.pastel` nebo `KARTA:Lerp(barva, 0,1 až 0,35)`).
 
-### Barva okna (`Styl.AKCENT`)
+## Text
 
-Má ji hlavička přes celou šířku okna, lem a celá kostka v dolní liště. Obsah okna se do ní nebarví. Okno bez záznamu dostane `MODRA`.
-
-| Okno | Klíč | Barva |
-|---|---|---|
-| Build | `Build` | `F08A2C` |
-| Farm | `Farma` | `4FB03C` |
-| My Pets | `Sbirka` | `8E5CE0` |
-| Nests | `Hrad` | `2F8FEA` |
-| Shop | `Obchod` | `F0AE22` |
-| Battle | `Souboj` | `E0444C` |
-| Passes | `Passy` | `E058AC` |
-| Dojo | `Dojo` | `C9573F` |
-| Breed | `Krizeni` | `E0679A` |
-| Islands | `Pristav` | `2FA3B5` |
-| Sails | `Plachty` | `2F8FC4` |
-| What's new | `Kniha` | `4F9FB8` |
-| Denní úkoly | `Fajfka` | `3FA66A` |
-| Feeding | `bobule` | `C8506E` |
-| Pet Training | `Krystal` | `8A5AD6` |
+- **Barvu textu si hlídá podklad.** Piš `Styl.TEXT` a `Styl.citelny` ho na syté barvě nebo nad světem sám přepne na bílý. `Styl.text`, `volnyText`, `tlacitko` a `obrys` to volají za tebe. Ruční bílou nepiš.
+- Písmo je všude Nunito, silné. Nejmenší je **15 bodů** návrhu, v nabídce stavění 19.
+- Na telefonu okno text v řadách samo zvětší (`Styl.dorovnat`), aby řádek měl asi 15 px.
+- Text hráče je anglicky v `shared/Texty.luau`, na tlačítku jedno až dvě slova.
 
 ## Stavební díly
 
 | Díl | Jak vypadá | Kdy ano | Kdy ne |
 |---|---|---|---|
-| `Styl.hlavicka` · pruh s názvem | Kostka v barvě okna přes celou šířku, dvanáct výstupků, obrázek a název vlevo | Jednou na okno, dá ji `Okna.nove`. Přepínače a zůstatky okna patří do pruhu, střed na y 4 | Nadpis uvnitř okna |
-| `Styl.titul` · malá cedule | Nakloněná kostka přes horní hranu | Jen lišta Build | Okna |
-| `Styl.lem` · lem | Tenká linka u okraje a slabá záře nahoře | Celé okno nebo panel | Karty a tlačítka |
-| Červený křížek | Kostka 44 × 42 uvnitř hlavičky vpravo | Zavření okna, vždy stejné místo | Zrušení nákupu, mazání |
-| `Styl.tlacitko` | Plastická kostka, obrázek a krátké slovo s obrysem | Všechno, co se mačká | Štítek, který jen informuje |
-| `Styl.plastika` | Horní půlka světlejší, dole tmavá hrana, tenký lesk | Vlastní díl, který má působit jako kostka | Velké podklady oken |
-| `Styl.obrys` | Tmavý obrys písmen, síla 1,5 až 2,5 | Text na barevné ploše | Drobný text na tmavém podkladu |
-| `Styl.obtah` | Obrys prvku, tmavý nejvýš 2, barevný nejvýš 3 | Oddělení od pozadí, zlatý u vybraného | Několik obrysů přes sebe |
-| `Styl.vystupky` | Řada malých kostek na horní hraně | Hlavička, kostky dolní lišty, malá cedule a bublina. Je to naše poznávací znamení | Každé tlačítko, přestalo by to být vidět |
-| `Styl.nalepka` | Zlatý nápis šikmo přes roh karty | Jedna věc: `BEST!`, `Growing` | Víc nálepek na kartě |
-| `Styl.bublina` | Kostka s výstupky a hrotem dolů | Nad vlastní budovou: sklidit, zasadit, vyzvednout, čas | Uvnitř okna |
-| Kostka dolní lišty (`HudLista`) | 82 × 80 v plné barvě okna, tři výstupky, obrázek a světlý štítek s tmavým názvem | Hlavní okna dole | Tlačítko v okně |
-| Lišta měn (`HudMena`) | Jeden tmavý pruh vlevo nahoře, karta se obarví jen při změně | Zlato, jídlo, gemy | Měny uvnitř okna |
-| `Styl.cip` | Malý štítek s obrázkem a číslem | Zlato, jídlo, vlastnosti | Tlačítko |
+| `Styl.hlavicka` | Velká ikona a název přímo na ploše okna | Jednou na okno, dá ji `Okna.nove` | Barevný pruh |
+| `Styl.tlacitko` | Jedna barva, oblé rohy, měkký stín, obrázek a slovo | Všechno, co se mačká | Štítek, který jen informuje |
+| `Styl.stin` | Měkký stín | Okno, lišta, plovoucí tlačítko | Karta v okně |
+| `Styl.obtah` | Vlasová linka, u vybraného silná fialová | Karta | Několik obrysů přes sebe |
+| `Styl.nalepka` | Zlatý nápis šikmo přes roh | Jedna věc: `BEST!`, `NEW!` | Víc nálepek na kartě |
+| `Styl.cip` | Štítek s obrázkem a číslem | Zlato, jídlo, vlastnosti | Tlačítko |
+| `Styl.bublina` | Bílá bublina s hrotem | Nad vlastní budovou | Uvnitř okna |
+| `HudLista` | Jedna bílá lišta dole, ikona a název | Hlavní okna | Tlačítko v okně |
+| `HudMena` | Tři bílé štítky vlevo nahoře | Zlato, jídlo, gemy | Měny uvnitř okna |
 
-**Karta** má barvu toho, co ukazuje, a dole ztmavne. Zamčená je tmavá silueta s důvodem. Vybraná má zlatý obrys. Kříženec přechází z barvy prvního živlu do druhého.
+## Ikony
+
+Všech 64 ikon je v jednom obrázku. Kreslí ho `tools/ui_atlas.py` do `builds/ui/ikony/ui-atlas-1.png`, polohy jsou v `client/IkonyAtlas.luau`. Nová ikona: přidej ji do skriptu, spusť ho, obrázek se souhlasem autora nahraj a nové ID dej do `IkonyAtlas.OBRAZEK`.
 
 ## Čemu se vyhnout
 
-- **Křiklavé pozadí.** Podklad okna je vždy tmavý, barvu nesou karty a hlavička.
-- **Obří ikony.** Obrázek nesmí přebít název, cenu ani mazlíčka vedle.
-- **Žluté paprsky shora.** Autor je 24. 12. zrušil u stavění. Novou věc ukáže pohyb kostek, prach a poskočení.
-- **Celoobrazovkové efekty.** Duhu a barevné kapky autor zrušil také. Událost má být vidět tam, kde působí.
-- **Barvy mimo `Styl`.** Nová barva tlačítka patří nejdřív do `Styl.luau`, potom sem do tabulky.
-- **Význam jen v barvě.** Vedle barvy je vždy obrázek, slovo nebo zámek.
-
-## Písmo a dotyk
-
-- Nadpisy, tlačítka a čísla: Fredoka One. Text do velikosti 16: Nunito Bold.
-- Nejmenší písmo je **15 bodů** návrhu (okno 760 × 400). Na nízkém telefonu to dá 11 px.
-- Každé tlačítko okna napoj přes `prst()` z `client/Okna.luau`. Plocha na dotyk má aspoň **44 × 44 px** na obrazovce, i když je kostka menší.
-- Mimo okna (panel habitatu, bubliny, Build) plochu 44 px ohlídej zvlášť.
-- Text hráče je anglicky v `shared/Texty.luau`, na tlačítku jedno až dvě slova.
+- Tmavé panely, výstupky, černé obrysy a kostičkované ikony v oknech.
+- Sytá barva na velké ploše. Patří na tlačítko a na malý štítek.
+- Žluté paprsky, duha a celoobrazovkové efekty (autor je zrušil).
+- Význam jen v barvě. Vedle barvy je vždy obrázek, slovo nebo zámek.
+- Barva mimo `Styl`. Nová patří nejdřív tam, potom sem do tabulky.
 
 ## Než okno odevzdáš
 
 1. Za dvě vteřiny je vidět, co se dá teď udělat (jedna zelená).
-2. Okno má svou barvu v hlavičce a lemu, podklad zůstal tmavý.
-3. Nedostatek zlata, zámek a maximum vypadají každý jinak.
-4. Na simulovaném telefonu se nic nepřekrývá a křížek jde trefit.
+2. Nedostatek zlata, zámek a maximum vypadají každý jinak.
+3. `tools/ui_kontrola.luau` spuštěná v Play u otevřeného okna hlásí **0 problémů** na PC i na simulovaném telefonu.
+4. Každé tlačítko má na telefonu plochu aspoň **44 × 44 px** (`prst()` z `client/Okna.luau`) a křížek jde trefit.

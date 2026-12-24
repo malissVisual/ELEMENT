@@ -14,6 +14,7 @@ local Nabrezi = require(ReplicatedStorage.Shared.Nabrezi)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Okna = require(script.Parent.Parent.Okna)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Styl = require(script.Parent.Parent.Styl)
 
 local Dalekohled = {}
 
@@ -22,7 +23,7 @@ local v = Vector3.new
 local TEXT = Texty.BLACKWAKE.spyglass
 local OKO = Molo.STRED * (Nabrezi.VYHLIDKA + v(0, 11.5, 0)) -- nad strechou vyhlidky, na vsechny trate je volno
 local TRVA = 45
-local INK, KREM, CERVENA = Color3.fromRGB(28, 29, 53), Color3.fromRGB(255, 245, 215), Color3.fromRGB(232, 72, 72)
+local INK, KREM = Color3.fromRGB(28, 29, 53), Color3.fromRGB(255, 245, 215)
 
 type Pohled = {
 	od: number,
@@ -70,7 +71,7 @@ local function maska(): (ScreenGui, TextLabel)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Spyglass"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.DisplayOrder = 39
 	local plocha = Instance.new("TextButton")
 	plocha.Name = "Next"
@@ -113,20 +114,16 @@ local function maska(): (ScreenGui, TextLabel)
 	krizek.AnchorPoint = Vector2.new(1, 0)
 	krizek.Position = UDim2.new(1, -20, 0, 64)
 	krizek.Size = UDim2.fromOffset(56, 56)
-	krizek.BackgroundColor3 = CERVENA
+	krizek.BackgroundColor3 = Styl.PANEL
 	krizek.FontFace = Sceny.FONT
-	krizek.TextColor3 = KREM
+	krizek.TextColor3 = Styl.TEXT
 	krizek.TextSize = 30
 	krizek.ZIndex = 4
 	krizek.Text = Texty.BLACKWAKE.close
 	krizek.Parent = gui
 	local rohKrizku = Instance.new("UICorner")
-	rohKrizku.CornerRadius = UDim.new(0, 14)
+	rohKrizku.CornerRadius = UDim.new(0.5, 0)
 	rohKrizku.Parent = krizek
-	local okrajKrizku = Instance.new("UIStroke")
-	okrajKrizku.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	okrajKrizku.Color, okrajKrizku.Thickness = INK, 4
-	okrajKrizku.Parent = krizek
 	plocha.Activated:Connect(function()
 		local p = pohled
 		if p then p.koho = dalsiBezec(p.koho) end

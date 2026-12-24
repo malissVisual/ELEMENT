@@ -278,7 +278,7 @@ local function popisek(t: TextButton, vyska: number, klic: string?)
 	napis.Parent = t
 	Styl.citelny(napis, 18)
 	if klic then
-		Obrazky.ikona(t, klic, UDim2.new(0, 23, 0.5, 0), 28)
+		Obrazky.podleTextu(Obrazky.ikona(t, klic, UDim2.new(0, 23, 0.5, 0), 28), napis)
 	end
 	local function prevzit()
 		napis.Text = t.Text
@@ -2730,7 +2730,7 @@ function Stavba.start(hlavni: ScreenGui)
 	end)
 	local vylepsit = vMenu("Upgrade", "", Styl.VYLEPSENI, 206, 64, 190, 52, "Posila")
 	vylepsit.TextWrapped = true
-	local cenaRust = OvladaniStavby.radek(vylepsit, "Cost", 22, 17)
+	local cenaRust = OvladaniStavby.radek(vylepsit, "Cost", 22, 18)
 	cenaRust.f.Position = UDim2.new(0, 38, 0.5, -3)
 	cenaRust.f.Size = UDim2.new(1, -42, 0.5, -3)
 	cenaRust.f.ZIndex = 5

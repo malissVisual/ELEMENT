@@ -18,6 +18,7 @@ local Odemceni = require(script.Parent.Parent.Odemceni)
 local Okna = require(script.Parent.Parent.Okna)
 local Pirate = require(script.Parent.Parent.BlackwakePirate)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Styl = require(script.Parent.Parent.Styl)
 local Ship = require(script.Parent.Parent.BlackwakeShip)
 local Dojem = require(script.Parent.Parent.TrateDojem)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
@@ -26,7 +27,7 @@ local Prijezd = {}
 local player = Players.LocalPlayer
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
 local FONT = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
-local DARK, CREAM = Color3.fromRGB(20, 33, 54), Color3.fromRGB(255, 247, 217)
+local CREAM = Color3.fromRGB(255, 247, 217)
 
 local LAUGH = Lov.SAIL + 0.2
 local RAISE = Lov.SLAM - 1.1
@@ -60,8 +61,7 @@ local function banner()
 	frame.Name = "Banner"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
 	frame.Size = UDim2.fromOffset(520, 76)
-	frame.BackgroundColor3 = DARK
-	frame.BackgroundTransparency = 0.05
+	frame.BackgroundColor3 = Styl.PANEL
 	frame.Visible = false
 	frame.Parent = gui
 	local corner = Instance.new("UICorner")
@@ -72,14 +72,18 @@ local function banner()
 	stroke.Parent = frame
 	local scale = Instance.new("UIScale")
 	scale.Parent = frame
+	Styl.stin(frame)
 	local title, info = label(frame, "Title", 7, 36, 30), label(frame, "Info", 44, 24, 20)
+	title.TextColor3 = Styl.TEXT
+	Styl.citelny(title, 30)
+	Styl.citelny(info, 20)
 
 	local since, till = 0, 0
 	return {
 		gui = gui,
 		show = function(head: string, line: string, color: Color3, time: number)
 			title.Text, info.Text = head, line
-			info.TextColor3 = color:Lerp(CREAM, 0.3)
+			info.TextColor3 = color
 			stroke.Color = color
 			since, till = os.clock(), os.clock() + time
 			frame.Visible = true

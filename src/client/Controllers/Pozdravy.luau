@@ -444,7 +444,7 @@ function Pozdravy.start()
 	bublina.AutoButtonColor = false
 	bublina.FontFace = Styl.PISMO
 	bublina.TextSize = 19
-	bublina.TextColor3 = Styl.ZLATA
+	bublina.TextColor3 = Styl.TEXT
 	bublina.Visible = false
 	bublina.Parent = gui
 	Styl.zaoblit(bublina, 13)
