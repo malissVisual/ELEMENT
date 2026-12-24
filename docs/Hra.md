@@ -22,13 +22,13 @@ Autor požaduje vlastní rozpoznatelný vzhled hry, osobní setkávání na jedn
 
 **Rozhodnutí autora 19. 12.: studs styl.** Svět je z plastu s klasickými výstupky Robloxu, tvary světa jsou hranaté.
 
-Konkrétním návrhem je [[Přístav přílivu]] s [[Píseň dvou břehů|obřími varhanami]], společným skládáním a [[Vlajky a návraty|vlastními plachtami]]. Nejdřív se vyzkouší ve dvou. Výtvarná studie a pravidla zatím popisují návrh pro vývoj.
+**Harbor · Blackwake Run (22. 12.)** · Z přístavu vede přes překážky a úzkou lomenou lávku cesta za vzácným vejcem Magmaw. Kapitán Blackwake sleduje hráče z člunu. Dotyk vody během pokusu spustí honičku. Po chycení hráč zemře a vrátí se na molo. Dříve získané věci mu zůstanou. Kdo projde celou trať a chvíli vydrží u truhly s volným hnízdem, získá vejce a přednostně vybraný chybějící vzor plachty. Mimo pokus se dá dál plavat. Původní [[Píseň dvou břehů|hudební minihru]] nahradil parkour, [[Vlajky a návraty|plachty]] zůstaly.
 
 Jak má svět působit při hraní rozpracovává [[Zážitek ze hry]]. Konkrétní návrhy chování a vizuálního stylu najdeš v [[Řeč ostrovů|Řeči ostrovů]].
 
 ## Rozhodnutí autora o ostrovech
 
-- **Kamera je volná (19. 12.).** Při chůzi ji hráč otáčí a přibližuje sám výchozím ovládáním Robloxu. V režimu **Build** se pohled oddálí nad vybraný ostrov. Kliknutím nebo dotykem hráč určí, kde vybuduje výběh. Pevný pohled zůstal ještě při hraní společné melodie.
+- **Kamera je volná.** Při chůzi ji hráč otáčí a přibližuje sám výchozím ovládáním Robloxu. V režimu **Build** se pohled oddálí nad vybraný ostrov. Kliknutím nebo dotykem hráč určí, kde vybuduje výběh. Na trati zůstává kamera volná, při pronásledování se krátce zaměří na piráta.
 - **Začíná se na Farmlandu plném nepořádku (19. 12.).** Ostrov je rozdělený na zóny po čtyřech místech. Zónu hráč koupí, uklidí kus po kusu (dojde k němu postavou a klikne) a teprve pak v ní staví výběhy. Potom si postaví budovy: nejdřív líheň, bez které nejde koupit vejce, a postupně čtyři záhony farmy (autor návrh potvrdil 19. 12.). Sklad nebo věž jako stavba mohou přijít později.
 - **Společná hra při úklidu.** Kdo připluje na návštěvu, může hostiteli uklízet. Za každý kus dostane zlato pomocník i majitel.
 - Na začátku je přístupný jediný ostrov. Další mají vlastní vzhled a přidávají jen stavební prostor. Nemění sílu, výdělek za mazlíčka, rychlost ani šance.

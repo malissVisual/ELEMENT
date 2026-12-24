@@ -1,13 +1,14 @@
 --!strict
--- Verejny pristav (pokus S1): provizorni molo uprostred more, tri pistaly, ctyri desky
--- a cestovani mezi domovem a molem na stejnem serveru.
+-- Verejny pristav, pristani pred parkourem a cesty k ostatnim hracum.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HarborKit = require(ReplicatedStorage.Shared.HarborKit)
+local Blackwake = require(ReplicatedStorage.Shared.Blackwake)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Nabrezi = require(ReplicatedStorage.Shared.Nabrezi)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
+local Parkour = require(script.Parent.Parkour)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Tvary = require(ReplicatedStorage.Shared.Tvary)
@@ -18,10 +19,8 @@ local Pristav = {}
 
 local rgb = Color3.fromRGB
 local FOSNY = rgb(196, 134, 70)
-local KERAMIKA = rgb(246, 232, 198)
 local MED = rgb(57, 142, 137)
 local MODRA = rgb(23, 57, 80)
-local OTOCENI_NAPISU = 270 -- at jsou napisy na deskach citelne pro hrace, ktery prichazi zepredu
 
 local function dil(rodic: Instance, jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3, material: Enum.Material, tvar: Enum.PartType?): Part
 	local p = Instance.new("Part")
@@ -60,71 +59,7 @@ local function postavit()
 	local zabrana = dil(model, "OrganBlock", stred * CFrame.new(0, 3, 25.5), Vector3.new(21, 6, 17), MODRA, Enum.Material.SmoothPlastic)
 	zabrana.Transparency = 1
 
-	-- Ctyri desky se znakem. Znak ma vlastni tvar i jmeno, at jde poznat bez barev.
-	local velikost = Molo.VELIKOST_DESKY
-	for _, deska in Molo.DESKY do
-		local misto = stred * CFrame.new(deska.misto) * CFrame.new(0, Nabrezi.VRCH_PODIA, 0) -- lezi na podiu
-		local plocha = dil(model, "Plate_" .. deska.id, misto * CFrame.new(0, 0.12, 0), Vector3.new(velikost, 0.24, velikost), KERAMIKA, Enum.Material.SmoothPlastic)
-		dil(model, "Edge_" .. deska.id, misto * CFrame.new(0, 0.05, 0), Vector3.new(velikost + 1, 0.1, velikost + 1), MED, Enum.Material.Metal)
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = Enum.NormalId.Top
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 30
-		gui.Parent = plocha
-		local obsah = Instance.new("Frame")
-		obsah.Size = UDim2.fromScale(1, 1)
-		obsah.BackgroundTransparency = 1
-		obsah.Rotation = OTOCENI_NAPISU
-		obsah.Parent = gui
-		local znak = Instance.new("TextLabel")
-		znak.Position = UDim2.fromScale(0.15, 0.06)
-		znak.Size = UDim2.fromScale(0.7, 0.62)
-		znak.BackgroundTransparency = 1
-		znak.Text = deska.znak
-		znak.TextScaled = true
-		znak.TextColor3 = MODRA
-		znak.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-		znak.Parent = obsah
-		local jmeno = Instance.new("TextLabel")
-		jmeno.Position = UDim2.fromScale(0, 0.7)
-		jmeno.Size = UDim2.fromScale(1, 0.24)
-		jmeno.BackgroundTransparency = 1
-		jmeno.Text = deska.jmeno
-		jmeno.TextScaled = true
-		jmeno.TextColor3 = MED
-		jmeno.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-		jmeno.Parent = obsah
-	end
-
-	-- Rada znaku prave hrane melodie: tabulka nad klavesami varhan, vzdy celem ke kamere
-	local tabule = dil(model, "Board", stred * CFrame.new(0, 9, 17), Vector3.one, MODRA, Enum.Material.SmoothPlastic)
-	tabule.Transparency = 1
-	tabule.CanCollide = false
-	local guiTabule = Instance.new("BillboardGui")
-	guiTabule.Name = "Gui"
-	guiTabule.Size = UDim2.fromScale(12, 3.4)
-	guiTabule.MaxDistance = 220
-	guiTabule.Parent = tabule
-	local pozadi = Instance.new("Frame")
-	pozadi.Size = UDim2.fromScale(1, 1)
-	pozadi.BackgroundColor3 = MODRA
-	pozadi.BackgroundTransparency = 0.15
-	pozadi.Parent = guiTabule
-	local rohPozadi = Instance.new("UICorner")
-	rohPozadi.CornerRadius = UDim.new(0.3, 0)
-	rohPozadi.Parent = pozadi
-	local rada = Instance.new("TextLabel")
-	rada.Name = "Rada"
-	rada.Position = UDim2.fromScale(0.06, 0.1)
-	rada.Size = UDim2.fromScale(0.88, 0.8)
-	rada.BackgroundTransparency = 1
-	rada.Text = Molo.znaky({})
-	rada.TextScaled = true
-	rada.TextColor3 = KERAMIKA
-	rada.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	rada.Parent = pozadi
-
-	-- Vodni kolo na kraji mola (hraje za chybejiciho spoluhrace). Toci s nim klient.
+	-- Vodni kolo zustava jako soucast mola.
 	local kolo = Instance.new("Model")
 	kolo.Name = "Wheel"
 	local osa = stred * CFrame.new(Nabrezi.KOLO)
@@ -137,7 +72,7 @@ local function postavit()
 	end
 	kolo.Parent = model
 
-	-- Kuly s lucernami a praporky, kamenna hradba za varhanami, podium a naklad
+	-- Kuly s lucernami a praporky, kamenna hradba za varhanami a naklad
 	Nabrezi.postavit(model, stred)
 
 	model.Parent = workspace
@@ -145,7 +80,7 @@ end
 
 -- Presune postavu na molo nebo zpet domu. Kam hrac smi, rozhoduje server.
 local function cestovat(hrac: Player, kam: unknown, koho: unknown)
-	if not Tvorove.prijmout(hrac) then
+	if Parkour.lovi(hrac) or not Tvorove.prijmout(hrac) then
 		return
 	end
 	if kam == "navsteva" then
@@ -163,14 +98,14 @@ local function cestovat(hrac: Player, kam: unknown, koho: unknown)
 	end
 	local cil: CFrame
 	if kam == "pristav" then
-		cil = Molo.vystup(ostrov.index, Rozlozeni.POCET_OSTROVU)
+		cil = Blackwake.arrival(ostrov.index)
 	elseif kam == "domov" then
-		cil = ostrov.spawn.CFrame
+		cil = ostrov.spawn.CFrame * CFrame.new(0, 4, 0)
 	else
 		return
 	end
 	clovek.Sit = false
-	postava:PivotTo(cil * CFrame.new(0, 4, 0))
+	postava:PivotTo(cil)
 end
 
 -- Navsteva: hrac odpluje na ostrov jineho hrace (nebo domu, kdyz jde o jeho vlastni clun).
@@ -182,7 +117,7 @@ function Pristav.navstivit(hrac: Player, hostitel: Player)
 	if not postava or not ostrov or not ostrov.platny or not clovek or clovek.Health <= 0 then
 		return
 	end
-	if not Molo.jeNaMole(postava:GetPivot().Position) then
+	if Parkour.lovi(hrac) or not Molo.jeNaMole(postava:GetPivot().Position) then
 		return -- nastupuje se jen z mola
 	end
 	clovek.Sit = false
@@ -201,7 +136,8 @@ function Pristav.start()
 			task.wait(0.25)
 			for _, hrac in Players:GetPlayers() do
 				local postava = hrac.Character
-				local naMole = postava ~= nil and Molo.jeNaMole(postava:GetPivot().Position)
+				local naMole = postava ~= nil and (Molo.jeNaMole(postava:GetPivot().Position)
+					or hrac:GetAttribute("OnCourse") == true)
 				if hrac:GetAttribute("VPristavu") ~= naMole then
 					hrac:SetAttribute("VPristavu", naMole)
 				end

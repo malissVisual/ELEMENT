@@ -14,7 +14,7 @@ local JMENA = {
 	"Zona", -- klient -> server: (cisloZony) koupit parcelu (totez dela vyzva u cedule). Uklid jde pres vyzvu na prekazce (Systems/Uklid).
 	"Vybrat", -- klient -> server: vybrat zlato ze vsech habitatu (s id habitatu jen z jednoho)
 	"Cestovat", -- klient -> server: ("pristav" | "domov") nebo ("navsteva", userId hostitele)
-	"Pisen", -- klient -> server: ("hrat" | "pridat" | "kolo") spolecna melodie na mole
+	"Blackwake", -- pouze server -> hrac: postup, pohyb kapitana, chyteni a vysledek
 	"Plachta", -- klient -> server: ("vzor" | "cil", klic melodie) vzor na vlajce a pristi cil
 	"Habitat", -- klient -> server: (id habitatu) vylepsit habitat o uroven
 	"Farma", -- klient -> server: (poradi farmy) vylepsit farmu o uroven

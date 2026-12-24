@@ -104,6 +104,8 @@ local function kuly(rodic: Instance, stred: CFrame)
 		local uhel = uhelKola + (k - 0.5) * krok
 		local m = stred * CFrame.new(math.sin(uhel) * POLOMER_KULU, 0, math.cos(uhel) * POLOMER_KULU) * CFrame.Angles(0, uhel, 0)
 		mista[k] = m
+		-- Volny pruchod z mola na zacatek parkouru.
+		if m.X > 36 and math.abs(m.Z) < 6 then continue end
 		ozdoba(kvadr(rodic, "Pile", m, 0, 0, -5.5, VRCH_KULU, 1.4, 1.4, DREVO_TMAVE))
 		if k % 2 == 1 then
 			lucerna(rodic, m, VRCH_KULU)
@@ -113,6 +115,7 @@ local function kuly(rodic: Instance, stred: CFrame)
 	end
 	local barva = 0
 	for k = 1, POCET_KULU - 1 do
+		if mista[k].X > 34 and mista[k + 1].X > 34 then continue end
 		local a = (mista[k] * CFrame.new(0, VYSKA_SNURY, 0)).Position
 		local b = (mista[k + 1] * CFrame.new(0, VYSKA_SNURY, 0)).Position
 		hladky(rodic, "Bunting", CFrame.lookAt(a:Lerp(b, 0.5), b), Vector3.new(0.2, 0.2, (b - a).Magnitude), PROVAZ)
@@ -210,7 +213,7 @@ function Nabrezi.postavit(pristav: Instance, stred: CFrame): Model
 	model.Name = "Decor"
 	kuly(model, stred)
 	hradba(model, stred)
-	podium(model, stred)
+	-- Stred mola zustava volny pro cestu na start.
 	naklad(model, stred)
 	model.WorldPivot = stred
 	model.Parent = pristav

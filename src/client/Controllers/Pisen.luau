@@ -1,6 +1,5 @@
 --!strict
--- Panel spolecne melodie na mole, tony desek a otaceni vodniho kola.
--- Stav kola cte z atributu modelu Harbor (zapisuje ho server v Systems/Pisen).
+-- Plachty, navstevy, poslech stare i nove vlajky a natoceni kamery po plavbe.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -270,11 +269,6 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 	prekreslit()
 end
 
-local function jmeno(userId: number): string
-	local kdo = Players:GetPlayerByUserId(userId)
-	return if kdo then kdo.DisplayName else "Someone"
-end
-
 function Pisen.start()
 	local pristav = workspace:WaitForChild("Harbor") :: Model
 
@@ -283,155 +277,8 @@ function Pisen.start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = -1 -- pod okny HUDu
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	local sirka = 790 -- sirka plochy po prepoctu meritkem
-	local plocha = plochaVMeritku(gui, function(nova)
-		sirka = nova
-	end)
+	local plocha = plochaVMeritku(gui)
 	postavitPlachty(gui.Parent :: Instance, plocha)
-
-	local panel = Instance.new("Frame")
-	panel.Name = "Song"
-	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 12, 0, 68)
-	panel.Size = UDim2.fromOffset(540, 56)
-	panel.BackgroundColor3 = MODRA
-	panel.BackgroundTransparency = 0.1
-	panel.Visible = false
-	panel.Parent = plocha
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0, 14)
-	roh.Parent = panel
-
-	local stav = Instance.new("TextLabel")
-	stav.Name = "Status"
-	stav.BackgroundTransparency = 1
-	stav.Position = UDim2.fromOffset(116, 4)
-	stav.Size = UDim2.new(1, -116 - 150, 1, -8)
-	stav.FontFace = FONT
-	stav.TextScaled = true
-	stav.TextWrapped = true
-	stav.TextColor3 = Color3.new(1, 1, 1)
-	stav.Parent = panel
-	local nejvic = Instance.new("UITextSizeConstraint")
-	nejvic.MaxTextSize = 18
-	nejvic.MinTextSize = 9
-	nejvic.Parent = stav
-
-	local rada = Instance.new("TextLabel")
-	rada.Name = "Signs"
-	rada.BackgroundTransparency = 1
-	rada.Position = UDim2.fromOffset(12, 0)
-	rada.Size = UDim2.new(0, 100, 1, 0)
-	rada.FontFace = FONT
-	rada.TextSize = 22
-	rada.TextColor3 = KERAMIKA
-	rada.TextXAlignment = Enum.TextXAlignment.Left
-	rada.Parent = panel
-
-	local akce = Instance.new("TextButton")
-	akce.Name = "Action"
-	akce.AnchorPoint = Vector2.new(1, 0.5)
-	akce.Position = UDim2.new(1, -8, 0.5, 0)
-	akce.Size = UDim2.fromOffset(134, 42)
-	akce.BackgroundColor3 = KORAL
-	akce.FontFace = FONT
-	akce.TextSize = 17
-	akce.TextColor3 = Color3.new(1, 1, 1)
-	akce.Parent = panel
-	local rohAkce = Instance.new("UICorner")
-	rohAkce.CornerRadius = UDim.new(0, 12)
-	rohAkce.Parent = akce
-
-	local prikaz: string? = nil
-	local function poslat()
-		if prikaz then
-			Sit.zprava("Pisen"):FireServer(prikaz)
-		end
-	end
-	akce.Activated:Connect(poslat)
-	proPrst(akce, poslat, 10, 10, 0)
-
-	-- Souboj spusteny z pristavu ukazuje kameru v arene doma: panel melodie by tam prekryval jmenovky
-	local kameraJinde = false
-	local function prekreslit()
-		local naMole = hrac:GetAttribute("VPristavu") == true and not kameraJinde
-		panel.Visible = naMole
-		if not naMole then
-			return
-		end
-		-- Druhy radek mezi Collect a Sails, po vstupu nahrazuje tutorial.
-		panel.Size = UDim2.fromOffset(math.clamp(sirka - 400, 360, 540), 56)
-		local ja = hrac.UserId
-		local faze = pristav:GetAttribute("Faze")
-		local vedouci = pristav:GetAttribute("Vedouci")
-		local druhy = pristav:GetAttribute("Druhy")
-		local hraje = pristav:GetAttribute("Hraje")
-		local znaky = string.split(tostring(pristav:GetAttribute("Rada") or ""), ",")
-		if znaky[1] == "" then
-			znaky = {}
-		end
-		local ucastnik = vedouci == ja or druhy == ja
-		-- Cil: v klidu muj vlastni, behem kola cil vedouciho (vidi ho i spoluhrac, ktery vybira konec)
-		local cil = Molo.rada(tostring((if faze == "" then hrac:GetAttribute("Cil") else pristav:GetAttribute("Cil")) or ""))
-		local napis = Texty.PISEN_KLID
-		local tlacitko: string? = Texty.PISEN_HRAT
-		prikaz = "hrat"
-		if faze == "volba" then
-			tlacitko, prikaz = nil, nil
-			if vedouci == ja then
-				napis = Texty.PISEN_ZACNI
-			elseif druhy == ja then
-				napis = Texty.PISEN_JSI_DRUHY
-			else
-				napis = Texty.pisenZacina(jmeno(vedouci))
-				if druhy == 0 then
-					tlacitko, prikaz = Texty.PISEN_PRIDAT, "pridat"
-				end
-			end
-		elseif faze == "odpoved" or faze == "zaver" then
-			tlacitko, prikaz = nil, nil
-			if hraje == ja then
-				napis = if faze == "odpoved" then Texty.PISEN_ODPOVEZ else Texty.PISEN_ZAVER
-			elseif hraje == -1 then
-				napis = Texty.PISEN_KOLO_HRAJE
-			else
-				napis = Texty.pisenHraje(jmeno(hraje))
-				if ucastnik and pristav:GetAttribute("Ceka") == true then
-					tlacitko, prikaz = Texty.PISEN_KOLO, "kolo"
-				end
-			end
-		elseif faze == "hotovo" then
-			napis = Texty.PISEN_HOTOVO
-			if ucastnik then
-				-- Zapis dostane jen ten, kdo svou cast zahral vlastnimi kroky
-				local novi = string.split(tostring(pristav:GetAttribute("NovyVzor") or ""), ",")
-				local dohrali = string.split(tostring(pristav:GetAttribute("Dohral") or ""), ",")
-				if not table.find(dohrali, tostring(ja)) then
-					napis = Texty.PISEN_BEZ_ZAPISU
-				elseif table.find(novi, tostring(ja)) then
-					napis ..= " " .. Texty.PISEN_NOVY_VZOR
-				else
-					napis ..= " " .. Texty.PISEN_ZNAMY_VZOR
-				end
-				tlacitko = Texty.PISEN_ZNOVU
-			end
-		end
-		if cil and faze ~= "hotovo" and faze ~= "zaver" then
-			napis ..= " " .. Texty.pisenCil(Molo.znaky(cil))
-		end
-		stav.Text = napis
-		rada.Text = Molo.znaky(znaky)
-		akce.Visible = tlacitko ~= nil
-		akce.Text = tlacitko or ""
-		stav.Size = UDim2.new(1, -116 - (if tlacitko then 150 else 12), 1, -8)
-	end
-	plocha:GetPropertyChangedSignal("Size"):Connect(function()
-		task.defer(prekreslit)
-	end)
-	pristav.AttributeChanged:Connect(prekreslit)
-	hrac:GetAttributeChangedSignal("VPristavu"):Connect(prekreslit)
-	hrac:GetAttributeChangedSignal("Cil"):Connect(prekreslit)
-	prekreslit()
 
 	-- Tony: jeden prehravac na hlas, vyska podle desky
 	local vystup = Instance.new("AudioDeviceOutput")
@@ -448,23 +295,6 @@ function Pisen.start()
 		drat.Parent = prehravac
 		prehravace[hlas] = prehravac
 	end
-	local roztoceni = 0 -- os.clock(), do kdy se kolo toci rychle
-	pristav:GetAttributeChangedSignal("Ton"):Connect(function()
-		local casti = string.split(tostring(pristav:GetAttribute("Ton") or ""), "|")
-		local deska = casti[2] and Molo.deska(casti[2])
-		local hlas = tonumber(casti[3])
-		local prehravac = hlas and prehravace[hlas]
-		if hlas == 3 then
-			roztoceni = os.clock() + 1.2
-		end
-		if not deska or not prehravac or hrac:GetAttribute("VPristavu") ~= true then
-			return
-		end
-		prehravac.PlaybackSpeed = deska.ton
-		prehravac.TimePosition = 0
-		prehravac:Play()
-	end)
-
 	-- Vyzvy u clunu (navsteva) a u vlajky (poslech): jedno tlacitko nad menu ve stylu hry.
 	-- Klavesa nebo ovladac spusti stejnou vyzvu pres ProximityPrompt (styl Custom, kreslime ji sami).
 	local akce = Instance.new("TextButton")
@@ -561,7 +391,7 @@ function Pisen.start()
 	end)
 
 	-- Po plavbe (pristav, domov, navsteva) se volna kamera postavi za postavu. Server postavu natoci
-	-- celem k varhanam nebo do ostrova, ale kamera drzela smer z mista, odkud hrac odplul: z krajniho
+	-- celem k trati nebo do ostrova, ale kamera drzela smer z mista, odkud hrac odplul: z krajniho
 	-- vystupu na mole pak mirila pres vodni kolo a desky se znaky byly bokem (Play 20. 12.).
 	-- Totez po souboji spustenem z pristavu: kamera se z areny doma vraci k postave na mole a drzela
 	-- by smer zaberu areny.
@@ -615,7 +445,7 @@ function Pisen.start()
 		vratit = true
 	end)
 
-	-- Vodni kolo se pomalu toci porad, pri vlastnim tahu rychleji
+	-- Vodni kolo se pomalu toci.
 	local kolo = pristav:WaitForChild("Wheel") :: Model
 	local osa = kolo:GetPivot()
 	local uhel = 0
@@ -623,13 +453,7 @@ function Pisen.start()
 		if hrac:GetAttribute("VPristavu") ~= true then
 			return
 		end
-		local kamera = workspace.CurrentCamera
-		local jinde = kamera ~= nil and (kamera.CFrame.Position - Molo.STRED.Position).Magnitude > 180
-		if jinde ~= kameraJinde then
-			kameraJinde = jinde
-			prekreslit()
-		end
-		uhel += dt * (if os.clock() < roztoceni then 2.6 else 0.35)
+		uhel += dt * 0.35
 		kolo:PivotTo(osa * CFrame.Angles(uhel, 0, 0))
 	end)
 end

@@ -399,6 +399,8 @@ Zkušební profil přes `ServerStorage.Test`, PC a simulovaný iPhone 16. Výsle
 
 ## T27 Přístav po přestavbě
 
+> Historický scénář pro původní hudební hru. Od 22. 12. nahrazuje hru na deskách [[#T51 Blackwake Run|T51]]. U plachet, návštěv, ostatních scén a cesty domů dál ověřuj příslušné kroky níže.
+
 Zkušební profil: dva mazlíčci úrovně 10 ve dvou výbězích, aréna, chovna, hotové vejce v hnízdě. Moduly `server/Systems/Pristav.luau`, `Pisen.luau`, `Vlajky.luau`, `shared/Nabrezi.luau`, `client/Controllers/Pisen.luau`.
 
 1. **Cesta tam:** tlačítko **Harbor** vpravo nahoře. Postava stojí na svém výstupu čelem k varhanám, kamera je volná a stojí za ní (PC i telefon), tlačítko se změní na **Home**, pod ním je **Sails**, nahoře panel „Play a song with your steps.“ ![Příchod, iPhone 16](T27-pristav-po-prichod-iphone16.jpg)
@@ -767,3 +769,22 @@ Známé nálezy z 20. 12. (sestavení 71d389d) jsou v [[Deník]]u, záznam 17:00
 16. **Za věží:** jdi po cestě od věže k první terase (středem i po kraji cesty): žádný díl věže nezakryje část obrazu.
 17. **Nápisy v dálce:** z cesty a ze středu Farmlandu není vidět žádný nápis hnízda na skalce; z pruhu u břehu se objeví nad skalkami naproti. Nápis zamčené parcely nebo zamčeného dílu mostu se objeví až zblízka (kamera do 44 studů), z dálky svítí jen parcela, která jde koupit.
 18. **Objev ruiny:** postav se dovnitř půdorysu ruiny a ukliď poslední svítící kus: po objevu stojíš na zemi před dveřmi arény nebo chovny, čelem ke stavbě. Kdo stojí mimo půdorys, zůstane na místě.
+
+## T51 Blackwake Run
+
+Původní stav v první pracovní verzi parkouru šel vyvolat pádem mezi první dvě plošiny. Pirát se objevil až po pádu, chycení jen přesunulo postavu a odměna se připsala hned po doskoku na vzdálený okraj cíle.
+
+1. Přes **Harbor** přijeď na původní společné molo. Kamera míří k oblouku a zůstává volná. Kapitán pozoruje hráče z člunu, na rameni má papouška a pod roztrženou nohavicí okousanou nohu. Vidíš **Home** a **Sails**. Hudební panel zmizel.
+2. Začni pod obloukem. Přes bednu a dva sudy doskoč k lávce. Bez skoku projdi tři zužující se úseky kolem chapadel, přes dvě kachny pokračuj k dělu, ráhnu, stěžni a žralokovi. Pořadí hlídá server. Přesun přímo na konec žádnou odměnu nedá.
+3. Spadni do vody během pokusu. Pirát seskočí, rozběhne se a chytí tě. **Home** nesmí honičku přerušit. Objeví se záběr zblízka a **YOU DIED**, zdraví klesne na nulu. Po obnovení postavy stojíš u startu. Staré vejce ani plachty se nezměnily. Jinde ve světě lze dál normálně plavat.
+4. Dojdi k truhle s plným hnízdem. Původní vejce zůstane na místě. Uvolni hnízdo a zůstaň u truhly. Do hnízda přijde právě jedno vejce Magmaw se vzácností Rare. Pokud ještě zbývá vzor, získáš přednostně vybraný cíl v Sails. Zkontroluj návrat na molo a **Home**.
+5. Zopakuj závod se starým vejcem a dalším volným hnízdem. Před dokončením převzetí spadni od truhly do vody. Smrt ukončí pokus a do druhého hnízda nic nepřibude.
+6. S druhým hráčem ověř, že první vidí vlastní honičku a druhý může dál běžet. Na telefonu vyzkoušej vedení přes obě zatáčky a čitelnost pruhu i obrazovky smrti.
+
+Automatická zkouška v `tools/blackwake-test.luau` je určená výhradně pro lokální kopii s vypnutým ukládáním a nákupy. Při běhu Studio přidá testovací skripty jen do paměti. Při spuštění nepoužívej produkční profil.
+
+**22. 12. · Výsledek ve Studiu** · V Play postava fyzicky prošla 18 bodů, provedla 13 skoků a tři části lávky přešla pěšky. Při výchozím pohledu se pozice kapitána promítla do obrazu u všech 18 bodů. Prošly také pád, chycení, smrt, návrat, plné hnízdo a udělení jednoho vejce. U vybraných hraničních situací a testu dvou klientů skript přesouval postavy na zadaná místa. Hon za prvním hráčem neovlivnil dokončení druhého. Ruční ovládání na skutečném telefonu a návrat na uložený profil zbývají.
+
+**Kapitán při hlídkování a chycení** · Náhledy v Blenderu používají polohu, tvar a barvu 239 částí herního modelu ze Studia. Světlo a pozadí patří k náhledu.
+
+![[T51-kapitan.png|300]] ![[T51-chyceni.png|460]]

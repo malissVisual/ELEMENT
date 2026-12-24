@@ -22,6 +22,9 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 
 ## Společný svět a vlastní styl
 
+- [x] [[Testy#T51 Blackwake Run|T51 · Harbor]] · V původním přístavu v20 vede přes vodu 13 skoků a třídílná lávka. Pirát hráče sleduje a po pádu pronásleduje. Při chycení hráč zemře, po dokončení u truhly dostane vzácné vejce Magmaw a případný chybějící vzor plachty. Kontrola zdrojů, Rojo, Play na PC i místní server se dvěma klienty prošly 22. 12.
+- [ ] T51 · Na skutečném telefonu projít obě zatáčky lávky a zkontrolovat výhled na piráta, ukazatel postupu i obrazovku smrti. Na odděleném testovacím účtu s ukládáním ověřit vejce a plachtu po návratu.
+
 - [x] [[Modely pro Studio|Výtvarná sada]] · Deset mazlíčků, deset vajec, líheň, varhany, člun, čtyři domovy a 36 složitelných vlajek. Samostatná galerie pro Studio a 23 modelů ve FBX i GLB.
 - [x] **Studs styl** (zadání autora 19. 12.) · Svět z plastu s výstupky: ostrovy a molo z pruhů, hranaté stromy, výběhy, mosty, záhony. Play na PC, 60 snímků za sekundu. Chybí telefon a pohled autora.
 - [x] **Farmland a zóny** (zadání autora 19. 12.) · První ostrov se jmenuje Farmland. Zónu hráč koupí, uklidí a pak v ní staví. Host může uklízet s ním a oba dostanou zlato. [[Testy#T8 Farmland, úklid a volná kamera|T8]] prošel v Play na PC s jedním klientem. Chybí dva klienti a dotyk.
@@ -37,8 +40,8 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 
 Nový směr od autora. Tohle jsou samostatné pokusy pro [[Přístav přílivu|navržený přístav]]. Odškrtávej podle výsledků ve Studiu a pozorování lidí.
 
-- [ ] [[Zkouška společného světa#S1 Setkání|S1]] · Dva hráči se potkají u stejného nástroje, oba rozumějí orientaci a trefí domů. *(19. 12.: s jedním klientem prošla cesta do přístavu a domů, chybí druhý hráč.)*
-- [ ] [[Zkouška společného světa#S2 Odpověď|S2]] · Každý ovlivní výsledek, skladbu lze dohrát i při odchodu partnera. *(19. 12.: sólo s vodním kolem prošlo, hra ve dvou neověřena.)*
+- [ ] [[Zkouška společného světa#S1 Setkání|S1]] · Dva lidé se potkají na molu, sami najdou začátek parkouru a po návratu trefí domů. Technický test dvou klientů je v T51.
+- [[Zkouška společného světa#S2 Odpověď|S2]] · Zkoušku skládání melodie nahradil 22. 12. parkour T51. Původní sólo s vodním kolem prošlo 19. 12.
 - [ ] [[Zkouška společného světa#S3 Důvod k návštěvě|S3]] · Dva vzory, jedna vystavená melodie a návštěva bez zásahu do cizího ostrova. *(19. 12.: okno Sails umí vybrat vzor a cíl, vlajka stojí doma i u mola. Návštěva z mola a poslech melodie u vlajky jsou v kódu a prošly s jedním klientem, chybí druhý hráč.)*
 - [ ] [[Zkouška společného světa#S4 Má smysl obsah rozšířit?|S4]] · Ověřit dobrovolné opakování, návštěvy a důvod k návratu. Až podle toho zvolit rozsah sbírky.
 
