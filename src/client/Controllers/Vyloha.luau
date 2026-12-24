@@ -450,7 +450,7 @@ local function postavit()
 
 	-- Vlevo farma a co na ni roste, pod tim jediny radek pro zpravu
 	local levy = Styl.ram(panel, "Stage", 14, 58, 264, 328, Styl.VNITREK, 16)
-	Styl.obtah(levy, Styl.INK, 2)
+	Styl.obtah(levy, Styl.OKRAJ, 2)
 	local jeviste = postavitJeviste(levy, 264, SCENA)
 	local kryt = Styl.ram(levy, "Cover", 0, SCENA - 16, 264, 40, Styl.VNITREK)
 	-- Znacka vzacne urody a otazka slepice nad prazdnou farmou
@@ -458,7 +458,7 @@ local function postavit()
 	znacka.ZIndex = 3
 	local znackaText = Styl.text(znacka, "Text", 4, 3, 120, 24, 17, Styl.INK)
 	znacka.Visible = false
-	local otazka = Styl.ram(levy, "Ask", 37, 190, 190, 32, Styl.KREM, 12)
+	local otazka = Styl.ram(levy, "Ask", 37, 190, 190, 32, Styl.BILA, 12)
 	otazka.ZIndex = 3
 	Styl.text(otazka, "Text", 4, 4, 182, 24, 17, Styl.INK).Text = Texty.FARMA_CO_SAZET
 	otazka.Visible = false
@@ -466,8 +466,8 @@ local function postavit()
 	local roste = Styl.ram(dole, "Growing", 10, 12, 244, 56, Styl.KARTA, 12)
 	local rosteZnak = Obrazky.misto(roste, UDim2.fromOffset(28, 28), 36)
 	local rosteJmeno = Styl.text(roste, "Crop", 54, 7, 114, 24, 18, nil, Enum.TextXAlignment.Left)
-	local rosteCas = Styl.text(roste, "Time", 168, 7, 66, 24, 18, Styl.KREM, Enum.TextXAlignment.Right)
-	local draha = Styl.ram(roste, "Bar", 54, 34, 180, 13, Styl.INK, 6)
+	local rosteCas = Styl.text(roste, "Time", 168, 7, 66, 24, 18, Styl.TEXT, Enum.TextXAlignment.Right)
+	local draha = Styl.ram(roste, "Bar", 54, 34, 180, 13, Styl.DRAHA, 6)
 	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 13, Styl.ZELENA, 6)
 	local sklidit = Styl.tlacitko(dole, "Harvest", 10, 12, 244, 56, Styl.ZELENA, 21, "bobule", 30)
 	local hlaska = Styl.text(dole, "Hint", 10, 72, 244, 22, 16, Styl.CHYBI)
@@ -522,8 +522,8 @@ local function postavit()
 		b.Parent = sazet
 		Styl.nastred(b)
 		Styl.zaoblit(b, 14)
-		Scenka.prechod(b, barva, barva:Lerp(Styl.INK, 0.55))
-		local obtah = Styl.obtah(b, Styl.INK, 2)
+		Scenka.prechod(b, barva:Lerp(Styl.BILA, 0.8), barva:Lerp(Styl.BILA, 0.6))
+		local obtah = Styl.obtah(b, Styl.OKRAJ, 2)
 		b.MouseEnter:Connect(function()
 			b.ZIndex = 3
 			Styl.poskocit(b, 1.06)
@@ -548,25 +548,24 @@ local function postavit()
 	local plodiny: { [string]: KartaPlodiny } = {}
 	for i, plodina in Plodiny.SEZNAM do
 		local b, obtah = karta(plodina.id, i, plodina.barva)
-		local misto = Styl.ram(b, "Fruit", 3, 3, 140, 74)
-		local zamekZnak = Obrazky.ikona(b, "Zamek", UDim2.fromOffset(73, 34), 30)
+		local misto = Styl.ram(b, "Fruit", 3, 3, 140, 56)
+		local zamekZnak = Obrazky.ikona(b, "Zamek", UDim2.fromOffset(73, 30), 30)
 		zamekZnak.ZIndex = 4
 		local jmeno = Styl.text(b, "Name", 6, 56, 134, 24, 19)
 		jmeno.ZIndex = 4
 		Styl.obrys(jmeno, 2.2)
 		jmeno.Text = plodina.jmeno
-		local udaje = Styl.ram(b, "Numbers", 10, 80, 126, 19, Styl.INK, 8)
+		local udaje = Styl.ram(b, "Numbers", 10, 80, 126, 19, Styl.DRAHA, 8)
 		udaje.BackgroundTransparency = 0.35
 		Styl.rada(udaje, 4)
 		Styl.znak(udaje, "bobule", 16, 1)
 		local jidlo = Styl.volnyText(udaje, "Food", 19, 16, nil, 2)
 		Styl.znak(udaje, "Cas", 16, 3)
 		local cas = Styl.volnyText(udaje, "Time", 19, 16, nil, 4)
-		local zamek = Styl.text(b, "Needs", 8, 80, 130, 19, 16, Styl.KREM)
+		local zamek = Styl.text(b, "Needs", 8, 80, 130, 19, 16, Styl.TEXT)
 		zamek.Text = Texty.farmaPotrebuje(plodina.uroven)
 		local akce = Styl.ram(b, "Price", 8, 102, 130, 28, Styl.ZELENA, 9)
-		Styl.plastika(akce, 28, 4)
-		Styl.obtah(akce, Styl.INK, 2)
+		Styl.obtah(akce, Styl.OKRAJ, 2)
 		local obsah = Styl.ram(akce, "Content", 0, 0, 130, 25)
 		Styl.rada(obsah, 5)
 		local akceZnak = Styl.znak(obsah, "Zlato", 20, 1)
@@ -628,17 +627,16 @@ local function postavit()
 
 	-- Sesta karta: vetsi domek, ktery odemkne dalsi plodinu. Klepnuti vede na zalozku Upgrades.
 	local domekB = karta("BiggerHouse", 6, hex("C98A4B"))
-	local domekMisto = Styl.ram(domekB, "House", 3, 3, 140, 74)
+	local domekMisto = Styl.ram(domekB, "House", 3, 3, 140, 56)
 	local domekPohled, domekKamera = Scenka.pohled(domekMisto, 24)
 	Styl.zaoblit(domekPohled, 12)
 	local domekJmeno = Styl.text(domekB, "Name", 6, 56, 134, 24, 19)
 	domekJmeno.ZIndex = 4
 	Styl.obrys(domekJmeno, 2.2)
 	domekJmeno.Text = Texty.FARMA_VETSI_DUM
-	local domekUdaj = Styl.text(domekB, "Unlocks", 6, 80, 134, 19, 16, Styl.KREM)
+	local domekUdaj = Styl.text(domekB, "Unlocks", 6, 80, 134, 19, 16, Styl.TEXT)
 	local domekAkce = Styl.ram(domekB, "Price", 8, 102, 130, 28, Styl.VYLEPSENI, 9)
-	Styl.plastika(domekAkce, 28, 4)
-	Styl.obtah(domekAkce, Styl.INK, 2)
+	Styl.obtah(domekAkce, Styl.OKRAJ, 2)
 	local domekText = Styl.text(domekAkce, "Value", 4, 0, 122, 25, 18)
 	Styl.obrys(domekText, 1.8)
 	domekText.Text = Texty.FARMA_VYBAVA
@@ -670,22 +668,21 @@ local function postavit()
 	local BARVY_VYBAVY = { kropeni = hex("3E95DC"), puda = hex("A8693C"), strasak = hex("D8B23A") } :: { [string]: Color3 }
 	local function radekVylepseni(jmeno: string, poradi: number, znak: string, popis: string, stupnu: number, barva: Color3): KartaVybavy
 		local ram = Styl.ram(vylepsit, jmeno, 292 + poradi % 2 * 230, 106 + poradi // 2 * 142, 222, 136, Styl.KARTA, 14)
-		Scenka.prechod(ram, Styl.KARTA:Lerp(barva, 0.6), Styl.VNITREK:Lerp(barva, 0.16))
+		Scenka.prechod(ram, Styl.KARTA:Lerp(barva, 0.21), Styl.VNITREK:Lerp(barva, 0.16))
 		Styl.nastred(ram)
-		Styl.obtah(ram, Styl.INK, 2)
+		Styl.obtah(ram, Styl.OKRAJ, 2)
 		local dlazdice = Styl.ram(ram, "Tile", 10, 10, 58, 56, barva, 12)
-		Styl.plastika(dlazdice, 56, 5)
-		Styl.obtah(dlazdice, Styl.INK, 2)
+		Styl.obtah(dlazdice, Styl.OKRAJ, 2)
 		Obrazky.ikona(dlazdice, znak, UDim2.fromOffset(29, 27), 42)
 		local nadpis = Styl.text(ram, "Name", 78, 12, 136, 26, 20, nil, Enum.TextXAlignment.Left)
 		Styl.obrys(nadpis, 2)
 		nadpis.Text = popis
 		local dilky = {}
 		for d = 1, stupnu do
-			dilky[d] = Styl.ram(ram, "Pip" .. d, 79 + (d - 1) * 24, 46, 19, 10, Styl.INK, 4)
-			Styl.obtah(dilky[d], Styl.INK, 1.5)
+			dilky[d] = Styl.ram(ram, "Pip" .. d, 79 + (d - 1) * 24, 46, 19, 10, Styl.DRAHA, 4)
+			Styl.obtah(dilky[d], Styl.OKRAJ, 1.5)
 		end
-		local ucinek = Styl.text(ram, "Effect", 10, 71, 202, 20, 16, Styl.KREM)
+		local ucinek = Styl.text(ram, "Effect", 10, 71, 202, 20, 16, Styl.TEXT)
 		local b = Styl.tlacitko(ram, "Buy", 10, 94, 202, 36, Styl.ZELENA, 19, "Zlato", 22)
 		return { ram = ram, dilky = dilky, ucinek = ucinek, koupit = b, znak = b.znak :: Frame }
 	end
@@ -877,7 +874,7 @@ local function postavit()
 			local ma = i <= stoji
 			z.b.t.BackgroundColor3 = if i == vybrana then Styl.ZALOZKA else Styl.KARTA
 			z.b.t.Visible = i <= stoji + 1
-			z.b.obtah.Color = if i == vybrana then Styl.ZLATA else Styl.INK
+			z.b.obtah.Color = if i == vybrana then Styl.VYBER else Styl.OKRAJ
 			z.b.napis.Visible = ma
 			z.zamek.Visible = not ma
 			z.tecka.Visible = ma and pole ~= nil and pole.plodina ~= "" and pole.zbyva <= ubehlo
@@ -888,8 +885,8 @@ local function postavit()
 		sazet.Visible, vylepsit.Visible = strana == "sazet", strana ~= "sazet"
 		for _, z in { { b = tlSazet, ano = strana == "sazet" }, { b = tlVybava, ano = strana ~= "sazet" } } do
 			z.b.t.BackgroundColor3 = if z.ano then Styl.ZALOZKA else Styl.KARTA
-			z.b.obtah.Color = if z.ano then Styl.ZLATA else Styl.INK
-			z.b.napis.TextColor3 = if z.ano then Styl.KREM else Styl.TLUMENA
+			z.b.obtah.Color = if z.ano then Styl.VYBER else Styl.OKRAJ
+			z.b.napis.TextColor3 = if z.ano then Styl.TEXT else Styl.TLUMENA
 		end
 		if stoji < 2 or volnych == 0 then
 			vsechny = false
@@ -897,11 +894,11 @@ local function postavit()
 		if zrale >= 2 then
 			hromadne.napis.Text = Texty.farmaSkliditVsechny(zrale)
 			hromadne.t.BackgroundColor3 = Styl.ZELENA
-			hromadne.obtah.Color = Styl.INK
+			hromadne.obtah.Color = Styl.OKRAJ
 		else
 			hromadne.napis.Text = Texty.farmaVsechny(volnych)
 			hromadne.t.BackgroundColor3 = if vsechny then Styl.ZALOZKA else Styl.KARTA
-			hromadne.obtah.Color = if vsechny then Styl.ZLATA else Styl.INK
+			hromadne.obtah.Color = if vsechny then Styl.VYBER else Styl.OKRAJ
 		end
 		if os.clock() > hlaskaDo then
 			hlaska.Text = ""
@@ -988,16 +985,16 @@ local function postavit()
 			ukazPlod(k, p.id, not odemcena)
 			k.udaje.Visible = odemcena
 			k.zamek.Visible = not odemcena
-			k.obtah.Color = if tahle then Styl.ZLATA else Styl.INK
+			k.obtah.Color = if tahle then Styl.VYBER else Styl.OKRAJ
 			k.obtah.Thickness = if tahle then 3 else 2
 			local barva = if odemcena then p.barva else p.barva:Lerp(Styl.KARTA, 0.75)
-			Scenka.prechod(k.b, barva, barva:Lerp(Styl.INK, 0.55))
+			Scenka.prechod(k.b, barva:Lerp(Styl.BILA, 0.8), barva:Lerp(Styl.BILA, 0.6))
 			k.jidlo.Text = Styl.sCarkami(Plodiny.sklizen(p, kde) * nasobekJidla())
 			k.cas.Text = casem(Plodiny.cas(p, kde))
 			local cena = p.cena * farem
 			k.akceZnak.Visible = odemcena and not tahle
 			k.cena.Text = if tahle then Texty.FARMA_TAHLE elseif not odemcena then Texty.FARMA_ODEMKNOUT else Styl.sCarkami(cena)
-			k.cena.TextColor3 = if odemcena and not tahle and zlato() < p.cena then Styl.CHYBI elseif jde then Styl.KREM else Styl.TLUMENA
+			k.cena.TextColor3 = if odemcena and not tahle and zlato() < p.cena then Styl.CHYBI elseif jde then Styl.TEXT else Styl.TLUMENA
 			k.akce.BackgroundColor3 = if tahle then Styl.VYBRANA elseif not odemcena then Styl.KARTA elseif jde and zlato() >= p.cena then Styl.ZELENA else Styl.KARTA
 		end
 		kreslitVybavu(s, kde, uroven)

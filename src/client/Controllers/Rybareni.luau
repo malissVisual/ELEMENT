@@ -156,9 +156,9 @@ local function novaKarta(kdo: Player, r: Rybar, kde: BasePart): BillboardGui?
 		elseif ryba.id == "lahev" then T.zlato(z.zlato)
 		else `{T.delka(z.cm)}  {stupen.jmeno}`
 	local navic = if z.nej then T.nej elseif z.rekord then T.rekord elseif z.prvni then T.prvni else nil
-	popisek(g, 0, 0.25, if navic then Sceny.ZLATA else Styl.KREM, navic or T.chytil(kdo.DisplayName))
-	popisek(g, 0.26, 0.42, if ryba.id == "bota" then Styl.KREM else stupen.barva:Lerp(Sceny.BILA, 0.2), ryba.jmeno)
-	popisek(g, 0.7, 0.28, Styl.KREM, popis)
+	popisek(g, 0, 0.25, if navic then Sceny.ZLATA else Styl.BILA, navic or T.chytil(kdo.DisplayName))
+	popisek(g, 0.26, 0.42, if ryba.id == "bota" then Styl.BILA else stupen.barva:Lerp(Sceny.BILA, 0.2), ryba.jmeno)
+	popisek(g, 0.7, 0.28, Styl.BILA, popis)
 	g.Parent = slozka
 	return g
 end
@@ -500,12 +500,12 @@ local function mujKrok(r: Rybar, clovek: Humanoid, dt: number, ted: number)
 		return
 	end
 	if r.faze == "zaber" then
-		panel.ukazat(T.zaber, Styl.ZLATA, "", Styl.KREM)
+		panel.ukazat(T.zaber, Styl.ZLATA, "", Styl.BILA)
 	elseif r.faze == "tah" then
 		local tahne = next(drzi) ~= nil or ted - tuk < TUKNUTI
 		r.postup = math.clamp(r.postup + dt * (if tahne then 1 / (r.doba * SKORO) else -0.18), 0, 1)
 		panel.plnit(r.postup)
-		panel.ukazat(if r.velka then T.velka else T.drz, Styl.VNITREK, "", Styl.KREM)
+		panel.ukazat(if r.velka then T.velka else T.drz, Styl.VNITREK, "", Styl.BILA)
 		if tahne and ted > tikOd then
 			tikOd = ted + 0.15
 			Zvuky.hrat("klik", 0.8 + 0.7 * r.postup)
@@ -527,7 +527,7 @@ local function mujKrok(r: Rybar, clovek: Humanoid, dt: number, ted: number)
 			if brzy then T.brzy elseif utekla then T.utekla else T.ceka,
 			if brzy or utekla then Styl.VYPNUTA else Styl.MODRA,
 			if kolik(r.misto.skupina) > 1 then T.spolu elseif ted - r.sedOd < 9 then T.odejit else "",
-			Styl.KREM
+			Styl.BILA
 		)
 	end
 end
@@ -641,7 +641,7 @@ local function zprava(z: any)
 		cakni(r.plave * VODOROVNE + Vector3.new(0, r.misto.splavek.Y, 0), 1.7)
 		if kdo == ja then
 			panel.plnit(0)
-			panel.ukazat("", Styl.ZELENA, "", Styl.KREM)
+			panel.ukazat("", Styl.ZELENA, "", Styl.BILA)
 			Zvuky.hrat("uderSlaby", 1.2)
 		end
 	end

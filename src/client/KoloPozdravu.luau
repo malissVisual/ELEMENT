@@ -69,7 +69,7 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 	stred.Size = UDim2.fromOffset(106, 106)
 	stred.Parent = kolo
 	Styl.zaoblit(stred, 53)
-	Styl.obtah(stred, Styl.INK, 4)
+	Styl.obtah(stred, Styl.OKRAJ, 4)
 	Scenka.prechod(stred, Color3.fromHex("8FD3FF"), Color3.fromHex("4DA8EA"))
 	local ruka = Obrazky.ikona(stred, "Mavani", UDim2.fromScale(0.5, 0.5), 60)
 	local pohled, kamera = Scenka.pohled(stred, 24)
@@ -86,7 +86,7 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 	rada.ZIndex = 8
 	rada.Visible = false
 	Styl.zaoblit(rada, 12)
-	Styl.obtah(rada, Styl.INK, 3)
+	Styl.obtah(rada, Styl.OKRAJ, 3)
 
 	local dlazdice: { Dlazdice } = {}
 	local otevrene, otevrenoOd = false, 0
@@ -125,22 +125,15 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 		t.BorderSizePixel = 0
 		t.AnchorPoint = Vector2.new(0.5, 0.5)
 		t.Size = UDim2.fromOffset(W, H)
-		t.BackgroundColor3 = p.barva
+		t.BackgroundColor3 = Styl.PANEL
 		t.Position = STRED
 		t.Parent = kolo
 		Styl.zaoblit(t, 18)
-		Styl.okraj(t, H, 7)
-		local obtah = Styl.obtah(t, Styl.INK, 3.5)
-		for _, x in { 11, W - 23 } do
-			Styl.ram(t, "Stud", x, 6, 12, 9, p.barva:Lerp(Color3.new(1, 1, 1), 0.35), 4)
-		end
+		Styl.stin(t)
+		local obtah = Styl.obtah(t, Styl.OKRAJ, 3.5)
 		Obrazky.ikona(t, p.ikona, UDim2.fromOffset(W / 2, 39), 54)
 		local napis = Styl.text(t, "Caption", 4, 67, W - 8, 24, 19)
 		napis.Text = T[p.id]
-		local cara = Instance.new("UIStroke")
-		cara.Color = Styl.INK
-		cara.Thickness = 2
-		cara.Parent = napis
 		local d: Dlazdice = { t = t, obtah = obtah, p = p, misto = STRED + UDim2.fromOffset(math.sin(uhel) * R, -math.cos(uhel) * R) }
 		dlazdice[i] = d
 		local function pod(ano: boolean)
@@ -150,7 +143,7 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 			elseif ukazuje == p.id then
 				ukazuje = nil
 			end
-			obtah.Color = if ano then Styl.ZLATA else Styl.INK
+			obtah.Color = if ano then Styl.VYBER else Styl.OKRAJ
 		end
 		t.MouseEnter:Connect(function()
 			pod(true)
@@ -235,7 +228,7 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 			Styl.poskocit(stred, 0.5)
 			for i, d in dlazdice do
 				-- Dlazdice vyleti ze stredu jedna po druhe
-				d.obtah.Color = Styl.INK
+				d.obtah.Color = Styl.OKRAJ
 				d.t.Position = STRED
 				TweenService:Create(d.t, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, (i - 1) * 0.025), { Position = d.misto }):Play()
 				Styl.poskocit(d.t, 0.3, (i - 1) * 0.025)

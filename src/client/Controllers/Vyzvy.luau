@@ -79,17 +79,16 @@ local function ukazat(vyzva: ProximityPrompt, vstup: Enum.ProximityPromptInputTy
 	deska.AutoButtonColor = false
 	deska.Text = ""
 	Styl.zaoblit(deska, 11)
-	Styl.obtah(deska, Styl.INK, 2)
-	Styl.plastika(deska, vyska, 4)
+	Styl.obtah(deska, Styl.OKRAJ, 2)
+	Styl.stin(deska)
 	local meritko = Instance.new("UIScale")
 	meritko.Scale = 0.6
 	meritko.Parent = deska
 	deska.Parent = gui
 
 	local klavesaY = (vyska - KLAVESA) / 2 - 1
-	local klavesa = Styl.ram(deska, "Key", 8, klavesaY, KLAVESA, KLAVESA, Styl.KREM, 7)
-	Styl.plastika(klavesa, KLAVESA, 5)
-	Styl.obtah(klavesa, Styl.INK, 2)
+	local klavesa = Styl.ram(deska, "Key", 8, klavesaY, KLAVESA, KLAVESA, Styl.BILA, 7)
+	Styl.obtah(klavesa, Styl.OKRAJ, 2)
 	if dotyk then
 		Obrazky.ikona(klavesa, "Mavani", UDim2.fromScale(0.5, 0.45), 24)
 	elseif vstup == Enum.ProximityPromptInputType.Gamepad then
@@ -105,7 +104,7 @@ local function ukazat(vyzva: ProximityPrompt, vstup: Enum.ProximityPromptInputTy
 	end
 
 	local textX = 8 + KLAVESA + 9
-	local akce = Styl.text(deska, "Action", textX, 0, 10, vyska - 3, 20, Styl.KREM, Enum.TextXAlignment.Left)
+	local akce = Styl.text(deska, "Action", textX, 0, 10, vyska - 3, 20, Styl.TEXT, Enum.TextXAlignment.Left)
 	local predmet = Styl.text(deska, "Object", textX, 0, 10, vyska - 3, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	akce.TextScaled = false -- sirka kostky se pocita podle textu, ne naopak
 	predmet.TextScaled = false

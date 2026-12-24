@@ -51,7 +51,7 @@ local function postavitToast(): Toast?
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local ram = Styl.ram(gui, "Toast", 0, 0, 320, 54, Styl.PANEL, 12)
-	Styl.vystupky(ram, Styl.KARTA, 320, 5)
+	Styl.stin(ram)
 	local obtah = Styl.obtah(ram, Styl.ZLATA, 2)
 	local t: Toast = {
 		pruh = Pruhy.novy(gui, ram, 0),

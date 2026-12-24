@@ -121,7 +121,7 @@ local function truhla(z: any)
 			tabule.AlwaysOnTop = true
 			tabule.LightInfluence = 0
 			tabule.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-			local f = Styl.bublina(tabule, 4, 9, w, h, Styl.PANEL:Lerp(Styl.AKCENT.Obchod, 0.5))
+			local f = Styl.bublina(tabule, 4, 9, w, h, Styl.PANEL:Lerp(Styl.AKCENT.Obchod, 0.17))
 			local a = Styl.text(f, "Reward", 8, 2, w - 16, 28, 22, Styl.ZLATA)
 			Styl.obrys(a, 2)
 			a.Text = Texty.POKLADY.odmena(z.zlato, Gemy.kolik(z.gemy))
@@ -168,7 +168,7 @@ local function mapa(rodic: GuiObject): Mapa
 		return f
 	end
 	for i = 1, Pravidla.KUSU do
-		local dira = Styl.ram(rodic, "Slot" .. i, 10 + (i - 1) * (DIL_X + 5), 6, DIL_X, DIL_Y, Styl.INK, 5)
+		local dira = Styl.ram(rodic, "Slot" .. i, 10 + (i - 1) * (DIL_X + 5), 6, DIL_X, DIL_Y, Styl.DRAHA, 5)
 		dira.BackgroundTransparency = 0.3
 		Styl.obtah(dira, Styl.VYPNUTA, 1)
 		local f = Styl.ram(rodic, "Piece" .. i, 0, 0, DIL_X, DIL_Y, if i == 2 then rgb(236, 208, 144) else PERGAMEN, 4)
@@ -242,9 +242,8 @@ function Poklady.start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- zamky dilu mapy lezi pres souseda i se svou kresbou
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 	local ram = Styl.ram(gui, "Toast", 0, 0, 392, 52, Styl.PANEL, 14)
-	Styl.vystupky(ram, Styl.AKCENT.Obchod, 392, 6)
-	Styl.plastika(ram, 52, 5)
-	Styl.obtah(ram, Styl.INK, 2)
+	Styl.stin(ram)
+	Styl.obtah(ram, Styl.OKRAJ, 2)
 	local pruh = Pruhy.novy(gui, ram, 0)
 	local obrazek = mapa(ram)
 	local napis = Styl.text(ram, "Label", 130, 5, 252, 40, 19, nil, Enum.TextXAlignment.Left)

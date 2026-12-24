@@ -42,20 +42,20 @@ function OknoPlachty.postavit()
 
 	-- Postup sbirky
 	local postup = Styl.ram(panel, "Progress", 196, -14, 494, 36, Styl.VNITREK, 11)
-	Styl.obtah(postup, Styl.INK, 2)
-	local pocet = Styl.text(postup, "Count", 12, 4, 116, 28, 19, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obtah(postup, Styl.OKRAJ, 2)
+	local pocet = Styl.text(postup, "Count", 12, 4, 116, 28, 19, Styl.TEXT, Enum.TextXAlignment.Left)
 	Styl.obrys(pocet, 2)
-	local zlab = Styl.ram(postup, "Track", 136, 11, 346, 14, Styl.INK, 7)
+	local zlab = Styl.ram(postup, "Track", 136, 11, 346, 14, Styl.DRAHA, 7)
 	local vypln = Styl.ram(zlab, "Fill", 0, 0, 0, 14, Styl.ZLATA, 7)
 
 	-- Lod
 	local scena = Styl.ram(panel, "Ship", 16, 60, 330, 326, Color3.new(1, 1, 1), 12)
 	scena.ClipsDescendants = true
-	Styl.obtah(scena, Styl.INK, 4)
+	Styl.obtah(scena, Styl.OKRAJ, 4)
 	Scenka.prechod(scena, Lodka.NAHORE, Lodka.DOLE)
 	local pohled, kamera = Scenka.pohled(scena, 24)
 	local lod: Lodka.Lodka? = nil -- postavi se az s prvnim otevrenim
-	local stav = Styl.ram(scena, "Status", 10, 286, 310, 32, Styl.INK, 10)
+	local stav = Styl.ram(scena, "Status", 10, 286, 310, 32, Styl.DRAHA, 10)
 	stav.BackgroundTransparency = 0.2
 	stav.ZIndex = 4
 	local stavText = Styl.text(stav, "Text", 8, 3, 294, 26, 17)
@@ -83,13 +83,13 @@ function OknoPlachty.postavit()
 		t.Size = UDim2.fromOffset(BUNKA_W, BUNKA_H)
 		t.Parent = panel
 		Styl.zaoblit(t, 11)
-		local okraj = Styl.obtah(t, Styl.INK, 2)
+		local okraj = Styl.obtah(t, Styl.OKRAJ, 2)
 		local mala, kameraMala = Scenka.pohled(t, 20)
 		-- Jen latka vlajky, bez stozaru
 		kameraMala.CFrame = CFrame.lookAt(Vector3.new(-2.8, 5.39, -9.4), Vector3.new(-2.8, 5.39, 0))
-		local znacka = Styl.ram(t, "Mark", BUNKA_W - 30, -6, 34, 34, Styl.INK, 17)
+		local znacka = Styl.ram(t, "Mark", BUNKA_W - 30, -6, 34, 34, Styl.DRAHA, 17)
 		znacka.ZIndex = 4
-		Styl.obtah(znacka, Styl.INK, 2)
+		Styl.obtah(znacka, Styl.OKRAJ, 2)
 		local b: Bunka = { t = t, pohled = mala, okraj = okraj, znacka = znacka, znak = Obrazky.misto(znacka, UDim2.fromOffset(17, 17), 24), klic = "" }
 		bunky[i] = b
 		okno.prst(t, function()
@@ -138,7 +138,7 @@ function OknoPlachty.postavit()
 			z.napis.Text = `{deska.znak} {n}/9`
 			local barva = BARVY[deska.id] or Styl.ZALOZKA
 			z.t.BackgroundColor3 = if deska.id == stranka then barva else Styl.KARTA:Lerp(barva, 0.25)
-			z.obtah.Color = if deska.id == stranka then Styl.ZLATA else Styl.INK
+			z.obtah.Color = if deska.id == stranka then Styl.VYBER else Styl.OKRAJ
 		end
 		local i = 0
 		for _, klic in vsechny do
@@ -157,10 +157,10 @@ function OknoPlachty.postavit()
 				Scenka.prechod(b.t, Styl.KARTA:Lerp(barva, 0.22), Styl.VNITREK:Lerp(barva, 0.08))
 			end
 			b.pohled.ImageColor3 = if moje then Color3.new(1, 1, 1) else hex("4A5A78")
-			b.okraj.Color = if klic == vybrany then Styl.ZLATA else Styl.INK
+			b.okraj.Color = if klic == vybrany then Styl.VYBER else Styl.OKRAJ
 			b.okraj.Thickness = if klic == vybrany then 3 else 2
 			b.znacka.Visible = not moje or klic == vzor
-			b.znacka.BackgroundColor3 = if klic == vzor then Styl.ZELENA elseif klic == cil then Styl.CERVENA else Styl.INK
+			b.znacka.BackgroundColor3 = if klic == vzor then Styl.ZELENA elseif klic == cil then Styl.CERVENA else Styl.DRAHA
 			Obrazky.nastav(b.znak, if klic == vzor then "Fajfka" elseif klic == cil then "Najit" else "Zamek")
 		end
 
@@ -172,7 +172,7 @@ function OknoPlachty.postavit()
 			elseif moje then Texty.PLACHTY_MAM
 			elseif vybrany == cil then Texty.PLACHTY_NAPOVEDA
 			else Texty.PLACHTY_CHYBI
-		stavText.TextColor3 = if moje then Styl.ZLATA else Styl.KREM
+		stavText.TextColor3 = if moje then Styl.ZLATA else Styl.TEXT
 		akce.napis.Text = if vybrany == vzor then Texty.PLACHTY_VLAJE
 			elseif moje then Texty.PLACHTY_VYBER
 			elseif vybrany == cil then Texty.PLACHTY_CIL_ZRUSIT

@@ -1,5 +1,5 @@
 --!strict
--- Male pixelove znacky a staticke portrety ze stejnych dilu jako na ostrove.
+-- Hladke ikony a staticke portrety ze stejnych dilu jako na ostrove.
 local Shared = game:GetService("ReplicatedStorage").Shared
 local StudsPets = require(Shared.StudsPets)
 local Pohyb = require(script.Parent.PohybMazlicka)
@@ -7,22 +7,9 @@ local Davky = require(script.Parent.Davky)
 local Druhy = require(Shared.Druhy)
 local Studs = require(Shared.Studs)
 local Vajicko = require(Shared.Vajicko)
-local Vzory = require(script.Parent.IkonyVzory)
+local IkonyAtlas = require(script.Parent.IkonyAtlas)
 
 local Obrazky = {}
--- Barvy znaku v IkonyVzory: vzdy svetly a tmavy ton teze barvy
-local barvy: {[string]: Color3} = {
-	["#"] = Color3.fromHex("131A26"), w = Color3.fromHex("FFF9E6"), s = Color3.fromHex("A9C0DC"), k = Color3.fromHex("6F83AC"),
-	c = Color3.fromHex("7AF0FF"), b = Color3.fromHex("359AFF"), j = Color3.fromHex("2264C8"),
-	r = Color3.fromHex("FF5961"), p = Color3.fromHex("C23560"), y = Color3.fromHex("FFDF4B"), o = Color3.fromHex("FF9A2E"),
-	t = Color3.fromHex("E3A866"), a = Color3.fromHex("A55A30"),
-	l = Color3.fromHex("B4F455"), g = Color3.fromHex("45BF64"), d = Color3.fromHex("167754"),
-	u = Color3.fromHex("B983FF"), v = Color3.fromHex("7A4AD0"), n = Color3.fromHex("62718B"), m = Color3.fromHex("4A5870"),
-}
-local N = 16 -- strana mrizky
-type Dilek = { barva: Color3, x: number, y: number, w: number, h: number }
-local hotove: {[string]: { Dilek }} = {}
-
 function Obrazky.misto(rodic: GuiObject, pozice: UDim2, velikost: number): Frame
 	local f = Instance.new("Frame")
 	f.Name = "Art"
@@ -35,112 +22,33 @@ function Obrazky.misto(rodic: GuiObject, pozice: UDim2, velikost: number): Frame
 	return f
 end
 
--- Rozlozi vzor na malo obdelniku. Kresli se po vrstvach: dole tmavy obrys pod celou siluetou, pak barvy od
--- nejvetsi plochy. Obdelnik smi zajet pod barvu, ktera prijde az po nem, proto zalezi na poradi dilku.
-local function rozlozit(vzor: string): { Dilek }
-	local mapa: { string } = {} -- znak na (y - 1) * N + x
-	local plocha: {[string]: number} = {}
-	for y, radek in string.split(vzor, "\n") do
-		for x = 1, N do
-			local znak = string.sub(radek, x, x)
-			mapa[(y - 1) * N + x] = znak
-			if barvy[znak] then
-				plocha[znak] = (plocha[znak] or 0) + 1
-			end
+-- Vlozi do ramecku hladkou ikonu z atlasu (client/IkonyAtlas). Barvu lze dat jen bilym znakum (krizek, sipky).
+function Obrazky.nastav(f: Frame, klic: string, barva: Color3?)
+	local bila = IkonyAtlas.BILE[klic] == true
+	local stary = f:FindFirstChild("Obrazek")
+	if f:GetAttribute("Icon") == klic then
+		if bila and barva and stary and stary:IsA("ImageLabel") then
+			stary.ImageColor3 = barva
 		end
+		return
 	end
-	plocha["#"] = N * N + 1 -- obrys je vzdy vespod
-	local poradi: { string } = {}
-	for znak in plocha do
-		table.insert(poradi, znak)
-	end
-	table.sort(poradi, function(a, b)
-		return if plocha[a] == plocha[b] then a < b else plocha[a] > plocha[b]
-	end)
-	local vrstva: {[string]: number} = {}
-	for i, znak in poradi do
-		vrstva[znak] = i
-	end
-
-	local dilky: { Dilek } = {}
-	for i, barva in poradi do
-		local pokryto: {[number]: boolean} = {}
-		local function jde(x1: number, x2: number, y1: number, y2: number): boolean
-			if x1 < 1 or y1 < 1 or x2 > N or y2 > N then
-				return false
-			end
-			for y = y1, y2 do
-				for x = x1, x2 do
-					if (vrstva[mapa[(y - 1) * N + x]] or 0) < i then
-						return false
-					end
-				end
-			end
-			return true
-		end
-		-- Pixel roste do obdelniku nejdriv jednim, potom druhym smerem. Vraci i pocet nove pokrytych pixelu.
-		local function rust(x: number, y: number, sirkaPrvni: boolean): (number, number, number, number, number)
-			local x1, x2, y1, y2 = x, x, y, y
-			for krok = 1, 2 do
-				if (krok == 1) == sirkaPrvni then
-					while jde(x1 - 1, x1 - 1, y1, y2) do x1 -= 1 end
-					while jde(x2 + 1, x2 + 1, y1, y2) do x2 += 1 end
-				else
-					while jde(x1, x2, y1 - 1, y1 - 1) do y1 -= 1 end
-					while jde(x1, x2, y2 + 1, y2 + 1) do y2 += 1 end
-				end
-			end
-			local novych = 0
-			for b = y1, y2 do
-				for a = x1, x2 do
-					local kde = (b - 1) * N + a
-					if mapa[kde] == barva and not pokryto[kde] then
-						novych += 1
-					end
-				end
-			end
-			return novych, x1, x2, y1, y2
-		end
-		for y = 1, N do
-			for x = 1, N do
-				local kde = (y - 1) * N + x
-				if mapa[kde] == barva and not pokryto[kde] then
-					local novych, x1, x2, y1, y2 = rust(x, y, true)
-					local novychB, a1, a2, b1, b2 = rust(x, y, false)
-					if novychB > novych then
-						x1, x2, y1, y2 = a1, a2, b1, b2
-					end
-					for b = y1, y2 do
-						for a = x1, x2 do
-							pokryto[(b - 1) * N + a] = true
-						end
-					end
-					table.insert(dilky, { barva = barvy[barva], x = x1 - 1, y = y1 - 1, w = x2 - x1 + 1, h = y2 - y1 + 1 })
-				end
-			end
-		end
-	end
-	return dilky
-end
-
-function Obrazky.nastav(f: Frame, klic: string)
-	if f:GetAttribute("Icon") == klic then return end
 	f:ClearAllChildren()
 	f:SetAttribute("Icon", klic)
-	local dilky = hotove[klic]
-	if not dilky then
-		dilky = rozlozit(Vzory[klic] or Vzory.Zamek)
-		hotove[klic] = dilky
+	local pole = (IkonyAtlas.POLE[klic] or IkonyAtlas.POLE.Zamek) - 1
+	local strana = IkonyAtlas.STRANA
+	local obrazek = Instance.new("ImageLabel")
+	obrazek.Name = "Obrazek"
+	obrazek.BackgroundTransparency = 1
+	obrazek.Size = UDim2.fromScale(1, 1)
+	obrazek.ZIndex = f.ZIndex
+	obrazek.Image = IkonyAtlas.OBRAZEK
+	obrazek.ImageRectOffset = Vector2.new(pole % IkonyAtlas.SLOUPCU, pole // IkonyAtlas.SLOUPCU) * strana
+	obrazek.ImageRectSize = Vector2.new(strana, strana)
+	obrazek.ScaleType = Enum.ScaleType.Fit
+	if bila and barva then
+		obrazek.ImageColor3 = barva
 	end
-	for _, d in dilky do
-		local dil = Instance.new("Frame")
-		dil.BorderSizePixel = 0
-		dil.BackgroundColor3 = d.barva
-		dil.Position = UDim2.fromScale(d.x / N, d.y / N)
-		dil.Size = UDim2.fromScale(d.w / N, d.h / N)
-		dil.ZIndex = f.ZIndex -- stejny ZIndex, vrstvi se podle poradi vlozeni
-		dil.Parent = f
-	end
+	obrazek.Parent = f
 end
 
 function Obrazky.ikona(rodic: GuiObject, klic: string, pozice: UDim2, velikost: number): Frame

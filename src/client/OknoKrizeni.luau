@@ -69,7 +69,7 @@ end
 
 -- Klidna karta s nadechem barvy (rada, cekani, sance)
 local function podbarvit(prvek: GuiObject, barva: Color3)
-	Scenka.prechod(prvek, Styl.KARTA:Lerp(barva, 0.45), Styl.VNITREK:Lerp(barva, 0.14))
+	Scenka.prechod(prvek, Styl.KARTA:Lerp(barva, 0.16), Styl.VNITREK:Lerp(barva, 0.14))
 end
 
 function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
@@ -86,7 +86,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	jeviste.BackgroundTransparency = 0
 	jeviste.ClipsDescendants = true
 	Styl.obtah(jeviste, BARVA:Lerp(Styl.PANEL, 0.25), 3)
-	Scenka.prechod(jeviste, hex("7458B0"), hex("EDB49E"))
+	Scenka.prechod(jeviste, hex("B9A6F2"), hex("FFE0D2"))
 	local pohled, kamera = Scenka.pohled(jeviste, FOV)
 	pohled.ZIndex = 1
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3.6, -24.6), Vector3.new(0, 2, -4.4))
@@ -162,7 +162,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	local function jmenovka(jmenoRamu: string, x: number): (Frame, Jmenovka)
 		local f = Styl.ram(jeviste, jmenoRamu, x, 162, 218, 42, Styl.KARTA, 12)
 		f.ZIndex = 4
-		Styl.obtah(f, Styl.INK, 2)
+		Styl.obtah(f, Styl.OKRAJ, 2)
 		local jmeno = Styl.text(f, "Name", 12, 6, 140, 30, 20, nil, Enum.TextXAlignment.Left)
 		Styl.obrys(jmeno, 2)
 		return f, { ram = f, jmeno = jmeno, zivel1 = Obrazky.misto(f, UDim2.fromOffset(198, 21), 26), zivel2 = Obrazky.misto(f, UDim2.fromOffset(168, 21), 26) }
@@ -173,12 +173,11 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	local akce = Styl.tlacitko(jeviste, "Action", 252, 148, 228, 58, Styl.ZELENA, 24, "Zlato", 30)
 	akce.t.ZIndex = 5
 	Styl.nastred(akce.t)
-	local pruh = Styl.ram(jeviste, "Progress", 246, 160, 240, 44, Styl.INK, 13)
+	local pruh = Styl.ram(jeviste, "Progress", 246, 160, 240, 44, Styl.DRAHA, 13)
 	pruh.ZIndex = 5
 	Styl.nastred(pruh)
-	Styl.obtah(pruh, Styl.INK, 3)
+	Styl.obtah(pruh, Styl.OKRAJ, 3)
 	local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 44, BARVA, 13)
-	Styl.okraj(vypln, 44, 8)
 	local casRada = Styl.ram(pruh, "Row", 0, 0, 240, 44)
 	casRada.ZIndex = 2
 	Styl.rada(casRada, 8)
@@ -208,7 +207,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 
 	-- Na stejnem miste behem cekani: co se deje, a u hotoveho vejce proc (ne)jde vyzvednout
 	local zprava = Styl.ram(panel, "Message", 14, 278, 372, 112, Styl.KARTA, 14)
-	Styl.obtah(zprava, Styl.INK, 2)
+	Styl.obtah(zprava, Styl.OKRAJ, 2)
 	local zpravaObr = Obrazky.misto(zprava, UDim2.fromOffset(48, 56), 72)
 	local zpravaTitul = Styl.text(zprava, "Title", 94, 7, 268, 28, 23, Styl.ZLATA, Enum.TextXAlignment.Left)
 	Styl.obrys(zpravaTitul, 2.2)
@@ -220,16 +219,16 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	-- Dole vpravo: co muze z dvojice vyjit
 	local deti = Styl.ram(panel, "Chances", 396, 278, 350, 112, Styl.KARTA, 14)
 	podbarvit(deti, BARVA)
-	Styl.obtah(deti, Styl.INK, 2)
+	Styl.obtah(deti, Styl.OKRAJ, 2)
 	local dilky: { Dite } = {}
 	for i = 1, 4 do
 		local f = Styl.ram(deti, "Chance" .. i, 9 + (i - 1) * 84, 9, 78, 94, Styl.KARTA, 12)
-		Styl.obtah(f, Styl.INK, 2)
+		Styl.obtah(f, Styl.OKRAJ, 2)
 		local portret = Obrazky.misto(f, UDim2.fromOffset(39, 30), 56)
 		local q = Styl.text(f, "Unknown", 0, 24, 78, 44, 38, Styl.TLUMENA)
 		Styl.obrys(q, 2.5)
 		q.Text = "?"
-		local sance = Styl.ram(f, "Percent", -4, -5, 48, 24, Styl.INK, 8)
+		local sance = Styl.ram(f, "Percent", -4, -5, 48, 24, Styl.DRAHA, 8)
 		sance.ZIndex = 4
 		local procenta = Styl.text(sance, "Text", 2, 1, 44, 22, 18)
 		procenta.ZIndex = 5
@@ -250,7 +249,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	-- Bez chovny: rada pres celou sirku, na jevisti prohledava ruinu hracuv mazlicek
 	local bezChovny = Styl.ram(panel, "NoDen", 14, 278, W, 112, Styl.KARTA, 14)
 	podbarvit(bezChovny, BARVA)
-	Styl.obtah(bezChovny, Styl.INK, 2)
+	Styl.obtah(bezChovny, Styl.OKRAJ, 2)
 	local znakChovny = Obrazky.ikona(bezChovny, "Chovna", UDim2.fromOffset(58, 56), 76)
 	local titulChovny = Styl.text(bezChovny, "Title", 112, 14, 600, 32, 25, Styl.ZLATA, Enum.TextXAlignment.Left)
 	Styl.obrys(titulChovny, 2.4)
@@ -364,7 +363,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	local function popisJmenovky(j: Jmenovka, tvor: Tvor?)
 		local druh = if tvor then Druhy.najit(tvor.druh) else nil
 		j.jmeno.Text = if tvor and druh then Texty.level(druh.jmeno, tvor.level) else Texty.KRIZENI_MISTO
-		j.jmeno.TextColor3 = if druh then Styl.KREM else Styl.TLUMENA
+		j.jmeno.TextColor3 = if druh then Styl.TEXT else Styl.TLUMENA
 		if druh then
 			obarvitZivlem(j.ram, druh, 0.85, 0.4)
 		else
@@ -402,10 +401,10 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 				obarvit(d.portret, if mam then BILA else STIN)
 				d.procenta.Text = `{m.procent}%`
 				d.jmeno.Text = if mam then druh.jmeno else Texty.KRIZENI_NOVY
-				d.jmeno.TextColor3 = if mam then Styl.KREM else Styl.ZLATA
+				d.jmeno.TextColor3 = if mam then Styl.TEXT else Styl.ZLATA
 				d.vzacnost.Text = stupen.jmeno
 				-- Dilek ma barvu vzacnosti
-				Scenka.prechod(d.f, stupen.barva:Lerp(Styl.INK, 0.12), stupen.barva:Lerp(Styl.INK, 0.62))
+				Scenka.prechod(d.f, stupen.barva:Lerp(Styl.BILA, 0.8), stupen.barva:Lerp(Styl.BILA, 0.55))
 			end
 		end
 		vysvetleni.Visible = nove and #moznosti <= 2
@@ -436,9 +435,9 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		b.AutoButtonColor = false
 		b.Parent = seznam
 		Styl.zaoblit(b, 12)
-		local obtah = Styl.obtah(b, Styl.INK, 2)
+		local obtah = Styl.obtah(b, Styl.OKRAJ, 2)
 		local portret = Obrazky.misto(b, UDim2.fromOffset(40, 36), 62)
-		local uroven = Styl.ram(b, "Level", 3, 3, 28, 22, Styl.INK, 7)
+		local uroven = Styl.ram(b, "Level", 3, 3, 28, 22, Styl.DRAHA, 7)
 		uroven.ZIndex = 4
 		local cislo = Styl.text(uroven, "Text", 1, 0, 26, 22, 17)
 		cislo.ZIndex = 5
@@ -499,7 +498,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			else
 				obarvitZivlem(k.b, druh, if vybrany then 0.95 else 0.7, if vybrany then 0.5 else 0.28)
 			end
-			k.obtah.Color = if vybrany then Styl.ZLATA else Styl.INK
+			k.obtah.Color = if vybrany then Styl.VYBER else Styl.OKRAJ
 			k.obtah.Thickness = if vybrany then 3 else 2
 			k.uroven.Text = tostring(t.level)
 			Obrazky.portret(k.portret, druh.id, false, Druhy.faze(t.level))
@@ -512,7 +511,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 				end
 			end
 			k.popis.Text = if k.mlade then Texty.dospejeNa(Druhy.LEVEL_KRIZENI) else druh.jmeno
-			k.popis.TextColor3 = if k.mlade then Styl.TLUMENA else Styl.KREM
+			k.popis.TextColor3 = if k.mlade then Styl.TLUMENA else Styl.TEXT
 			k.popis.Position = UDim2.fromOffset(3, if k.mlade then 49 else 67)
 			k.popis.Size = UDim2.fromOffset(78, if k.mlade then 40 else 21)
 			k.srdce.Visible = vybrany
@@ -662,7 +661,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			else
 				rada.Text = if a or b then Texty.KRIZENI_JESTE_JEDEN else Texty.KRIZENI_VYBER
 			end
-			rada.TextColor3 = Styl.KREM; -- ruzova by na ruzove hlavicce splynula
+			rada.TextColor3 = Styl.TEXT; -- ruzova by na ruzove hlavicce splynula
 			(akce.znak :: Frame).Visible = true
 			Obrazky.nastav(akce.znak :: Frame, "Zlato")
 			akce.napis.Text = `{Texty.OKNO_KRIZENI}  {Boj.CENA_KRIZENI}`

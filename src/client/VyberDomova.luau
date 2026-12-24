@@ -10,7 +10,6 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-require(script.Parent.IkonyStavby) -- znaky Vlevo a Vpravo
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
@@ -293,14 +292,9 @@ local function obnovitListu()
 		return
 	end
 	local zivel = Druhy.BARVY_ELEMENTU[m.element :: Druhy.Element] or Styl.MODRA
-	local barva = zivel:Lerp(Styl.INK, 0.18) -- krem na svetlem vzduchu by nebyl citelny
+	local barva = zivel
 	if o.cedule.BackgroundColor3 ~= barva then
 		o.cedule.BackgroundColor3 = barva
-		for _, v in o.cedule:GetChildren() do
-			if v.Name == "Stud" and v:IsA("Frame") then
-				v.BackgroundColor3 = barva:Lerp(Color3.new(1, 1, 1), 0.28)
-			end
-		end
 	end
 	Obrazky.nastav(o.znak, m.element)
 	o.jmeno.Text = Texty.habitatZivlu(Druhy.JMENA_ELEMENTU[m.element :: Druhy.Element] or m.element)
@@ -465,8 +459,8 @@ function VyberDomova.start(gui: ScreenGui, svetPlocha: GuiButton, bezpecna: GuiO
 
 	local karta = Styl.ram(lista, "Info", 128, 0, 290, VYSKA, Styl.PANEL, 14)
 	karta.Active = true
-	Styl.okraj(karta, VYSKA, 5)
-	Styl.obtah(karta, Styl.INK, 2)
+	Styl.stin(karta)
+	Styl.obtah(karta, Styl.OKRAJ, 2)
 	local znak = Obrazky.ikona(karta, "Ohen", UDim2.fromOffset(34, 45), 42)
 	local jmeno = Styl.text(karta, "Habitat", 64, 13, 216, 26, 21, nil, Enum.TextXAlignment.Left)
 	local mistRadek = Styl.ram(karta, "Pets", 64, 43, 100, 26)
@@ -479,16 +473,15 @@ function VyberDomova.start(gui: ScreenGui, svetPlocha: GuiButton, bezpecna: GuiO
 	local tecky: { Frame } = {}
 	for i = 1, TECEK do
 		local t = Styl.ram(karta, "Dot", 0, 51, 12, 12, Styl.VYBRANA, 3)
-		Styl.obtah(t, Styl.INK, 1.5)
+		Styl.obtah(t, Styl.OKRAJ, 1.5)
 		tecky[i] = t
 	end
 	local cislo = Styl.text(karta, "Number", 206, 43, 72, 26, 19, Styl.ZLATA, Enum.TextXAlignment.Right)
 	local cedule = Styl.ram(lista, "TitleTile", 138, -31, 270, 38, Styl.MODRA, 10)
 	cedule.Rotation = -1.5
 	cedule.ZIndex = 3
-	Styl.vystupky(cedule, Styl.MODRA, 270, 7)
-	Styl.plastika(cedule, 38, 5)
-	Styl.obtah(cedule, Styl.INK, 2)
+	Styl.stin(cedule)
+	Styl.obtah(cedule, Styl.OKRAJ, 2)
 	local komu = Styl.text(cedule, "Title", 10, 0, 250, 33, 20)
 	Styl.obrys(komu, 2.2)
 
@@ -504,7 +497,6 @@ function VyberDomova.start(gui: ScreenGui, svetPlocha: GuiButton, bezpecna: GuiO
 		b.t.AnchorPoint = Vector2.new(0.5, 0.5)
 		b.t.ZIndex = 5
 		b.t.Visible = false
-		Styl.vystupky(b.t, Styl.MODRA, 70, 2)
 		local meritko = Instance.new("UIScale")
 		meritko.Name = "Size"
 		meritko.Parent = b.t

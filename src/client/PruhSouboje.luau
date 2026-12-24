@@ -65,7 +65,7 @@ export type Napojeni = {
 
 local hex = Color3.fromHex
 local BILA = Color3.new(1, 1, 1)
-local SILNY, SLABY, BEZE, POMOC = hex("1E8A50"), hex("B23A48"), hex("3A5578"), hex("2C7F9E")
+local SILNY, SLABY, BEZE, POMOC = Styl.ZELENA, Styl.CERVENA, Styl.DRAHA, Styl.TYRKYS
 local ORANZOVA = hex("F0B432")
 local FIALOVA = hex("8A5CB8")
 local SIRKA, VYSKA = 760, 430
@@ -141,15 +141,15 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	local PANEL = 284
 	local function strana(jmenoRamu: string, x: number, zprava: boolean): Strana
 		local ram = Styl.ram(horni, jmenoRamu, x, 0, PANEL, NAHORE, Styl.PANEL, 14)
-		Styl.okraj(ram, NAHORE, 4)
-		Styl.obtah(ram, Styl.INK, 3)
+		Styl.stin(ram)
+		Styl.obtah(ram, Styl.OKRAJ, 3)
 		local vyrez = Styl.ram(ram, "Face", if zprava then PANEL - 57 else 5, 4, 52, 52, Styl.KARTA, 11)
 		local portret = Obrazky.misto(vyrez, UDim2.fromOffset(26, 26), 52)
 		local od = if zprava then 8 else 63
 		local jmeno = Styl.text(ram, "Title", od + (if zprava then 46 else 0), 3, 166, 24, 17, nil, if zprava then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left)
 		local zivel1 = Obrazky.misto(ram, UDim2.fromOffset(if zprava then 19 else PANEL - 19, 15), 21)
 		local zivel2 = Obrazky.misto(ram, UDim2.fromOffset(if zprava then 42 else PANEL - 42, 15), 21)
-		local pozadi = Styl.ram(ram, "Bar", od, 29, 213, 24, Styl.INK, 8)
+		local pozadi = Styl.ram(ram, "Bar", od, 29, 213, 24, Styl.DRAHA, 8)
 		-- Souperuv pruh ubyva zprava doleva zrcadlove, oba tedy miri ke stredu
 		local function vypln(jmeno_: string, barva: Color3): Frame
 			local f = Styl.ram(pozadi, jmeno_, 0, 0, 0, 0, barva, 8)
@@ -163,12 +163,12 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		local cislo = Styl.text(pozadi, "Value", 0, 0, 213, 24, 17)
 		cislo.ZIndex = 3
 		cislo.TextStrokeColor3 = Styl.INK
-		cislo.TextStrokeTransparency = 0.3
+		cislo.TextStrokeTransparency = 1
 		-- Tym: tri male znaky pod panelem u kraje obrazovky, stavy vedle nich
 		local tym: { Znak } = {}
 		for i = 1, Boj.TYM do
 			local f = Styl.ram(ram, "Team" .. i, if zprava then PANEL - 32 * (Boj.TYM + 1 - i) else (i - 1) * 32 + 2, NAHORE + 4, 29, 29, Styl.KARTA, 8)
-			local obtah_ = Styl.obtah(f, Styl.INK, 2)
+			local obtah_ = Styl.obtah(f, Styl.OKRAJ, 2)
 			local obraz = Obrazky.misto(f, UDim2.fromOffset(14, 14), 27)
 			local krizek = Styl.text(f, "Down", 0, 0, 29, 29, 24, Styl.CERVENA)
 			krizek.ZIndex = 4
@@ -185,12 +185,12 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 
 	local tah = Styl.ram(horni, "Turn", 290, 8, 128, 44, Styl.VNITREK, 12)
 	Styl.nastred(tah)
-	Styl.okraj(tah, 44, 4)
-	Styl.obtah(tah, Styl.INK, 3)
+	Styl.stin(tah)
+	Styl.obtah(tah, Styl.OKRAJ, 3)
 	local tahText = Styl.text(tah, "Text", 4, 2, 120, 36, 21)
 
-	local odejit = Styl.tlacitko(horni, "Leave", 716, 6, 40, 40, Styl.CERVENA, 20)
-	odejit.napis.Text = "X"
+	local odejit = Styl.tlacitko(horni, "Leave", 716, 6, 40, 40, Styl.PANEL, 20, "Krizek", 19)
+	Styl.zaoblit(odejit.t, 20)
 	local odejitPlocha = Instance.new("TextButton")
 	odejitPlocha.Name = "Hit"
 	odejitPlocha.AnchorPoint = Vector2.new(1, 0)
@@ -205,8 +205,8 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	-- Dole: hlaska, karty utoku, predstaveni soupere a vysledek
 	---------------------------------------------------------------------------------------------
 	local CELKEM = KONEC + 34
-	local hlaska = Styl.ram(dolni, "Ticker", 120, CELKEM - KARTA - 34, 520, 28, Styl.INK, 10)
-	hlaska.BackgroundTransparency = 0.2
+	local hlaska = Styl.ram(dolni, "Ticker", 120, CELKEM - KARTA - 34, 520, 28, Styl.PANEL, 14)
+	hlaska.BackgroundTransparency = 0.08
 	Styl.nastred(hlaska)
 	local hlaskaText = Styl.text(hlaska, "Text", 8, 1, 504, 26, 17)
 
@@ -222,11 +222,11 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	end
 
 	local nastup = Styl.ram(dolni, "Intro", 90, CELKEM - 92, 580, 88, Styl.PANEL, 16)
-	Styl.okraj(nastup, 88, 5)
-	Styl.obtah(nastup, Styl.INK, 4)
+	Styl.stin(nastup)
+	Styl.obtah(nastup, Styl.OKRAJ, 4)
 	local nastupPortret = Obrazky.misto(nastup, UDim2.fromOffset(48, 42), 70)
 	local nastupJmeno = Styl.text(nastup, "Title", 96, 6, 400, 36, 29, nil, Enum.TextXAlignment.Left)
-	local nastupPopis = Styl.text(nastup, "Story", 96, 42, 474, 36, 17, Styl.KREM, Enum.TextXAlignment.Left)
+	local nastupPopis = Styl.text(nastup, "Story", 96, 42, 474, 36, 17, Styl.TEXT, Enum.TextXAlignment.Left)
 	nastupPopis.TextWrapped = true
 	local nastupZivel1 = Obrazky.misto(nastup, UDim2.fromOffset(554, 24), 28)
 	local nastupZivel2 = Obrazky.misto(nastup, UDim2.fromOffset(520, 24), 28)
@@ -275,7 +275,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 
 	local function rict(popis: string, barva: Color3?)
 		hlaska.Visible = popis ~= ""
-		hlaskaText.TextColor3 = barva or Styl.KREM
+		hlaskaText.TextColor3 = barva or Styl.TEXT
 		if hlaskaText.Text ~= popis then
 			hlaskaText.Text = popis
 		end
@@ -313,7 +313,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 			local okraje = Instance.new("UIPadding")
 			okraje.PaddingLeft, okraje.PaddingRight = UDim.new(0, 5), UDim.new(0, 8)
 			okraje.Parent = f
-			Styl.obtah(f, Styl.INK, 2)
+			Styl.obtah(f, Styl.OKRAJ, 2)
 			Styl.rada(f, 4)
 			Styl.znak(f, klic, 18, 1)
 			Styl.volnyText(f, "Text", 22, 15, nil, 2).Text = popis
@@ -367,8 +367,8 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 				local bojuje = i == kdo and not padl
 				Obrazky.portret(znak.portret, b.druh, false, if not muj and strazceJmeno(z, i) then math.max(3, Druhy.faze(b.level)) else Druhy.faze(b.level))
 				znak.krizek.Visible = venku
-				znak.f.BackgroundColor3 = if venku then Styl.INK elseif bojuje then Styl.VYBRANA else Styl.KARTA
-				znak.obtah.Color = if bojuje then Styl.ZLATA else Styl.INK
+				znak.f.BackgroundColor3 = if venku then Styl.VYPNUTA elseif bojuje then Styl.VYBRANA else Styl.KARTA
+				znak.obtah.Color = if bojuje then Styl.ZLATA else Styl.OKRAJ
 				znak.obtah.Thickness = if bojuje then 3 else 2
 			end
 		end
@@ -422,7 +422,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	local function obtahnout()
 		for _, k in karty do
 			local vybrana = predem ~= nil and k.id == predem
-			k.k.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
+			k.k.obtah.Color = if vybrana then Styl.VYBER else Styl.OKRAJ
 			k.k.obtah.Thickness = if vybrana then 5 else 3
 		end
 	end
@@ -788,7 +788,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		end
 		-- Na tahu: stitek dycha a nabite karty se lehce pohupuji
 		local ceka = not hrajeSe and not dohrano and cekaDo == nil
-		tahText.TextColor3 = if ceka then Styl.KREM:Lerp(Styl.ZLATA, 0.5 + 0.5 * math.sin(ted * 5)) else BILA
+		tahText.TextColor3 = BILA
 		for i, k in karty do
 			k.k.znak.Rotation = if ceka and k.ceka <= 0 then math.sin(ted * 3 + i) * 5 else 0
 			k.t.BackgroundTransparency = if ceka or predem == k.id then 0 else 0.25

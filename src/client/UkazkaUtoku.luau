@@ -217,7 +217,7 @@ function UkazkaUtoku.nova(rodic: Frame): Ukazka
 		local nasobek = 1
 		local function zasah(kolik: number)
 			uder = hodiny.cas
-			napis(hlavaPanaka, `-{math.max(1, math.floor(kolik))}`, Styl.KREM)
+			napis(hlavaPanaka, `-{math.max(1, math.floor(kolik))}`, Styl.BILA)
 		end
 		local co: Udalosti = {
 			zasah = function(i: number)

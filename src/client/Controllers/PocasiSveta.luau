@@ -280,7 +280,7 @@ function PocasiSveta.start()
 	plocha.Parent = hrac:WaitForChild("PlayerGui")
 	-- Prvnich 7 s velky pruh s vysvetlenim (hlaska), potom maly stitek s odpoctem, kdyz je nahore misto
 	local ram = Styl.ram(plocha, "Pill", 0, 0, 230, 32, Styl.PANEL, 12)
-	Styl.obtah(ram, Styl.INK, 2)
+	Styl.obtah(ram, Styl.OKRAJ, 2)
 	local pruh = Pruhy.novy(plocha, ram, 10)
 	local nadpis = Styl.text(ram, "Title", 10, 4, 210, 24, 19)
 	local popis = Styl.text(ram, "Info", 10, 36, 340, 24, 18)

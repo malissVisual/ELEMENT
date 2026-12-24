@@ -251,12 +251,12 @@ local function cast(tvar: Enum.PartType, velikost: Vector3, umisteni: CFrame, ba
 	return dil
 end
 
--- Jmenovka mazlicka: tmava kosticka s nadechem jeho zivlu. Barvy jsou stejne jako v client/Styl (PANEL, INK, KREM),
+-- Jmenovka mazlicka: svetly stitek s nadechem jeho zivlu. Barvy jsou stejne jako v client/Styl (PANEL, OKRAJ, TEXT),
 -- ktery server nacist nemuze. Tabule ma rozmer ve studech, kosticka se drzi textu: zblizka neroste, z dalky
 -- nejde pod pismo 11. Polohu tabule (StudsOffset) ctou Controllers/Prochazka a Prani.
-local STITEK_PANEL = Color3.fromRGB(28, 37, 52)
-local STITEK_INK = Color3.fromRGB(19, 26, 38)
-local STITEK_KREM = Color3.fromRGB(241, 244, 248)
+local STITEK_PANEL = Color3.fromRGB(251, 250, 246)
+local STITEK_OKRAJ = Color3.fromRGB(227, 227, 237)
+local STITEK_TEXT = Color3.fromRGB(35, 40, 74)
 
 local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color3)
 	local znaku = utf8.len(text) or #text
@@ -270,7 +270,7 @@ local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color
 	deska.AnchorPoint = Vector2.new(0.5, 0.5)
 	deska.Position = UDim2.fromScale(0.5, 0.5)
 	deska.Size = UDim2.fromScale(1, 1)
-	deska.BackgroundColor3 = STITEK_PANEL:Lerp(zivel, 0.3)
+	deska.BackgroundColor3 = STITEK_PANEL:Lerp(zivel, 0.12)
 	deska.BorderSizePixel = 0
 	deska.Parent = tabule
 	local rozmer = Instance.new("UISizeConstraint")
@@ -280,27 +280,18 @@ local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color
 	local roh = Instance.new("UICorner")
 	roh.CornerRadius = UDim.new(0, 7)
 	roh.Parent = deska
-	local hrana = Instance.new("UIGradient")
-	hrana.Rotation = 90
-	hrana.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(0.86, Color3.fromRGB(214, 214, 224)),
-		ColorSequenceKeypoint.new(0.862, Color3.fromRGB(142, 142, 160)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(142, 142, 160)),
-	})
-	hrana.Parent = deska
 	local obtah = Instance.new("UIStroke")
 	obtah.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	obtah.Thickness = 2
-	obtah.Color = STITEK_INK
+	obtah.Color = STITEK_OKRAJ
 	obtah.Parent = deska
 	local napis = Instance.new("TextLabel")
 	napis.Position = UDim2.fromOffset(5, 0)
 	napis.Size = UDim2.new(1, -10, 1, -2)
 	napis.BackgroundTransparency = 1
-	napis.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	napis.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
 	napis.TextScaled = true
-	napis.TextColor3 = STITEK_KREM
+	napis.TextColor3 = STITEK_TEXT
 	napis.ZIndex = 2
 	napis.Text = text
 	napis.Parent = deska

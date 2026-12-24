@@ -20,7 +20,6 @@ local Okna = require(script.Parent.Parent.Okna)
 local Styl = require(script.Parent.Parent.Styl)
 local Partak = require(script.Parent.Partak)
 local Zvuky = require(script.Parent.Zvuky)
-require(script.Parent.Parent.IkonyJeskyne) -- obrazek "Krystal" a barva okna
 
 local Trenink = {}
 local hrac = Players.LocalPlayer
@@ -92,7 +91,7 @@ local function postavit()
 	-- Jeviste s mazlickem
 	local jeviste = Styl.ram(hlavni, "Stage", 14, 40, JW, JH, Color3.new(1, 1, 1), 16)
 	jeviste.ClipsDescendants = true
-	Styl.obtah(jeviste, Styl.INK, 2)
+	Styl.obtah(jeviste, Styl.OKRAJ, 2)
 	local pozadi = Instance.new("UIGradient")
 	pozadi.Rotation = 90
 	pozadi.Color = ColorSequence.new(Color3.fromHex("33284F"), Color3.fromHex("5A3F92"))
@@ -183,7 +182,7 @@ local function postavit()
 				t.AutoButtonColor = false
 				t.Parent = rada
 				Styl.zaoblit(t, 9)
-				local nova: Dlazdice = { t = t, obraz = Obrazky.misto(t, UDim2.fromOffset(26, 24), 42), obtah = Styl.obtah(t, Styl.INK, 2), id = 0 }
+				local nova: Dlazdice = { t = t, obraz = Obrazky.misto(t, UDim2.fromOffset(26, 24), 42), obtah = Styl.obtah(t, Styl.OKRAJ, 2), id = 0 }
 				dlazdice[i] = nova
 				prst(t, function()
 					vybrat(nova.id)
@@ -195,9 +194,9 @@ local function postavit()
 			local druh = Druhy.najit(tvor.druh)
 			if druh then
 				Obrazky.portret(d.obraz, tvor.druh, false, Druhy.faze(tvor.level))
-				d.t.BackgroundColor3 = Styl.KARTA:Lerp(Druhy.BARVY_ELEMENTU[druh.elementy[1]], 0.45)
+				d.t.BackgroundColor3 = Styl.KARTA:Lerp(Druhy.BARVY_ELEMENTU[druh.elementy[1]], 0.16)
 			end
-			d.obtah.Color = if tvor.id == vybrany then Styl.ZLATA else Styl.INK
+			d.obtah.Color = if tvor.id == vybrany then Styl.VYBER else Styl.OKRAJ
 			d.obtah.Thickness = if tvor.id == vybrany then 3 else 2
 		end
 		for i = #s.tvorove + 1, #dlazdice do
@@ -211,10 +210,9 @@ local function postavit()
 	local radky: { Radek } = {}
 	for i, r in RADKY do
 		local karta = Styl.ram(hlavni, "Stat" .. i, 350, 46 + (i - 1) * 104, 396, 98, Styl.KARTA:Lerp(r.barva, 0.22), 14)
-		Styl.obtah(karta, Styl.INK, 2)
+		Styl.obtah(karta, Styl.OKRAJ, 2)
 		local znak = Styl.ram(karta, "Icon", 12, 14, 48, 48, r.barva, 11)
-		Styl.plastika(znak, 48, 5)
-		Styl.obtah(znak, Styl.INK, 2)
+		Styl.obtah(znak, Styl.OKRAJ, 2)
 		Obrazky.ikona(znak, r.ikona, UDim2.fromOffset(24, 23), 34)
 		local nazev = Styl.text(karta, "Label", 72, 8, 110, 22, 18, nil, Enum.TextXAlignment.Left)
 		nazev.Text = T.vlastnosti[r.klic]
@@ -225,8 +223,8 @@ local function postavit()
 		Styl.obrys(cislo, 2)
 		local dilky: { Frame } = {}
 		for d = 1, Pravidla.STUPNU do
-			local f = Styl.ram(karta, "Stage" .. d, 12 + (d - 1) * 49, 72, 45, 15, Styl.INK, 5)
-			Styl.obtah(f, Styl.INK, 1.5)
+			local f = Styl.ram(karta, "Stage" .. d, 12 + (d - 1) * 49, 72, 45, 15, Styl.DRAHA, 5)
+			Styl.obtah(f, Styl.OKRAJ, 1.5)
 			dilky[d] = f
 		end
 		local b = Styl.tlacitko(karta, "Train", 268, 16, 116, 62, Styl.ZELENA, 24, "Krystal", 30)
@@ -277,7 +275,7 @@ local function postavit()
 			celkem += ma
 			r.karta.Visible = true
 			for d, f in r.dilky do
-				f.BackgroundColor3 = if d <= ma then popis.barva:Lerp(Color3.new(1, 1, 1), 0.25) else Styl.INK
+				f.BackgroundColor3 = if d <= ma then popis.barva else Styl.DRAHA
 			end
 			r.bonus.Text = if ma > 0 then `+{math.floor((Pravidla.nasobek(tvor.trenink, popis.klic) - 1) * 100 + 0.5)}%` else ""
 			local ted = hodnota(druh, tvor.level, tvor.trenink, popis.klic)
@@ -295,7 +293,7 @@ local function postavit()
 			end
 			local jde = cena ~= nil and mam >= cena
 			Styl.zapnout(r.b, jde, Styl.ZELENA)
-			r.b.napis.TextColor3 = if cena and not jde then Styl.CHYBI else Styl.KREM
+			r.b.napis.TextColor3 = if cena and not jde then Styl.CHYBI else Styl.TEXT
 		end
 		stupne.Text = T.stupne(celkem, #RADKY * Pravidla.STUPNU)
 		napoveda.Text = if nejlevnejsi == math.huge then T.plny elseif mam < nejlevnejsi then T.chybi(nejlevnejsi - mam) else T.rada

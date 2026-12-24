@@ -277,12 +277,12 @@ local function novaBublina(moje: boolean, id: number, druh: Pravidla.DruhPrani, 
 	g.Enabled = false
 	-- Tecky vedou od hlavy k mraku
 	for i, velka in { 12, 7 } do
-		local tecka = Styl.ram(g, "Dot", (sirka + 8) / 2 - velka / 2 + (i - 1) * 4, if i == 1 then 50 else 63, velka, velka, Styl.KREM, velka)
-		Styl.obtah(tecka, Styl.INK, 2)
+		local tecka = Styl.ram(g, "Dot", (sirka + 8) / 2 - velka / 2 + (i - 1) * 4, if i == 1 then 50 else 63, velka, velka, Styl.BILA, velka)
+		Styl.obtah(tecka, Styl.OKRAJ, 2)
 	end
-	local mrak = Styl.ram(g, "Cloud", 4, 3, sirka, 46, Styl.KREM, 18)
-	Styl.plastika(mrak, 46, 4)
-	Styl.obtah(mrak, Styl.INK, 3)
+	local mrak = Styl.ram(g, "Cloud", 4, 3, sirka, 46, Styl.BILA, 18)
+	Styl.stin(mrak)
+	Styl.obtah(mrak, Styl.OKRAJ, 3)
 	Styl.nastred(mrak)
 	Obrazky.ikona(mrak, PraniMazlicka.IKONY[druh], UDim2.fromOffset(27, 23), 34)
 	if moje then

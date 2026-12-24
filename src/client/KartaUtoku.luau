@@ -42,7 +42,7 @@ end
 function KartaUtoku.barva(id: string, druh: Druhy.Druh, muj: Druhy.Element?): Color3
 	local u = Utoky.najit(id)
 	local zivel: Druhy.Element? = if u then u.zivel elseif id == "element" then muj or druh.elementy[1] else nil
-	return if zivel then Styl.KARTA:Lerp(Druhy.BARVY_ELEMENTU[zivel], 0.28) else Styl.KARTA -- zivel jen naznaci, jinak ho rekne obrazek
+	return if zivel then Styl.KARTA:Lerp(Druhy.BARVY_ELEMENTU[zivel], 0.1) else Styl.KARTA -- zivel jen naznaci, jinak ho rekne obrazek
 end
 
 -- mala = karta do mrizky v doju
@@ -57,8 +57,7 @@ function KartaUtoku.nova(rodic: Instance, jmenoKarty: string, mala: boolean): Ka
 	t.AutoButtonColor = false
 	t.Parent = rodic
 	Styl.zaoblit(t, if mala then 11 else 14)
-	Styl.okraj(t, h, if mala then 4 else 5)
-	local obtah = Styl.obtah(t, Styl.INK, 3)
+	local obtah = Styl.obtah(t, Styl.OKRAJ, 3)
 	local jmeno: TextLabel, ucinek: TextLabel, stitekText: TextLabel
 	local zivel: Frame, znak: Frame, stitek: Frame
 	if mala then
@@ -66,14 +65,14 @@ function KartaUtoku.nova(rodic: Instance, jmenoKarty: string, mala: boolean): Ka
 		zivel = Obrazky.misto(t, UDim2.fromOffset(w - 14, 40), 20)
 		znak = Obrazky.misto(t, UDim2.fromOffset(22, 40), 32)
 		ucinek = Styl.text(t, "Effect", 41, 22, w - 66, 36, 15, Color3.fromHex("FFF6C8"), Enum.TextXAlignment.Left)
-		stitek = Styl.ram(t, "Edge", 5, 57, w - 10, 20, Styl.INK, 7)
+		stitek = Styl.ram(t, "Edge", 5, 57, w - 10, 20, Styl.DRAHA, 7)
 		stitekText = Styl.text(stitek, "Text", 3, 1, w - 16, 18, 15)
 	else
 		jmeno = Styl.text(t, "Title", 10, 4, w - 42, 24, 18, nil, Enum.TextXAlignment.Left)
 		zivel = Obrazky.misto(t, UDim2.fromOffset(w - 18, 17), 22)
 		znak = Obrazky.misto(t, UDim2.fromOffset(32, 50), 42)
 		ucinek = Styl.text(t, "Effect", 60, 30, w - 68, 40, 17, Color3.fromHex("FFF6C8"), Enum.TextXAlignment.Left)
-		stitek = Styl.ram(t, "Edge", 7, 73, w - 14, 24, Styl.INK, 8)
+		stitek = Styl.ram(t, "Edge", 7, 73, w - 14, 24, Styl.DRAHA, 8)
 		stitekText = Styl.text(stitek, "Text", 4, 1, w - 22, 22, 15)
 	end
 	ucinek.TextWrapped = true

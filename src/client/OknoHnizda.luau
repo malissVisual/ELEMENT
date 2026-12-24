@@ -100,13 +100,12 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		local ram = Styl.ram(obloha, "Nest" .. n, X[n], 166, 196, 76, nil, 13) -- kostka pod hnizdem v barve vejce
 		ram.BackgroundTransparency = 0
 		ram.ZIndex = 3
-		local obtah = Styl.obtah(ram, Styl.INK, 2)
+		local obtah = Styl.obtah(ram, Styl.OKRAJ, 2)
 		local jmeno = Styl.text(ram, "Name", 8, 2, 180, 27, 21)
 		Styl.obrys(jmeno, 2.2)
-		local pruh = Styl.ram(ram, "Progress", 12, 35, 172, 32, Styl.INK, 10)
-		Styl.obtah(pruh, Styl.INK, 2)
+		local pruh = Styl.ram(ram, "Progress", 12, 35, 172, 32, Styl.DRAHA, 10)
+		Styl.obtah(pruh, Styl.OKRAJ, 2)
 		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 32, Styl.MODRA, 10)
-		Styl.okraj(vypln, 32, 6)
 		local cas = Styl.text(pruh, "Time", 0, 2, 172, 28, 20)
 		cas.ZIndex = 2
 		Styl.obrys(cas, 2)
@@ -177,11 +176,10 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	local function spodni(jmeno: string, x: number, sirka: number, barva: Color3): (Frame, Frame)
 		local f = Styl.ram(panel, jmeno, x, 312, sirka, 76, nil, 14)
 		f.BackgroundTransparency = 0
-		Scenka.prechod(f, Styl.KARTA:Lerp(barva, 0.55), Styl.VNITREK:Lerp(barva, 0.18))
-		Styl.obtah(f, Styl.INK, 2)
+		Scenka.prechod(f, Styl.KARTA:Lerp(barva, 0.19), Styl.VNITREK:Lerp(barva, 0.18))
+		Styl.obtah(f, Styl.OKRAJ, 2)
 		local dlazdice = Styl.ram(f, "Tile", 10, 11, 52, 54, barva, 12)
-		Styl.plastika(dlazdice, 54, 5)
-		Styl.obtah(dlazdice, Styl.INK, 2)
+		Styl.obtah(dlazdice, Styl.OKRAJ, 2)
 		return f, dlazdice
 	end
 	local rychlost, dlazdiceCasu = spodni("Speed", 14, 420, BARVA)
@@ -191,8 +189,8 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	titul.Text = Texty.RYCHLA_HNIZDA
 	local dilky: { Frame } = {}
 	for i = 1, #Config.HRAD.RYCHLOST do
-		dilky[i] = Styl.ram(rychlost, "Level" .. i, 75 + (i - 1) * 35, 45, 29, 15, Styl.INK, 5)
-		Styl.obtah(dilky[i], Styl.INK, 2)
+		dilky[i] = Styl.ram(rychlost, "Level" .. i, 75 + (i - 1) * 35, 45, 29, 15, Styl.DRAHA, 5)
+		Styl.obtah(dilky[i], Styl.OKRAJ, 2)
 	end
 	local procenta = Styl.text(rychlost, "Percent", 181, 39, 84, 27, 18, nil, Enum.TextXAlignment.Left)
 	Styl.obrys(procenta, 1.8)
@@ -268,9 +266,9 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 				k.podklad = podklad
 				local barva = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[1]] else BARVA
 				local sila = if druh then 1 elseif zamceno then 0 else 0.7
-				Scenka.prechod(k.ram, Styl.KARTA:Lerp(barva, 0.8 * sila), Styl.VNITREK:Lerp(barva, 0.3 * sila))
+				Scenka.prechod(k.ram, Styl.KARTA:Lerp(barva, 0.28 * sila), Styl.VNITREK:Lerp(barva, 0.3 * sila))
 			end
-			k.obtah.Color = if hotove then Styl.ZLATA else Styl.INK
+			k.obtah.Color = if hotove then Styl.ZLATA else Styl.OKRAJ
 			k.obtah.Thickness = if hotove then 3 else 2
 			local ceka = druh ~= nil and not hotove
 			k.pruh.Visible = ceka
@@ -318,7 +316,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		end
 		local uroven = sluzby.rychlost()
 		for i, d in dilky do
-			d.BackgroundColor3 = if i <= uroven then Styl.ZLATA else Styl.INK
+			d.BackgroundColor3 = if i <= uroven then Styl.ZLATA else Styl.DRAHA
 		end
 		if videnaRychlost and uroven > videnaRychlost and dilky[uroven] then
 			Styl.poskocit(dilky[uroven], 2)

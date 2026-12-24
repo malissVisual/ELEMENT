@@ -174,14 +174,10 @@ local function postavit(): ScreenGui
 
 	local panel = Styl.ram(plocha, "Panel", 0, 0, SIRKA, 200, Styl.PANEL, 18)
 	panel.Active = true -- klepnuti na panel nema projit do sveta
-	Styl.okraj(panel, 200, 4)
-	Styl.obtah(panel, Styl.INK, 4)
-	local obarvitLem = Styl.lem(panel, 18)
+	Styl.stin(panel)
+	Styl.obtah(panel, Styl.OKRAJ, 4)
 
 	local titul = Styl.ram(panel, "TitleTile", 8, 7, 200, 44, Styl.KARTA, 12)
-	Styl.plastika(titul, 44, 6)
-	Styl.obtah(titul, Styl.INK, 2.5)
-	titul.Rotation = -1
 	local znak = Obrazky.misto(titul, UDim2.new(0, 24, 0.5, -2), 32)
 	znak.Name = "Element"
 	local nadpis = Styl.text(titul, "Title", 46, 0, 150, 40, 21, nil, Enum.TextXAlignment.Left)
@@ -222,16 +218,16 @@ local function postavit(): ScreenGui
 
 	local function novyRadek(poradi: number): Radek
 		local ram = Styl.ram(seznam, "Pet" .. poradi, 0, 0, 100, 60, Styl.KARTA, 13)
-		local obtah = Styl.obtah(ram, Styl.INK, 2.5)
+		local obtah = Styl.obtah(ram, Styl.OKRAJ, 2.5)
 		-- Zivy mazlicek pred pozadim sveho zivlu, pres dolni roh ma stitek s urovni
 		local portret = Styl.ram(ram, "Portrait", 5, 4, 50, 50, nil, 10)
 		portret.BackgroundTransparency = 0
 		local pohled, kamera = Scenka.pohled(portret, 24)
-		local popis = Styl.text(portret, "Level", 0, 0, 42, 18, 15, ZLATA)
+		local popis = Styl.text(portret, "Level", 0, 0, 50, 20, 19, ZLATA)
 		popis.AnchorPoint = Vector2.new(0, 1)
 		popis.Position = UDim2.new(0, -2, 1, 3)
 		popis.BackgroundTransparency = 0
-		popis.BackgroundColor3 = Styl.INK
+		popis.BackgroundColor3 = Styl.DRAHA
 		popis.ZIndex = 3
 		Styl.zaoblit(popis, 6)
 		local jmeno = Styl.text(ram, "Name", 0, 4, 100, 22, 18, nil, Enum.TextXAlignment.Left)
@@ -240,15 +236,15 @@ local function postavit(): ScreenGui
 		local prijem = Styl.ram(ram, "Income", 0, 27, 120, 18)
 		Styl.rada(prijem, 4, Enum.HorizontalAlignment.Left)
 		Styl.znak(prijem, "Zlato", 17, 1)
-		local prijemText = Styl.volnyText(prijem, "Value", 18, 15, Styl.KREM, 2)
-		local bublina = Styl.ram(portret, "Wish", 0, 0, 26, 26, Styl.KREM, 13)
+		local prijemText = Styl.volnyText(prijem, "Value", 18, 15, Styl.TEXT, 2)
+		local bublina = Styl.ram(portret, "Wish", 0, 0, 26, 26, Styl.BILA, 13)
 		bublina.AnchorPoint = Vector2.new(0.5, 0.5)
 		bublina.Position = UDim2.new(1, -8, 0, 8)
 		bublina.ZIndex = 4
 		bublina.Visible = false
-		Styl.obtah(bublina, Styl.INK, 2)
+		Styl.obtah(bublina, Styl.OKRAJ, 2)
 		local bublinaZnak = Obrazky.misto(bublina, UDim2.fromScale(0.5, 0.5), 20)
-		local pruh = Styl.ram(ram, "Bar", 0, 0, 100, 20, Styl.INK, 8)
+		local pruh = Styl.ram(ram, "Bar", 0, 0, 100, 20, Styl.DRAHA, 8)
 		pruh.AnchorPoint = Vector2.new(0, 1)
 		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 20, ZELENA, 8)
 		vypln.Size = UDim2.fromScale(0, 1)
@@ -256,7 +252,7 @@ local function postavit(): ScreenGui
 		cisla.Size = UDim2.fromScale(1, 1)
 		cisla.ZIndex = 2
 		Styl.obrys(cisla, 1.5)
-		Styl.obtah(pruh, Styl.INK, 2)
+		Styl.obtah(pruh, Styl.OKRAJ, 2)
 		local krmit = Styl.tlacitko(ram, "Feed", 0, 0, KRMIT_SIRKA, 48, ZELENA, 18, "bobule", 24)
 		krmit.t.AnchorPoint = Vector2.new(1, 0.5)
 		krmit.t.Position = UDim2.new(1, -7, 0.5, -2)
@@ -305,8 +301,8 @@ local function postavit(): ScreenGui
 		end
 		local d = Druhy.najit(druh)
 		local barva = if d then Druhy.BARVY_ELEMENTU[d.elementy[1]] else Styl.MODRA
-		Scenka.prechod(r.ram, Styl.KARTA:Lerp(barva, 0.5), Styl.VNITREK:Lerp(barva, 0.18)) -- radek v barve zivlu
-		Scenka.prechod(r.portret, barva:Lerp(Color3.new(1, 1, 1), 0.3), barva:Lerp(Styl.INK, 0.4))
+		Scenka.prechod(r.ram, Styl.KARTA:Lerp(barva, 0.17), Styl.VNITREK:Lerp(barva, 0.18)) -- radek v barve zivlu
+		Scenka.prechod(r.portret, barva:Lerp(Styl.BILA, 0.8), barva:Lerp(Styl.BILA, 0.55))
 	end
 
 	-- Mazlicci v otevrenem panelu dychaji a rozhlizeji se, nakrmeny se raduje (30krat za sekundu)
@@ -328,7 +324,7 @@ local function postavit(): ScreenGui
 			end
 			local od = ted - r.radostOd
 			local raduje = od < RADOST
-			r.obtah.Color = if raduje then ZLATA else Styl.INK
+			r.obtah.Color = if raduje then ZLATA else Styl.OKRAJ
 			if r.prosi then
 				r.bublina.Rotation = math.sin(ted * 4) * 8
 			end
@@ -351,6 +347,7 @@ local function postavit(): ScreenGui
 		local obrazovka = g.AbsoluteSize
 		local pomer = math.clamp(math.min(obrazovka.X / 790, obrazovka.Y / 500), 0.25, 1)
 		meritko.Scale = pomer
+		Styl.dorovnat(panel, pomer)
 		plocha.Size = UDim2.fromOffset(obrazovka.X / pomer, obrazovka.Y / pomer)
 		-- Feed a krizek maji i na zmensenem telefonu aspon PRST skutecnych pixelu
 		local prst = math.clamp(math.ceil(PRST / pomer), 48, 72)
@@ -377,14 +374,13 @@ local function postavit(): ScreenGui
 		nadpis.Text = (string.gsub(Texty.habitatZivlu(zivel), " ", PEVNA))
 		local sirkaTitulu = SIRKA - prst - 86 - 32
 		titul.Size = UDim2.fromOffset(sirkaTitulu, prst)
-		titul.BackgroundColor3 = (Druhy.BARVY_ELEMENTU[h.element :: Druhy.Element] or Styl.MODRA):Lerp(Styl.INK, 0.12)
+		titul.BackgroundColor3 = Styl.KARTA:Lerp(Druhy.BARVY_ELEMENTU[h.element :: Druhy.Element] or Styl.MODRA, 0.3)
 		nadpis.Size = UDim2.fromOffset(sirkaTitulu - 54, prst - 6)
-		obarvitLem(Druhy.BARVY_ELEMENTU[h.element :: Druhy.Element] or Styl.MODRA)
 		jidloCip.Position = UDim2.fromOffset(sirkaTitulu + 16, 7)
 		jidloCip.Size = UDim2.fromOffset(86, prst)
 		jidlo.Size = UDim2.fromOffset(48, prst)
 		jidlo.Text = Styl.kratce(s.jidlo)
-		jidlo.TextColor3 = if s.jidlo > 0 then Styl.KREM else Styl.CHYBI
+		jidlo.TextColor3 = if s.jidlo > 0 then Styl.TEXT else Styl.CHYBI
 		velikost(zavrit, prst, prst)
 		zavrit.t.Position = UDim2.fromOffset(SIRKA - prst - 8, 7)
 
@@ -432,7 +428,7 @@ local function postavit(): ScreenGui
 			-- Prani ma ve vyssim radku prednost pred vydelkem, v nizkem zbyde bublina u portretu
 			local prani = PraniMazlicka.ceho(tvor.id)
 			r.prijemText.Text = if prani then Texty.PRANI[prani] elseif druh then Texty.petsZaMinutu(tostring(Druhy.prijem(druh, tvor.level, tvor.trenink))) else ""
-			r.prijemText.TextColor3 = if prani then PraniMazlicka.RUZOVA else Styl.KREM
+			r.prijemText.TextColor3 = if prani then PraniMazlicka.RUZOVA else Styl.TEXT
 			local minceZnak = r.prijem:FindFirstChildOfClass("Frame")
 			if minceZnak then
 				minceZnak.Visible = prani == nil

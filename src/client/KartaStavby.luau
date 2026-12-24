@@ -274,23 +274,15 @@ export type Podoba = {
 }
 
 local pocet = 0
-local HRANA = 7 -- vyska spodni hrany kostky v bodech
 
--- Karta je kostka v barve stavby: nahore svetlejsi, dolu tmavne a uplne dole ma hranu
+-- Karta ma svetly odstin barvy stavby, dolu je o neco sytejsi
 local function obarvit(k: Karta)
-	local nahore, dole = k.stin:Lerp(BILA, 0.14), k.stin:Lerp(Styl.INK, 0.38)
-	local hrana = k.stin:Lerp(Styl.INK, 0.66)
-	local kde = math.clamp(1 - HRANA / math.max(k.vyska, 1), 0.6, 0.98)
 	local stary = k.t:FindFirstChild("Brick")
 	local g = if stary and stary:IsA("UIGradient") then stary else Instance.new("UIGradient")
 	g.Name = "Brick"
 	g.Rotation = 90
-	g.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, nahore),
-		ColorSequenceKeypoint.new(kde, dole),
-		ColorSequenceKeypoint.new(kde + 0.002, hrana),
-		ColorSequenceKeypoint.new(1, hrana),
-	})
+	g.Color = ColorSequence.new(k.stin:Lerp(BILA, 0.55), k.stin)
+	Styl.podkladSeZmenil(k.t)
 	g.Parent = k.t
 end
 
@@ -307,36 +299,32 @@ function KartaStavby.nova(rodic: Instance, jmeno: string, typ: string, element: 
 	t.Visible = false
 	t.Parent = rodic
 	Styl.zaoblit(t, 14)
-	local obtah = Styl.obtah(t, Styl.INK, 3)
-	local lesk = Styl.ram(t, "Shine", 10, 4, 0, 3, BILA, 2)
-	lesk.Size = UDim2.new(1, -20, 0, 3)
-	lesk.BackgroundTransparency = 0.72
+	local obtah = Styl.obtah(t, Styl.OKRAJ, 3)
 	local okno = Styl.ram(t, "Preview", 0, 0, 100, 60)
 	local nahled = KartaStavby.nahled(okno)
 	local popis = Styl.text(t, "Name", 0, 0, 100, 20, 17)
 	Styl.obrys(popis, 2)
 	popis.ZIndex = 3
 	popis.Text = nazev
-	local cip = Styl.ram(t, "State", 0, 0, 90, 24, Styl.INK, 8)
+	local cip = Styl.ram(t, "State", 0, 0, 90, 24, Styl.DRAHA, 8)
 	cip.ZIndex = 3
-	Styl.plastika(cip, 24, 4)
-	Styl.obtah(cip, Styl.INK, 1.5)
+	Styl.obtah(cip, Styl.OKRAJ, 1.5)
 	local obsah = Styl.ram(cip, "Content", 0, 0, 0, 0)
 	obsah.Size = UDim2.new(1, 0, 1, -2)
 	Styl.rada(obsah, 4)
 	local cipZnak = Styl.znak(obsah, "Zlato", 18, 1)
-	local cipText = Styl.volnyText(obsah, "Value", 22, 17, nil, 2)
+	local cipText = Styl.volnyText(obsah, "Value", 22, 18, nil, 2)
 	Styl.obrys(cipText, 1.5)
 	-- Doba stavby: maly stitek nad obrazkem
-	local cas = Styl.ram(t, "BuildTime", 6, 8, 56, 20, Styl.INK, 7)
+	local cas = Styl.ram(t, "BuildTime", 6, 8, 56, 20, Styl.DRAHA, 7)
 	cas.BackgroundTransparency = 0.2
 	cas.ZIndex = 3
 	cas.Visible = false
 	Styl.rada(cas, 3)
 	Styl.znak(cas, "Cas", 15, 1)
-	local casText = Styl.volnyText(cas, "Value", 20, 15, Styl.KREM, 2)
+	local casText = Styl.volnyText(cas, "Value", 20, 15, Styl.TEXT, 2)
 	local k: Karta = {
-		t = t, typ = typ, element = element, barva = Styl.KARTA:Lerp(barva, 0.55), nahled = nahled, okno = okno, jmeno = popis,
+		t = t, typ = typ, element = element, barva = Styl.KARTA:Lerp(barva, 0.4), nahled = nahled, okno = okno, jmeno = popis,
 		cip = cip, cipZnak = cipZnak, cipText = cipText, cas = cas, casText = casText, zivel = if element and typ ~= "ozdoba" then Obrazky.ikona(t, element, UDim2.fromOffset(0, 0), 20) else nil,
 		obtah = obtah, stin = BILA, vyska = 100, stred = Vector2.zero, muze = false, duvod = nil,
 		vybrana = false, najeto = false, zvednuto = 0, tresOd = 0, faze = pocet * 1.3,
@@ -370,7 +358,7 @@ function KartaStavby.rozlozit(k: Karta, x: number, y: number, w: number, h: numb
 	end
 	umistit(k)
 	k.okno.Position = UDim2.fromOffset(3, 1)
-	k.okno.Size = UDim2.fromOffset(w - 6, h - 45)
+	k.okno.Size = UDim2.fromOffset(w - 6, h - 53)
 	k.jmeno.Position = UDim2.fromOffset(1, h - 53)
 	k.jmeno.Size = UDim2.fromOffset(w - 2, 20)
 	local sirka = math.min(w - 14, 116)
@@ -391,13 +379,13 @@ function KartaStavby.nastav(k: Karta, p: Podoba)
 	end
 	k.vybrana = p.vybrana == true
 	local zlata = k.vybrana or p.doporucena == true
-	k.obtah.Color = if zlata then Styl.ZLATA else Styl.INK
+	k.obtah.Color = if k.vybrana then Styl.VYBER elseif zlata then Styl.VYBER else Styl.OKRAJ
 	k.obtah.Thickness = if zlata then 3 else 2
 	local doba = p.cas or 0
 	k.cas.Visible = doba > 0 and not p.skryta
 	k.casText.Text = Texty.STAVBA_UI.cas(doba)
 	-- Karta, na kterou ted nejde klepnout, je ztlumena. Neobjevena stavba je jen obrys.
-	local barva = if p.skryta then k.barva:Lerp(Styl.INK, 0.72) elseif p.muze or k.vybrana then k.barva else k.barva:Lerp(Styl.INK, 0.5)
+	local barva = if p.skryta then k.barva:Lerp(Styl.VYPNUTA, 0.9) elseif p.muze or k.vybrana then k.barva else k.barva:Lerp(Styl.VYPNUTA, 0.65)
 	if barva ~= k.stin then
 		k.stin = barva
 		obarvit(k)
@@ -410,8 +398,8 @@ function KartaStavby.nastav(k: Karta, p: Podoba)
 		Obrazky.nastav(k.cipZnak, znak)
 	end
 	k.cipText.Text = if cena and cena > 0 then Styl.sCarkami(cena) else (p.popis or "")
-	k.cipText.TextColor3 = if p.malo then Styl.CHYBI elseif p.skryta then Styl.TLUMENA else Styl.KREM
-	k.cip.BackgroundColor3 = if cena and p.muze and not p.malo and not p.skryta then Styl.ZELENA else Styl.INK
+	k.cipText.TextColor3 = if p.malo then Styl.CHYBI elseif p.skryta then Styl.TLUMENA else Styl.TEXT
+	k.cip.BackgroundColor3 = if cena and p.muze and not p.malo and not p.skryta then Styl.ZELENA else Styl.DRAHA
 end
 
 -- Hrac klepl na kartu, ktera ted nejde: zatrese se

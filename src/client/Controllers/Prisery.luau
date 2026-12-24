@@ -184,7 +184,7 @@ local function pridat(kotva: Instance)
 	tabule.Adornee = kotva
 	local ram = Instance.new("Frame")
 	ram.Size = UDim2.fromScale(1, 1)
-	ram.BackgroundColor3 = Styl.INK
+	ram.BackgroundColor3 = Styl.DRAHA
 	ram.BorderSizePixel = 0
 	ram.Parent = tabule
 	Styl.zaoblit(ram, 6)
@@ -195,7 +195,6 @@ local function pridat(kotva: Instance)
 	zivot.BorderSizePixel = 0
 	zivot.Parent = ram
 	Styl.zaoblit(zivot, 4)
-	Styl.okraj(zivot, 12, 4)
 	tabule.Parent = model
 	hlina:PivotTo(kotva.CFrame)
 	model:PivotTo(kotva.CFrame * CFrame.new(0, -druh.vyska - 2, 0))
@@ -342,8 +341,8 @@ local function postavitPanel(): Panel
 	t.AutoButtonColor = true
 	t.Parent = gui
 	Styl.zaoblit(t, 16)
-	Styl.plastika(t, 84, 7)
-	Styl.obtah(t, Styl.INK, 2.5)
+	Styl.stin(t)
+	Styl.obtah(t, Styl.OKRAJ, 2.5)
 	Obrazky.ikona(t, "Souboj", UDim2.fromOffset(42, 32), 46)
 	Klavesy.stitek(t, "F", UDim2.fromOffset(4, 4))
 	local popis = Instance.new("TextLabel")
@@ -352,7 +351,7 @@ local function postavitPanel(): Panel
 	popis.Size = UDim2.new(1, 0, 0, 20)
 	popis.FontFace = Styl.PISMO
 	popis.TextSize = 17
-	popis.TextColor3 = Styl.KREM
+	popis.TextColor3 = Styl.TEXT
 	popis.Text = T.utok
 	popis.ZIndex = 3
 	Styl.obrys(popis, 2)
@@ -373,14 +372,13 @@ local function ukazatSrdce(panel: Panel)
 		local rada = Styl.ram(panel.gui, "Hearts", 0, 0, sirka, 42, Styl.PANEL, 12)
 		rada.AnchorPoint = Vector2.new(0.5, 1)
 		rada.Position = UDim2.new(1, -math.max(70, sirka / 2 + 14), 1, -224) -- nad tlacitkem, delsi rada roste doleva
-		Styl.vystupky(rada, Styl.AKCENT.Souboj, sirka, srdci)
-		Styl.plastika(rada, 42, 5)
-		Styl.obtah(rada, Styl.INK, 2)
+		Styl.stin(rada)
+		Styl.obtah(rada, Styl.OKRAJ, 2)
 		panel.rada, panel.srdci = rada, srdci
 		table.clear(panel.srdce)
 		for i = 1, srdci do
 			local x = 5 + (i - 1) * 34
-			Styl.ram(rada, "Slot", x + 3, 5, 28, 28, if i > Pravidla.RAN then Styl.ZELENA:Lerp(Styl.INK, 0.45) else Styl.INK, 8)
+			Styl.ram(rada, "Slot", x + 3, 5, 28, 28, if i > Pravidla.RAN then Styl.pastel(Styl.ZELENA) else Styl.DRAHA, 8)
 			table.insert(panel.srdce, Obrazky.ikona(rada, "Krizeni", UDim2.fromOffset(x + 17, 19), 28))
 		end
 	end
@@ -449,7 +447,7 @@ function Prisery.start()
 				if p.kotva:GetAttribute("Id") == z.id then
 					p.zasahOd = os.clock()
 					local nad = p.kotva.Position + Vector3.new(nahoda:NextNumber(-1, 1), p.druh.vyska + 1, 0)
-					napsat(nad, if z.krit then `{z.kolik}!` else tostring(z.kolik), if z.krit then Styl.AKCENT.Build elseif barvaZivlu then barvaZivlu:Lerp(Color3.new(1, 1, 1), 0.4) else Styl.KREM, if z.krit then 34 else 24, 0.7)
+					napsat(nad, if z.krit then `{z.kolik}!` else tostring(z.kolik), if z.krit then Styl.AKCENT.Build elseif barvaZivlu then barvaZivlu:Lerp(Color3.new(1, 1, 1), 0.4) else Styl.BILA, if z.krit then 34 else 24, 0.7)
 					if barvaZivlu then
 						-- Ohen a vzduch stoupaji, voda a hlina padaji
 						Sceny.castice("BuddyHit", p.kotva.Position + Vector3.new(0, p.druh.vyska * 0.55, 0), {

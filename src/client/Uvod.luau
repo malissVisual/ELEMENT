@@ -82,9 +82,7 @@ local function pismena(rodic: Frame)
 		for i = 1, #slovo do
 			local k = Styl.ram(rodic, "Letter", (W - sirka) / 2 + (i - 1) * (PISMENO + MEZERA), (r - 1) * (PISMENO + 14) + 8, PISMENO, PISMENO, barva, 11)
 			k.Rotation = if (i + r) % 2 == 0 then 1.5 else -1.5
-			Styl.vystupky(k, barva, PISMENO, 2)
-			Styl.plastika(k, PISMENO, 7)
-			Styl.obtah(k, Styl.INK, 2)
+			Styl.obtah(k, Styl.OKRAJ, 2)
 			local t = Styl.text(k, "Text", 4, 0, PISMENO - 8, PISMENO - 7, 44)
 			Styl.obrys(t, 2.5)
 			t.Text = string.sub(slovo, i, i)
@@ -99,9 +97,7 @@ local function polozit(z: Zed)
 		return
 	end
 	local k = Styl.ram(misto, "Brick", 0, -26, 30, 24, Styl.ZLATA, 6)
-	Styl.vystupky(k, Styl.ZLATA, 30, 1)
-	Styl.plastika(k, 24, 5)
-	Styl.obtah(k, Styl.INK, 2)
+	Styl.obtah(k, Styl.OKRAJ, 2)
 	TweenService:Create(k, TweenInfo.new(0.24, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) }):Play()
 end
 
@@ -168,7 +164,7 @@ function Uvod.ukazat()
 	rada.ZIndex = 3
 	local meraRady = Instance.new("UIScale")
 	meraRady.Parent = rada
-	local zlab = Styl.ram(rada, "Track", 0, 14, KOSTEK * 36 + 10, 38, Styl.INK, 10)
+	local zlab = Styl.ram(rada, "Track", 0, 14, KOSTEK * 36 + 10, 38, Styl.DRAHA, 10)
 	local mista: { Frame } = {}
 	for i = 1, KOSTEK do
 		local m = Styl.ram(zlab, "Slot", 8 + (i - 1) * 36, 8, 30, 24)

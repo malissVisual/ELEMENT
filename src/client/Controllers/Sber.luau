@@ -41,7 +41,7 @@ local Sber = {}
 
 local hrac = Players.LocalPlayer
 local rgb = Color3.fromRGB
-local FONT = Font.fromEnum(Enum.Font.FredokaOne)
+local FONT = Styl.PISMO
 local TMAVA = rgb(21, 36, 61)
 
 local PREHLED = 0.25 -- jak casto se ikony porovnaji se svetem (sekundy)

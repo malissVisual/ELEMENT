@@ -35,7 +35,7 @@ local Uklid = {}
 
 local MIN_MEZI_KUSY = 0.25 -- sekund mezi dvema uklizenymi kusy jednoho hrace
 local REZERVA_DOSAHU = 4 -- postava se mezi kliknutim a zpravou muze kousek pohnout
-local FONT = Font.fromEnum(Enum.Font.FredokaOne)
+local FONT = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
 local DOSAH_VYZVY = 8 -- jak blizko ke stredu prekazky musi postava stat
 local posledni: { [Player]: number } = {}
 local nahoda = Random.new()

@@ -15,7 +15,7 @@ local EvoluceKarta = {}
 local VYSOKY = 3.2 -- nova podoba v nahledu (studu)
 local POLE = 24
 
--- Tmava karta s barevnym obrysem. ZIndex u kazdeho prvku zvlast: vrstva filmu radi globalne.
+-- Svetla karta s barevnym obrysem. ZIndex u kazdeho prvku zvlast: vrstva filmu radi globalne.
 local function podklad(rodic: GuiObject, jmeno: string, x: number, y: number, w: number, h: number, barva: Color3): Frame
 	local f = Styl.ram(rodic, jmeno, x, y, w, h, Styl.PANEL, 12)
 	f.BackgroundTransparency = 0.12
@@ -53,7 +53,7 @@ function EvoluceKarta.podoby(rodic: GuiObject, x: number, y: number, w: number, 
 	end
 	local pul = (w - 26) / 2
 	popis("Before", Texty.FAZE[fazePred] or "", 4, pul, Styl.TLUMENA)
-	popis("Arrow", "→", w / 2 - 9, 18, Styl.KREM)
+	popis("Arrow", "→", w / 2 - 9, 18, Styl.BILA)
 	popis("After", Texty.FAZE[faze] or "", w - 4 - pul, pul, paleta.svetla)
 	Styl.poskocit(karta, 0.3)
 	return karta
@@ -68,16 +68,15 @@ function EvoluceKarta.odhaleni(rodic: GuiObject, W: number, H: number, druh: Dru
 	EvoluceKarta.podoby(cele, 8, 8, 112, 104, druh, fazePred, faze, pomer)
 
 	-- Cedule jako nadpis okna, jen v barve zivlu
-	local barva = paleta.hlavni:Lerp(Styl.INK, 0.22)
+	local barva = paleta.hlavni
 	local sirka = 190
 	local vyska = if pod == "" then 38 else 52
 	local cedule = Styl.ram(cele, "PhaseName", (W - sirka) / 2, H - vyska - 4, sirka, vyska, barva, 12)
 	cedule.Rotation = -1.5
 	cedule.ZIndex = 7
 	Styl.nastred(cedule)
-	Styl.vystupky(cedule, barva, sirka, 6)
-	Styl.plastika(cedule, vyska, 6)
-	Styl.obtah(cedule, Styl.INK, 3)
+	Styl.stin(cedule)
+	Styl.obtah(cedule, Styl.OKRAJ, 3)
 	local jmeno = Styl.text(cedule, "Phase", 8, 0, sirka - 16, 34, 30)
 	jmeno.ZIndex = 8
 	Styl.obrys(jmeno, 3)

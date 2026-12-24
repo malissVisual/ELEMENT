@@ -34,7 +34,7 @@ function RybarskyPanel.postavit(): Panel
 	local mera = Instance.new("UIScale")
 	mera.Parent = drzak
 
-	local radek = Styl.text(drzak, "Caption", -40, 0, W + 80, 28, 20, Styl.KREM)
+	local radek = Styl.text(drzak, "Caption", -40, 0, W + 80, 28, 20, Styl.TEXT)
 	radek.TextStrokeColor3, radek.TextStrokeTransparency = Styl.INK, 0
 
 	local tl = Styl.tlacitko(drzak, "Pull", 0, 34, W, H, Styl.MODRA, 23, "Ryba", 36)
@@ -43,10 +43,9 @@ function RybarskyPanel.postavit(): Panel
 	local plno = Styl.ram(tl.t, "Fill", 0, 0, 0, H, Styl.ZELENA, 12)
 	plno.ZIndex = 2
 	plno.Visible = false
-	Styl.okraj(plno, H, 4)
-	local klavesa = Styl.ram(tl.t, "Key", W - 18, -8, 28, 28, Styl.KREM, 8)
+	local klavesa = Styl.ram(tl.t, "Key", W - 18, -8, 28, 28, Styl.BILA, 8)
 	klavesa.ZIndex = 4
-	Styl.obtah(klavesa, Styl.INK, 2)
+	Styl.obtah(klavesa, Styl.OKRAJ, 2)
 	Styl.text(klavesa, "Text", 0, 0, 28, 27, 18, Styl.INK).Text = "E"
 
 	return {
@@ -61,7 +60,7 @@ function RybarskyPanel.postavit(): Panel
 			tl.t.BackgroundColor3 = barva
 			radek.TextColor3 = barvaRadku
 			-- Tmavy text na zlate, jinak svetly
-			tl.napis.TextColor3 = if barva == Styl.ZLATA then Styl.INK else Styl.KREM
+			tl.napis.TextColor3 = Styl.TEXT
 		end,
 		plnit = function(podil: number)
 			plno.Visible = podil > 0
@@ -104,7 +103,7 @@ function RybarskyPanel.znacka(dil: BasePart): BillboardGui
 	local roh = Instance.new("UICorner")
 	roh.CornerRadius = UDim.new(0.3, 0)
 	roh.Parent = kruh
-	Styl.obtah(kruh, Styl.INK, 2.5)
+	Styl.obtah(kruh, Styl.OKRAJ, 2.5)
 	Obrazky.ikona(kruh, "Ryba", UDim2.fromScale(0.5, 0.5), 10).Size = UDim2.fromScale(0.78, 0.78)
 	g.Parent = dil
 	return g

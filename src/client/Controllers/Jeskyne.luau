@@ -20,7 +20,6 @@ local Okna = require(script.Parent.Parent.Okna)
 local Styl = require(script.Parent.Parent.Styl)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
 local Zvuky = require(script.Parent.Zvuky)
-require(script.Parent.Parent.IkonyJeskyne) -- obrazek "Krystal"
 
 local Jeskyne = {}
 local hrac = Players.LocalPlayer
@@ -82,11 +81,11 @@ local function vyrobitPocitadlo(): typeof(pocitadlo)
 	gui.Enabled = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local karta = Styl.ram(gui, "Crystals", 0, 0, 112, VYSKA, Styl.PANEL, 12)
-	Styl.obtah(karta, Styl.INK, 2)
+	Styl.obtah(karta, Styl.OKRAJ, 2)
 	local mera = Instance.new("UIScale")
 	mera.Parent = karta
 	local znak = Obrazky.ikona(karta, "Krystal", UDim2.fromOffset(24, VYSKA / 2), 30)
-	local cislo = Styl.text(karta, "Amount", 46, 7, 60, 26, 21, Styl.KREM, Enum.TextXAlignment.Left)
+	local cislo = Styl.text(karta, "Amount", 46, 7, 60, 26, 21, Styl.TEXT, Enum.TextXAlignment.Left)
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 	return { gui = gui, karta = karta, mera = mera, cislo = cislo, znak = znak }
 end
@@ -472,7 +471,7 @@ local function ukazatCas()
 		gui.ResetOnSpawn = false
 		local karta = Styl.ram(gui, "Panel", 2, 2, 100, 28, Styl.PANEL, 9)
 		Obrazky.ikona(karta, "Krystal", UDim2.fromOffset(17, 14), 20)
-		local text = Styl.text(karta, "Time", 32, 3, 62, 22, 18, Styl.KREM)
+		local text = Styl.text(karta, "Time", 32, 3, 62, 22, 18, Styl.TEXT)
 		gui.Parent = hrac:WaitForChild("PlayerGui")
 		c = { gui = gui, text = text }
 		casovac = c

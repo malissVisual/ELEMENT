@@ -207,7 +207,7 @@ function Hora.napis(deska: BasePart, strana: Enum.NormalId, text: string, barva:
 	t.Name = "Text"
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
-	t.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	t.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
 	t.TextScaled = true
 	t.TextColor3 = barva
 	t.Text = text

@@ -55,7 +55,7 @@ local function cip(rodic: Instance, jmeno: string, x: number, y: number, w: numb
 	local t = Styl.cip(rodic, jmeno, x, y, w, h, barva, klic, velikost)
 	local ram = t.Parent
 	if ram and ram:IsA("GuiObject") then
-		Styl.obtah(ram, Styl.INK, 2)
+		Styl.obtah(ram, Styl.OKRAJ, 2)
 	end
 	return t
 end
@@ -104,8 +104,8 @@ function OknoNavstevy.postavit()
 
 	-- Muj ostrov: srdce a druhy, at je s cim se porovnat
 	local muj = Styl.ram(panel, "Mine", 206, -14, 484, 36, Styl.VNITREK, 11)
-	Styl.obtah(muj, Styl.INK, 2)
-	local mujNadpis = Styl.text(muj, "Name", 12, 4, 200, 28, 19, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obtah(muj, Styl.OKRAJ, 2)
+	local mujNadpis = Styl.text(muj, "Name", 12, 4, 200, 28, 19, Styl.TEXT, Enum.TextXAlignment.Left)
 	Styl.obrys(mujNadpis, 2)
 	mujNadpis.Text = T.muj
 	local mojeSrdce = cip(muj, "Hearts", 226, 4, 120, 28, RUZOVA, "Krizeni", 18)
@@ -128,10 +128,10 @@ function OknoNavstevy.postavit()
 	local karty: { Karta } = {}
 	local function novaKarta(i: number): Karta
 		local ram = Styl.ram(posuv, "Island" .. i, 4 + (i - 1) % 3 * (W + MEZERA), 4 + (i - 1) // 3 * (H + 8), W, H, Styl.KARTA, 13)
-		Styl.obtah(ram, Styl.INK, 2)
+		Styl.obtah(ram, Styl.OKRAJ, 2)
 		local scena = Styl.ram(ram, "Stage", 8, 8, 96, 100, Color3.new(1, 1, 1), 11)
 		scena.ClipsDescendants = true
-		Styl.obtah(scena, Styl.INK, 2.5)
+		Styl.obtah(scena, Styl.OKRAJ, 2.5)
 		Scenka.prechod(scena, OBLOHY[(i - 1) % #OBLOHY + 1], hex("4DA8EA"))
 		local pohled, kamera = Scenka.pohled(scena, 24)
 		local stred = Vector3.new(0, 1.15, 0)
@@ -147,12 +147,12 @@ function OknoNavstevy.postavit()
 		tvar.ZIndex = 4
 		tvar.Parent = scena
 		Styl.zaoblit(tvar, 18)
-		Styl.obtah(tvar, Styl.KREM, 2)
+		Styl.obtah(tvar, Styl.BILA, 2)
 		local navstivit = Styl.tlacitko(ram, "Visit", 8, 114, 220, 38, Styl.ZELENA, 20, "Pristav", 26)
 		navstivit.napis.Text = T.navstivit
 		local k: Karta = {
 			ram = ram, scena = scena, pohled = pohled, tvar = tvar,
-			jmeno = Styl.text(ram, "Name", 112, 5, 118, 27, 20, Styl.KREM, Enum.TextXAlignment.Left),
+			jmeno = Styl.text(ram, "Name", 112, 5, 118, 27, 20, Styl.TEXT, Enum.TextXAlignment.Left),
 			srdci = cip(ram, "Hearts", 112, 35, 56, 26, RUZOVA, "Krizeni", 15),
 			druhu = cip(ram, "Species", 172, 35, 58, 26, Styl.VNITREK, "Kniha", 15),
 			nej = Styl.text(ram, "Best", 112, 66, 118, 40, 18, Styl.ZLATA, Enum.TextXAlignment.Left),
@@ -190,7 +190,7 @@ function OknoNavstevy.postavit()
 			-- Karta ma barvu nejlepsiho mazlicka toho ostrova
 			local prvni = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[1]] else Styl.MODRA
 			local druha = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]] else Styl.MODRA
-			Scenka.prechod(k.ram, Styl.KARTA:Lerp(prvni, 0.7), Styl.VNITREK:Lerp(druha, 0.25))
+			Scenka.prechod(k.ram, Styl.KARTA:Lerp(prvni, 0.24), Styl.VNITREK:Lerp(druha, 0.25))
 			local stary = k.herec
 			if stary then
 				stary.model:Destroy()
@@ -203,12 +203,12 @@ function OknoNavstevy.postavit()
 	-- Vlastni ostrov pod jednou radou karet. Pri vic nez trech hracich patri cele okno jim.
 	------------------------------------------------------------------------
 	local doma = Styl.ram(panel, "MyIsland", 16, 234, 728, 156, Styl.KARTA, 13)
-	Scenka.prechod(doma, Styl.KARTA:Lerp(Styl.AKCENT.Pristav, 0.6), Styl.VNITREK:Lerp(Styl.AKCENT.Pristav, 0.15))
-	Styl.obtah(doma, Styl.INK, 2)
+	Scenka.prechod(doma, Styl.KARTA:Lerp(Styl.AKCENT.Pristav, 0.21), Styl.VNITREK:Lerp(Styl.AKCENT.Pristav, 0.15))
+	Styl.obtah(doma, Styl.OKRAJ, 2)
 	doma.Visible = false
 	local domaScena = Styl.ram(doma, "Stage", 8, 8, 316, 136, Color3.new(1, 1, 1), 11)
 	domaScena.ClipsDescendants = true
-	Styl.obtah(domaScena, Styl.INK, 2.5)
+	Styl.obtah(domaScena, Styl.OKRAJ, 2.5)
 	Scenka.prechod(domaScena, hex("8FD3FF"), hex("4DA8EA"))
 	local domaPohled, domaKamera = Scenka.pohled(domaScena, 24)
 	do
@@ -216,14 +216,14 @@ function OknoNavstevy.postavit()
 		domaKamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 3.4, -20.5), stred)
 	end
 	cip(doma, "HeartIcon", 338, 12, 44, 40, RUZOVA, "Krizeni", 26).Visible = false
-	local domaPocet = Styl.text(doma, "Count", 392, 10, 324, 44, 32, Styl.KREM, Enum.TextXAlignment.Left)
+	local domaPocet = Styl.text(doma, "Count", 392, 10, 324, 44, 32, Styl.TEXT, Enum.TextXAlignment.Left)
 	Styl.obrys(domaPocet, 2.5)
 	local domaKolik = Styl.text(doma, "Next", 338, 58, 378, 28, 20, Styl.ZLATA, Enum.TextXAlignment.Left)
 	Styl.obrys(domaKolik, 2)
 	local pruh = Styl.ram(doma, "Bar", 338, 90, 374, 22, Styl.VNITREK, 11)
-	Styl.obtah(pruh, Styl.INK, 2.5)
+	Styl.obtah(pruh, Styl.OKRAJ, 2.5)
 	local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 22, RUZOVA, 11)
-	Styl.text(doma, "Tip", 338, 118, 378, 24, 17, Styl.KREM, Enum.TextXAlignment.Left).Text = T.ramRada
+	Styl.text(doma, "Tip", 338, 118, 378, 24, 17, Styl.TEXT, Enum.TextXAlignment.Left).Text = T.ramRada
 
 	local cedule: Model? = nil
 	local srdicko: Model? = nil
@@ -317,14 +317,14 @@ function OknoNavstevy.postavit()
 	local sam = Styl.ram(panel, "Alone", 0, 0, 760, 400)
 	local more = Styl.ram(sam, "Ship", 16, 60, 330, 326, Color3.new(1, 1, 1), 12)
 	more.ClipsDescendants = true
-	Styl.obtah(more, Styl.INK, 4)
+	Styl.obtah(more, Styl.OKRAJ, 4)
 	Scenka.prechod(more, Lodka.NAHORE, Lodka.DOLE)
 	local morePohled, moreKamera = Scenka.pohled(more, 24)
 	local lod: Lodka.Lodka? = nil
 	local nadpis = Styl.text(sam, "Title", 364, 74, 380, 40, 26, Styl.ZLATA)
 	Styl.obrys(nadpis, 2.5)
 	nadpis.Text = T.sam
-	local popis = Styl.text(sam, "Text", 372, 120, 364, 84, 20, Styl.KREM)
+	local popis = Styl.text(sam, "Text", 372, 120, 364, 84, 20, Styl.TEXT)
 	popis.TextWrapped = true
 	popis.Text = T.samPopis
 	local pozvat = Styl.tlacitko(sam, "Invite", 372, 222, 364, 70, Styl.ZELENA, 25, "Najit", 40)

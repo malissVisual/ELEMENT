@@ -66,10 +66,9 @@ type Umisteni = { typ: string, element: string?, presun: number?, x: number?, z:
 
 local hrac = Players.LocalPlayer
 local rgb = Color3.fromRGB
-local ink = Styl.INK
 local list = Styl.ZELENA
 local zlata = Styl.ZLATA
-local bila = Styl.KREM
+local bila = Styl.BILA
 local modra = Styl.MODRA
 local barvaAreny = rgb(196, 92, 74)
 local barvaChovny = rgb(214, 104, 160)
@@ -251,41 +250,35 @@ end
 local function tlacitko(rodic: Instance, napis: string, barva: Color3): TextButton
 	local t = Instance.new("TextButton")
 	t.AnchorPoint = Vector2.new(0.5, 0.5)
-	t.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	t.FontFace = Styl.PISMO
 	t.Text = napis
 	t.TextSize = 18
 	t.TextColor3 = bila
 	t.BackgroundColor3 = barva
 	t.BorderSizePixel = 0
 	t.Parent = rodic
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0, 12)
-	roh.Parent = t
-	local obrys = Instance.new("UIStroke")
-	obrys.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	obrys.Color = ink
-	obrys.Thickness = 2
-	obrys.Parent = t
+	Styl.zaoblit(t, 18)
+	Styl.stin(t, 0.6)
+	Styl.obtah(t, Styl.OKRAJ, 3, true)
 	return t
 end
 
 -- Z tlacitka udela plastickou kostku. Prechod barvi i jeho vlastni text, proto text kresli dite (Caption).
 -- klic = kresleny obrazek vlevo (dite Art, meni ho znakTlacitka).
 local function popisek(t: TextButton, vyska: number, klic: string?)
-	Styl.plastika(t, vyska, 5)
 	OvladaniStavby.stisk(t)
 	local napis = Instance.new("TextLabel")
 	napis.Name = "Caption"
 	napis.BackgroundTransparency = 1
 	napis.Position = UDim2.fromOffset(if klic then 40 else 4, 0)
-	napis.Size = UDim2.new(1, if klic then -46 else -8, 1, -5)
+	napis.Size = UDim2.new(1, if klic then -46 else -8, 1, 0)
 	napis.FontFace = t.FontFace
 	napis.TextWrapped = true
 	napis.ZIndex = t.ZIndex + 1
 	napis.Parent = t
-	Styl.obrys(napis, 1.8)
+	Styl.citelny(napis, 18)
 	if klic then
-		Obrazky.ikona(t, klic, UDim2.new(0, 23, 0.5, -2), 28)
+		Obrazky.ikona(t, klic, UDim2.new(0, 23, 0.5, 0), 28)
 	end
 	local function prevzit()
 		napis.Text = t.Text
@@ -890,7 +883,7 @@ local function ukazatVyber(s: Stav)
 end
 
 local function novaStavbaTlacitko(): TextButton
-	local t = tlacitko(gui, "", ink)
+	local t = tlacitko(gui, "", Styl.PANEL)
 	t.ZIndex = 2
 	t.TextWrapped = true
 	popisek(t, 44)
@@ -1084,7 +1077,7 @@ function obnovit()
 			elseif p.typ == "chovna" then barvaChovny
 			elseif p.typ == "dojo" then Styl.AKCENT.Dojo
 			else Styl.AKCENT.Farma
-		t.BackgroundColor3 = if jeOznacena then Styl.ZALOZKA else barva:Lerp(ink, 0.25)
+		t.BackgroundColor3 = if jeOznacena then Styl.ZALOZKA else barva
 	end
 
 	-- Spodni radek: nabidka staveb, akce s oznacenou stavbou, nebo potvrzeni mista
@@ -1395,7 +1388,7 @@ function obnovit()
 	if odmitnuto then
 		rada.Text = lista.duvod
 	end
-	rada.TextColor3 = if odmitnuto then Styl.ZLATA else bila
+	rada.TextColor3 = if odmitnuto then Styl.CHYBI else bila
 	-- Nadpis listy visi vlevo nahore jen pri hre s kartami, rada mu uhne
 	local sTitulem = lista.karty and not shora()
 	if lista.titul then
@@ -1405,12 +1398,13 @@ function obnovit()
 	-- Dlouha rada (most k zamcenemu ostrovu) se na jeden radek do nabidky nevejde a pretekala pres jeji okraj.
 	-- Zalomi se na dva radky mensim pismem: dva radky po 15 bodech se vejdou nad tlacitka a na telefonu
 	-- (nabidka v meritku 0,75) je to porad 11 px.
-	if TextService:GetTextSize(rada.Text, RADA_PISMO, Enum.Font.FredokaOne, Vector2.new(10000, 100)).X > SIRKA_MENU - zleva - 16 then
+	local pismo = if uzkaKarta then RADA_PISMO + 2 else RADA_PISMO -- na telefonu je nabidka zmensena
+	if TextService:GetTextSize(rada.Text, pismo, Enum.Font.Nunito, Vector2.new(10000, 100)).X * 1.1 > SIRKA_MENU - zleva - 16 then
 		rada.TextSize = RADA_PISMO - 1 -- 16 bodu: 11 px i na nejmensim telefonu (meritko nabidky 0,69); dva radky maji 32 bodu z 38
 		rada.Size = UDim2.new(1, -8 - zleva, 0, 38)
 		rada.Position = UDim2.fromOffset(zleva, 0)
 	else
-		rada.TextSize = RADA_PISMO
+		rada.TextSize = pismo
 		rada.Size = UDim2.new(1, -8 - zleva, 0, 30)
 		rada.Position = UDim2.fromOffset(zleva, 3)
 	end
@@ -1692,9 +1686,7 @@ local function napovedaPresunu()
 	bublina.ResetOnSpawn = false
 	bublina.Adornee = bod
 	local kostka = Styl.ram(bublina, "Brick", 5, 9, 150, 34, Styl.AKCENT.Build, 10)
-	Styl.vystupky(kostka, Styl.AKCENT.Build, 150, 4)
-	Styl.plastika(kostka, 34, 5)
-	Styl.obtah(kostka, ink, 2)
+	Styl.stin(kostka)
 	local napis = Styl.text(kostka, "Label", 6, 0, 138, 29, 18)
 	Styl.obrys(napis, 2)
 	napis.Text = Texty.PODRZ_STAVBU
@@ -2244,6 +2236,7 @@ local function kamera(dt: number?)
 	local zmenseno = meritkoMenu.Scale < 0.999
 	if zmenseno ~= uzkaKarta then
 		uzkaKarta = zmenseno
+		Styl.dorovnat(menu, meritkoMenu.Scale)
 		obnovit() -- jina rozmisteni karty i listy (na telefonu lista pri pokladani mizi)
 	end
 	-- Zive karty: na velke obrazovce se kyvou vsechny, na telefonu jedna po druhe
@@ -2539,16 +2532,8 @@ function Stavba.start(hlavni: ScreenGui)
 	menu.Active = true -- klepnuti do nabidky mimo tlacitka (nebo na zhasnute) nema propadnout na ostrov pod ni
 	menu.Parent = gui
 	meritkoMenu = Instance.new("UIScale", menu)
-	Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 18)
-	local okrajMenu = Instance.new("UIStroke", menu)
-	okrajMenu.Thickness = 2
-	okrajMenu.Color = ink
-	Styl.okraj(menu, 146, 5)
-	Styl.lem(menu, 18)(Styl.AKCENT.Build)
-	local zare = menu:FindFirstChild("Glow")
-	if zare and zare:IsA("Frame") then
-		zare.Size = UDim2.fromScale(1, 1) -- nabidka je nekdy nizsi nez vychozi zare
-	end
+	Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 26)
+	Styl.stin(menu, 2.4)
 	Styl.titul(menu, "Build", Texty.STAVET, 132, true)
 	local titul = menu:FindFirstChild("TitleTile")
 	if titul and titul:IsA("GuiObject") then
@@ -2561,19 +2546,20 @@ function Stavba.start(hlavni: ScreenGui)
 	rada.Size = UDim2.new(1, -16, 0, 30)
 	rada.Position = UDim2.fromOffset(8, 3)
 	rada.BackgroundTransparency = 1
-	rada.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	rada.FontFace = Styl.PISMO
 	rada.TextSize = RADA_PISMO
 	rada.TextWrapped = true
 	rada.TextColor3 = bila
 	rada.ZIndex = 4
 	rada.Parent = menu
+	Styl.citelny(rada, RADA_PISMO)
 
 	local function vMenu(jmeno: string, napis: string, barva: Color3, x: number, y: number, sirka: number, vyska: number, klic: string?): TextButton
 		local t = tlacitko(menu, napis, barva)
 		t.Name = jmeno
 		t.Size = UDim2.fromOffset(sirka, vyska)
 		t.Position = UDim2.fromOffset(x, y)
-		t.TextSize = 17 -- 11 px i pri meritku nabidky 0,65 (telefon vysoky 338 px)
+		t.TextSize = 19 -- 14 px i pri meritku nabidky 0,75 (telefon)
 		t.ZIndex = 4
 		popisek(t, vyska, klic)
 		table.insert(tlMenu, { t = t, vyska = vyska, y = y })
@@ -2599,11 +2585,8 @@ function Stavba.start(hlavni: ScreenGui)
 	karta.Visible = false
 	karta.ZIndex = 3
 	karta.Parent = menu
-	Instance.new("UICorner", karta).CornerRadius = UDim.new(0, 14)
-	local okrajKarty = Instance.new("UIStroke", karta)
-	okrajKarty.Color = zlata
-	okrajKarty.Thickness = 3
-	Styl.okraj(karta, 88, 5)
+	Instance.new("UICorner", karta).CornerRadius = UDim.new(0, 20)
+	Styl.stin(karta)
 	kartaPruh = Instance.new("Frame")
 	kartaPruh.Name = "Element"
 	kartaPruh.Position = UDim2.fromOffset(8, 8)
@@ -2612,8 +2595,6 @@ function Stavba.start(hlavni: ScreenGui)
 	kartaPruh.ZIndex = 4
 	kartaPruh.Parent = karta
 	Instance.new("UICorner", kartaPruh).CornerRadius = UDim.new(0, 10)
-	Styl.plastika(kartaPruh, 70, 5)
-	Styl.obtah(kartaPruh, ink, 2)
 	kartaNahled = KartaStavby.nahled(kartaPruh)
 	local function textKarty(jmeno: string, x: number, y: number, sirka: number, velikost: number, zarovnani: Enum.TextXAlignment): TextLabel
 		local t = Instance.new("TextLabel")
@@ -2621,12 +2602,13 @@ function Stavba.start(hlavni: ScreenGui)
 		t.Position = UDim2.fromOffset(x, y)
 		t.Size = UDim2.fromOffset(sirka, 24)
 		t.BackgroundTransparency = 1
-		t.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+		t.FontFace = Styl.PISMO
 		t.TextSize = velikost
 		t.TextColor3 = bila
 		t.TextXAlignment = zarovnani
 		t.ZIndex = 5
 		t.Parent = karta
+		Styl.citelny(t, velikost)
 		return t
 	end
 	kartaJmeno = textKarty("Title", 30, 6, 250, 21, Enum.TextXAlignment.Left)
@@ -2638,13 +2620,13 @@ function Stavba.start(hlavni: ScreenGui)
 		Styl.znak(kartaHvezdy, "HvezdaNe", 19, i).ZIndex = 5
 	end
 	kartaPopis = textKarty("Info", 30, 29, 388, 15, Enum.TextXAlignment.Left)
-	kartaPopis.TextTransparency = 0.15
+	kartaPopis.TextColor3 = Styl.TLUMENA
 	Obrazky.limit(kartaPopis, 15) -- delsi popis se zmensi, misto aby pretekl (jednoradkova karta na telefonu)
 	local pokladna = Instance.new("Frame")
 	pokladna.Name = "Storage"
 	pokladna.Position = UDim2.fromOffset(30, 54)
 	pokladna.Size = UDim2.fromOffset(388, 20)
-	pokladna.BackgroundColor3 = rgb(18, 27, 40)
+	pokladna.BackgroundColor3 = Styl.DRAHA
 	pokladna.BorderSizePixel = 0
 	pokladna.ZIndex = 4
 	pokladna.Parent = karta
@@ -2656,21 +2638,17 @@ function Stavba.start(hlavni: ScreenGui)
 	kartaPlneni.BorderSizePixel = 0
 	kartaPlneni.ZIndex = 5
 	kartaPlneni.Parent = pokladna
-	Styl.okraj(kartaPlneni, 22, 4)
-	Styl.obtah(pokladna, ink, 2)
 	Instance.new("UICorner", kartaPlneni).CornerRadius = UDim.new(0, 8)
 	kartaZlato = Instance.new("TextLabel")
 	kartaZlato.Name = "Gold"
 	kartaZlato.Size = UDim2.fromScale(1, 1)
 	kartaZlato.BackgroundTransparency = 1
-	kartaZlato.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	kartaZlato.TextSize = 17
+	kartaZlato.FontFace = Styl.PISMO
+	kartaZlato.TextSize = 19
 	kartaZlato.TextColor3 = bila
 	kartaZlato.ZIndex = 6
 	kartaZlato.Parent = pokladna
-	local obrysZlata = Instance.new("UIStroke", kartaZlato)
-	obrysZlata.Color = ink
-	obrysZlata.Thickness = 1.5
+	Styl.citelny(kartaZlato, 19)
 	local pruh = OvladaniStavby.pruh(karta, "BuildProgress")
 	pruh.f.ZIndex = 5
 	pruh.f.Visible = false
@@ -2779,7 +2757,6 @@ function Stavba.start(hlavni: ScreenGui)
 	tlVolba = { presunout, vylepsit, hotovo }
 	for i = 1, 4 do
 		local t = vMenu("Pet_" .. i, "", rgb(124, 92, 170), 341 + (i - 1) * 77, 64, 75, 52)
-		t.TextSize = 17 -- nejdelsi jmeno druhu (Mossback) ma v tomto pismu 70 bodu, popisek 73
 		;(t:FindFirstChild("Caption") :: TextLabel).Position = UDim2.fromOffset(1, 0)
 		;(t:FindFirstChild("Caption") :: TextLabel).Size = UDim2.new(1, -2, 1, -5)
 		t.TextWrapped = true
@@ -2798,7 +2775,6 @@ function Stavba.start(hlavni: ScreenGui)
 	for i, info in Config.OSTROVY do
 		local sirka = (SIRKA_MENU - 130) / #Config.OSTROVY
 		local t = vMenu("Island_" .. i, info.jmeno, list, 6 + sirka * (i - 0.5), RADA_OSTROVU, sirka - 12, 50, "Domu")
-		t.TextSize = 17
 		t.Activated:Connect(function()
 			uklidit()
 			vybrany = i
@@ -2810,11 +2786,9 @@ function Stavba.start(hlavni: ScreenGui)
 		karty[i] = t
 	end
 	local konec = vMenu("Back", Texty.ZPET, modra, SIRKA_MENU - 62, RADA_OSTROVU, 106, 50, "Vlevo")
-	konec.TextSize = 18
 	konec.Activated:Connect(zpet)
 	konecStavby = konec
 	local tlMapa = vMenu("Map", Texty.STAVBA_UI.mapa, modra, 523, -40, 104, 50, "Mapa")
-	tlMapa.TextSize = 18
 	tlMapa.Activated:Connect(function()
 		oznacena = nil
 		vyberZivlu = false

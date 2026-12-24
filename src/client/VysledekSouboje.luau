@@ -108,14 +108,14 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 	local T = Texty.VYSLEDEK
 	local panel = Styl.ram(rodic, "Result", 0, y, SIRKA, VYSKA, Styl.PANEL, 18)
 	panel.Visible = false
-	Styl.okraj(panel, VYSKA, 6)
+	Styl.stin(panel, 2.4)
 	local obtah = Styl.obtah(panel, Styl.ZLATA, 4)
 
 	-- Vlevo mazlicek a jeho nalada
 	local jeviste = Styl.ram(panel, "Pet", 8, 8, 108, 106, Color3.new(1, 1, 1), 14)
 	jeviste.ClipsDescendants = true
 	local pohled, kamera = Scenka.pohled(jeviste, 24)
-	local levelRam = Styl.ram(jeviste, "Level", 4, 84, 42, 19, Styl.INK, 7)
+	local levelRam = Styl.ram(jeviste, "Level", 4, 84, 42, 19, Styl.DRAHA, 7)
 	levelRam.ZIndex = 3
 	local levelText = Styl.text(levelRam, "Text", 2, 0, 38, 19, 15, Styl.ZLATA)
 	levelText.ZIndex = 4
@@ -125,7 +125,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 	for i = 1, Boj.TYM do
 		local f = Styl.ram(jeviste, "Team" .. i, 77, 4 + (i - 1) * 33, 28, 28, Styl.KARTA, 8)
 		f.ZIndex = 3
-		Styl.obtah(f, Styl.INK, 2)
+		Styl.obtah(f, Styl.OKRAJ, 2)
 		local portret = Obrazky.misto(f, UDim2.fromOffset(14, 14), 26)
 		local krizek = Styl.text(f, "Down", 0, 0, 28, 28, 23, Styl.CERVENA)
 		krizek.ZIndex = 6
@@ -135,13 +135,13 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 	end
 
 	local titul = Styl.text(panel, "Title", 124, 3, 306, 32, 27, Styl.ZLATA, Enum.TextXAlignment.Left)
-	local info = Styl.text(panel, "Info", 124, 34, 306, 20, 15, Styl.KREM, Enum.TextXAlignment.Left)
+	local info = Styl.text(panel, "Info", 124, 34, 306, 20, 15, Styl.TEXT, Enum.TextXAlignment.Left)
 
 	-- Vyhra: odmeny a dalsi souper
 	local odmeny = Styl.ram(panel, "Rewards", 124, 55, 306, 62)
 	local dalsi = Styl.ram(panel, "Next", 438, 8, 176, 108, Styl.VNITREK, 14)
 	Styl.nastred(dalsi)
-	Styl.obtah(dalsi, Styl.INK, 2.5)
+	Styl.obtah(dalsi, Styl.OKRAJ, 2.5)
 	local dalsiMera = mera(dalsi)
 	local postupText = Styl.text(dalsi, "Chapter", 8, 3, 160, 19, 15, Styl.ZLATA)
 	local postup = Styl.ram(dalsi, "Progress", 0, 23, 176, 17)
@@ -160,7 +160,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 	local zbytek = Styl.ram(panel, "Rival", 124, 55, 236, 62)
 	local zbytekPortret = Obrazky.misto(zbytek, UDim2.fromOffset(26, 30), 54)
 	local zbytekJmeno = Styl.text(zbytek, "Name", 58, 0, 176, 19, 15, hex("FFB3A8"), Enum.TextXAlignment.Left)
-	local pozadi = Styl.ram(zbytek, "Bar", 58, 19, 176, 22, Styl.INK, 8)
+	local pozadi = Styl.ram(zbytek, "Bar", 58, 19, 176, 22, Styl.DRAHA, 8)
 	local pruh = Styl.ram(pozadi, "Fill", 0, 0, 0, 0, Styl.CERVENA, 8)
 	pruh.Size = UDim2.fromScale(1, 1)
 	local pruhText = Styl.text(pozadi, "Value", 4, 0, 168, 22, 15)
@@ -230,8 +230,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		local i = #dlazdice
 		local f = Styl.ram(odmeny, "Reward" .. i + 1, i * 78, 0, 72, 61, Styl.KARTA, 11)
 		Styl.nastred(f)
-		Styl.okraj(f, 61, 4)
-		Styl.obtah(f, Styl.INK, 2.5)
+		Styl.obtah(f, Styl.OKRAJ, 2.5)
 		kresli(Obrazky.misto(f, UDim2.fromOffset(36, 21), 34))
 		local t = Styl.text(f, "Text", 2, 38, 68, 19, 17)
 		t.Text = popis or "+0"
@@ -263,7 +262,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 			else
 				prvek = Styl.ram(postup, "Step" .. i, 0, 0, 26, 9, if i <= ma then Styl.ZLATA else Styl.VYPNUTA, 4)
 				prvek.LayoutOrder = i
-				Styl.obtah(prvek, Styl.INK, 1.5)
+				Styl.obtah(prvek, Styl.OKRAJ, 1.5)
 			end
 			if i == ma then
 				novyDilek, novyDilekMera = prvek, mera(prvek)
@@ -278,7 +277,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		Obrazky.portret(dalsiPortret, souper.druh, false, if etapa.strazce then math.max(3, Druhy.faze(souper.level)) else Druhy.faze(souper.level))
 		dalsiNapis.Visible = not sampion
 		dalsiJmeno.Text = if sampion then T.sampion else etapa.jmeno or (if druh then druh.jmeno else "?")
-		dalsiJmeno.TextColor3 = if etapa.strazce then Styl.ZLATA else Styl.KREM
+		dalsiJmeno.TextColor3 = if etapa.strazce then Styl.ZLATA else Styl.TEXT
 		dalsiRada.Visible = not sampion
 		dalsiLevel.Text = `Lv {souper.level}`
 		if druh then
@@ -424,7 +423,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 			if b then
 				Obrazky.portret(znak.portret, b.druh, false, Druhy.faze(b.level))
 				znak.krizek.Visible = b.zivoty <= 0
-				znak.f.BackgroundColor3 = if b.zivoty <= 0 then Styl.INK else Styl.VYBRANA
+				znak.f.BackgroundColor3 = if b.zivoty <= 0 then Styl.VYPNUTA else Styl.VYBRANA
 			end
 		end
 		zbylo, celkem = 0, 0
@@ -434,8 +433,8 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		end
 		celkem = math.max(celkem, 1)
 		Scenka.prechod(jeviste, if k.vyhra then hex("5DB4F2") else hex("5A6B8C"), if k.vyhra then hex("FFE3B0") else hex("93A0B8"))
-		obtah.Color = if k.vyhra then Styl.ZLATA else Styl.INK
-		titul.TextColor3 = if k.vyhra then Styl.ZLATA else Styl.KREM
+		obtah.Color = if k.vyhra then Styl.VYBER else Styl.OKRAJ
+		titul.TextColor3 = if k.vyhra then Styl.ZLATA else Styl.TEXT
 		titul.Size = UDim2.fromOffset(if k.vyhra then 306 else 236, 32)
 		info.Size = UDim2.fromOffset(if k.vyhra then 306 else 236, 20)
 		odmeny.Visible, dalsi.Visible = k.vyhra, k.vyhra

@@ -105,7 +105,7 @@ local function ukazatSipku(model: Model, jmeno: string)
 	napis.Name = "Name"
 	napis.BackgroundTransparency = 1
 	napis.Size = UDim2.new(1, 0, 0, 30)
-	napis.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	napis.FontFace = Styl.PISMO
 	napis.TextSize = 22
 	napis.TextColor3 = rgb(255, 222, 77)
 	napis.TextStrokeColor3 = TMAVA
@@ -117,7 +117,7 @@ local function ukazatSipku(model: Model, jmeno: string)
 	hrot.BackgroundTransparency = 1
 	hrot.Position = UDim2.fromOffset(0, 26)
 	hrot.Size = UDim2.new(1, 0, 0, 38)
-	hrot.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	hrot.FontFace = Styl.PISMO
 	hrot.TextSize = 38
 	hrot.TextColor3 = rgb(255, 222, 77)
 	hrot.TextStrokeColor3 = TMAVA
@@ -289,14 +289,14 @@ end
 
 -- Karta nad mazlickem: co da hraci, kdyz s nim jde (utok, mec, srdce, schopnost). Vraci funkci na prekresleni.
 local function kartaSebou(rodic: Frame): (Tvor?, boolean) -> ()
-	local f = Styl.ram(rodic, "WalksWithYou", 6, 6, 252, 48, Styl.INK, 9)
+	local f = Styl.ram(rodic, "WalksWithYou", 6, 6, 252, 48, Styl.DRAHA, 9)
 	f.BackgroundTransparency = 0.2
 	f.ZIndex = 3
-	local nadpis = Styl.text(f, "Title", 7, 1, 174, 21, 15, Styl.KREM, Enum.TextXAlignment.Left)
+	local nadpis = Styl.text(f, "Title", 7, 1, 174, 21, 15, Styl.TEXT, Enum.TextXAlignment.Left)
 	local utok = Styl.text(f, "Hits", 184, 1, 61, 21, 15, Styl.ZLATA, Enum.TextXAlignment.Right)
 	local function dilek(x: number, w: number): (Frame, TextLabel)
 		local d = Styl.ram(f, "Perk", x, 23, w, 22, Styl.VNITREK, 7)
-		return Obrazky.misto(d, UDim2.fromOffset(12, 11), 17), Styl.text(d, "Value", 22, 0, w - 23, 22, 16, Styl.KREM, Enum.TextXAlignment.Left)
+		return Obrazky.misto(d, UDim2.fromOffset(12, 11), 17), Styl.text(d, "Value", 22, 0, w - 23, 22, 16, Styl.TEXT, Enum.TextXAlignment.Left)
 	end
 	local mecZnak, mec = dilek(4, 50)
 	local srdceZnak, srdce = dilek(57, 73)
@@ -313,11 +313,11 @@ local function kartaSebou(rodic: Frame): (Tvor?, boolean) -> ()
 		local s = PravidlaPartaka.staty(druh.id, tvor.level, tvor.trenink)
 		local T = Texty.PETS_SEBOU
 		nadpis.Text = if jde then T.jde else T.kdyby
-		f.BackgroundColor3 = if jde then Styl.ZELENA:Lerp(Styl.INK, 0.55) else Styl.INK
+		f.BackgroundColor3 = if jde then Styl.pastel(Styl.ZELENA) else Styl.VNITREK
 		utok.Text = T.utok(s.kousnuti)
 		mec.Text = T.mec(s.mec)
 		srdce.Text = T.srdce(s.srdce, Config.TVOROVE.FAZE[2])
-		srdce.TextColor3 = if s.srdce > 0 then Styl.KREM else Styl.TLUMENA
+		srdce.TextColor3 = if s.srdce > 0 then Styl.TEXT else Styl.TLUMENA
 		umi.Text = PravidlaPartaka.schopnost(druh.id)
 		Obrazky.nastav(umiZnak, druh.elementy[1])
 		if jde and jdeMinule == 0 then
@@ -351,7 +351,7 @@ local function postavit()
 		-- Vetsina odznaku je nad tlacitkem, at nezakryva jeho napis
 		local f = Styl.ram(rodic, "Badge", rodic.Size.X.Offset - w + 6, -16, w, 22, Styl.ZLATA, 9)
 		f.ZIndex = 5
-		Styl.obtah(f, Styl.INK, 2)
+		Styl.obtah(f, Styl.OKRAJ, 2)
 		Styl.text(f, "Text", 2, 0, w - 4, 22, 15, Styl.INK).Text = popis
 		f.Visible = false
 		return f
@@ -406,21 +406,21 @@ local function postavit()
 	local vzacnostText = Styl.volnyText(vzacnost, "Text", 22, 15, Styl.INK)
 	local zivlyDetail = { Obrazky.misto(detail, UDim2.fromOffset(240, 20), 24), Obrazky.misto(detail, UDim2.fromOffset(214, 20), 24) }
 
-	local draha = Styl.ram(detail, "Growth", 26, 44, 212, 12, Styl.INK, 6)
+	local draha = Styl.ram(detail, "Growth", 26, 44, 212, 12, Styl.DRAHA, 6)
 	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 12, Styl.TYRKYS, 6)
 	local zastavky: { Frame } = {}
 	for i = 1, FAZI do
 		local z = Styl.ram(draha, "Stop" .. i, (i - 1) * 212 / (FAZI - 1), 6, 22, 22, Styl.KARTA, 6)
 		z.AnchorPoint = Vector2.new(0.5, 0.5)
 		z.ZIndex = 2
-		Styl.obtah(z, Styl.INK, 2.5)
+		Styl.obtah(z, Styl.OKRAJ, 2.5)
 		zastavky[i] = z
 	end
 	local rustText = Styl.text(detail, "Level", 14, 62, 96, 20, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	local chybiText = Styl.text(detail, "NextLevel", 112, 62, 140, 20, 15, Styl.KREM, Enum.TextXAlignment.Right)
-	local sila = Styl.cip(detail, "Attack", 12, 86, 66, 26, Styl.INK, "Souboj", 15)
-	local zivoty = Styl.cip(detail, "Health", 83, 86, 70, 26, Styl.INK, "Krizeni", 15)
-	local prijem = Styl.cip(detail, "Income", 158, 86, 96, 26, Styl.INK, "Zlato", 15)
+	local chybiText = Styl.text(detail, "NextLevel", 112, 62, 140, 20, 15, Styl.TEXT, Enum.TextXAlignment.Right)
+	local sila = Styl.cip(detail, "Attack", 12, 86, 66, 26, Styl.DRAHA, "Souboj", 15)
+	local zivoty = Styl.cip(detail, "Health", 83, 86, 70, 26, Styl.DRAHA, "Krizeni", 15)
+	local prijem = Styl.cip(detail, "Income", 158, 86, 96, 26, Styl.DRAHA, "Zlato", 15)
 	local krmit = Styl.tlacitko(detail, "Feed", 12, 118, 146, 42, Styl.ZELENA, 18, "bobule", 24)
 	local najit = Styl.tlacitko(detail, "Find", 166, 118, 86, 42, Styl.MODRA, 17, "Najit", 22)
 	najit.napis.Text = Texty.PETS_NAJIT
@@ -430,13 +430,13 @@ local function postavit()
 	vzit.t.Visible = sPartakem
 	local sebou = if sPartakem then kartaSebou(jeviste) else nil
 	-- Bublina s pranim vybraneho mazlicka
-	local mrak = Styl.ram(jeviste, "Wish", 122, 60, 132, 32, Styl.KREM, 14)
+	local mrak = Styl.ram(jeviste, "Wish", 122, 60, 132, 32, Styl.BILA, 14)
 	mrak.ZIndex = 4
 	mrak.Visible = false
-	Styl.obtah(mrak, Styl.INK, 2.5)
+	Styl.obtah(mrak, Styl.OKRAJ, 2.5)
 	Styl.nastred(mrak)
-	local mrakTecka = Styl.ram(mrak, "Dot", 14, 37, 10, 10, Styl.KREM, 5)
-	Styl.obtah(mrakTecka, Styl.INK, 2)
+	local mrakTecka = Styl.ram(mrak, "Dot", 14, 37, 10, 10, Styl.BILA, 5)
+	Styl.obtah(mrakTecka, Styl.OKRAJ, 2)
 	local mrakZnak = Obrazky.misto(mrak, UDim2.fromOffset(18, 16), 24)
 	local mrakText = Styl.text(mrak, "Caption", 33, 0, 94, 32, 16, Styl.INK, Enum.TextXAlignment.Left)
 	local prosi: string? = nil -- co si vybrany mazlicek preje
@@ -492,7 +492,7 @@ local function postavit()
 		end
 		local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
 		local _, druha = barvyDruhu(druh)
-		Scenka.prechod(pozadi, barva:Lerp(Color3.new(1, 1, 1), 0.18), druha:Lerp(Styl.INK, 0.45))
+		Scenka.prechod(pozadi, barva:Lerp(Styl.BILA, 0.8), druha:Lerp(Styl.BILA, 0.5))
 		ramJeviste.Color = barva:Lerp(Styl.PANEL, 0.25)
 		local faze = Druhy.faze(tvor.level)
 		scena.ukaz(druh.id, faze, barva)
@@ -613,7 +613,7 @@ local function postavit()
 		b.Parent = seznam
 		Styl.zaoblit(b, 14)
 		local obtah = Styl.obtah(b, Styl.TLUMENA, 3)
-		local podklad = Styl.ram(b, "Plate", 5, 5, 96, 78, Styl.INK, 10)
+		local podklad = Styl.ram(b, "Plate", 5, 5, 96, 78, Styl.DRAHA, 10)
 		local portret = Obrazky.misto(podklad, UDim2.fromScale(0.5, 0.5), 78)
 		local zivly = {}
 		for i = 1, 2 do
@@ -621,22 +621,22 @@ local function postavit()
 			znak.ZIndex = 4
 			zivly[i] = znak
 		end
-		local stitek = Styl.ram(b, "Level", -4, -4, 32, 26, Styl.INK, 9)
+		local stitek = Styl.ram(b, "Level", -4, -4, 32, 26, Styl.DRAHA, 9)
 		stitek.ZIndex = 5
 		local uroven = Styl.text(stitek, "Text", 2, 0, 28, 26, 17)
 		local nazev = Styl.text(b, "Name", 4, 85, 98, 21, 17)
 		Styl.obrys(nazev, 2)
-		local pruh = Styl.ram(b, "Bar", 10, 109, 86, 11, Styl.INK, 5)
+		local pruh = Styl.ram(b, "Bar", 10, 109, 86, 11, Styl.DRAHA, 5)
 		local plno = Styl.ram(pruh, "Fill", 0, 0, 0, 11, Styl.TYRKYS, 5)
-		local prani = Styl.ram(b, "Wish", 72, 54, 30, 30, Styl.KREM, 15)
+		local prani = Styl.ram(b, "Wish", 72, 54, 30, 30, Styl.BILA, 15)
 		prani.ZIndex = 5
 		prani.Visible = false
-		Styl.obtah(prani, Styl.INK, 2.5)
+		Styl.obtah(prani, Styl.OKRAJ, 2.5)
 		local praniZnak = Obrazky.misto(prani, UDim2.fromScale(0.5, 0.5), 22)
 		local sHracem = Styl.ram(b, "WithYou", 5, 62, 66, 21, Styl.ZELENA, 7)
 		sHracem.ZIndex = 4
 		sHracem.Visible = false
-		Styl.obtah(sHracem, Styl.INK, 2)
+		Styl.obtah(sHracem, Styl.OKRAJ, 2)
 		local sHracemText = Styl.text(sHracem, "Text", 3, 0, 60, 20, 14)
 		sHracemText.Text = Texty.PETS_SEBOU.odznak
 		Styl.obrys(sHracemText, 1.5)
@@ -686,10 +686,10 @@ local function postavit()
 			return
 		end
 		local prvni, druha = barvyDruhu(druh)
-		Scenka.prechod(k.b, Styl.KARTA:Lerp(prvni, if vybrana then 0.95 else 0.7), Styl.VNITREK:Lerp(druha, if vybrana then 0.5 else 0.28))
-		k.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
+		Scenka.prechod(k.b, Styl.KARTA:Lerp(prvni, if vybrana then 0.33 else 0.24), Styl.VNITREK:Lerp(druha, if vybrana then 0.5 else 0.28))
+		k.obtah.Color = if vybrana then Styl.VYBER else Styl.OKRAJ
 		k.obtah.Thickness = if vybrana then 3 else 2
-		Scenka.prechod(k.podklad, prvni:Lerp(Color3.new(1, 1, 1), 0.3), druha:Lerp(Styl.INK, 0.5))
+		Scenka.prechod(k.podklad, prvni:Lerp(Styl.BILA, 0.8), druha:Lerp(Styl.BILA, 0.55))
 		Obrazky.portretPozdeji(k.portret, druh.id, Druhy.faze(tvor.level))
 		k.uroven.Text = tostring(tvor.level)
 		k.jmeno.Text = druh.jmeno
@@ -784,8 +784,8 @@ local function postavit()
 		for _, f in tlacitkaFiltru do
 			local barva = if f.zivel then Druhy.BARVY_ELEMENTU[f.zivel :: Druhy.Element] else Styl.ZALOZKA
 			f.b.t.BackgroundColor3 = if f.zivel == filtr then barva else Styl.KARTA:Lerp(barva, 0.22)
-			f.b.obtah.Color = if f.zivel == filtr then Styl.ZLATA else Styl.INK
-			f.b.napis.TextColor3 = if f.zivel == filtr then Styl.KREM else Styl.TLUMENA
+			f.b.obtah.Color = if f.zivel == filtr then Styl.VYBER else Styl.OKRAJ
+			f.b.napis.TextColor3 = if f.zivel == filtr then Styl.TEXT else Styl.TLUMENA
 		end
 		kreslitDetail()
 		kreslitMrizku()
@@ -863,7 +863,7 @@ local function postavit()
 			t.BackgroundTransparency = 1
 			t.FontFace = Styl.PISMO
 			t.TextSize = velikost
-			t.TextColor3 = Styl.KREM
+			t.TextColor3 = Styl.TEXT
 			t.TextXAlignment = zarovnani or Enum.TextXAlignment.Center
 			t.Text = ""
 			t.Parent = rodic
@@ -875,12 +875,12 @@ local function postavit()
 			b.BorderSizePixel = 0
 			b.AutoButtonColor = false
 			b.FontFace = Styl.PISMO
-			b.TextColor3 = Styl.KREM
+			b.TextColor3 = Styl.TEXT
 			b.TextSize = 19
 			b.Text = popis
 			b.Parent = rodic
 			Styl.zaoblit(b, 12)
-			Styl.obtah(b, Styl.INK, 2.5)
+			Styl.obtah(b, Styl.OKRAJ, 2.5)
 			return b
 		end,
 		prst = function(t: GuiButton, akce: () -> ())
@@ -930,7 +930,7 @@ local function postavit()
 			paprsky.Rotation = ted * 8 % 360
 			local sviti = next(nove) ~= nil
 			novyStitek.Visible = sviti
-			sbirka.obtah.Color = if sviti and ted * 2 % 1 < 0.5 then Styl.ZLATA else Styl.INK
+			sbirka.obtah.Color = if sviti and ted * 2 % 1 < 0.5 then Styl.ZLATA else Styl.OKRAJ
 			vejceStitek.Visible = sluzby.vejceVChovne()
 			-- Bublina se pohupuje
 			mrak.Rotation = math.sin(ted * 3) * 2

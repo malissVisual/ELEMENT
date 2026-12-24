@@ -62,7 +62,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	local arena = Styl.ram(panel, "Arena", 14, 56, W, H, nil, 16)
 	arena.BackgroundTransparency = 0
 	arena.ClipsDescendants = true
-	Styl.obtah(arena, Styl.INK, 2)
+	Styl.obtah(arena, Styl.OKRAJ, 2)
 	Scenka.prechod(arena, OBLOHA, OBZOR)
 	local pohled, kamera = Scenka.pohled(arena, 22)
 	pohled.ZIndex = 1
@@ -90,7 +90,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	pruhCesty.ZIndex = 3
 	local etapaText = Styl.text(panel, "Stage", 216, -19, 480, 27, 22, Styl.ZLATA, Enum.TextXAlignment.Left)
 	Styl.obrys(etapaText, 2)
-	local pribeh = Styl.text(panel, "Story", 216, 5, 480, 21, 16, Styl.KREM, Enum.TextXAlignment.Left)
+	local pribeh = Styl.text(panel, "Story", 216, 5, 480, 21, 16, Styl.TEXT, Enum.TextXAlignment.Left)
 	Styl.obrys(pribeh, 1.5)
 
 	-- Mista obou tymu: poradi nastupu, podoba, uroven a dole kostky se zivly
@@ -100,15 +100,15 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		prvek.ZIndex = 4
 		prvek.Parent = arena
 		Styl.zaoblit(prvek, 11)
-		local obtah = Styl.obtah(prvek, Styl.INK, 2)
+		local obtah = Styl.obtah(prvek, Styl.OKRAJ, 2)
 		local portret = Obrazky.misto(prvek, UDim2.fromOffset(38, 23), 46)
 		portret.ZIndex = 4
-		local poradi = Styl.ram(prvek, "Order", 3, 3, 19, 19, Styl.INK, 9)
+		local poradi = Styl.ram(prvek, "Order", 3, 3, 19, 19, Styl.DRAHA, 9)
 		poradi.ZIndex = 5
 		local cislo = Styl.text(poradi, "Text", 0, 0, 19, 19, 15, Styl.ZLATA)
 		cislo.ZIndex = 5
 		cislo.Text = tostring(i)
-		local uroven = Styl.ram(prvek, "Level", 47, 3, 24, 19, Styl.INK, 6)
+		local uroven = Styl.ram(prvek, "Level", 47, 3, 24, 19, Styl.DRAHA, 6)
 		uroven.ZIndex = 5
 		local urovenText = Styl.text(uroven, "Text", 0, 0, 24, 19, 15)
 		urovenText.ZIndex = 5
@@ -140,9 +140,9 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	proti.Rotation = -8
 	proti.ZIndex = 4
 	proti.Text = Texty.BOJ_PROTI
-	local sance = Styl.ram(arena, "Odds", 290, 116, 152, 24, Styl.INK, 9)
+	local sance = Styl.ram(arena, "Odds", 290, 116, 152, 24, Styl.DRAHA, 9)
 	sance.ZIndex = 4
-	Styl.obtah(sance, Styl.INK, 2)
+	Styl.obtah(sance, Styl.OKRAJ, 2)
 	local sanceText = Styl.text(sance, "Text", 4, 1, 144, 22, 17)
 	sanceText.ZIndex = 5
 	Styl.obrys(sanceText, 1.5)
@@ -152,7 +152,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 
 	-- Rada mazlicku
 	local pas = Styl.ram(panel, "Fighters", 14, 278, W, 112, Styl.VNITREK, 14)
-	Styl.obtah(pas, Styl.INK, 2)
+	Styl.obtah(pas, Styl.OKRAJ, 2)
 	local nejlepsi = Styl.tlacitko(pas, "BestTeam", 8, 27, 128, 56, Styl.VYLEPSENI, 17, "Hvezda", 24)
 	nejlepsi.napis.Text = Texty.TYM.nejlepsi
 	local seznam = Instance.new("ScrollingFrame")
@@ -171,8 +171,8 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 
 	-- Arena jeste nestoji: na jevisti je zarostla ruina, kterou prohledava hracuv mazlicek, dole rada
 	local bezAreny = Styl.ram(panel, "NoArena", 14, 278, W, 112, Styl.VNITREK, 14)
-	Scenka.prechod(bezAreny, Styl.KARTA:Lerp(hex("C98A4B"), 0.6), Styl.VNITREK:Lerp(hex("C98A4B"), 0.18))
-	Styl.obtah(bezAreny, Styl.INK, 2)
+	Scenka.prechod(bezAreny, Styl.KARTA:Lerp(hex("C98A4B"), 0.21), Styl.VNITREK:Lerp(hex("C98A4B"), 0.18))
+	Styl.obtah(bezAreny, Styl.OKRAJ, 2)
 	local znakAreny = Obrazky.ikona(bezAreny, "Arena", UDim2.fromOffset(58, 56), 76)
 	local titulAreny = Styl.text(bezAreny, "Title", 112, 14, 600, 32, 24, Styl.ZLATA, Enum.TextXAlignment.Left)
 	local popisAreny = Styl.text(bezAreny, "Info", 112, 48, 600, 48, 17, nil, Enum.TextXAlignment.Left)
@@ -279,7 +279,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				local f = Styl.ram(ram, "Edge" .. i, 0, 0, sirka, 18, if pomer > 1 then Styl.ZELENA elseif pomer < 1 then Styl.CERVENA else Styl.MODRA, 6)
 				f.LayoutOrder = i
 				f.ZIndex = 5
-				Styl.obtah(f, Styl.INK, 1.5)
+				Styl.obtah(f, Styl.OKRAJ, 1.5)
 				local t = Styl.text(f, "Mark", 0, 0, sirka, 18, 16)
 				t.ZIndex = 5
 				t.Text = if pomer > 1 then `{i}+` elseif pomer < 1 then `{i}-` else tostring(i)
@@ -367,13 +367,13 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 					Obrazky.portretPozdeji(m.portret, o.druh, faze)
 					m.urovenText.Text = tostring(o.level)
 					m.prazdne.Text = ""
-					m.obtah.Color = if strazce then Styl.ZLATA else Styl.INK
+					m.obtah.Color = if strazce then Styl.ZLATA else Styl.OKRAJ
 					vycistit(m.spodek)
 					for k, zivel in druh.elementy do
 						Styl.znak(m.spodek, zivel, 18, k).ZIndex = 5
 					end
 					local prvni, druha = barvyDruhu(druh)
-					Scenka.prechod(m.f, Styl.KARTA:Lerp(prvni, 0.75), Styl.VNITREK:Lerp(druha, 0.3))
+					Scenka.prechod(m.f, Styl.KARTA:Lerp(prvni, 0.26), Styl.VNITREK:Lerp(druha, 0.3))
 					role[i] = { klic = `{klic}:{i}`, druh = o.druh, faze = faze, vyska = if strazce then 4.2 else 3 }
 				end
 			end
@@ -428,16 +428,16 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				b.AutoButtonColor = false
 				b.Parent = seznam
 				Styl.zaoblit(b, 12)
-				local obtah = Styl.obtah(b, Styl.INK, 2)
+				local obtah = Styl.obtah(b, Styl.OKRAJ, 2)
 				Obrazky.portretPozdeji(Obrazky.misto(b, UDim2.fromOffset(47, 34), 66), radek.druh.id, Druhy.faze(radek.level))
-				local uroven = Styl.ram(b, "Level", 64, 3, 27, 21, Styl.INK, 7)
+				local uroven = Styl.ram(b, "Level", 64, 3, 27, 21, Styl.DRAHA, 7)
 				uroven.ZIndex = 4
 				local urovenText = Styl.text(uroven, "Text", 0, 1, 27, 19, 15)
 				urovenText.ZIndex = 5
 				urovenText.Text = tostring(radek.level)
 				local poradi = Styl.ram(b, "Order", 3, 3, 22, 22, Styl.ZLATA, 11)
 				poradi.ZIndex = 4
-				Styl.obtah(poradi, Styl.INK, 2)
+				Styl.obtah(poradi, Styl.OKRAJ, 2)
 				local cislo = Styl.text(poradi, "Text", 0, 1, 22, 20, 17, Styl.INK)
 				cislo.ZIndex = 5
 				local spodek = Styl.ram(b, "Edges", 1, 65, 92, 19)
@@ -469,8 +469,8 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		for _, k in karty do
 			local kde = table.find(tym, k.tvor)
 			local prvni, druha = barvyDruhu(k.druh)
-			Scenka.prechod(k.b, if kde then prvni:Lerp(BILA, 0.15) else Styl.KARTA:Lerp(prvni, 0.65), Styl.VNITREK:Lerp(druha, if kde then 0.55 else 0.25))
-			k.obtah.Color = if kde then Styl.ZLATA else Styl.INK
+			Scenka.prechod(k.b, Styl.KARTA:Lerp(prvni, if kde then 0.35 else 0.2), Styl.VNITREK:Lerp(druha, if kde then 0.55 else 0.25))
+			k.obtah.Color = if kde then Styl.VYBER else Styl.OKRAJ
 			k.obtah.Thickness = if kde then 3 else 2
 			k.poradi.Visible = kde ~= nil
 			k.cislo.Text = tostring(kde or "")
@@ -482,7 +482,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		for i, m in moje do
 			local radek = podleId[tym[i] or 0]
 			m.portret.Visible, m.uroven.Visible, m.spodek.Visible = radek ~= nil, radek ~= nil, radek ~= nil
-			m.obtah.Color = if radek then Styl.ZLATA else Styl.INK
+			m.obtah.Color = if radek then Styl.VYBER else Styl.OKRAJ
 			if radek then
 				local faze = Druhy.faze(radek.level)
 				bojovnici[i] = radek.b
@@ -491,7 +491,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				m.prazdne.Text = ""
 				vyhody(m.spodek, radek.druh, souperi, 22)
 				local prvni, druha = barvyDruhu(radek.druh)
-				Scenka.prechod(m.f, Styl.KARTA:Lerp(prvni, 0.75), Styl.VNITREK:Lerp(druha, 0.3))
+				Scenka.prechod(m.f, Styl.KARTA:Lerp(prvni, 0.26), Styl.VNITREK:Lerp(druha, 0.3))
 				role[i] = { klic = `{radek.id}:{radek.druh.id}:{faze}`, druh = radek.druh.id, faze = faze, vyska = 2.7 + faze * 0.3 }
 			else
 				m.prazdne.Text = if #rada > #tym then Texty.TYM.pridej else Texty.TYM.vylihni

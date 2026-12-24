@@ -117,9 +117,8 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 	ram.Visible = false
 	ram.Parent = rodic
 	p.zaoblit(ram, 10)
-	Styl.vystupky(ram, Styl.MODRA, Milnik.SIRKA, 4)
-	Styl.plastika(ram, Milnik.VYSKA, 4)
-	Styl.obtah(ram, Styl.INK, 2)
+	Styl.stin(ram)
+	Styl.obtah(ram, Styl.OKRAJ, 2)
 	local mera = Instance.new("UIScale")
 	mera.Parent = ram
 	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(18, Milnik.VYSKA / 2 - 2), 24)
@@ -133,7 +132,7 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 	pruh.Name = "Bar"
 	pruh.Position = UDim2.fromOffset(36, 23)
 	pruh.Size = UDim2.new(1, -46, 0, 6)
-	pruh.BackgroundColor3 = Styl.INK
+	pruh.BackgroundColor3 = Styl.DRAHA
 	pruh.BorderSizePixel = 0
 	pruh.Parent = ram
 	p.zaoblit(pruh, 3)

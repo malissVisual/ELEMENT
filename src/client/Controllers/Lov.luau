@@ -24,8 +24,8 @@ local Text = Texty.BLACKWAKE
 local Lov = {}
 local hrac = Players.LocalPlayer
 local rgb = Color3.fromRGB
-local TMAVA, KREM, ZLATA, ZELENA = Styl.PANEL, Styl.KREM, Styl.ZLATA, Styl.ZELENA
-local PISMO = Font.fromEnum(Enum.Font.FredokaOne)
+local TMAVA, KREM, ZLATA, ZELENA = Styl.PANEL, Styl.BILA, Styl.ZLATA, Styl.ZELENA
+local PISMO = Styl.PISMO
 
 -- Volne misto v horni liste HUDu: mezi pocitadlem gemu (konci na 460) a tlacitkem Harbor (zacina 166 od kraje)
 local HUD_VLEVO, HUD_VPRAVO = 470, 176
@@ -53,6 +53,7 @@ local function napis(rodic: Instance, jmeno: string, pozice: UDim2, velikost: UD
 	mez.MaxTextSize = nejvic
 	mez.Parent = t
 	t.Parent = rodic
+	Styl.citelny(t, nejvic)
 	return t
 end
 
@@ -79,11 +80,11 @@ function Lov.start()
 	stitek.Visible = false
 	stitek.Parent = gui
 	zaoblit(stitek, 13)
-	local stitekOkraj = okraj(stitek, Styl.INK)
+	local stitekOkraj = okraj(stitek, Styl.OKRAJ)
 	local stitekText = napis(stitek, "Label", UDim2.new(0, 10, 0, 4), UDim2.new(1, -20, 1, -8), 21, KREM)
 	local stitekMera = Instance.new("UIScale")
 	stitekMera.Parent = stitek
-	Styl.plastika(stitek, 42, 4)
+	Styl.stin(stitek)
 
 	-- 420 x 66 jednotek. Pri nejmensim meritku 0,72 maji obe tlacitka na dotyk aspon 44 px.
 	local pruh = Instance.new("Frame")
@@ -92,9 +93,8 @@ function Lov.start()
 	pruh.BackgroundColor3 = TMAVA
 	pruh.Parent = gui
 	zaoblit(pruh, 14)
-	local pruhOkraj = okraj(pruh, Styl.INK)
-	Styl.plastika(pruh, 66, 4)
-	Styl.vystupky(pruh, Styl.MODRA, 420, 6)
+	local pruhOkraj = okraj(pruh, Styl.OKRAJ)
+	Styl.stin(pruh)
 	local pozvanka = Pruhy.novy(gui, pruh, 80)
 	local vejce = Obrazky.misto(pruh, UDim2.fromOffset(34, 33), 58)
 	local nadpis = napis(pruh, "Title", UDim2.fromOffset(68, 4), UDim2.fromOffset(182, 24), 22, KREM)
@@ -114,7 +114,7 @@ function Lov.start()
 	zprava.Parent = gui
 	zaoblit(zprava, 12)
 	okraj(zprava, ZLATA)
-	Styl.plastika(zprava, 40, 4)
+	Styl.stin(zprava)
 	local zpravaText = napis(zprava, "Label", UDim2.fromOffset(10, 4), UDim2.fromOffset(400, 32), 20, KREM)
 	local vitez = Pruhy.novy(gui, zprava, 0)
 
@@ -181,7 +181,7 @@ function Lov.start()
 			stred = HUD_VLEVO + mezera / 2
 		end
 		stitek.Position = UDim2.fromOffset(stred * meritko, 14 * meritko)
-		stitekOkraj.Color = if stav.phase == "open" then barva else Styl.INK -- barvu ma, jen kdyz jde bezet
+		stitekOkraj.Color = if stav.phase == "open" then barva else Styl.OKRAJ -- barvu ma, jen kdyz jde bezet
 		stitekText.Text = if stav.phase == "open" then `{jmeno}  {Text.open}  {cisloCasu}` else `{jmeno}  {cisloCasu}`
 
 		pruhOkraj.Color = barva

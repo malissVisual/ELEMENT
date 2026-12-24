@@ -211,10 +211,10 @@ local function postavit(m: CFrame)
 	tabule.LightInfluence = 0
 	tabule.AlwaysOnTop = true
 	local ram = Styl.ram(tabule, "Card", 0, 0, 300, 84, Styl.PANEL, 12)
-	Styl.obtah(ram, Styl.INK, 2)
+	Styl.obtah(ram, Styl.OKRAJ, 2)
 	local nadpis = Styl.text(ram, "Title", 10, 6, 280, 24, 19, Styl.ZLATA)
 	nadpis.Text = Texty.DVOREK_NADPIS
-	local popis = Styl.text(ram, "Rule", 10, 30, 280, 48, 16, Styl.KREM)
+	local popis = Styl.text(ram, "Rule", 10, 30, 280, 48, 16, Styl.TEXT)
 	popis.TextWrapped = true
 	popis.Text = Texty.dvorekPravidla(KLOVNUTI)
 	tabule.Parent = kotva

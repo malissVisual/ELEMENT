@@ -17,7 +17,6 @@ local Odemceni = require(script.Parent.Odemceni)
 local Styl = require(script.Parent.Styl)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
-require(script.Parent.IkonyStavby) -- obrazek "Ukol" (svitek)
 
 local HudRada = {}
 
@@ -50,7 +49,7 @@ local PRIPOMENOUT = 45
 
 -- Tyhle ukoly prijdou po splneni klidne znovu se stejnym nadpisem (dalsi parcela, dalsi dil mostu)
 local DOKOLA: { [string]: boolean } = { parcel = true, useku = true }
-local KONFETY = { Styl.ZLATA, Styl.TYRKYS, hex("FF7AA8"), hex("8BF08B"), Styl.KREM }
+local KONFETY = { Styl.ZLATA, Styl.TYRKYS, hex("FF7AA8"), hex("8BF08B"), Styl.BILA }
 local T = Texty.UKOLY_PANEL
 
 local function misto(): Vector3?
@@ -79,12 +78,12 @@ local function postavitRadek(panel: Frame, i: number, klik: (titul: string) -> (
 	t.Visible = false
 	t.Parent = panel
 	Styl.zaoblit(t, 11)
-	local obtah = Styl.obtah(t, Styl.INK, 2)
-	local kostka = Styl.ram(t, "Tile", 5, 5, 40, 40, Styl.PANEL, 9)
+	local obtah = Styl.obtah(t, Styl.OKRAJ, 2)
+	local kostka = Styl.ram(t, "Tile", 5, 5, 40, 40, Styl.VNITREK, 12)
 	local obrazek = Obrazky.misto(kostka, UDim2.fromScale(0.5, 0.5), 32)
-	local nadpis = Styl.text(t, "Title", 53, 3, PANEL_W - 78, 23, 20, Styl.KREM, Enum.TextXAlignment.Left)
+	local nadpis = Styl.text(t, "Title", 53, 3, PANEL_W - 78, 23, 20, Styl.TEXT, Enum.TextXAlignment.Left)
 	local detail = Styl.text(t, "Detail", 53, 23, PANEL_W - 78, 21, 20, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	local zlab = Styl.ram(t, "Track", 53, 43, PANEL_W - 82, 4, Styl.INK, 2)
+	local zlab = Styl.ram(t, "Track", 53, 43, PANEL_W - 82, 4, Styl.DRAHA, 2)
 	local pruh = Styl.ram(zlab, "Fill", 0, 0, 0, 4, Styl.ZLATA, 2)
 	pruh.Size = UDim2.fromScale(0, 1)
 	local r: Radek = { t = t, obtah = obtah, kostka = kostka, obrazek = obrazek, nadpis = nadpis, detail = detail, zlab = zlab, pruh = pruh, titul = "" }
@@ -106,23 +105,20 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 	ram.ZIndex = 3
 	ram.Parent = rodic
 
-	local barva = Styl.PANEL:Lerp(Styl.AKCENT.Obchod, 0.9)
-	local tl = Styl.tlacitko(ram, "Quests", 0, 0, DLAZDICE, DLAZDICE, barva, 18, "Ukol", 40)
-	Styl.vystupky(tl.t, barva, DLAZDICE, 2)
+	local tl = Styl.tlacitko(ram, "Quests", 0, 0, DLAZDICE, DLAZDICE, Styl.PANEL, 18, "Ukol", 42)
+	Styl.zaoblit(tl.t, DLAZDICE // 2)
 	Styl.nastred(tl.t)
 	local tecka = Styl.ram(tl.t, "Dot", DLAZDICE - 18, -10, 28, 26, Styl.CERVENA, 13)
 	tecka.ZIndex = 6
-	Styl.obtah(tecka, Styl.INK, 2.5)
-	local pocet = Styl.text(tecka, "Count", 2, 2, 24, 22, 18, Styl.KREM)
+	local pocet = Styl.text(tecka, "Count", 2, 2, 24, 22, 18, Styl.TEXT)
 	Klavesy.stitek(tl.t, "Q", UDim2.new(0, 2, 1, -4))
 
-	local panel = Styl.ram(ram, "Drawer", PANEL_X, 0, PANEL_W, HLAVA, Styl.PANEL, 14)
+	local panel = Styl.ram(ram, "Drawer", PANEL_X, 0, PANEL_W, HLAVA, Styl.PANEL, 20)
 	panel.Active = true -- klepnuti do seznamu nema propadnout na ostrov
 	panel.Visible = false
-	Styl.vystupky(panel, barva, PANEL_W, 5)
-	local obtahPanelu = Styl.obtah(panel, Styl.INK, 3)
-	local hlava = Styl.text(panel, "Header", 14, 5, PANEL_W - 28, 28, 22, Styl.ZLATA, Enum.TextXAlignment.Left)
-	Styl.obrys(hlava, 2)
+	Styl.stin(panel)
+	local obtahPanelu = Styl.obtah(panel, Styl.OKRAJ, 3)
+	local hlava = Styl.text(panel, "Header", 14, 5, PANEL_W - 28, 28, 22, Styl.TEXT, Enum.TextXAlignment.Left)
 	local pata = Styl.text(panel, "Hint", 10, 0, PANEL_W - 20, 20, 16, Styl.TLUMENA)
 	pata.Text = T.pata
 
@@ -217,11 +213,11 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 				r.titul = titul
 				r.nadpis.RichText = slavi ~= nil
 				r.nadpis.Text = if slavi then `<s>{titul}</s>` else titul
-				r.nadpis.TextColor3 = if slavi then hex("9BF0B4") else Styl.KREM
+				r.nadpis.TextColor3 = if slavi then Styl.ZELENA else Styl.TEXT
 				r.detail.Text = if slavi then Texty.RADY.HOTOVO else detail
 				r.t.BackgroundColor3 = if i == 1 then Styl.KARTA else Styl.VNITREK
-				r.obtah.Color = if slavi then Styl.ZELENA elseif titul == sledovany then Styl.ZLATA else Styl.INK
-				r.kostka.BackgroundColor3 = if slavi then Styl.ZELENA else Styl.PANEL
+				r.obtah.Color = if slavi then Styl.ZELENA elseif titul == sledovany then Styl.VYBER else Styl.OKRAJ
+				r.kostka.BackgroundColor3 = if slavi then Styl.pastel(Styl.ZELENA) else Styl.VNITREK
 				r.zlab.Visible = i == 1 and slavi == nil and cilZlata(podle) ~= nil
 				Obrazky.nastav(r.obrazek, if slavi then "Fajfka" else u.obrazek)
 			end
@@ -234,7 +230,7 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 
 	local function zablesknout(b: Color3)
 		obtahPanelu.Color = b
-		TweenService:Create(obtahPanelu, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Color = Styl.INK }):Play()
+		TweenService:Create(obtahPanelu, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Color = Styl.OKRAJ }):Play()
 	end
 
 	local function odpocet()

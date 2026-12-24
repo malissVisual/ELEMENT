@@ -417,9 +417,8 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenP
 	ram.BorderSizePixel = 0
 	ram.Parent = plocha
 	Styl.zaoblit(ram, 14)
-	Styl.vystupky(ram, zivel, 400, 6)
-	Styl.plastika(ram, 64, 5)
-	Styl.obtah(ram, Styl.INK, 2)
+	Styl.stin(ram)
+	Styl.obtah(ram, Styl.OKRAJ, 2)
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.6
 	pop.Parent = ram
@@ -448,7 +447,7 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenP
 		napis.Text = text
 	end
 	radek("Title", Texty.vyrostl(druh.jmeno, faze), Styl.ZLATA, 6, 26, 21)
-	radek("Phases", `{Texty.VYROSTL_SILA} {Boj.bojovnik(druh, urovenPred, nil, trenink).sila}  →  {Boj.bojovnik(druh, uroven, nil, trenink).sila}`, Styl.KREM, 32, 23, 18)
+	radek("Phases", `{Texty.VYROSTL_SILA} {Boj.bojovnik(druh, urovenPred, nil, trenink).sila}  →  {Boj.bojovnik(druh, uroven, nil, trenink).sila}`, Styl.BILA, 32, 23, 18)
 
 	gui.Parent = rodic
 	prizpusobit()
@@ -929,7 +928,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 			end
 			a.stitek = tabule(a, "GrewUp", 140, {
 				{ Texty.VYROSTL, Styl.ZLATA, 24 },
-				{ Texty.FAZE[a.rustFaze] or "", Styl.KREM, 18 },
+				{ Texty.FAZE[a.rustFaze] or "", Styl.BILA, 18 },
 			})
 			a.stitekOd = t
 			local gui = (a.stitek :: Part):FindFirstChildOfClass("BillboardGui")

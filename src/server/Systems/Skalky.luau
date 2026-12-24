@@ -33,7 +33,7 @@ local BREH = 0.2 -- vrch nizkeho brehu tesne nad hladinou
 local VRCH = 1.6 -- vrch skaly, na ktere lezi hnizdo (z brehu se na ni vyjde bez skoku)
 local BREH_X, BREH_Z = 18, 15 -- pudorys brehu, stejny u vsech skalek
 local MERITKO_VEJCE = 0.8
-local FONT = Font.fromEnum(Enum.Font.FredokaOne)
+local FONT = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
 
 local DREVO = rgb(130, 77, 52)
 local SLAMA = rgb(214, 178, 96)

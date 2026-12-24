@@ -57,7 +57,7 @@ end
 
 local function podklad(g: BillboardGui, sirka: number, vyska: number, obrys: Color3): Frame
 	local f = Styl.ram(g, "Back", 2, 2, sirka - 4, vyska - 4, Styl.PANEL:Lerp(obrys, 0.14), 10)
-	Styl.plastika(f, vyska - 4, 4)
+	Styl.stin(f)
 	Styl.obtah(f, obrys, 2)
 	return f
 end
@@ -89,7 +89,7 @@ local function pridat(kotva: BasePart, napis: BillboardGui, ikona: string, cena:
 	local f = podklad(g, sirka, 34, if prednost == 1 then Styl.ZLATA else Styl.VYPNUTA)
 	Obrazky.ikona(f, ikona, if cena then UDim2.new(0, 17, 0.5, 0) else UDim2.fromScale(0.5, 0.5), 20)
 	if cena then
-		Styl.text(f, "Price", 31, 3, sirka - 40, 24, 18, Styl.KREM, Enum.TextXAlignment.Left).Text = cena
+		Styl.text(f, "Price", 31, 3, sirka - 40, 24, 18, Styl.TEXT, Enum.TextXAlignment.Left).Text = cena
 	end
 	zaznamy[kotva] = {
 		kotva = kotva,
@@ -118,9 +118,9 @@ local function ukazatKartu(z: Zaznam)
 	local g = tabule(z.kotva, "SignCard", sirka, vyska, z.vyska, 90)
 	g.AlwaysOnTop = true
 	local f = podklad(g, sirka, vyska, if z.prednost == 1 then Styl.ZLATA else Styl.TLUMENA)
-	Styl.text(f, "Title", 8, 6, sirka - 20, 24, 19, if z.prednost == 1 then Styl.ZLATA else Styl.KREM).Text = radky[1]
+	Styl.text(f, "Title", 8, 6, sirka - 20, 24, 19, if z.prednost == 1 then Styl.ZLATA else Styl.TEXT).Text = radky[1]
 	if rada then
-		local t = Styl.text(f, "Hint", 8, 31, sirka - 20, if dlouha then 40 else 22, 16, Styl.KREM)
+		local t = Styl.text(f, "Hint", 8, 31, sirka - 20, if dlouha then 40 else 22, 16, Styl.TEXT)
 		t.TextWrapped = true
 		t.Text = rada
 	end

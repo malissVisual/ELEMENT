@@ -139,7 +139,7 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 			Obrazky.portret(portret, e.druh, false)
 			z.portret = portret
 			local velikostOdznaku = math.max(13, math.floor(prumer * 0.44))
-			local odznak = kruh(ram, velikostOdznaku, TMAVA)
+			local odznak = kruh(ram, velikostOdznaku, Color3.new(1, 1, 1))
 			odznak.Name = "Badge"
 			odznak.Position = UDim2.new(1, -4, 1, -4)
 			odznak.ZIndex = 6
@@ -155,7 +155,7 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 				pocet.Name = "Crowns"
 				pocet.Size = UDim2.fromScale(1, 1)
 				pocet.BackgroundTransparency = 1
-				pocet.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+				pocet.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
 				pocet.TextScaled = true
 				pocet.TextColor3 = TMAVA
 				pocet.Text = ""
@@ -208,7 +208,7 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 		end
 		if z.odznak and z.odznakZnak then
 			z.odznak.Visible = stav ~= "dalsi"
-			z.odznak.BackgroundColor3 = if stav == "vyhrano" then ZELENA else TMAVA
+			z.odznak.BackgroundColor3 = if stav == "vyhrano" then ZELENA else Color3.new(1, 1, 1)
 			Obrazky.nastav(z.odznakZnak, if stav == "vyhrano" then "Fajfka" else "Zamek")
 			-- Kral s korunami z odvet: misto fajfky zlaty odznak s jejich poctem
 			local pocet = z.koruny

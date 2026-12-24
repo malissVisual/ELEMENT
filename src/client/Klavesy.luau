@@ -19,11 +19,11 @@ end
 -- Klavesa nakreslena na tlacitku. kde = stred stitku.
 function Klavesy.stitek(rodic: GuiObject, napis: string, kde: UDim2): Frame
 	local sirka = if #napis == 1 then VYSKA else 14 + #napis * 9
-	local f = Styl.ram(rodic, "Key", 0, 0, sirka, VYSKA, Styl.KREM, 7)
+	local f = Styl.ram(rodic, "Key", 0, 0, sirka, VYSKA, Styl.BILA, 7)
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Position = kde
 	f.ZIndex = 7
-	Styl.obtah(f, Styl.INK, 2)
+	Styl.obtah(f, Styl.OKRAJ, 2)
 	local t = Styl.text(f, "Text", 0, 0, sirka, VYSKA - 1, 16, Styl.INK)
 	t.Text = napis
 	t.ZIndex = 8

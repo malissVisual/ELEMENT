@@ -148,7 +148,7 @@ function Navstevy.postavitSrdce(povrch: CFrame): Model
 	t.BackgroundTransparency = 1
 	t.Position = UDim2.fromScale(0.05, 0.06)
 	t.Size = UDim2.fromScale(0.9, 0.88)
-	t.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	t.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
 	t.TextColor3 = INK
 	t.TextScaled = true
 	t.Text = "0"

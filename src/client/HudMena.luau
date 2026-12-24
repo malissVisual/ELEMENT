@@ -3,7 +3,7 @@
 -- k desticce, ikona u kazdeho poskoci, cislo se dopocita a pod destickou se ukaze "+N". Utrata desticku
 -- kratce zacervena. Kdyz je HUD schovany (film, souboj, okno pres cely telefon), zmena pocka a prehraje se,
 -- az je zase na co koukat. Sklizen a sber z ikon kresli Controllers/Sber sam, tady se pak jen dopocita cislo.
--- Desticky lezi na jedne spolecne liste (Controllers/Hud) a samy jsou pruhledne, barvu dostanou jen pri zmene.
+-- Kazda desticka je bila kapsle, pri zmene na chvili dostane barvu.
 -- Desticka se jmenuje stejne jako driv ("Zlato", "Jidlo", "Gemy"), je vysoka 46 a stred ikony ma na 25, 23:
 -- podle toho k ni miri Sber.
 local Players = game:GetService("Players")
@@ -162,20 +162,20 @@ end
 -- jeVidet = kouka hrac prave na horni radu?
 function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Pocitadlo
 	local TELO = Styl.PANEL
-	local karta = Styl.ram(rodic, p.jmeno, p.x, 12, p.sirka, VYSKA, TELO, 13)
-	karta.BackgroundTransparency = 1
-	local obtah = Styl.obtah(karta, Styl.INK, 2)
+	local karta = Styl.ram(rodic, p.jmeno, p.x, 12, p.sirka, VYSKA, TELO, VYSKA // 2)
+	Styl.stin(karta)
+	local obtah = Styl.obtah(karta, Styl.OKRAJ, 2)
 	obtah.Transparency = 1
 	local DOMA = UDim2.fromOffset(25, 22)
 	local ikona = Obrazky.ikona(karta, p.obrazek, DOMA, 42)
 	local podCislem = Styl.text(karta, "Label", 48, 24, p.sirka - 54, 20, 18, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	local cislo = Styl.text(karta, "Cislo", 48, 10, p.sirka - 54, 26, 23, Styl.KREM, Enum.TextXAlignment.Left)
+	local cislo = Styl.text(karta, "Cislo", 48, 10, p.sirka - 54, 26, 23, Styl.TEXT, Enum.TextXAlignment.Left)
 	cislo.Text = "0"
 	Styl.obrys(cislo, 2)
 	Styl.nastred(cislo)
 
 	-- "+N" nebo "-N" pod destickou. Jeden napis pro vsechny zmeny.
-	local zmena = Styl.ram(rodic, p.jmeno .. "Plus", p.x + 46, 0, 0, 26, Styl.INK, 13)
+	local zmena = Styl.ram(rodic, p.jmeno .. "Plus", p.x + 46, 0, 0, 26, Styl.PANEL, 13)
 	zmena.AutomaticSize = Enum.AutomaticSize.X
 	zmena.ZIndex = 6
 	zmena.Visible = false
@@ -211,7 +211,7 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 				videt = if u >= 1 then doKam else math.floor(od + (doKam - od) * (1 - (1 - u) * (1 - u)))
 				napsat()
 			end
-			cislo.TextColor3 = Styl.KREM
+			cislo.TextColor3 = Styl.TEXT
 			bezi = false
 		end)
 	end
@@ -226,8 +226,8 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 		local info = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		obtah.Color, karta.BackgroundColor3 = okraj, telo
 		obtah.Transparency, karta.BackgroundTransparency = 0, 0
-		TweenService:Create(obtah, info, { Color = Styl.INK, Transparency = 1 }):Play()
-		TweenService:Create(karta, info, { BackgroundColor3 = TELO, BackgroundTransparency = 1 }):Play()
+		TweenService:Create(obtah, info, { Color = Styl.OKRAJ, Transparency = 1 }):Play()
+		TweenService:Create(karta, info, { BackgroundColor3 = TELO }):Play()
 	end
 
 	local function napisZmeny(popis: string, barva: Color3)

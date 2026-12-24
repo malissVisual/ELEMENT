@@ -19,7 +19,7 @@ local Odemykani = {}
 local W, H = 284, 62
 local TRVA = 5.2 -- sekund na ocich
 local NEJDELE = 30 -- na schovane tlacitko se dele neceka
-local KONFETY = { Styl.ZLATA, Styl.TYRKYS, Color3.fromHex("FF7AA8"), Color3.fromHex("8BF08B"), Styl.KREM }
+local KONFETY = { Styl.ZLATA, Styl.TYRKYS, Color3.fromHex("FF7AA8"), Color3.fromHex("8BF08B"), Styl.BILA }
 
 -- Kde tlacitko je: vrstva, (ramecek,) jmeno. Ostatni jsou dlazdice dolni listy.
 local VPRAVO: { [string]: { string } } = {
@@ -71,7 +71,7 @@ local function karticka(gui: ScreenGui, jmeno: string, vpravo: boolean): (TextBu
 	t.AutoButtonColor = false
 	t.Visible = false
 	Styl.zaoblit(t, 14)
-	Styl.okraj(t, H, 4)
+	Styl.stin(t)
 	Styl.obtah(t, Styl.ZLATA, 3)
 	-- Spicka k tlacitku
 	local spicka = Styl.ram(t, "Pointer", 0, 0, 16, 16, Styl.ZLATA)
@@ -80,14 +80,14 @@ local function karticka(gui: ScreenGui, jmeno: string, vpravo: boolean): (TextBu
 	spicka.Rotation = 45
 	spicka.ZIndex = 0
 	local kostka = Styl.ram(t, "Tile", 9, 9, 42, 42, Styl.KARTA, 11)
-	Styl.obtah(kostka, Styl.INK, 2)
+	Styl.obtah(kostka, Styl.OKRAJ, 2)
 	Obrazky.ikona(kostka, popis.obrazek, UDim2.fromScale(0.5, 0.5), 34)
 	Styl.text(t, "Title", 60, 6, W - 70, 26, 21, Styl.ZLATA, Enum.TextXAlignment.Left).Text = popis.nazev
-	Styl.text(t, "Detail", 60, 32, W - 70, 22, 17, Styl.KREM, Enum.TextXAlignment.Left).Text = popis.popis
+	Styl.text(t, "Detail", 60, 32, W - 70, 22, 17, Styl.TEXT, Enum.TextXAlignment.Left).Text = popis.popis
 	local cedulka = Styl.ram(t, "New", 10, -10, 46, 20, Styl.CERVENA, 9)
 	cedulka.ZIndex = 3
 	cedulka.Rotation = -6
-	Styl.obtah(cedulka, Styl.INK, 2)
+	Styl.obtah(cedulka, Styl.OKRAJ, 2)
 	local nove = Styl.text(cedulka, "Text", 2, 0, 42, 19, 15)
 	nove.Text = Texty.ODEMCENO_NOVE
 	nove.ZIndex = 4

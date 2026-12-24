@@ -118,7 +118,7 @@ local function speech(head: Model)
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.TextColor3 = white
-	label.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+	label.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
 	label.TextScaled, label.TextWrapped = true, true
 	label.Parent = gui
 	local stroke = Instance.new("UIStroke")

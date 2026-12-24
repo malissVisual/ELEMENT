@@ -337,9 +337,9 @@ local function ukazatUdery(dil: BasePart?, z: Znacka?)
 		local f = Styl.bublina(u.rada, (UKAZATEL_W - w) / 2, 36, w, 26, Styl.MODRA)
 		local kraj = (w - kroku * dilek) / 2
 		for i = 1, kroku do
-			local bod = Styl.ram(f, "Hit", kraj + (i - 1) * dilek + 2, 6, dilek - 4, 11, if i <= kroku - z.krok then Styl.ZLATA else Styl.INK, 3)
+			local bod = Styl.ram(f, "Hit", kraj + (i - 1) * dilek + 2, 6, dilek - 4, 11, if i <= kroku - z.krok then Styl.ZLATA else Styl.DRAHA, 3)
 			bod.ZIndex = 2
-			Styl.obtah(bod, Styl.INK, 1.5)
+			Styl.obtah(bod, Styl.OKRAJ, 1.5)
 		end
 		if uder then
 			Styl.nastred(f)

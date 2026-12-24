@@ -6,7 +6,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-require(script.Parent.IkonyStavby) -- prida kreslene znaky (Krizek, Otocit, Potvrdit...) mezi vzory
 local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
 local Styl = require(script.Parent.Styl)
@@ -123,7 +122,7 @@ function OvladaniStavby.nastavRadek(r: Radek, c: Cena)
 	end
 	r.castka.Text = if cena and cena > 0 then Styl.sCarkami(cena) elseif cena then Texty.BUILD_ZDARMA else (c.popis or "")
 	r.castka.Visible = r.castka.Text ~= ""
-	r.castka.TextColor3 = if c.malo then Styl.CHYBI else Styl.KREM
+	r.castka.TextColor3 = if c.malo then Styl.CHYBI else Styl.TEXT
 	local cas = c.cas or 0
 	r.hodiny.Visible = cas > 0
 	r.cas.Visible = cas > 0
@@ -135,7 +134,7 @@ export type Pruh = { f: Frame, kostky: { Frame }, napis: TextLabel }
 local KOSTEK = 10
 
 function OvladaniStavby.pruh(rodic: Instance, jmeno: string): Pruh
-	local f = Styl.ram(rodic, jmeno, 0, 0, 100, 22, Styl.INK, 6)
+	local f = Styl.ram(rodic, jmeno, 0, 0, 100, 22, Styl.DRAHA, 6)
 	local kostky: { Frame } = {}
 	for i = 1, KOSTEK do
 		local k = Styl.ram(f, "Brick", 0, 0, 0, 0, Styl.VNITREK, 3)
@@ -199,12 +198,11 @@ function OvladaniStavby.postavit(rodic: Instance, akce: { zrusit: () -> (), otoc
 	local cedule = Styl.ram(f, "PlaceInfo", SIRKA / 2, 32, SIRKA, 52, Styl.AKCENT.Build, 11)
 	cedule.AnchorPoint = Vector2.new(0.5, 0.5)
 	cedule.Active = true -- klepnuti na ceduli nema propadnout na ostrov
-	Styl.vystupky(cedule, Styl.AKCENT.Build, SIRKA, 6)
-	Styl.plastika(cedule, 52, 6)
-	Styl.obtah(cedule, Styl.INK, 2)
+	Styl.stin(cedule)
+	Styl.obtah(cedule, Styl.OKRAJ, 2)
 	local jmeno = Styl.text(cedule, "Title", 8, 2, SIRKA - 16, 23, 20)
 	Styl.obrys(jmeno, 2)
-	local podklad = Styl.ram(cedule, "PriceTag", 0, 0, 150, 21, Styl.INK, 7)
+	local podklad = Styl.ram(cedule, "PriceTag", 0, 0, 150, 21, Styl.DRAHA, 7)
 	podklad.AnchorPoint = Vector2.new(0.5, 0)
 	podklad.Position = UDim2.new(0.5, 0, 0, 24)
 	podklad.AutomaticSize = Enum.AutomaticSize.X
@@ -226,7 +224,6 @@ function OvladaniStavby.postavit(rodic: Instance, akce: { zrusit: () -> (), otoc
 		local b = Styl.tlacitko(f, nazev, x, VYSKA - KOSTKA, w, KOSTKA, barva, 20, klic, velikost)
 		b.napis.Visible = false
 		b.t.ZIndex = 2
-		Styl.vystupky(b.t, barva, w, if w > 80 then 3 else 2)
 		Styl.nastred(b.t)
 		OvladaniStavby.stisk(b.t)
 		return b

@@ -52,15 +52,15 @@ export type Ovladani = {
 }
 
 local hex = Color3.fromHex
-local PAPIR = hex("FFF6DC")
-local PAPIR_TMAVY = hex("F0E0B8")
-local PAPIR_OKRAJ = hex("D9C596")
-local DESKY = hex("8A4B32")
-local HRBET = hex("5E301F")
-local ZLATE_DESKY = hex("E8A92E")
-local ZLATY_HRBET = hex("A86F14")
-local INKOUST = hex("3A2C38")
-local SEDY_INKOUST = hex("7D6A5C")
+local PAPIR = Styl.BILA
+local PAPIR_TMAVY = Styl.VNITREK
+local PAPIR_OKRAJ = Styl.OKRAJ
+local DESKY = hex("B79CF2")
+local HRBET = hex("9A7BE3")
+local ZLATE_DESKY = hex("FFC93C")
+local ZLATY_HRBET = hex("E8A92E")
+local INKOUST = Styl.TEXT
+local SEDY_INKOUST = Styl.TLUMENA
 local STIN = hex("0A101E") -- silueta neobjeveneho druhu
 local BILA = Color3.new(1, 1, 1)
 
@@ -157,10 +157,10 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	zpatky.napis.Text = Texty.KNIHA_ZPET
 	prst(zpatky.t, zpet)
 	local postup = Styl.ram(platno, "Progress", 336, -16, 358, 40, Styl.VNITREK, 12)
-	Styl.obtah(postup, Styl.INK, 2)
-	local pocitadlo = Styl.text(postup, "Discovered", 14, 1, 290, 22, 18, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obtah(postup, Styl.OKRAJ, 2)
+	local pocitadlo = Styl.text(postup, "Discovered", 14, 1, 290, 22, 18, Styl.TEXT, Enum.TextXAlignment.Left)
 	Styl.obrys(pocitadlo, 1.8)
-	local zlab = Styl.ram(postup, "Track", 14, 23, 292, 12, Styl.INK, 6)
+	local zlab = Styl.ram(postup, "Track", 14, 23, 292, 12, Styl.DRAHA, 6)
 	local vypln = Styl.ram(zlab, "Fill", 0, 0, 0, 12, Styl.ZLATA, 6)
 	local cilKoruna = Obrazky.misto(postup, UDim2.fromOffset(333, 20), 34)
 
@@ -186,8 +186,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		t.Size = UDim2.fromOffset(62, 56)
 		t.Parent = radaZalozek
 		Styl.zaoblit(t, 12)
-		Styl.plastika(t, 56, 5)
-		local obtah = Styl.obtah(t, Styl.INK, 2)
+		local obtah = Styl.obtah(t, Styl.OKRAJ, 2)
 		Obrazky.ikona(t, klic, UDim2.fromOffset(37, 26), 34)
 		zalozky[i] = { t = t, obtah = obtah, barva = if i == 1 then Styl.ZALOZKA else barvaZivlu(klic) }
 	end
@@ -195,7 +194,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	-- Desky, okraje listu a obe strany
 	local desky = Styl.ram(platno, "Cover", 14, 60, 680, 330, DESKY, 16)
 	desky.ZIndex = 2
-	Styl.obtah(desky, Styl.INK, 3)
+	Styl.obtah(desky, Styl.OKRAJ, 3)
 	local hrbet = Styl.ram(desky, "Spine", 330, 0, 20, 330, HRBET)
 	local rohy: { Frame } = {}
 	for _, x in { 0, 660 } do
@@ -232,7 +231,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		local f = Styl.ram(rodicStitku, "New", x, y, w, 24, Styl.ZLATA, 8)
 		f.ZIndex = 8
 		f.Rotation = -8
-		Styl.obtah(f, Styl.INK, 2)
+		Styl.obtah(f, Styl.OKRAJ, 2)
 		Styl.text(f, "Text", 3, 1, w - 6, 22, 16, Styl.INK).Text = Texty.KNIHA_NOVY
 		f.Visible = false
 		return f
@@ -262,11 +261,11 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		local jmeno: TextLabel
 		if naLezato then
 			obrazek = Obrazky.misto(t, UDim2.fromOffset(42, h / 2), 76)
-			jmeno = Styl.text(t, "Name", 76, 12, w - 80, 28, 18, Styl.KREM)
+			jmeno = Styl.text(t, "Name", 76, 12, w - 80, 28, 18, Styl.TEXT)
 			Obrazky.ikona(t, druh.elementy[1], UDim2.fromOffset(78 + (w - 84) / 2, 56), 26)
 		else
 			obrazek = Obrazky.misto(t, UDim2.fromOffset(w / 2, 46), 84)
-			jmeno = Styl.text(t, "Name", 4, 85, w - 8, 23, 18, Styl.KREM)
+			jmeno = Styl.text(t, "Name", 4, 85, w - 8, 23, 18, Styl.TEXT)
 			for i, zivel in druh.elementy do
 				Obrazky.ikona(t, zivel, UDim2.fromOffset(w / 2 + (i - 1.5) * 26, 119), 21)
 			end
@@ -317,8 +316,8 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	krizenci.CanvasSize = UDim2.fromOffset(0, 4 + math.ceil(krizencu / 3) * 140)
 
 	-- Cena za celou sbirku: kniha zezlatne
-	local cena = Styl.ram(obsahL, "GoldenBook", 10, 218, 308, 88, hex("4A3226"), 14)
-	local cenaOkraj = Styl.obtah(cena, HRBET, 3)
+	local cena = Styl.ram(obsahL, "GoldenBook", 10, 218, 308, 88, Styl.pastel(Styl.ZLATA), 14)
+	local cenaOkraj = Styl.obtah(cena, Styl.OKRAJ, 2)
 	local paprsky = Styl.ram(cena, "Rays", 46, 44, 0, 0)
 	for i = 0, 5 do
 		local p = Styl.ram(paprsky, "Ray", 0, 0, 11, 82, Styl.ZLATA)
@@ -330,12 +329,12 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	local cenaNadpis = Styl.text(cena, "Title", 90, 5, 208, 26, 22, Styl.ZLATA, Enum.TextXAlignment.Left)
 	Styl.obrys(cenaNadpis, 2)
 	cenaNadpis.Text = Texty.KNIHA_ZLATA
-	local cenaPopis = Styl.text(cena, "Info", 90, 30, 208, 34, 15, Styl.KREM, Enum.TextXAlignment.Left)
+	local cenaPopis = Styl.text(cena, "Info", 90, 30, 208, 34, 15, Styl.TEXT, Enum.TextXAlignment.Left)
 	cenaPopis.TextWrapped = true
 	local tecky: { Frame } = {}
 	local krokTecky = math.min(20, 208 / #Druhy.PORADI)
 	for i = 1, #Druhy.PORADI do
-		tecky[i] = Styl.ram(cena, "Pip", 90 + (i - 1) * krokTecky, 68, math.max(krokTecky - 6, 3), 12, HRBET, 5)
+		tecky[i] = Styl.ram(cena, "Pip", 90 + (i - 1) * krokTecky, 68, math.max(krokTecky - 6, 3), 12, Styl.DRAHA, 5)
 	end
 	local konfety: { Frame } = {}
 	local barvyKonfet = { Styl.ZLATA, Styl.CERVENA, Styl.TYRKYS, Styl.ZELENA, Styl.MODRA }
@@ -359,16 +358,16 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	jeviste.ClipsDescendants = true
 	jeviste.Parent = druhL
 	Styl.zaoblit(jeviste, 9) -- rohy scenky schova obrys, ViewportFrame je zaoblit neumi
-	local jevisteOkraj = Styl.obtah(jeviste, INKOUST, 4)
+	local jevisteOkraj = Styl.obtah(jeviste, Styl.OKRAJ, 3)
 	local pohled, kamera = Scenka.pohled(jeviste, FOV)
-	local otaznik = Styl.text(jeviste, "Unknown", 102, 84, 100, 110, 96, Styl.KREM)
+	local otaznik = Styl.text(jeviste, "Unknown", 102, 84, 100, 110, 96, Styl.TEXT)
 	otaznik.TextStrokeColor3 = Styl.INK
 	otaznik.TextStrokeTransparency = 0.3
 	otaznik.Text = "?"
 	otaznik.ZIndex = 4
 	local zivlyJeviste: { Frame } = {}
 	for i = 1, 2 do
-		local f = Styl.ram(jeviste, "Element", 256 - (i - 1) * 44, 10, 38, 38, Styl.INK, 19)
+		local f = Styl.ram(jeviste, "Element", 256 - (i - 1) * 44, 10, 38, 38, Styl.DRAHA, 19)
 		f.BackgroundTransparency = 0.25
 		f.ZIndex = 4
 		zivlyJeviste[i] = f
@@ -427,11 +426,11 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 			local stred = Vector3.new(0, 1.75, 0)
 			kamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 0.18, -1).Unit * dalka, stred)
 		end
-		local seda = hex("4B5570")
+		local seda = hex("DFE2EC")
 		Scenka.prechod(jeviste, if znamy then b.nahore else b.nahore:Lerp(seda, 0.75), if znamy then b.dole else b.dole:Lerp(seda, 0.75))
 		pohled.ImageColor3 = if znamy then BILA else hex("8C97B4")
 		otaznik.Visible = not znamy
-		jevisteOkraj.Color = Krizeni.popis(druh.id).barva:Lerp(INKOUST, 0.15)
+		jevisteOkraj.Color = Krizeni.popis(druh.id).barva
 		for i, f in zivlyJeviste do
 			local zivel = druh.elementy[i]
 			f.Visible = zivel ~= nil
@@ -444,19 +443,16 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	---------------------------------------------------------------------------------------------
 	-- Stranka druhu vpravo: udaje a navod
 	local stuha = Styl.ram(druhP, "Ribbon", 8, 6, 312, 38, BILA, 10) -- jmeno na stuze v barve zivlu
-	Styl.obtah(stuha, INKOUST, 2)
-	local jmeno = Styl.text(stuha, "Name", 12, 2, 222, 34, 27, Styl.KREM, Enum.TextXAlignment.Left)
+	local jmeno = Styl.text(stuha, "Name", 12, 2, 222, 34, 27, Styl.TEXT, Enum.TextXAlignment.Left)
 	Styl.obrys(jmeno, 2.5, INKOUST)
-	local cislo = Styl.text(stuha, "Number", 238, 7, 64, 24, 18, Styl.KREM, Enum.TextXAlignment.Right)
+	local cislo = Styl.text(stuha, "Number", 238, 7, 64, 24, 18, Styl.TEXT, Enum.TextXAlignment.Right)
 	Styl.obrys(cislo, 2, INKOUST)
 	local vzacnost = Styl.ram(druhP, "Rarity", 14, 50, 98, 28, BILA, 9)
-	Styl.obtah(vzacnost, INKOUST, 2)
 	local vzacnostText = Styl.text(vzacnost, "Text", 4, 2, 90, 24, 17, INKOUST)
 	local zivly: { { ram: Frame, znak: Frame, jmeno: TextLabel } } = {}
 	for i = 1, 2 do
 		local f = Styl.ram(druhP, "Element" .. i, 120 + (i - 1) * 100, 50, 94, 28, PAPIR_TMAVY, 9)
-		Styl.obtah(f, INKOUST, 2)
-		local n = Styl.text(f, "Name", 32, 2, 58, 24, 17, Styl.KREM, Enum.TextXAlignment.Left)
+		local n = Styl.text(f, "Name", 32, 2, 58, 24, 17, Styl.TEXT, Enum.TextXAlignment.Left)
 		Styl.obrys(n, 1.8, INKOUST)
 		zivly[i] = { ram = f, znak = Obrazky.misto(f, UDim2.fromOffset(17, 14), 24), jmeno = n }
 	end
@@ -466,7 +462,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		local f = Styl.ram(druhP, "Stat" .. klic, 14 + (i - 1) * 102, 86, 96, 56, PAPIR_TMAVY:Lerp(barva, 0.28), 11)
 		Obrazky.ikona(f, klic, UDim2.fromOffset(20, 22), 28)
 		local hodnota = Styl.text(f, "Value", 37, 6, 56, 30, 23, INKOUST)
-		local draha = Styl.ram(f, "Track", 8, 40, 80, 10, HRBET, 5)
+		local draha = Styl.ram(f, "Track", 8, 40, 80, 10, Styl.DRAHA, 5)
 		return { hodnota = hodnota, pruh = Styl.ram(draha, "Fill", 0, 0, 0, 10, barva:Lerp(BILA, 0.15), 5) }
 	end
 	local sila = vlastnost(1, "Souboj", Styl.CERVENA)
@@ -490,8 +486,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		t.Size = UDim2.fromOffset(62, 58)
 		t.Parent = recept
 		Styl.zaoblit(t, 10)
-		Styl.plastika(t, 58, 4)
-		Styl.obtah(t, INKOUST, 2)
+		Styl.obtah(t, Styl.OKRAJ, 2)
 		local r = { t = t, obrazek = Obrazky.misto(t, UDim2.fromOffset(31, 29), 58), poradi = 0 }
 		rodice[i] = r
 		prst(t, function()
@@ -565,7 +560,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		jmeno.Text = if znamy then druh.jmeno else Texty.KNIHA_NEZNAMY
 		cislo.Text = `{strana} / {#Druhy.PORADI}`
 		local prvni, druha = barvyDruhu(druh)
-		Scenka.prechod(stuha, prvni, druha:Lerp(INKOUST, 0.3))
+		Scenka.prechod(stuha, prvni:Lerp(BILA, 0.7), druha:Lerp(BILA, 0.5))
 		local stupen = Krizeni.popis(druh.id)
 		vzacnostText.Text = stupen.jmeno
 		vzacnost.BackgroundColor3 = stupen.barva
@@ -634,11 +629,11 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		end
 		Obrazky.nastav(koruna, if cela then "Koruna" else "KorunaNe")
 		paprsky.Visible = cela
-		cena.BackgroundColor3 = if cela then ZLATY_HRBET else hex("4A3226")
-		cenaOkraj.Color = if cela then Styl.ZLATA else HRBET
+		cena.BackgroundColor3 = if cela then Styl.ZLATA else Styl.pastel(Styl.ZLATA)
+		cenaOkraj.Color = if cela then Styl.ZLATA else Styl.OKRAJ
 		cenaPopis.Text = if cela then Texty.KNIHA_ZLATA_HOTOVO else Texty.KNIHA_ZLATA_POPIS
 		for i, t in tecky do
-			t.BackgroundColor3 = if i <= n then Styl.ZLATA else HRBET
+			t.BackgroundColor3 = if i <= n then Styl.ZLATA else Styl.DRAHA
 		end
 		for _, k in konfety do
 			k.Visible = cela
@@ -650,7 +645,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 			-- Objeveny druh sviti barvou zivlu, neobjeveny je jen vybledly otisk
 			if druh then
 				local prvni, druha = barvyDruhu(druh)
-				Scenka.prechod(k.t, prvni:Lerp(PAPIR, if znamy then 0.2 else 0.65), druha:Lerp(if znamy then INKOUST else PAPIR_OKRAJ, if znamy then 0.25 else 0.6))
+				Scenka.prechod(k.t, prvni:Lerp(PAPIR, if znamy then 0.75 else 0.92), druha:Lerp(PAPIR, if znamy then 0.5 else 0.85))
 			end
 			k.jmeno.Text = if znamy and druh then druh.jmeno else Texty.KNIHA_NEZNAMY
 			k.novy.Visible = znamy and nove[k.id] == true
@@ -661,7 +656,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 			local vybrana = if filtr then ZALOZKY[i] == filtr else i == 1 and strana == 0
 			z.t.Size = UDim2.fromOffset(if vybrana then 72 else 62, 56)
 			z.t.BackgroundColor3 = if vybrana then z.barva else z.barva:Lerp(Styl.KARTA, 0.35)
-			z.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
+			z.obtah.Color = if vybrana then Styl.VYBER else Styl.OKRAJ
 			z.obtah.Thickness = if vybrana then 3 else 2
 		end
 	end

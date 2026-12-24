@@ -104,6 +104,7 @@ local function prizpusobit(z: Zaznam): number
 		stred = v.Y / 2
 	end
 	z.panel.Position = UDim2.new(0.5, 0, 0, stred + 12 * m)
+	Styl.dorovnat(z.panel, m)
 	local vrstva = stin and stin.Parent
 	if vrstva and vrstva:IsA("ScreenGui") then
 		vrstva.DisplayOrder = if pres then STIN_NAD else STIN_POD
@@ -212,14 +213,15 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 4 -- nad Hud, pod kartou rustu (Krmeni)
 	gui.Enabled = false
-	local panel = Styl.ram(gui, "Panel", 0, 0, SIRKA, VYSKA, Styl.PANEL, 20)
+	local panel = Styl.ram(gui, "Panel", 0, 0, SIRKA, VYSKA, Styl.PANEL, 28)
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Active = true -- klik do panelu neprojde do sveta
-	Styl.okraj(panel, VYSKA, 6)
-	Styl.obtah(panel, Styl.INK, 4)
+	-- Plocha okna saha o 20 bodu nad panel, tam lezi nadpis a krizek
+	local plochaOkna = Styl.ram(panel, "Plocha", 0, -20, SIRKA, VYSKA + 20, Styl.PANEL, 28)
+	plochaOkna.ZIndex = -1
+	Styl.stin(plochaOkna, 2.4)
 	local mera = Instance.new("UIScale")
 	mera.Parent = panel
-	Styl.lem(panel, 20)(Styl.AKCENT[klic] or Styl.MODRA)
 	Styl.hlavicka(panel, SIRKA, klic, popis, sirkaTitulu)
 	local z: Zaznam = { gui = gui, panel = panel, mera = mera, dotyky = {}, posluchaci = {} }
 
@@ -269,8 +271,8 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 		t.Activated:Connect(klik) -- ovladac vybira samotne tlacitko, mys a prst jeho plochu
 	end
 
-	local krizek = Styl.tlacitko(panel, "Close", 712, -17, 44, 42, Styl.KRIZEK, 23)
-	krizek.napis.Text = "X"
+	local krizek = Styl.tlacitko(panel, "Close", 706, -12, 42, 42, Styl.KRIZEK, 23, "Krizek", 20)
+	Styl.zaoblit(krizek.t, 21)
 	krizek.t.ZIndex = 6
 	prst(krizek.t, Okna.zavrit, -1)
 

@@ -98,10 +98,10 @@ local function postavit()
 	-- Jeviste: vybrany utok bezi na panakovi porad dokola
 	local jeviste = Styl.ram(hlavni, "Stage", 14, 44, 324, 200, Color3.new(1, 1, 1), 16)
 	jeviste.ClipsDescendants = true
-	Styl.obtah(jeviste, Styl.INK, 2)
+	Styl.obtah(jeviste, Styl.OKRAJ, 2)
 	local plocha = Styl.ram(jeviste, "Demo", 0, 0, 324, 200)
 	local ukazka = UkazkaUtoku.nova(plocha)
-	local stitek = Styl.ram(jeviste, "Pet", 62, 168, 200, 26, Styl.INK, 9)
+	local stitek = Styl.ram(jeviste, "Pet", 62, 168, 200, 26, Styl.DRAHA, 9)
 	stitek.BackgroundTransparency = 0.25
 	stitek.ZIndex = 4
 	local jmeno = Styl.text(stitek, "Name", 6, 1, 188, 24, 19)
@@ -112,17 +112,17 @@ local function postavit()
 
 	-- Popis vybraneho utoku, jeho cisla ted a po vylepseni a jedno velke tlacitko
 	local detail = Styl.ram(hlavni, "Detail", 14, 250, 324, 138, Styl.VNITREK, 14)
-	Styl.obtah(detail, Styl.INK, 2)
+	Styl.obtah(detail, Styl.OKRAJ, 2)
 	local utokJmeno = Styl.text(detail, "Name", 12, 2, 210, 26, 22, Styl.ZLATA, Enum.TextXAlignment.Left)
 	Styl.obrys(utokJmeno, 2)
 	local utokZivel = Obrazky.misto(detail, UDim2.fromOffset(302, 16), 24)
-	local obecny = Styl.text(detail, "Any", 226, 5, 88, 20, 15, Styl.KREM, Enum.TextXAlignment.Right)
+	local obecny = Styl.text(detail, "Any", 226, 5, 88, 20, 15, Styl.TEXT, Enum.TextXAlignment.Right)
 	obecny.Text = T.obecny
 	local popis = Styl.text(detail, "Info", 12, 27, 300, 19, 15, nil, Enum.TextXAlignment.Left)
 	Styl.obrys(popis, 1.4)
 	local vlastnosti: { { f: Frame, jmeno: TextLabel, cislo: TextLabel } } = {}
 	for i = 1, 3 do
-		local f = Styl.ram(detail, "Stat" .. i, 10 + (i - 1) * 103, 48, 98, 38, Styl.INK, 8)
+		local f = Styl.ram(detail, "Stat" .. i, 10 + (i - 1) * 103, 48, 98, 38, Styl.DRAHA, 8)
 		vlastnosti[i] = {
 			f = f,
 			jmeno = Styl.text(f, "Label", 3, 0, 92, 19, 15, Styl.TLUMENA),
@@ -238,7 +238,7 @@ local function postavit()
 		end
 		local seznam: Pecky = {}
 		for j = 1, Utoky.NEJVIC_UROVEN do
-			seznam[j] = Styl.ram(k.stitek, "Pip" .. j, w - 54 + (j - 1) * 13, 5, 10, 10, Styl.INK, 4)
+			seznam[j] = Styl.ram(k.stitek, "Pip" .. j, w - 54 + (j - 1) * 13, 5, 10, 10, Styl.DRAHA, 4)
 		end
 		local p: Polozka = { k = k, pecky = seznam, id = "" }
 		prst(k.t, function()
@@ -258,16 +258,16 @@ local function postavit()
 		local veSlotu = table.find(tvor.sloty or {}, u.id) ~= nil
 		local slaby = ma == 0 and tvor.level < u.od
 		local vybrana = u.id == vybranyUtok
-		local barva = Styl.KARTA:Lerp(barvaUtoku(u.id, druh), if vybrana then 0.85 else 0.6)
-		k.t.BackgroundColor3 = if slaby then barva:Lerp(Styl.INK, 0.5) else barva
-		k.stitek.BackgroundColor3 = if veSlotu then Styl.ZELENA elseif ma > 0 then Styl.MODRA else Styl.INK
+		local barva = Styl.KARTA:Lerp(barvaUtoku(u.id, druh), if vybrana then 0.3 else 0.21)
+		k.t.BackgroundColor3 = if slaby then barva:Lerp(Styl.VYPNUTA, 0.6) else barva
+		k.stitek.BackgroundColor3 = if veSlotu then Styl.ZELENA elseif ma > 0 then Styl.VYLEPSENI else Styl.DRAHA
 		k.stitekText.Text = if veSlotu then T.vSouboji elseif ma > 0 then T.umi elseif slaby then T.uroven(u.od) else T.nauc
 		k.stitekText.Size = UDim2.fromOffset(if ma > 0 then KartaUtoku.MALA_W - 62 else KartaUtoku.MALA_W - 16, 18)
 		for i, f in p.pecky do
 			f.Visible = ma > 0
-			f.BackgroundColor3 = if i <= ma then Styl.ZLATA else Styl.INK
+			f.BackgroundColor3 = if i <= ma then Styl.ZLATA else Styl.DRAHA
 		end
-		k.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
+		k.obtah.Color = if vybrana then Styl.VYBER else Styl.OKRAJ
 		k.obtah.Thickness = if vybrana then 3 else 2
 	end
 
@@ -283,11 +283,11 @@ local function postavit()
 		sl.znak.Visible = plny
 		sl.b.t.Active = plny and (vymena == nil or i > 2)
 		sl.jmeno.Text = if plny then KartaUtoku.jmeno(sl.id) else T.prazdny
-		sl.b.t.BackgroundColor3 = if plny then Styl.KARTA:Lerp(barvaUtoku(sl.id, druh), 0.6) else Styl.VYPNUTA
+		sl.b.t.BackgroundColor3 = if plny then Styl.KARTA:Lerp(barvaUtoku(sl.id, druh), 0.21) else Styl.VYPNUTA
 		if plny then
 			Obrazky.nastav(sl.znak, KartaUtoku.znak(sl.id, druh))
 		end
-		sl.b.obtah.Color = if plny and vymena == nil and sl.id == vybranyUtok then Styl.ZLATA else Styl.INK
+		sl.b.obtah.Color = if plny and vymena == nil and sl.id == vybranyUtok then Styl.VYBER else Styl.OKRAJ
 	end
 
 	-- Cisla utoku: ted, a kdyz ho hrac umi a jde vylepsit, i po vylepseni
@@ -306,7 +306,7 @@ local function postavit()
 			local prvni, druhe = format(a), if b then format(b) else nil
 			local lepsi = druhe ~= nil and druhe ~= prvni
 			v.cislo.Text = if lepsi then `{prvni} → {druhe}` else prvni
-			v.cislo.TextColor3 = if lepsi then hex("9BF0B4") else Styl.KREM
+			v.cislo.TextColor3 = if lepsi then hex("9BF0B4") else Styl.TEXT
 		end
 		local function cele(n: number): string
 			return tostring(math.max(1, math.floor(n)))
@@ -351,7 +351,7 @@ local function postavit()
 		local veSlotu = table.find(tvor.sloty or {}, id) ~= nil
 		utokJmeno.Text = KartaUtoku.jmeno(id)
 		local barva = barvaUtoku(id, druh)
-		Scenka.prechod(detail, Styl.KARTA:Lerp(barva, 0.5), Styl.VNITREK:Lerp(barva, 0.14))
+		Scenka.prechod(detail, Styl.KARTA:Lerp(barva, 0.17), Styl.VNITREK:Lerp(barva, 0.14))
 		local zivel: Druhy.Element? = if u then u.zivel elseif id == "element" then druh.elementy[1] else nil
 		utokZivel.Visible = zivel ~= nil
 		obecny.Visible = u ~= nil and zivel == nil
@@ -371,7 +371,7 @@ local function postavit()
 			local videt = kolik > 0 and not chybiLevel and not zaJeskyni and vymena ~= id
 			c.znak.Visible, c.text.Visible = videt, videt
 			c.text.Text = Styl.sCarkami(kolik)
-			c.text.TextColor3 = if mam[i] >= kolik then Styl.KREM else Styl.CHYBI
+			c.text.TextColor3 = if mam[i] >= kolik then Styl.TEXT else Styl.CHYBI
 			dost = dost and mam[i] >= kolik
 		end
 		if not u then
@@ -442,7 +442,7 @@ local function postavit()
 			if klic ~= predvadi then
 				predvadi = klic
 				local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-				Scenka.prechod(jeviste, barva:Lerp(Styl.INK, 0.35), barva:Lerp(BILA, 0.45))
+				Scenka.prechod(jeviste, barva:Lerp(BILA, 0.75), barva:Lerp(BILA, 0.35))
 				ukazka.ukaz(tvor.druh, Druhy.faze(tvor.level), tvor.level, vybranyUtok, uroven, tvor.trenink)
 			end
 		elseif predvadi ~= "" then
@@ -500,7 +500,7 @@ local function postavit()
 			ukazka.krok(dt)
 			if vymena then
 				for i = 3, #sloty do
-					sloty[i].b.obtah.Color = if sloty[i].id ~= "" and os.clock() * 2 % 1 < 0.6 then Styl.ZLATA else Styl.INK
+					sloty[i].b.obtah.Color = if sloty[i].id ~= "" and os.clock() * 2 % 1 < 0.6 then Styl.ZLATA else Styl.OKRAJ
 				end
 			end
 		end)

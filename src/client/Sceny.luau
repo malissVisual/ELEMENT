@@ -24,7 +24,7 @@ local STUDIO = RunService:IsStudio()
 Sceny.BILA = Color3.fromRGB(255, 255, 255)
 Sceny.ZLATA = Color3.fromRGB(255, 214, 92)
 Sceny.TMAVA = Color3.fromRGB(21, 36, 61)
-Sceny.FONT = Font.new("rbxasset://fonts/families/FredokaOne.json")
+Sceny.FONT = Styl.PISMO
 
 -- Rychle na zacatku, pomalu ke konci
 function Sceny.ven(u: number): number
@@ -180,7 +180,7 @@ function Sceny.preskoceni(jmeno: string, naKlik: () -> ()): ScreenGui?
 	local gui = Instance.new("ScreenGui")
 	gui.Name = jmeno
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- pruhy az ke kraji i pod vyrezem telefonu
 	gui.DisplayOrder = 40
 	local plocha = Instance.new("TextButton")
 	plocha.Name = "Skip"
@@ -830,14 +830,14 @@ function Sceny.napsat(f: Film?, t: Titulek)
 	if t.maly then
 		radek("Small", t.maly, 26, 24, Styl.ZLATA, 1)
 	end
-	radek("Big", t.velky, 54, 52, t.barva or Styl.KREM, 2)
+	radek("Big", t.velky, 54, 52, t.barva or Styl.BILA, 2)
 	local stitek = t.stitek
 	if stitek then
 		local karta = Styl.ram(ram, "Plate", 0, 0, 150, 32, stitek.barva, 10)
 		karta.LayoutOrder = 3
 		karta.ZIndex = 3
-		Styl.obtah(karta, Styl.INK, 3)
-		local napis = Styl.text(karta, "Value", 8, 3, 134, 26, 21, Styl.KREM)
+		Styl.obtah(karta, Styl.OKRAJ, 3)
+		local napis = Styl.text(karta, "Value", 8, 3, 134, 26, 21, Styl.TEXT)
 		napis.ZIndex = 4
 		napis.Text = stitek.text
 		local obrys = Instance.new("UIStroke")
@@ -846,7 +846,7 @@ function Sceny.napsat(f: Film?, t: Titulek)
 		obrys.Parent = napis
 	end
 	if t.pod then
-		radek("Below", t.pod, 24, 21, Styl.KREM, 4)
+		radek("Below", t.pod, 24, 21, Styl.BILA, 4)
 	end
 	local srovnani = t.srovnani
 	if srovnani then
@@ -857,7 +857,7 @@ function Sceny.napsat(f: Film?, t: Titulek)
 			local cip = Styl.ram(rada, c.klic, 0, 0, 304, 50, Styl.PANEL, 12)
 			cip.LayoutOrder = i
 			cip.ZIndex = 3
-			Styl.obtah(cip, Styl.INK, 3)
+			Styl.obtah(cip, Styl.OKRAJ, 3)
 			Styl.rada(cip, 7)
 			Styl.znak(cip, c.klic, 34, 1)
 			local function slovo(jmeno: string, text: string, velikost: number, barva: Color3, poradi: number): TextLabel
@@ -867,7 +867,7 @@ function Sceny.napsat(f: Film?, t: Titulek)
 				return napis
 			end
 			slovo("Name", c.popis, 18, Styl.TLUMENA, 2)
-			slovo("Before", Styl.sCarkami(c.od), 21, Styl.KREM, 3)
+			slovo("Before", Styl.sCarkami(c.od), 21, Styl.BILA, 3)
 			slovo("Arrow", "→", 20, Styl.TLUMENA, 4)
 			local nove = slovo("After", Styl.sCarkami(c.od), 28, Styl.ZLATA, 5)
 			table.insert(f.cisla, { napis = nove, od = c.od, na = c.na, kdy = f.t + 0.3 })

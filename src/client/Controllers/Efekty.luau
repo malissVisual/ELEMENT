@@ -92,10 +92,9 @@ local function cislo(misto: Vector3, text: string, barva: Color3, _sirka: number
 	stitek.MaxDistance = 140
 	stitek.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	stitek.Adornee = dil
-	local f = Styl.ram(stitek, "Chip", 4, 10, w, h, Styl.PANEL:Lerp(barva, 0.6), 10)
-	Styl.vystupky(f, barva, w, math.max(2, math.floor(w / 34)))
-	Styl.plastika(f, h, 5)
-	Styl.obtah(f, Styl.INK, 2)
+	local f = Styl.ram(stitek, "Chip", 4, 10, w, h, Styl.PANEL:Lerp(barva, 0.21), 10)
+	Styl.stin(f)
+	Styl.obtah(f, Styl.OKRAJ, 2)
 	if obrazek then
 		Obrazky.ikona(f, obrazek, UDim2.fromOffset(21, (h - 5) / 2), 25)
 	end

@@ -130,7 +130,7 @@ local function novaBublina(postava: Model, p: Pravidla.Pozdrav, trva: number): B
 	local roh = Instance.new("UICorner")
 	roh.CornerRadius = UDim.new(0.3, 0)
 	roh.Parent = kruh
-	Styl.obtah(kruh, Styl.INK, 2.5)
+	Styl.obtah(kruh, Styl.OKRAJ, 2.5)
 	Obrazky.ikona(kruh, p.ikona, UDim2.fromScale(0.5, 0.5), 10).Size = UDim2.fromScale(0.74, 0.74)
 	g.Parent = vrstva
 	TweenService:Create(kruh, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(0.86, 0.86) }):Play()
@@ -422,15 +422,16 @@ function Pozdravy.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = plocha
-	local tl = Styl.tlacitko(gui, "Greet", 0, 0, 58, 58, BARVA, 18, "Mavani", 38)
+	local tl = Styl.tlacitko(gui, "Greet", 0, 0, 58, 58, Styl.PANEL, 18, "Mavani", 38)
+	Styl.zaoblit(tl.t, 29)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	tl.napis.Visible = false
 	local mera = Instance.new("UIScale")
 	mera.Parent = tl.t
-	local klavesa = Styl.ram(tl.t, "Key", -7, 38, 24, 24, Styl.KREM, 7)
+	local klavesa = Styl.ram(tl.t, "Key", -7, 38, 24, 24, Styl.BILA, 7)
 	klavesa.ZIndex = 3
-	Styl.obtah(klavesa, Styl.INK, 2)
+	Styl.obtah(klavesa, Styl.OKRAJ, 2)
 	Styl.text(klavesa, "Text", 0, 0, 24, 23, 17, Styl.INK).Text = "G"
 	-- Vyzva k placnuti vlevo od tlacitka, taky jde zmacknout
 	local bublina = Instance.new("TextButton")
@@ -447,7 +448,7 @@ function Pozdravy.start()
 	bublina.Visible = false
 	bublina.Parent = gui
 	Styl.zaoblit(bublina, 13)
-	Styl.obtah(bublina, Styl.INK, 2.5)
+	Styl.obtah(bublina, Styl.OKRAJ, 2.5)
 	local kraj = Instance.new("UIPadding")
 	kraj.PaddingLeft, kraj.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
 	kraj.Parent = bublina

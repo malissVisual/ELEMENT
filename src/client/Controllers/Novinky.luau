@@ -46,8 +46,8 @@ function Novinky.start()
 	-- Jeviste s nazvem verze, pod nim listovani
 	local scena = Styl.ram(okno.panel, "Stage", 16, 60, 330, 268, Color3.new(1, 1, 1), 12)
 	scena.ClipsDescendants = true
-	Styl.obtah(scena, Styl.INK, 4)
-	local stitek = Styl.ram(scena, "Caption", 10, 224, 310, 34, Styl.INK, 11)
+	Styl.obtah(scena, Styl.OKRAJ, 4)
+	local stitek = Styl.ram(scena, "Caption", 10, 224, 310, 34, Styl.DRAHA, 11)
 	stitek.BackgroundTransparency = 0.15
 	stitek.ZIndex = 5
 	local stitekText = Styl.text(stitek, "Text", 8, 3, 294, 28, 20, Styl.ZLATA)
@@ -59,10 +59,10 @@ function Novinky.start()
 	local novejsi = Styl.tlacitko(okno.panel, "Newer", 296, 340, 50, 46, Styl.MODRA, 24)
 	novejsi.napis.Text = ">"
 	local listovani = Styl.ram(okno.panel, "Version", 74, 340, 214, 46, Styl.VNITREK, 12)
-	Styl.obtah(listovani, Styl.INK, 2)
+	Styl.obtah(listovani, Styl.OKRAJ, 2)
 	local jmenoVerze = Styl.text(listovani, "Name", 6, 2, 202, 25, 20, Styl.ZLATA)
 	Styl.obrys(jmenoVerze, 2)
-	local cisloVerze = Styl.text(listovani, "Number", 6, 26, 202, 18, 15, Styl.KREM)
+	local cisloVerze = Styl.text(listovani, "Number", 6, 26, 202, 18, 15, Styl.TEXT)
 
 	local posuv = Instance.new("ScrollingFrame")
 	posuv.Name = "List"
@@ -91,13 +91,12 @@ function Novinky.start()
 		t.Size = UDim2.fromOffset(KARTA_W, KARTA_H)
 		t.Parent = posuv
 		Styl.zaoblit(t, 13)
-		local okraj = Styl.obtah(t, Styl.INK, 2)
+		local okraj = Styl.obtah(t, Styl.OKRAJ, 2)
 		local kostka = Styl.ram(t, "Tile", 9, 11, 54, 54, Styl.PANEL, 12)
-		Styl.plastika(kostka, 54, 5)
-		Styl.obtah(kostka, Styl.INK, 2)
-		local nazev = Styl.text(t, "Title", 74, 5, 294, 26, 21, Styl.KREM, Enum.TextXAlignment.Left)
+		Styl.obtah(kostka, Styl.OKRAJ, 2)
+		local nazev = Styl.text(t, "Title", 74, 5, 294, 26, 21, Styl.TEXT, Enum.TextXAlignment.Left)
 		Styl.obrys(nazev, 2)
-		local popis = Styl.text(t, "Text", 74, 32, 294, 38, 16, Styl.KREM, Enum.TextXAlignment.Left)
+		local popis = Styl.text(t, "Text", 74, 32, 294, 38, 16, Styl.TEXT, Enum.TextXAlignment.Left)
 		popis.TextWrapped = true
 		Styl.obrys(popis, 1.4)
 		popis.TextYAlignment = Enum.TextYAlignment.Top
@@ -127,10 +126,10 @@ function Novinky.start()
 			local jeji = vydani.zmeny[k]
 			if jeji then
 				local barva = barvaZmeny(jeji.ikona, k)
-				Scenka.prechod(karta.t, Styl.KARTA:Lerp(barva, if k == i then 0.75 else 0.45), Styl.VNITREK:Lerp(barva, if k == i then 0.4 else 0.14))
+				Scenka.prechod(karta.t, Styl.KARTA:Lerp(barva, if k == i then 0.26 else 0.16), Styl.VNITREK:Lerp(barva, if k == i then 0.4 else 0.14))
 				karta.kostka.BackgroundColor3 = barva
 			end
-			karta.okraj.Color = if k == i then Styl.ZLATA else Styl.INK
+			karta.okraj.Color = if k == i then Styl.VYBER else Styl.OKRAJ
 			karta.okraj.Thickness = if k == i then 3 else 2
 		end
 	end
@@ -186,7 +185,8 @@ function Novinky.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL:Lerp(Styl.AKCENT.Kniha, 0.9), 18, "Kniha", 38)
+	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL, 18, "Kniha", 38)
+	Styl.zaoblit(tl.t, 29)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	local mera = Instance.new("UIScale")

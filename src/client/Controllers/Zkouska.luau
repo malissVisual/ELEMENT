@@ -56,7 +56,7 @@ function Zkouska.start()
 		t.Text = text
 		t.Size = velikost
 		t.BackgroundColor3 = barva
-		t.TextColor3 = Styl.KREM
+		t.TextColor3 = Styl.TEXT
 		t.FontFace = Styl.PISMO
 		t.TextSize = 15
 		t.Parent = rodic

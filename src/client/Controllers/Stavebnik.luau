@@ -378,14 +378,12 @@ local function postup(slozka: Folder, kde: Vector3, nova: boolean, uroven: numbe
 	local barva = if nova then Styl.ZLATA else Styl.VYLEPSENI
 	local g = tabule(slozka, kde, "BuildProgress", W + 8, H + 14, TABULKA)
 	local f = Styl.ram(g, "Panel", 4, 10, W, H, Styl.PANEL, 8)
-	Styl.obtah(f, Styl.INK, 2)
-	Styl.vystupky(f, Styl.PANEL, W, 4)
-	local t = Styl.text(f, "Title", 10, 6, W - 74, 22, 16, Styl.KREM, Enum.TextXAlignment.Left)
+	Styl.obtah(f, Styl.OKRAJ, 2)
+	local t = Styl.text(f, "Title", 10, 6, W - 74, 22, 16, Styl.TEXT, Enum.TextXAlignment.Left)
 	t.Text = if nova then Texty.STAVENISTE.stavi elseif co then Texty.VYBAVA[co] else Texty.STAVENISTE.uroven(uroven + 1)
 	local cas = Styl.text(f, "Time", W - 66, 6, 56, 22, 16, barva, Enum.TextXAlignment.Right)
-	local zlabek = Styl.ram(f, "Track", 10, 34, W - 20, 17, Styl.INK, 5)
+	local zlabek = Styl.ram(f, "Track", 10, 34, W - 20, 17, Styl.DRAHA, 5)
 	local pruh = Styl.ram(zlabek, "Fill", 2, 2, 13, 13, if nova then Styl.ZALOZKA else barva, 4)
-	Styl.plastika(pruh, 13, 3)
 	return g, pruh, cas
 end
 
@@ -408,9 +406,8 @@ local function napisUrovne(kde: Vector3, uroven: number, co: string?)
 		local cislice = tonumber(znak) ~= nil
 		local f = Styl.ram(g, "Brick", 4 + (i - 1) * (W + MEZERA) + W / 2, 14 + H / 2, W, H, if cislice then Styl.ZALOZKA else Styl.VYLEPSENI, 6)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		Styl.obtah(f, Styl.INK, 2)
-		Styl.vystupky(f, f.BackgroundColor3, W, 1)
-		Styl.plastika(f, H, 5)
+		Styl.obtah(f, Styl.OKRAJ, 2)
+		Styl.stin(f)
 		local t = Styl.text(f, "Letter", 0, 2, W, H - 8, 26)
 		t.Text = znak
 		Styl.obrys(t, 2)

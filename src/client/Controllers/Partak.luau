@@ -171,14 +171,14 @@ local function podoba(druh: string, krok: number, faze: number, napis: string, m
 		deska.Position = UDim2.fromScale(0.5, 1)
 		deska.Size = UDim2.fromOffset(0, if moje then 28 else 22)
 		deska.AutomaticSize = Enum.AutomaticSize.X
-		deska.BackgroundColor3 = if popis then Styl.PANEL:Lerp(Druhy.BARVY_ELEMENTU[popis.elementy[1]], 0.3) else Styl.PANEL
+		deska.BackgroundColor3 = if popis then Styl.PANEL:Lerp(Druhy.BARVY_ELEMENTU[popis.elementy[1]], 0.1) else Styl.PANEL
 		deska.BorderSizePixel = 0
 		deska.Parent = tabule
 		Styl.zaoblit(deska, 7)
 		local obtah = Instance.new("UIStroke")
 		obtah.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		obtah.Thickness = 2
-		obtah.Color = Styl.INK
+		obtah.Color = Styl.OKRAJ
 		obtah.Parent = deska
 		local text = Instance.new("TextLabel")
 		text.Size = UDim2.fromOffset(0, 20)
@@ -186,7 +186,7 @@ local function podoba(druh: string, krok: number, faze: number, napis: string, m
 		text.BackgroundTransparency = 1
 		text.FontFace = Sceny.FONT
 		text.TextSize = 14
-		text.TextColor3 = Styl.KREM
+		text.TextColor3 = Styl.TEXT
 		text.Text = napis
 		text.Parent = deska
 		local okraj = Instance.new("UIPadding")
@@ -199,7 +199,7 @@ local function podoba(druh: string, krok: number, faze: number, napis: string, m
 			pruh.AnchorPoint = Vector2.new(0.5, 0)
 			pruh.Position = UDim2.new(0.5, 0, 0, 20)
 			pruh.Size = UDim2.new(1, 0, 0, 4)
-			pruh.BackgroundColor3 = Sceny.TMAVA
+			pruh.BackgroundColor3 = Styl.DRAHA
 			pruh.BorderSizePixel = 0
 			pruh.Parent = deska
 			local kulate = Instance.new("UICorner")

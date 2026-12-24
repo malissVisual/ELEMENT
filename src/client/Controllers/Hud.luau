@@ -78,7 +78,7 @@ type Stav = {
 
 local Rady = Texty.RADY -- kratke rady (client/HudRada)
 local hrac = Players.LocalPlayer
-local FONT = Font.fromEnum(Enum.Font.FredokaOne)
+local FONT = Styl.PISMO
 local ZELENA = Styl.ZELENA
 
 local stav: Stav? = nil
@@ -113,6 +113,7 @@ local function text(rodic: Instance, velikost: number, zarovnani: Enum.TextXAlig
 	napis.TextXAlignment = zarovnani or Enum.TextXAlignment.Center
 	napis.Text = ""
 	napis.Parent = rodic
+	Styl.citelny(napis, velikost)
 	return napis
 end
 
@@ -125,7 +126,8 @@ local function tlacitko(rodic: Instance, popis: string, barva: Color3): TextButt
 	t.Text = popis
 	t.AutoButtonColor = true
 	t.Parent = rodic
-	zaoblit(t, 12)
+	zaoblit(t, 22)
+	Styl.citelny(t, 22)
 	return t
 end
 
@@ -403,22 +405,12 @@ local function postavitZlato(gui: Frame)
 	local function jeVidet(): boolean
 		return gui.Visible and vrstva ~= nil and vrstva:IsA("ScreenGui") and vrstva.Enabled and not Okna.zakryva()
 	end
-	-- Jedna lista pro vsechny meny: bez gemu je kratsi
-	local listaMen = Styl.ram(gui, "Currencies", 16, 12, 272, 46, Styl.PANEL, 15)
-	listaMen.ZIndex = 0
-	Styl.plastika(listaMen, 46, 5)
-	Styl.obtah(listaMen, Styl.INK, 2)
-	local mince = HudMena.pocitadlo(gui, { jmeno = "Zlato", obrazek = "Zlato", x = 16, sirka = 150, barva = Styl.ZLATA, zkratit = 1000000 }, jeVidet)
-	local jidlo = HudMena.pocitadlo(gui, { jmeno = "Jidlo", obrazek = "bobule", x = 166, sirka = 122, barva = Styl.KREM, zkratit = 100000 }, jeVidet)
-	local gemy = HudMena.pocitadlo(gui, { jmeno = "Gemy", obrazek = "Gemy", x = 288, sirka = 104, barva = Styl.TYRKYS, zkratit = 10000 }, jeVidet)
+	local mince = HudMena.pocitadlo(gui, { jmeno = "Zlato", obrazek = "Zlato", x = 16, sirka = 146, barva = Styl.ZLATA, zkratit = 1000000 }, jeVidet)
+	local jidlo = HudMena.pocitadlo(gui, { jmeno = "Jidlo", obrazek = "bobule", x = 170, sirka = 122, barva = Styl.AKCENT.bobule, zkratit = 100000 }, jeVidet)
+	local gemy = HudMena.pocitadlo(gui, { jmeno = "Gemy", obrazek = "Gemy", x = 300, sirka = 104, barva = Styl.TYRKYS, zkratit = 10000 }, jeVidet)
 	local gemyKarta = gui:FindFirstChild("Gemy") :: Frame?
 	if gemyKarta then
 		gemyKarta.Visible = Gemy.videt()
-		local function srovnat()
-			listaMen.Size = UDim2.fromOffset(if gemyKarta.Visible then 376 else 272, 46)
-		end
-		gemyKarta:GetPropertyChangedSignal("Visible"):Connect(srovnat)
-		srovnat()
 	end
 	local function obnovit()
 		-- Nez server nacte profil, atributy nejsou: desticka by jinak od nuly "vydelala" cele jmeni
@@ -467,8 +459,7 @@ local function postavitZlato(gui: Frame)
 	vyber.Size = UDim2.fromOffset(150, 44)
 	Styl.nastred(vyber)
 	vyber.Visible = false
-	Styl.plastika(vyber, 44, 5)
-	Styl.obtah(vyber, Styl.INK, 2.5)
+	Styl.stin(vyber)
 	-- Napis je vlastni prvek: prechod tlacitka by obarvil i jeho text. Nizky, aby se castka nezalomila.
 	local vyberNapis = Styl.text(vyber, "Caption", 8, 6, 134, 28, 21)
 	Styl.obrys(vyberNapis, 1.8)
@@ -847,12 +838,9 @@ function Hud.start()
 	cesta.Size = UDim2.fromOffset(136, 46)
 	cesta.TextSize = 21
 	local lod = Obrazky.vedle(cesta, "Pristav", 32)
-	lod.Position -= UDim2.fromOffset(0, 2) -- stred plochy nad hranou kostky
-	Styl.plastika(cesta, 46, 5)
-	Styl.obtah(cesta, Styl.INK, 2.5)
+	Styl.stin(cesta)
 	local cestaNapis = cesta:FindFirstChild("Caption")
 	if cestaNapis and cestaNapis:IsA("TextLabel") then
-		cestaNapis.Position -= UDim2.fromOffset(0, 2)
 		Styl.obrys(cestaNapis, 1.8)
 	end
 	-- Mimo vlastni souostrovi (molo, navsteva) vede tlacitko domu
@@ -867,7 +855,7 @@ function Hud.start()
 		cesta.Visible = not Okna.jeOtevrene() and (Odemceni.ma("Pristav") or not jsemDoma()) -- domu se jde vratit vzdycky
 		cesta.Text = if jsemDoma() then Texty.PRISTAV else Texty.DOMU
 		Obrazky.nastav(lod, if jsemDoma() then "Pristav" else "Domu")
-		cesta.BackgroundColor3 = if jsemDoma() then Styl.AKCENT.Pristav else Styl.AKCENT.Fajfka
+		cesta.BackgroundColor3 = if jsemDoma() then Styl.PANEL else Styl.ZELENA
 	end)
 
 	-- Citace splneni: rada (Texty.RADY) jmenuje ten, ktery vzroste, kdyz ji hrac splni

@@ -18,7 +18,7 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Pisen = {}
 
 local hrac = Players.LocalPlayer
-local FONT = Font.fromEnum(Enum.Font.FredokaOne)
+local FONT = Styl.PISMO
 
 -- Zvuky z knihovny Roblox (Pro Sound Effects). Hlas 1 = vedouci, 2 = druhy hrac, 3 = vodni kolo, 0 = spatna deska.
 local HLASY: { [number]: { zvuk: string, hlasitost: number } } = {
@@ -95,7 +95,7 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 	otevrit.BackgroundColor3 = Styl.PANEL
 	otevrit.FontFace = FONT
 	otevrit.TextSize = 17
-	otevrit.TextColor3 = Styl.KREM
+	otevrit.TextColor3 = Styl.TEXT
 	otevrit.Visible = false
 	otevrit.Parent = plochaHudu
 	zaoblit(otevrit, 12)

@@ -72,8 +72,8 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 	local jmeno = Styl.text(jeviste, "Name", 14, 209, 200, 32, 25, nil, Enum.TextXAlignment.Left)
 	Styl.obrys(jmeno, 2.4)
 	local zivel = Obrazky.misto(jeviste, UDim2.fromOffset(236, 225), 28)
-	local cas = Styl.cip(jeviste, "HatchTime", 12, 246, 116, 30, Styl.INK, "Cas", 18)
-	local prijem = Styl.cip(jeviste, "Income", 136, 246, 116, 30, Styl.INK, "Zlato", 18)
+	local cas = Styl.cip(jeviste, "HatchTime", 12, 246, 116, 30, Styl.DRAHA, "Cas", 18)
+	local prijem = Styl.cip(jeviste, "Income", 136, 246, 116, 30, Styl.DRAHA, "Zlato", 18)
 	for _, udaj in { cas, prijem } do
 		(udaj.Parent :: Frame).BackgroundTransparency = 0.35
 	end
@@ -102,7 +102,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		b.Parent = panel
 		Styl.nastred(b)
 		Styl.zaoblit(b, 14)
-		local obtah = Styl.obtah(b, Styl.INK, 2)
+		local obtah = Styl.obtah(b, Styl.OKRAJ, 2)
 		b.MouseEnter:Connect(function()
 			b.ZIndex = 3
 			Styl.poskocit(b, 1.04)
@@ -112,7 +112,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		end)
 		local podklad = Styl.ram(b, "Plate", 7, 7, 98, 104, nil, 10)
 		podklad.BackgroundTransparency = 0
-		Scenka.prechod(podklad, barva:Lerp(BILA, 0.3), barva:Lerp(Styl.INK, 0.5))
+		Scenka.prechod(podklad, barva:Lerp(BILA, 0.75), barva:Lerp(BILA, 0.45))
 		local mazlicek = Obrazky.misto(b, UDim2.fromOffset(70, 46), 92)
 		Obrazky.portret(mazlicek, druh.id, false, 1)
 		local vejce = Obrazky.misto(b, UDim2.fromOffset(38, 78), 74)
@@ -123,7 +123,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		popis.ZIndex = 4
 		Styl.obrys(popis, 2.2)
 		popis.Text = druh.jmeno
-		local cena = Styl.cip(b, "Price", 113, 70, 102, 38, Styl.INK, "Zlato", 22);
+		local cena = Styl.cip(b, "Price", 113, 70, 102, 38, Styl.DRAHA, "Zlato", 22);
 		(cena.Parent :: Frame).BackgroundTransparency = 0.25
 		cena.Text = tostring(druh.cenaVejce)
 		table.insert(karty, { b = b, obtah = obtah, vejce = vejce, cena = cena, druh = druh, barva = barva })
@@ -149,7 +149,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		b.BorderSizePixel = 0
 		b.Parent = pas
 		Styl.zaoblit(b, 13)
-		local obtah = Styl.obtah(b, Styl.INK, 2)
+		local obtah = Styl.obtah(b, Styl.OKRAJ, 2)
 		local obrazek = Obrazky.misto(b, UDim2.fromOffset(32, 34), 52)
 		local napis = Styl.text(b, "State", 60, 14, 78, 40, 20)
 		Styl.obrys(napis, 2)
@@ -198,13 +198,13 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			herec = Scenka.tvor(pohled, druh.id, 1, 2.9)
 			vejceNaPultu = Scenka.vejce(pohled, druh.id, 2.7)
 			local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-			Scenka.prechod(nebe, barva:Lerp(BILA, 0.18), barva:Lerp(Styl.INK, 0.45))
-			Scenka.prechod(jeviste, Styl.KARTA:Lerp(barva, 0.55), Styl.VNITREK:Lerp(barva, 0.18))
+			Scenka.prechod(nebe, barva:Lerp(BILA, 0.75), barva:Lerp(BILA, 0.4))
+			Scenka.prechod(jeviste, Styl.KARTA:Lerp(barva, 0.19), Styl.VNITREK:Lerp(barva, 0.18))
 			ramJeviste.Color = barva:Lerp(Styl.PANEL, 0.25)
 			-- Vybrana karta sviti naplno, ostatni jsou tlumenejsi
 			for _, k in karty do
 				local ma = k.druh.id == druh.id
-				Scenka.prechod(k.b, Styl.KARTA:Lerp(k.barva, if ma then 0.95 else 0.7), Styl.VNITREK:Lerp(k.barva, if ma then 0.5 else 0.25))
+				Scenka.prechod(k.b, Styl.KARTA:Lerp(k.barva, if ma then 0.3 else 0.12), Styl.VNITREK:Lerp(k.barva, if ma then 0.4 else 0.2))
 			end
 			jmeno.Text = druh.jmeno
 			Obrazky.nastav(zivel, druh.elementy[1])
@@ -213,9 +213,9 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		end
 		for _, k in karty do
 			local ma = k.druh.id == vybrany
-			k.obtah.Color = if ma then Styl.ZLATA else Styl.INK
+			k.obtah.Color = if ma then Styl.VYBER else Styl.OKRAJ
 			k.obtah.Thickness = if ma then 4 else 2
-			k.cena.TextColor3 = if mam >= (k.druh.cenaVejce or 0) then Styl.KREM else Styl.CHYBI
+			k.cena.TextColor3 = if mam >= (k.druh.cenaVejce or 0) then Styl.TEXT else Styl.CHYBI
 		end
 		-- Tlacitko vzdy rekne, co chybi, a zavede hrace tam, kde to napravi
 		local cena = druh.cenaVejce or 0
@@ -237,7 +237,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			Styl.zapnout(koupit, mam >= cena, Styl.ZELENA)
 		end
 		koupit.napis.TextSize = if duvod == "koupit" then 23 else 18
-		koupit.napis.TextColor3 = if duvod == "koupit" and mam < cena then Styl.CHYBI else Styl.KREM
+		koupit.napis.TextColor3 = if duvod == "koupit" and mam < cena then Styl.CHYBI else Styl.TEXT
 
 		local hnizd = sluzby.pocetHnizd()
 		for n, m in mista do
@@ -245,7 +245,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			local hotove = id ~= nil and zbyva == 0
 			m.akce.t.Visible = hotove
 			m.napis.Visible = not hotove
-			m.obtah.Color = if hotove then Styl.ZLATA else Styl.INK
+			m.obtah.Color = if hotove then Styl.ZLATA else Styl.OKRAJ
 			local zamcene = id == nil and n > hnizd
 			local podklad = id or (if zamcene then "zamek" else "prazdne")
 			if podklad ~= m.podklad then
@@ -253,12 +253,12 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 				local v = if id then Druhy.najit(id) else nil
 				local barva = if v then Druhy.BARVY_ELEMENTU[v.elementy[1]] else Styl.AKCENT.Hrad
 				local sila = if v then 1 elseif zamcene then 0 else 0.45
-				Scenka.prechod(m.b, Styl.KARTA:Lerp(barva, 0.75 * sila), Styl.VNITREK:Lerp(barva, 0.28 * sila))
+				Scenka.prechod(m.b, Styl.KARTA:Lerp(barva, 0.26 * sila), Styl.VNITREK:Lerp(barva, 0.28 * sila))
 			end
 			if id then
 				Obrazky.portret(m.obrazek, id, true)
 				m.napis.Text = Texty.casLihnuti(zbyva or 0)
-				m.napis.TextColor3 = Styl.KREM
+				m.napis.TextColor3 = Styl.TEXT
 			else
 				Obrazky.nastav(m.obrazek, if zamcene then "Zamek" else "Hnizdo")
 				m.napis.Text = if zamcene then Texty.HNIZDO_ZAMCENE else Texty.HNIZDO_PRAZDNE

@@ -32,7 +32,7 @@ function PraniMazlicka.doUrovne(level: number, xp: number, jidlo: number): (stri
 		return Texty.petsChybiJidlo(Styl.kratce(davka - jidlo)), Styl.TLUMENA
 	end
 	local hodu = Druhy.zbyvaHodu(level, xp)
-	return Texty.petsDavek(hodu, level + 1), if hodu == 1 then Styl.ZLATA else Styl.KREM
+	return Texty.petsDavek(hodu, level + 1), if hodu == 1 then Styl.ZLATA else Styl.BILA
 end
 
 return PraniMazlicka

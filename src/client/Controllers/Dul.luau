@@ -212,7 +212,7 @@ function Dul.start()
 						napis.Text = if davek > 0
 							then Texty.DUL.hotovo(davek, Pravidla.ZASOBA)
 							else Texty.DUL.dalsi(math.max(0, math.ceil(dalsi - workspace:GetServerTimeNow())))
-						napis.TextColor3 = if davek > 0 then Styl.ZLATA else Styl.KREM
+						napis.TextColor3 = if davek > 0 then Styl.ZLATA else Styl.TEXT
 					end
 				end
 			end

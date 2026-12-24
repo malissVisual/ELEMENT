@@ -72,11 +72,10 @@ function KrmeniCesta.postavit(rodic: GuiObject, x: number, y: number, sirka: num
 		local ram = Styl.ram(plocha, "Level" .. i, kde, 0, w, H, Styl.KARTA, 10)
 		Styl.nastred(ram)
 		ram.ClipsDescendants = false
-		local obtah = Styl.obtah(ram, Styl.INK, 2)
+		local obtah = Styl.obtah(ram, Styl.OKRAJ, 2)
 		local napln = Styl.ram(ram, "Fill", 0, 0, w, 0, Styl.ZELENA, 10)
 		napln.AnchorPoint = Vector2.new(0, 1)
 		napln.Position = UDim2.new(0, 0, 1, 0)
-		Styl.plastika(ram, H, 5)
 		local titul = Styl.text(ram, "Title", 4, 3, w - 8, 22, 18)
 		titul.ZIndex = 3
 		Styl.obrys(titul, 2)
@@ -91,7 +90,7 @@ function KrmeniCesta.postavit(rodic: GuiObject, x: number, y: number, sirka: num
 			rada.ZIndex = 3
 			Styl.rada(rada, 2, if f then Enum.HorizontalAlignment.Left else nil)
 			Styl.znak(rada, radek.ikona, 16, 1)
-			local t = Styl.volnyText(rada, "Value", 20, 15, Styl.KREM, 2)
+			local t = Styl.volnyText(rada, "Value", 20, 15, Styl.TEXT, 2)
 			Styl.obrys(t, 1.4)
 			radky[r] = t
 		end
@@ -145,15 +144,15 @@ function KrmeniCesta.postavit(rodic: GuiObject, x: number, y: number, sirka: num
 			local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
 			for i, k in kostky do
 				local hotova, dalsi = i < level, i == level + 1
-				k.ram.BackgroundColor3 = if i == level then Styl.ZALOZKA elseif hotova then Styl.KARTA:Lerp(barva, 0.6) elseif dalsi then Styl.VYBRANA else Styl.VNITREK
-				k.obtah.Color = if i == level then Styl.ZLATA elseif dalsi then Styl.KREM else Styl.INK
+				k.ram.BackgroundColor3 = if i == level then Styl.ZALOZKA elseif hotova then Styl.KARTA:Lerp(barva, 0.21) elseif dalsi then Styl.VYBRANA else Styl.VNITREK
+				k.obtah.Color = if i == level then Styl.ZLATA elseif dalsi then Styl.BILA else Styl.OKRAJ
 				k.obtah.Thickness = if i == level then 3 else 2
 				k.obtah.Transparency = 0
 				k.fajfka.Visible = hotova
 				k.napln.Visible = dalsi
-				k.titul.TextColor3 = if i <= level + 1 then Styl.KREM else Styl.TLUMENA
+				k.titul.TextColor3 = if i <= level + 1 then Styl.TEXT else Styl.TLUMENA
 				for _, t in k.radky do
-					t.TextColor3 = if i <= level + 1 then Styl.KREM else Styl.TLUMENA
+					t.TextColor3 = if i <= level + 1 then Styl.TEXT else Styl.TLUMENA
 				end
 			end
 		end
@@ -191,7 +190,7 @@ function KrmeniCesta.postavit(rodic: GuiObject, x: number, y: number, sirka: num
 			local s = Styl.ram(plocha, "Shard", k.x, H / 2, velikost, velikost, barva, 3)
 			s.AnchorPoint = Vector2.new(0.5, 0.5)
 			s.ZIndex = 7
-			Styl.obtah(s, Styl.INK, 2)
+			Styl.obtah(s, Styl.OKRAJ, 2)
 			local uhel = i / 10 * 2 * math.pi
 			local sx, sy = k.x + math.cos(uhel) * (40 + i % 4 * 12), H / 2 + math.sin(uhel) * 46 - 26
 			TweenService:Create(s, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(sx, sy), Rotation = i * 47 }):Play()

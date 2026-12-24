@@ -12,7 +12,7 @@ local Gui = {}
 local rgb, v = Color3.fromRGB, Vector3.new
 local navy, cream, gold = rgb(20, 33, 54), rgb(255, 247, 217), rgb(255, 193, 62)
 local cyan, rust = rgb(56, 233, 190), rgb(186, 36, 54)
-local font = Font.fromEnum(Enum.Font.FredokaOne)
+local font = Styl.PISMO
 
 local function rect(parent: Instance, name: string, color: Color3, pos: UDim2, size: UDim2, radius: number): Frame
 	local f = Instance.new("Frame")
@@ -50,7 +50,7 @@ end
 local function scare(parent: Instance)
 	local overlay = Instance.new("ScreenGui")
 	overlay.Name = "BlackwakeCapture"
-	overlay.IgnoreGuiInset = true
+	overlay.ScreenInsets = Enum.ScreenInsets.None -- az ke kraji i pod vyrezem telefonu
 	overlay.DisplayOrder = 220
 	overlay.ResetOnSpawn = false
 	overlay.Enabled = false
@@ -120,7 +120,7 @@ function Gui.new(parent: Instance)
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Visible = false
 	local rim = outline(panel, gold, 2)
-	Styl.plastika(panel, 56, 4)
+	Styl.stin(panel)
 	local scale = Instance.new("UIScale")
 	scale.Parent = panel
 	local function resize()

@@ -221,20 +221,19 @@ local function postavitUdaje(panel: Frame)
 	Styl.obrys(jmeno, 2.2)
 	local zivly = { Obrazky.misto(panel, UDim2.fromOffset(PX + PW - 14, 54), 26), Obrazky.misto(panel, UDim2.fromOffset(PX + PW - 42, 54), 26) }
 	local popis = Styl.text(panel, "Phase", PX, 67, 122, 19, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	local kolikaty = Styl.text(panel, "ThrowCount", PX + 124, 67, PW - 126, 19, 16, Styl.KREM, Enum.TextXAlignment.Right)
+	local kolikaty = Styl.text(panel, "ThrowCount", PX + 124, 67, PW - 126, 19, 16, Styl.TEXT, Enum.TextXAlignment.Right)
 	local hody: { Dilek } = {}
 	for i = 1, Druhy.HODU do
-		local ram = Styl.ram(panel, "Throw" .. i, PX + (i - 1) * (DILEK + DILEK_MEZERA), 90, DILEK, DILEK_H, Styl.INK, 9)
+		local ram = Styl.ram(panel, "Throw" .. i, PX + (i - 1) * (DILEK + DILEK_MEZERA), 90, DILEK, DILEK_H, Styl.DRAHA, 9)
 		Styl.nastred(ram)
 		local vypln = Styl.ram(ram, "Fill", 0, 0, 0, DILEK_H, Styl.ZELENA, 9)
-		Styl.okraj(vypln, DILEK_H, 5)
 		local text = Styl.text(ram, "Xp", 3, 1, DILEK - 6, DILEK_H - 3, 15)
 		text.ZIndex = 2
 		Styl.obrys(text, 1.6)
 		local fajfka = Obrazky.ikona(ram, "Fajfka", UDim2.fromOffset(DILEK / 2, DILEK_H / 2 - 1), 22)
 		fajfka.ZIndex = 3
 		fajfka.Visible = false
-		hody[i] = { ram = ram, obtah = Styl.obtah(ram, Styl.INK, 2), vypln = vypln, text = text, fajfka = fajfka, stav = -1, pohyb = nil }
+		hody[i] = { ram = ram, obtah = Styl.obtah(ram, Styl.OKRAJ, 2), vypln = vypln, text = text, fajfka = fajfka, stav = -1, pohyb = nil }
 	end
 	local radky: { Radek } = {}
 	for i, radek in KrmeniCesta.RADKY do
@@ -245,7 +244,7 @@ local function postavitUdaje(panel: Frame)
 		local dilky: { Frame } = {}
 		for d = 1, Trenink.STUPNU do
 			-- Stupne z Crystal Mine
-			local dilek = Styl.ram(f, "Training" .. d, 100 + (d - 1) * 11, 10, 8, 8, Styl.INK, 2)
+			local dilek = Styl.ram(f, "Training" .. d, 100 + (d - 1) * 11, 10, 8, 8, Styl.DRAHA, 2)
 			dilky[d] = dilek
 		end
 		local hodnota = Styl.text(f, "Value", 158, 2, 86, 24, 19, nil, Enum.TextXAlignment.Right)
@@ -268,19 +267,19 @@ local function postavit(): (Okna.Okno, Ovladani)
 	local ramec = Styl.ram(panel, "Stage", 14, 40, JW, JH, nil, 14)
 	ramec.BackgroundTransparency = 0
 	ramec.ClipsDescendants = true
-	local ramecObtah = Styl.obtah(ramec, Styl.INK, 3)
+	local ramecObtah = Styl.obtah(ramec, Styl.OKRAJ, 3)
 	local jmeno, zivly, popis, kolikaty, hody, radky = postavitUdaje(panel)
 	local hodit = Styl.tlacitko(panel, "Throw", PX, 222, PW, 58, Styl.ZELENA, 23, "bobule", 30)
 	-- Throw [jidlo] -45: cena stoji za obrazkem
-	local cena = Styl.volnyText(hodit.obsah, "Cost", 54, 23, Styl.KREM, 4)
+	local cena = Styl.volnyText(hodit.obsah, "Cost", 54, 23, Styl.TEXT, 4)
 	cena.FontFace = Styl.PISMO
 	Styl.obrys(cena, 1.8)
 	local cesta = KrmeniCesta.postavit(panel, 14, 290, 732)
 
 	-- Rada na jevisti a cedule povyseni
 	local rada = Styl.text(ramec, "Hint", 60, 6, JW - 120, 24, 16)
-	rada.BackgroundTransparency = 0.35
-	rada.BackgroundColor3 = Styl.INK
+	rada.BackgroundTransparency = 0.1
+	rada.BackgroundColor3 = Styl.BILA
 	rada.ZIndex = 4
 	Styl.zaoblit(rada, 8)
 	local cedule = Styl.ram(ramec, "LevelUp", JW / 2, 62, 236, 56, Styl.ZALOZKA, 12)
@@ -288,9 +287,8 @@ local function postavit(): (Okna.Okno, Ovladani)
 	cedule.Rotation = -2
 	cedule.ZIndex = 6
 	cedule.Visible = false
-	Styl.vystupky(cedule, Styl.ZALOZKA, 236, 5)
-	Styl.plastika(cedule, 56, 6)
-	Styl.obtah(cedule, Styl.INK, 3)
+	Styl.stin(cedule)
+	Styl.obtah(cedule, Styl.OKRAJ, 3)
 	local ceduleText = Styl.text(cedule, "Text", 8, 2, 220, 30, 27)
 	Styl.obrys(ceduleText, 2.4)
 	local cedulePod = Styl.text(cedule, "Reward", 8, 30, 220, 20, 16)
@@ -489,7 +487,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 		jeviste.predzvest(prechod and not naMaximu and Druhy.faze(vse.level) > Druhy.faze(ukazLevel))
 		local davka = if prechod then Druhy.hod(ukazLevel) else Druhy.davka(vse.level, vse.xp)
 		bezJidla = not naMaximu and not prechod and leti == 0 and vse.jidlo < davka
-		zasoba.TextColor3 = if bezJidla then Styl.CHYBI else Styl.KREM
+		zasoba.TextColor3 = if bezJidla then Styl.CHYBI else Styl.TEXT
 		local kusu = vse.jidlo // davka
 		jeviste.zasoba(if t.level >= NEJVIC then 0 else kusu, mojePlodiny(s), naMaximu)
 
@@ -513,19 +511,19 @@ local function postavit(): (Okna.Okno, Ovladani)
 				local da = Druhy.davka(ukazLevel, xpHodu)
 				xpHodu += da
 				d.text.Text = TEXTY.dilek(da)
-				d.text.TextColor3 = if i <= hozeno + 1 then Styl.KREM else Styl.TLUMENA
+				d.text.TextColor3 = if i <= hozeno + 1 then Styl.TEXT else Styl.TLUMENA
 			end
-			d.obtah.Color = if i == hozeno + 1 then Styl.ZLATA else Styl.INK
+			d.obtah.Color = if i == hozeno + 1 then Styl.VYBER else Styl.OKRAJ
 		end
 		kolikaty.Text = if naMaximu then Texty.PETS_MAX
 			elseif bezJidla then Texty.petsChybiJidlo(Styl.sCarkami(davka - vse.jidlo))
 			else TEXTY.kolikaty(math.min(hozeno + 1, celkem), celkem)
-		kolikaty.TextColor3 = if naMaximu then Styl.ZLATA elseif bezJidla then Styl.CHYBI else Styl.KREM
+		kolikaty.TextColor3 = if naMaximu then Styl.ZLATA elseif bezJidla then Styl.CHYBI else Styl.TEXT
 		cesta.ukazat(druh, t.trenink, ukazLevel, snezeno / celkem)
 		for i, radek in KrmeniCesta.RADKY do
 			local stupen = Trenink.stupen(t.trenink, radek.klic)
 			for d, dilek in radky[i].dilky do
-				dilek.BackgroundColor3 = if d <= stupen then Styl.TYRKYS else Styl.INK
+				dilek.BackgroundColor3 = if d <= stupen then Styl.ZELENA else Styl.DRAHA
 			end
 		end
 
@@ -575,7 +573,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 		end
 		local prvni = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
 		local druha = Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]]
-		Scenka.prechod(ramec, prvni:Lerp(Color3.new(1, 1, 1), 0.5), druha:Lerp(Styl.INK, 0.3))
+		Scenka.prechod(ramec, prvni:Lerp(Styl.BILA, 0.75), druha:Lerp(Styl.BILA, 0.4))
 		ramecObtah.Color = prvni:Lerp(Styl.PANEL, 0.3)
 		for _, d in hody do
 			d.stav = -1 -- bez pohybu, je to jiny mazlicek
