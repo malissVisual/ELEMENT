@@ -76,7 +76,7 @@ Kříženec má oba elementy (útok i slabiny po obou rodičích).
 Jména a vzhled tvorů vymyslíme sami. **Nic nekopírujeme z Dragon City.**
 
 ## Souboje v1
-- **1 na 1**, tahové, proti počítači
+- **Týmy 3 na 3**, bojuje se po jednom, tahově, proti počítači
 - Každý tvor má 2 útoky: **základní** a **elementální**
 - Souboj ve **věži**: 10 pater a na konci boss, každé patro silnější
 - Výhra dává zlato a jednou za čas vajíčko
@@ -85,7 +85,7 @@ Jména a vzhled tvorů vymyslíme sami. **Nic nekopírujeme z Dragon City.**
 Kromě ostrovů a herní smyčky počítáme se sbírkou, maximální úrovní 10, ukládáním, tutoriálem a třemi passy (Rychlé líhnutí, 2× jídlo, Druhá líheň). Stav jednotlivých funkcí je v [[Plán|plánu]].
 
 ## Co ve v1 NEBUDE
-Souboje proti hráčům, obchodování, týmy 3 na 3, bonusy podle ostrova, klany, eventy.
+Souboje proti hráčům, obchodování, bonusy podle ostrova, klany, eventy.
 Všechno ostatní patří do [[Nápady]].
 
 ## Monetizace
