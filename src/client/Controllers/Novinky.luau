@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Klient = script.Parent.Parent
 local Obrazky = require(Klient.Obrazky)
+local Odemceni = require(Klient.Odemceni)
 local Okna = require(Klient.Okna)
 local ScenyNovinek = require(Klient.ScenyNovinek)
 local Styl = require(Klient.Styl)
@@ -193,7 +194,7 @@ function Novinky.start()
 		tl.t.Position = UDim2.new(1, -16 * m, 0, 74 * m + 66 * mera.Scale)
 		local volno = Okna.volno()
 		tl.t.Visible = volno
-		if nove and volno then
+		if nove and volno and Odemceni.ma("Novinky") then -- novy hrac je dostane az po prvnim souboji
 			nove = false
 			Okna.otevrit("Novinky")
 		end

@@ -21,6 +21,7 @@ local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Brzda = require(script.Parent.Parent.Brzda)
+local Presun = require(script.Parent.Parent.Presun)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Parkour = require(script.Parent.Parkour)
@@ -189,11 +190,7 @@ local function odvezt(majitel: Player, ostrov: Ostrovy.Ostrov)
 			or Rozlozeni.ostrovNa(kde) ~= ostrov.index or not naZemi(ostrov.povrch, kde) then
 			continue
 		end
-		local clovek = postava:FindFirstChildOfClass("Humanoid")
-		if clovek then
-			clovek.Sit = false
-		end
-		postava:PivotTo(Blackwake.arrival(domov.index))
+		Presun.na(postava, Blackwake.arrival(domov.index))
 		nastavit(host, "Hostitel", nil)
 		nastavit(host, "MuzeSrdce", nil)
 		Sit.zprava("Navsteva"):FireClient(host, { akce = "zavreno", jmeno = majitel.DisplayName })

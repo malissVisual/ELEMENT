@@ -18,6 +18,7 @@ local Pravidla = require(ReplicatedStorage.Shared.Skalky)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
+local Presun = require(script.Parent.Parent.Presun)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
@@ -465,7 +466,7 @@ function Skalky.zkusebne(hrac: Player)
 	end
 	if nejblizsi then
 		-- Na breh pred hnizdo, tvari k nemu
-		postava:PivotTo(natoceni(nejblizsi) * CFrame.new(-1, BREH + 3.5, -6) * CFrame.Angles(0, math.pi, 0))
+		Presun.na(postava, natoceni(nejblizsi) * CFrame.new(-1, BREH + 3.5, -6) * CFrame.Angles(0, math.pi, 0))
 	end
 end
 

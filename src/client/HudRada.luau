@@ -41,6 +41,7 @@ local BARVY: { [string]: Color3 } = {
 	Build = hex("1CB2B5"), Obchod = hex("24AD69"), Farma = hex("C8963C"), Sbirka = hex("5096EB"), Souboj = hex("EB645A"),
 	Hrad = hex("3CAAC8"), Hnizdo = hex("3CAAC8"), Krizeni = hex("C85AC8"), Zlato = hex("B9801F"), Most = hex("9A6B3E"),
 	Zamek = hex("6E7F9C"), Pristav = hex("398E89"), Domu = hex("398E89"), Krumpac = hex("B0743A"),
+	Mavani = hex("E07A9B"), Fajfka = hex("7D5BD0"),
 }
 -- Tyhle rady prijdou po splneni klidne znovu se stejnym nadpisem (dalsi parcela, dalsi dil mostu)
 local DOKOLA: { [string]: boolean } = { parcel = true, useku = true }

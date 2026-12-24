@@ -8,6 +8,8 @@
 -- Rozpocet: nejvys 60 dilu najednou (nejblizsi do 70 studu od postavy) a jedno spojeni (PreRender).
 -- Seznam se obnovuje jednou za 2 s. Puvodni CFrame, velikost, barvu a jas si pamatujeme a pohyb
 -- pocitame vzdy od nich. Kdyz dil vypadne ze seznamu, vrati se do puvodniho stavu.
+-- Polohy jdou kazdy snimek najednou pres BulkMoveTo, velikosti a barvy dvacetkrat a lucerny desetkrat za
+-- sekundu. Co neni v zaberu kamery, stoji; lucerna zhasne, teprve kdyz v zaberu neni ani jeji zare.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,7 +18,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 
+local Zaber = require(script.Parent.Parent.Zaber)
 local DenNoc = require(script.Parent.DenNoc)
+local Svetla = require(script.Parent.Svetla)
 
 local Pohyby = {}
 
@@ -24,6 +28,8 @@ local hrac = Players.LocalPlayer
 
 local DOSAH = 70 -- dal od postavy se nic nehybe
 local NEJVIC = 60 -- kolik dilu se hybe najednou
+local TVAR = 1 / 20 -- jak casto se pise velikost
+local SVIT = 1 / 10 -- jak casto se pise jas lucerny a barva krystalu
 local PREHLED = 2 -- jak casto se seznam dilu obnovi (sekundy)
 local NAD_PLOTEM = 2.8 -- oblacek aspon tak vysoko nad podlahou habitatu visi nad plotem (ty na zemi stoji)
 local BILA = Color3.new(1, 1, 1)
@@ -58,6 +64,11 @@ type Zaznam = {
 	dosah: number,
 	faze: number,
 	prehled: number, -- cislo prehledu, ve kterem byl dil naposled vybran
+	polomer: number, -- co musi byt v zaberu, aby se dil hybal
+	stoji: boolean, -- novy nebo mimo zaber: pristi krok zapise vsechno znovu
+	prvni: boolean, -- prvni krok probehne vzdy
+	vyska: number, -- naposled zapsane meritko, drzi se podle nej spodni hrana
+	boj: boolean,
 }
 
 type Kandidat = {
@@ -72,6 +83,11 @@ local kandidati: { Kandidat } = {}
 local cisloPrehledu = 0
 local odPrehledu = PREHLED
 local bezi = false
+-- Cas, pro ktery jsou zapsane velikosti a svetla (proud a trist ho maji spolecny, tak na sobe drzi)
+local tvarCas, svitCas = 0, 0
+-- Pole pro BulkMoveTo, plni se kazdy snimek znovu
+local hybane: { BasePart } = {}
+local kam: { CFrame } = {}
 
 local function kandidat(dil: BasePart, druh: string, faze: number, kde: Vector3)
 	local dal = (dil.Position - kde).Magnitude
@@ -172,6 +188,7 @@ local function vratit(z: Zaznam)
 	if z.druh == "lampa" then
 		local svetlo = z.svetlo
 		if svetlo and svetlo.Parent == z.dil then
+			Svetla.podrzet(svetlo, false)
 			svetlo.Brightness = z.jas
 			svetlo.Range = z.dosah
 		end
@@ -257,6 +274,12 @@ local function prehled(kde: Vector3)
 				dosah = if svetlo then svetlo.Range else 0,
 				faze = k.faze,
 				prehled = cisloPrehledu,
+				-- Vecer lucerna sviti o 0,8 dal; ostatni dily se hybou nejvys o kousek sve velikosti
+				polomer = if svetlo then svetlo.Range * 1.8 else dil.Size.Magnitude + 1,
+				stoji = true,
+				prvni = true,
+				vyska = 1,
+				boj = false,
 			}
 		end
 	end
@@ -270,65 +293,83 @@ local function prehled(kde: Vector3)
 	end
 end
 
-local function hybat(z: Zaznam, ted: number)
+-- tvar, svit = v tomhle snimku se pisou velikosti, svetla
+local function hybat(z: Zaznam, ted: number, tvar: boolean, svit: boolean)
 	local dil = z.dil
 	local druh = z.druh
 	local f = z.faze
+	local cil: CFrame? = nil
 	if druh == "vetrnik" then
 		-- Lopatky i stred se toci kolem sve mistni osy Z, vsechny o stejny uhel
-		dil.CFrame = z.cf * CFrame.Angles(0, 0, (ted * 1.6 + f) % DVE_PI)
+		cil = z.cf * CFrame.Angles(0, 0, (ted * 1.6 + f) % DVE_PI)
 	elseif druh == "plamen" then
 		-- Ohynek roste a klesa od sve spodni hrany, poskakuje a natace se
-		local m = 1 + 0.16 * math.sin(ted * 9 + f) + 0.06 * math.sin(ted * 23 + f * 2)
-		local skok = 0.1 + 0.1 * math.sin(ted * 5.5 + f * 3)
-		-- Pri souboji (v arene stoji podoby bojovniku, model Fight) hori ohne vys a divoceji
-		local rodic = dil.Parent
-		if rodic and rodic.Name == "Arena" and rodic:FindFirstChild("Fight") then
-			local vys = m * (1.65 + 0.3 * math.sin(ted * 14 + f))
-			m *= 1.12
-			dil.Size = Vector3.new(z.velikost.X * m, z.velikost.Y * vys, z.velikost.Z * m)
-			dil.CFrame = z.cf * CFrame.new(0, skok + z.velikost.Y * (vys - 1) / 2, 0) * CFrame.Angles(0, 0.6 * math.sin(ted * 5 + f), 0)
-			return
+		if tvar then
+			local m = 1 + 0.16 * math.sin(tvarCas * 9 + f) + 0.06 * math.sin(tvarCas * 23 + f * 2)
+			-- Pri souboji (v arene stoji podoby bojovniku, model Fight) hori ohne vys a divoceji
+			local rodic = dil.Parent
+			z.boj = rodic ~= nil and rodic.Name == "Arena" and rodic:FindFirstChild("Fight") ~= nil
+			z.vyska = m
+			if z.boj then
+				z.vyska = m * (1.65 + 0.3 * math.sin(tvarCas * 14 + f))
+				m *= 1.12
+			end
+			dil.Size = Vector3.new(z.velikost.X * m, z.velikost.Y * z.vyska, z.velikost.Z * m)
 		end
-		dil.Size = z.velikost * m
-		dil.CFrame = z.cf * CFrame.new(0, skok + z.velikost.Y * (m - 1) / 2, 0) * CFrame.Angles(0, 0.35 * math.sin(ted * 3 + f), 0)
+		local skok = 0.1 + 0.1 * math.sin(ted * 5.5 + f * 3)
+		cil = z.cf * CFrame.new(0, skok + z.velikost.Y * (z.vyska - 1) / 2, 0)
+			* CFrame.Angles(0, if z.boj then 0.6 * math.sin(ted * 5 + f) else 0.35 * math.sin(ted * 3 + f), 0)
 	elseif druh == "krystal" then
-		local s = math.sin(ted * 1.5 + f)
-		dil.Size = z.velikost * (1 + 0.04 * s)
-		dil.Color = z.barva:Lerp(BILA, 0.09 * (1 + s))
+		if svit then
+			local s = math.sin(svitCas * 1.5 + f)
+			dil.Size = z.velikost * (1 + 0.04 * s)
+			dil.Color = z.barva:Lerp(BILA, 0.09 * (1 + s))
+		end
 	elseif druh == "proud" then
 		-- Proud vodotrysku se natahuje nahoru, spodek zustava na kameni
-		local m = 1 + 0.12 * math.sin(ted * 4 + f)
-		dil.Size = Vector3.new(z.velikost.X, z.velikost.Y * m, z.velikost.Z)
-		dil.CFrame = z.cf * CFrame.new(0, z.velikost.Y * (m - 1) / 2, 0)
+		if tvar then
+			local m = 1 + 0.12 * math.sin(tvarCas * 4 + f)
+			dil.Size = Vector3.new(z.velikost.X, z.velikost.Y * m, z.velikost.Z)
+			cil = z.cf * CFrame.new(0, z.velikost.Y * (m - 1) / 2, 0)
+		end
 	elseif druh == "trist" then
 		-- Trist lezi na vrsku proudu (proud je vysoky 2 a trist siroka 1,2 v meritku kulisy) a rozsiruje se
-		local vyskaProudu = z.velikost.X / 1.2 * 2
-		local sirka = 1 + 0.18 * math.sin(ted * 4 + f + 1.2)
-		dil.Size = Vector3.new(z.velikost.X * sirka, z.velikost.Y, z.velikost.Z * sirka)
-		dil.CFrame = z.cf * CFrame.new(0, vyskaProudu * 0.12 * math.sin(ted * 4 + f), 0)
+		if tvar then
+			local vyskaProudu = z.velikost.X / 1.2 * 2
+			local sirka = 1 + 0.18 * math.sin(tvarCas * 4 + f + 1.2)
+			dil.Size = Vector3.new(z.velikost.X * sirka, z.velikost.Y, z.velikost.Z * sirka)
+			cil = z.cf * CFrame.new(0, vyskaProudu * 0.12 * math.sin(tvarCas * 4 + f), 0)
+		end
 	elseif druh == "leknin" then
-		dil.CFrame = z.cf * CFrame.Angles(0.05 * math.sin(ted * 1.3 + f), 0, 0.05 * math.sin(ted * 1.7 + f * 1.3))
+		cil = z.cf * CFrame.Angles(0.05 * math.sin(ted * 1.3 + f), 0, 0.05 * math.sin(ted * 1.7 + f * 1.3))
 	elseif druh == "oblak" then
 		-- Jen kousek, at oblacek nenarazi do lopatky vetrniku ani do hvezdicky nad sebou
-		dil.CFrame = z.cf + Vector3.new(0, 0.14 * math.sin(ted * 0.9 + f), 0)
+		cil = z.cf + Vector3.new(0, 0.14 * math.sin(ted * 0.9 + f), 0)
 	elseif druh == "srdce" then
 		-- Srdce nad hnizdem chovny stoupa a klesa; velikost se nemeni, at drzi tvar ze tri dilu
-		dil.CFrame = z.cf + Vector3.new(0, 0.32 * math.sin(ted * 1.7 + f), 0)
+		cil = z.cf + Vector3.new(0, 0.32 * math.sin(ted * 1.7 + f), 0)
 	elseif druh == "jiskra" then
-		local s = math.sin(ted * 5 + f)
-		dil.Size = z.velikost * (1 + 0.3 * s)
-		dil.CFrame = z.cf + Vector3.new(0, 0.28 * math.sin(ted * 2.6 + f), 0)
+		if tvar then
+			dil.Size = z.velikost * (1 + 0.3 * math.sin(tvarCas * 5 + f))
+		end
+		cil = z.cf + Vector3.new(0, 0.28 * math.sin(ted * 2.6 + f), 0)
 	elseif druh == "kvet" then
-		dil.CFrame = z.cf * CFrame.Angles(0.12 * math.sin(ted * 1.4 + f), 0, 0.1 * math.sin(ted * 1.1 + f * 1.7))
+		cil = z.cf * CFrame.Angles(0.12 * math.sin(ted * 1.4 + f), 0, 0.1 * math.sin(ted * 1.1 + f * 1.7))
 	elseif druh == "lampa" then
 		local svetlo = z.svetlo
-		if svetlo then
+		if svetlo and svit then
 			-- Vecer sviti lucerny silneji a dal (DenNoc.noc)
 			local noc = DenNoc.noc()
-			svetlo.Brightness = z.jas * (1 + 1.4 * noc) * (1 + 0.14 * math.sin(ted * 1.9 + f) + 0.05 * math.sin(ted * 6.3 + f * 2))
-			svetlo.Range = z.dosah * (1 + 0.8 * noc)
+			svetlo.Brightness = Svetla.vaha(svetlo) * z.jas * (1 + 1.4 * noc) * (1 + 0.14 * math.sin(svitCas * 1.9 + f) + 0.05 * math.sin(svitCas * 6.3 + f * 2))
+			local dosah = z.dosah * (1 + 0.8 * noc)
+			if math.abs(svetlo.Range - dosah) > 0.05 then
+				svetlo.Range = dosah
+			end
 		end
+	end
+	if cil then
+		table.insert(hybane, dil)
+		table.insert(kam, cil)
 	end
 end
 
@@ -356,13 +397,37 @@ local function krok(dt: number)
 		prehled((koren :: BasePart).Position)
 	end
 	local ted = os.clock()
+	local tvar, svit = ted - tvarCas >= TVAR, ted - svitCas >= SVIT
+	if tvar then
+		tvarCas = ted
+	end
+	if svit then
+		svitCas = ted
+	end
+	local kamera = workspace.CurrentCamera
+	table.clear(hybane)
+	table.clear(kam)
 	for dil, z in zaznamy do
 		-- Habitat se pri zmene stavi cely znovu, stary dil mezitim zmizi
-		if dil:IsDescendantOf(workspace) then
-			hybat(z, ted)
-		else
+		if not dil:IsDescendantOf(workspace) then
 			zaznamy[dil] = nil
+		elseif z.prvni or not kamera or Zaber.vidi(kamera, z.cf.Position, z.polomer) then
+			if z.stoji and z.svetlo then
+				Svetla.podrzet(z.svetlo, false)
+			end
+			hybat(z, ted, tvar or z.stoji, svit or z.stoji)
+			z.prvni, z.stoji = false, false
+		elseif not z.stoji then
+			z.stoji = true
+			local svetlo = z.svetlo
+			if svetlo then
+				Svetla.podrzet(svetlo, true)
+				svetlo.Brightness = 0
+			end
 		end
+	end
+	if #hybane > 0 then
+		workspace:BulkMoveTo(hybane, kam, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 

@@ -3,8 +3,9 @@
 -- zabka, ptacek), tucnaci, zelva, delfin, velryba a vazka. Model kouka k -Z, +X ma po pravici.
 -- Suchozemci maji pocatek u nohou, morska zvirata ve stredu tela.
 -- Nic nekoliduje a nic se neposila. Kdo zviratko vodi, vola kazdy snimek postavit(kde, cas, nalada, sila);
--- mezi naladami se prechazi plynule.
+-- mezi naladami se prechazi plynule. Mimo zaber kamery se dily neposouvaji, volat se ma postavit() dal.
 local Studs = require(game:GetService("ReplicatedStorage").Shared.Studs)
+local Zaber = require(script.Parent.Zaber)
 
 local Zviratka = {}
 
@@ -329,8 +330,22 @@ function Zviratka.nove(druh: string, meritko: number, paleta: { [string]: Color3
 	local natoceni: { CFrame }, svet: { CFrame } = {}, {}
 	local cil: { number }, ted: { number } = {}, {}
 	local minule = -1
+	-- Koule, do ktere se zviratko vejde v kazde poze (i s poskokem)
+	local polomer = 0
+	for _, kus in vzor.kusy do
+		polomer = math.max(polomer, (kus[3].Magnitude + kus[4].Magnitude / 2) * m)
+	end
+	polomer = polomer * 1.2 + 1.2 * m
+	local naposled: Vector3? = nil -- kde stoji dily
 
 	local function postavit(kde: CFrame, t: number, nalada: string, sila: number?)
+		-- Prvni krok probehne vzdy. Stare misto se hlida taky: jinak by tam po otoceni kamery zustal stat.
+		local kamera = workspace.CurrentCamera
+		if naposled and kamera and not Zaber.vidi(kamera, kde.Position, polomer) and not Zaber.vidi(kamera, naposled, polomer) then
+			minule = -1 -- po navratu do zaberu rovnou cela nalada, bez prolnuti
+			return
+		end
+		naposled = kde.Position
 		local s = sila or 1
 		if vzor.poza == "zem" then
 			pozaNaZemi(t, nalada, cil)

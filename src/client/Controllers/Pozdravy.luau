@@ -17,6 +17,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local KoloPozdravu = require(script.Parent.Parent.KoloPozdravu)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Odemceni = require(script.Parent.Parent.Odemceni)
 local Okna = require(script.Parent.Parent.Okna)
 local PozaPostavy = require(script.Parent.Parent.PozaPostavy)
 local Sceny = require(script.Parent.Parent.Sceny)
@@ -553,7 +554,8 @@ function Pozdravy.start()
 			y -= krok66
 		end
 		tl.t.Position = UDim2.new(1, -x, 0, y)
-		tl.t.Visible = smi and not kolo.jeOtevrene()
+		-- Novy hrac tlacitko poprve uvidi, az bude koho pozdravit (client/Odemceni); vyzva plati vzdycky
+		tl.t.Visible = smi and not kolo.jeOtevrene() and (Odemceni.ma("Pozdravy") or vyzvaPlati())
 		klavesa.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		local zve = smi and not kolo.jeOtevrene() and vyzvaPlati()
 		bublina.Position = UDim2.new(1, -x - 70 * mera.Scale, 0, y + 29 * mera.Scale)

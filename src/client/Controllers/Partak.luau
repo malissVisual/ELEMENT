@@ -27,6 +27,7 @@ local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Stavba = require(script.Parent.Parent.Stavba)
+local Zaber = require(script.Parent.Parent.Zaber)
 local Prochazka = require(script.Parent.Prochazka)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -48,6 +49,8 @@ local HRA = { pozdrav = 1.5, vyzva = 2.7, honicka = 3.9, zaver = 8, konec = 9.2 
 local HRA_POLOMER = 2.3
 local HRA_RYCHLOST = 3.1 -- radianu za sekundu
 local HRA_DOSAH = 17 -- majitel dal od hriste hru ukonci
+local PAPRSKY = 0.1 -- jak casto cizi partak hleda zed a zem (sekundy)
+local POLOMER = 6 -- partak i s jmenovkou a skokem: mimo zaber se jen posouva, postoj se nepocita
 local OKOLI_PRISTAVU = 200 -- blize stredu mola vyhody pohybu neplati: trate jsou pro vsechny stejne
 
 type Hra = {
@@ -98,6 +101,13 @@ type Parta = {
 	povelOd: number,
 	povelDo: number,
 	hra: Hra?,
+	paprskyOd: number, -- kdy naposled hledal zed a zem
+	zed: number?, -- jak daleko od hrace smi, nez narazi (nil = volno)
+	pod: Vector3?, -- bod na zemi pod nim
+	svah: Vector3, -- kolmice zeme v tom bode
+	mimo: boolean, -- posledni krok byl mimo zaber, bez postoje
+	citi: string?,
+	citiOd: number,
 }
 
 local ja = Players.LocalPlayer
@@ -240,6 +250,7 @@ local function obnovit(hrac: Player)
 			ospaly = false, dalsiCin = 0, zzz = 0, kam = nil, kamDo = 0, skokOd = 0, hracLeti = false,
 			dluh = 0, tuli = nil, tuliOd = 0, tuliDo = 0,
 			povel = nil, povelOd = 0, povelDo = 0, hra = nil,
+			paprskyOd = 0, zed = nil, pod = nil, svah = Vector3.yAxis, mimo = false, citi = nil, citiOd = 0,
 		}
 		if stary and stary.id == id then
 			-- Tentyz mazlicek po povyseni: pokracuje tam, kde byl, a povyseni se oslavi, az bude videt
@@ -444,9 +455,14 @@ local function pozaTriku(p: Parta, vyska: number, ted: number): CFrame
 	return CFrame.new(0, 1.1 * math.abs(math.sin(2 * math.pi * u)), 0) * CFrame.Angles(0, 0, 0.2 * math.sin(4 * math.pi * u))
 end
 
-local function vyskaZeme(bod: Vector3, odY: number): number?
+local function zemPod(bod: Vector3, odY: number): RaycastResult?
 	local zasah = workspace:Raycast(Vector3.new(bod.X, odY, bod.Z), Vector3.new(0, -12, 0), paprsek)
-	return if zasah and zasah.Material ~= Enum.Material.Water then zasah.Position.Y else nil
+	return if zasah and zasah.Material ~= Enum.Material.Water then zasah else nil
+end
+
+local function vyskaZeme(bod: Vector3, odY: number): number?
+	local zasah = zemPod(bod, odY)
+	return if zasah then zasah.Position.Y else nil
 end
 
 -- Rovna zem kolem bodu, kde se da behat dokola?
@@ -522,7 +538,8 @@ local function mistoHry(h: Hra, p: Parta, ted: number): (Vector3, boolean)
 	return h.stred + h.osa * strana * 1.5, false
 end
 
-local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
+-- vidi = je v zaberu kamery. Mimo zaber jde dal svou cestou (hry, hlazeni a pozdravy bezi), jen se nehybou koncetiny.
+local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3, vidi: boolean)
 	local postava = p.hrac.Character
 	local koren = postava and postava:FindFirstChild("HumanoidRootPart")
 	local clovek = postava and postava:FindFirstChildOfClass("Humanoid")
@@ -579,9 +596,16 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 		p.kDruhemu = druhy.pos + Vector3.new(0, 1, 0)
 		vlastniCil = true
 	end
-	local zed = workspace:Raycast(kde, cil - kde, paprsek)
-	if zed then
-		cil = kde + (cil - kde).Unit * math.max(0, zed.Distance - 1)
+	-- Vlastni partak hleda zed a zem v kazdem kroku, cizi nejvys desetkrat za sekundu
+	local hledat = p.hrac == ja or not p.kresli or ted - p.paprskyOd >= PAPRSKY
+	if hledat then
+		p.paprskyOd = ted
+		local zasah = workspace:Raycast(kde, cil - kde, paprsek)
+		p.zed = if zasah then math.max(0, zasah.Distance - 1) else nil
+	end
+	local zed = p.zed
+	if zed and (cil - kde).Magnitude > zed then
+		cil = kde + (cil - kde).Unit * zed
 	end
 	if not p.kresli then
 		p.pos = Vector3.new(cil.X, nohy, cil.Z)
@@ -590,7 +614,18 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 		p.zmena = 0
 	end
 
-	local pod = vyskaZeme(if p.vozi then cil else p.pos, kde.Y + 1)
+	if hledat then
+		local zasah = zemPod(if p.vozi then cil else p.pos, kde.Y + 1)
+		p.pod = if zasah then zasah.Position else nil
+		p.svah = if zasah and zasah.Normal.Y > 0.5 then zasah.Normal else Vector3.yAxis
+	end
+	local pod: number? = nil
+	local bodZeme = p.pod
+	if bodZeme then
+		-- Mezi paprsky pokracuje po stejnem svahu, jinak by do kopce poskakoval
+		local od = p.pos - bodZeme
+		pod = bodZeme.Y - (if p.vozi then 0 else (od.X * p.svah.X + od.Z * p.svah.Z) / p.svah.Y)
+	end
 	p.bezZeme = if pod then 0 else p.bezZeme + dt
 	local vozit = p.hrac:GetAttribute("OnCourse") == true or clovek.Sit or nohy < Config.MORE.HLADINA - 0.3 or p.bezZeme > 0.3
 	if vozit ~= p.vozi and (ted - p.zmena > 0.7 or not p.kresli) then
@@ -614,6 +649,7 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 		local dal = kCili.Magnitude
 		if dal > 30 or math.abs(p.pos.Y - nohy) > 14 then
 			p.pos = Vector3.new(cil.X, nohy, cil.Z)
+			p.paprskyOd = 0 -- jinde je jina zem
 			dal = 0
 		end
 		-- Rozbehne se, az kdyz se hrac vzdali, a dobehne az na misto
@@ -696,10 +732,31 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3)
 	if kostra then
 		p.krok += ujel / (1.85 * kostra.krok) * 0.35 -- mene kroku, nez odpovida draze: jinak nohy jen kmitaji
 		local citi = nalada(p, ted)
+		if citi ~= p.citi then
+			p.citi, p.citiOd = citi, ted
+		end
+		if not vidi and podobaTed.model:GetAttribute("Roste") == nil then -- rust po povyseni kresli taky Pohyb
+			p.mimo = true
+			return
+		end
+		local navrat = p.mimo
+		if navrat then
+			-- Zpatky v zaberu: rovnou v kroku a v nalade, ktera mezitim bezela
+			p.mimo = false
+			kostra.dalsi = 0
+			kostra.vPohybu = if ujel > 0.001 then 1 else 0
+			kostra.nalada, kostra.naladaOd = citi or "zije", p.citiOd
+		end
 		local vzdalenost = (oko - pozice).Magnitude
 		-- Vlastni partak ma pohyby plynule i pri oddalene kamere
 		Pohyb.zij(kostra, ted, p.krok, ujel > 0.001, if p.hrac == ja then vzdalenost * 0.6 else vzdalenost, citi,
 			if p.jde or p.vozi then nil else p.kDruhemu or p.kam, bezi)
+		if navrat and kostra.zmena == ted then
+			-- Nalada z Pohyb.naladit (protahuje se, otrepava): take hned cela, bez prolnuti
+			kostra.zmena, kostra.dalsi = 0, 0
+			Pohyb.zij(kostra, ted, p.krok, ujel > 0.001, vzdalenost, citi,
+				if p.jde or p.vozi then nil else p.kDruhemu or p.kam, bezi)
+		end
 		if citi == "spi" and vzdalenost < 45 and ted > p.zzz then
 			p.zzz = ted + 1.6
 			Sceny.zzz(kostra.hlava.Position + Vector3.new(0, 0.6, 0), 0.8)
@@ -1038,11 +1095,18 @@ function Partak.start()
 		end
 		local oko = kamera.CFrame.Position
 		for _, p in party do
-			-- Cizi partaci v dalce se hybou jen dvacetkrat za sekundu (kazdy krok jsou dva paprsky a cely postoj)
+			-- Cizi partaci v dalce se hybou jen dvacetkrat za sekundu, mimo zaber desetkrat a bez postoje.
+			-- Kdo se do zaberu vraci (nebo se teprve ukaze), udela krok hned v tomhle snimku.
 			p.dluh += dt
-			if p.hrac == ja or not p.kresli or p.dluh >= 0.05 or (p.pos - oko).Magnitude < 55 then
-				pohnout(p, ted, math.min(p.dluh, 0.1), oko)
+			if p.hrac == ja or not p.kresli then
+				pohnout(p, ted, math.min(p.dluh, 0.1), oko, true)
 				p.dluh = 0
+			else
+				local vidi = Zaber.vidi(kamera, p.pos + Vector3.new(0, 2, 0), POLOMER)
+				if p.dluh >= 0.1 or (vidi and (p.mimo or p.dluh >= 0.05 or (p.pos - oko).Magnitude < 55)) then
+					pohnout(p, ted, math.min(p.dluh, if vidi then 0.1 else 0.2), oko, vidi)
+					p.dluh = 0
+				end
 			end
 		end
 	end)

@@ -1850,3 +1850,14 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Simulovaný iPhone 16:** HUD s novým tlačítkem, kolo pozdravů a Build se šesti kartami se vejdou.
 - **Neověřeno:** sezení na houpačce zblízka, plácnutí dvou skutečných hráčů a XP za něj, honička dvou parťáků, přesun a uložení ozdoby do zásoby, vylézání z vody na skalku po úpravě nájezdů, ostatní tři hnízda, skutečný telefon, uložení ozdob a srdcí na testovacím účtu, výkon s osmi hráči.
 - **První další krok:** kolo 5 podle Mozku, potom T61 kroky 2 a 4 se dvěma klienty.
+
+### 24. 12. 2026 05:50 · Claude a tři pomocné relace · 0.39.0 First Steps (noční smyčka, kolo 5)
+
+- **Hráč uvidí:** tlačítka se novému hráči odemykají po jednom s kartičkou „New!“ (`client/Odemceni`, `Controllers/Odemykani`), zlatá stopa po zemi vede k dalšímu kroku (`Controllers/Stopa`, `client/Smerovka`), rada má další krok i po první výhře (`client/RadyNovinek`), štítek „First steps n/8“. Kdo vstoupí s mazlíčkem, má hned všechno.
+- **Opravy serveru:** zlato posádky za jeden lov přijde jen jednou i po přechodu na jiný server (nové pole profilu `lovParta`, starý profil ho nemá a nevadí to). Poškozené denní úkoly se při načtení zahodí (`Ukoly.platny`). Kdo sedí na houpačce nebo lavičce, může odplout: přesun postavy je teď na jednom místě (`server/Presun.luau`) a dvě sekundy hlídá, jestli hráče nevrátilo k sedadlu.
+- **Výkon:** parťáci, lucerny, zvířata a ozdoby mimo záběr stojí, svítí nejvýš 20 nejbližších světel, na dotyku 10 (`Controllers/Svetla`). Ve Studiu na PC večer s 12 ozdobami svítilo 20 z 91 světel při 61 snímcích za sekundu. Telefon ani osm hráčů nikdo neměřil.
+- **Opravy při zkoušce:** šipky na zemi ukazovaly zpátky k hráči (i u prvního vejce), nápis nad věží zakrývala šipka.
+- **Ověřeno robotem:** `tools/navsteva-test.luau` se dvěma klienty, 21 kontrol PASS (nově plácnutí a XP, sezení, uložení ozdoby do zásoby, odplutí z houpačky). `tools/blackwake-test.luau` na sestavení 053357: první běh `failures=2`, robot spadl na Blackwake u plošiny 10, opakovaný běh `failures=0` a `MULTI PASS` včetně zlata posádky pro oba hráče. Trať se neměnila, příčinu pádu neznám.
+- **Ověřeno v Play, 1 klient:** přílet, vejce do věže, Build, a po etapách nastavený profil až po první výhru na PC; kartičky a lišta i na simulovaném iPhonu 16. Celou cestu vlastním hraním bez zkušebního profilu nikdo neprošel.
+- **Neověřeno:** přechod mezi dvěma skutečnými servery, uložení na testovacím účtu, skutečný telefon, nápis nad věží po posunutí.
+- **První další krok:** kolo 6 (rybaření v přístavu, tempo celé hry výpočtem).

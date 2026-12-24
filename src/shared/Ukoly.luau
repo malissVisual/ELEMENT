@@ -115,4 +115,18 @@ function Ukoly.truhlaJde(z: Zaznam): boolean
 	return not z.truhla
 end
 
+-- Zaznam z profilu: poskozeny se zahodi a hrac dostane nove ukoly
+function Ukoly.platny(z: any): boolean
+	if typeof(z) ~= "table" or typeof(z.den) ~= "number" or typeof(z.razitko) ~= "number" or typeof(z.prijem) ~= "number"
+		or typeof(z.seznam) ~= "table" or #z.seznam ~= 3 then
+		return false
+	end
+	for _, u in z.seznam do
+		if typeof(u) ~= "table" or typeof(u.druh) ~= "string" or typeof(u.cil) ~= "number" or typeof(u.ma) ~= "number" then
+			return false
+		end
+	end
+	return true
+end
+
 return Ukoly

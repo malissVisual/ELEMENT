@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Pozemky = require(game:GetService("ReplicatedStorage").Shared.Pozemky)
 local Sit = require(game:GetService("ReplicatedStorage").Shared.Sit)
 local Zony = require(game:GetService("ReplicatedStorage").Shared.Zony)
+local Presun = require(script.Parent.Parent.Presun)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Pisen = require(script.Parent.Pisen)
@@ -77,7 +78,7 @@ local function naOstrov(hrac: Player, data: Data.DataHrace, index: number)
 	Pisen.ukazatHrace(hrac, nova)
 	local postava = hrac.Character
 	if postava then
-		postava:PivotTo(Pozemky.stred(ostrov.povrch, index) * CFrame.new(0, 4, -50) * CFrame.Angles(0, math.pi, 0))
+		Presun.na(postava, Pozemky.stred(ostrov.povrch, index) * CFrame.new(0, 4, -50) * CFrame.Angles(0, math.pi, 0))
 	end
 end
 

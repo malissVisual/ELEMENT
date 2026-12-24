@@ -34,7 +34,7 @@ local RODINA = {
 }
 
 type Tucnak = { tvor: Zviratka.Zviratko, u: number, bok: number, uhel: number, skokOd: number }
-type Krystal = { dil: BasePart, cf: CFrame, barva: Color3, pata: Vector3, ton: number, od: number, blizko: boolean }
+type Krystal = { dil: BasePart, cf: CFrame, barva: Color3, pata: Vector3, ton: number, od: number, blizko: boolean, hybe: boolean }
 type Kus = { dil: BasePart, cf: CFrame }
 
 local function kUhlu(ma: number, chce: number, krok: number): number
@@ -59,7 +59,7 @@ function ZivotFrost.nova(model: Model, stred: CFrame): ZivotBlossom.Zivot
 			local poradi = #krystaly
 			table.insert(krystaly, {
 				dil = d, cf = d.CFrame, barva = d.Color, pata = d.CFrame * v(0, -d.Size.Y / 2, 0),
-				ton = TONY[poradi % #TONY + 1], od = -10, blizko = false,
+				ton = TONY[poradi % #TONY + 1], od = -10, blizko = false, hybe = false,
 			})
 		elseif d.Name == "SnowDrift" then
 			table.insert(zaveje, { dil = d, dalsi = 0 })
@@ -85,6 +85,7 @@ function ZivotFrost.nova(model: Model, stred: CFrame): ZivotBlossom.Zivot
 	local rodina = { u = UHEL_OD, smer = 1, stojiDo = 0, mavaDo = 0, vitan = false, klouzeDo = 0, tanciDo = 0 }
 	local skakal = false
 	local mavani, smekOd = 0, -10
+	local stoji = false -- snehulak je v klidu, dily uz lezi na svem miste
 	local rada: { [Krystal]: number } = {} -- krystal -> kdy naposled cinkl
 
 	local function misto(u: number, bok: number): Vector3
@@ -172,6 +173,14 @@ function ZivotFrost.nova(model: Model, stred: CFrame): ZivotBlossom.Zivot
 			smekOd = ted
 		end
 		mavani += ((if blizko then 1 else 0) - mavani) * math.min(1, dt * 6)
+		local klid = not blizko and mavani < 0.002 and ted - smekOd > 1.3
+		if klid then
+			if stoji then
+				return
+			end
+			mavani = 0
+		end
+		stoji = klid
 		for _, r in ruce do
 			local delka = r.dil.Size.X / 2
 			local strana = if t.CFrame:PointToObjectSpace(r.cf.Position).X > 0 then 1 else -1
@@ -233,11 +242,13 @@ function ZivotFrost.nova(model: Model, stred: CFrame): ZivotBlossom.Zivot
 			end
 			local t = ted - k.od
 			if t >= 0 and t < 1.1 then
+				k.hybe = true
 				local u = 1 - t / 1.1
 				local pata = k.cf * cf(0, -k.dil.Size.Y / 2, 0)
 				k.dil.CFrame = pata * rot(0.1 * u * math.sin(t * 26), 0, 0.1 * u * math.cos(t * 22)) * cf(0, k.dil.Size.Y / 2, 0)
 				k.dil.Color = k.barva:Lerp(SNIH, u)
-			elseif t < 1.4 and t >= 1.1 then
+			elseif k.hybe then
+				k.hybe = false
 				k.dil.CFrame, k.dil.Color = k.cf, k.barva
 			end
 		end

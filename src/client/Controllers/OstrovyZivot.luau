@@ -60,10 +60,13 @@ local function prehled(kde: Vector3)
 			end
 			local stred = Pozemky.stred(povrch, i)
 			local dal = (stred.Position - kde).Magnitude
+			if dal >= nejmene then
+				continue -- dily pocitat jen u ostrova, ktery pripada v uvahu: ma jich stovky
+			end
 			local pocet = #model:GetChildren()
 			local dorazil = dilu[model] == pocet
 			dilu[model] = pocet
-			if dorazil and dal < nejmene then
+			if dorazil then
 				novy, stredNoveho, index, nejmene = model, stred, i, dal
 			end
 		end

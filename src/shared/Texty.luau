@@ -1405,6 +1405,27 @@ Texty.PRILET_VITEJ = "Welcome to"
 Texty.PRILET_CIL = "Pick your first pet egg!"
 Texty.CIL_VEZ = "Bring your egg here!"
 
+-- Prvni minuty noveho hrace (24. 12.): karticka u tlacitka, ktere se prave ukazalo (Controllers/Odemykani),
+-- a stitek s prvnimi kroky (Controllers/Milnik). Nazev se vejde do 14 a popis asi do 28 znaku.
+Texty.ODEMCENO_NOVE = "New!"
+Texty.ODEMCENO = {
+	Build = { obrazek = "Build", nazev = "Build", popis = "Homes, farms and decorations." },
+	Hrad = { obrazek = "Hrad", nazev = "Nests", popis = "Your eggs hatch here." },
+	Farma = { obrazek = "Farma", nazev = "Farm", popis = "Grow food for your pets." },
+	Sbirka = { obrazek = "Sbirka", nazev = "Pets", popis = "Meet and feed your pets." },
+	Obchod = { obrazek = "Obchod", nazev = "Shop", popis = "New eggs, new friends!" },
+	Ukoly = { obrazek = "Fajfka", nazev = "Daily tasks", popis = "Small jobs, nice rewards." },
+	Souboj = { obrazek = "Souboj", nazev = "Battle", popis = "Wake the Arena to fight!" },
+	Pristav = { obrazek = "Pristav", nazev = "Harbor", popis = "Meet players, hunt for eggs." },
+	Pozdravy = { obrazek = "Mavani", nazev = "Say hi!", popis = "Wave, dance and high five." },
+	Passy = { obrazek = "Passy", nazev = "Passes", popis = "Extra perks for your island." },
+	Novinky = { obrazek = "Kniha", nazev = "What's new", popis = "See the latest updates." },
+} :: { [string]: { obrazek: string, nazev: string, popis: string } }
+function Texty.milnikKroky(hotovo: number, celkem: number): string
+	return `First steps {hotovo}/{celkem}`
+end
+Texty.MILNIK_KROKY_HOTOVO = "First steps done!"
+
 -- Kratke rady hlavni obrazovky (client/HudRada, 24. 12.). Prvni radek je nadpis, druhy upresneni a treti neni
 -- videt: jmeno citace v Hud (citace), ktery vzroste, kdyz hrac radu splni. "zlato:300" = splneno od 300 zlata.
 Texty.RADY = {
@@ -1413,6 +1434,7 @@ Texty.RADY = {
 	NES_PLNO = "Your nests are full\nHatch an egg to make room.\nmazlicku",
 	KUP_VEJCE = "Buy an egg\nOpen the Shop.\nvajec",
 	LIHNE_SE_ZAHON = "Build a farm house\nOpen Build while the egg hatches.\nfarem",
+	LIHNE = "Your egg is hatching\nAny second now! Clear some junk.\n",
 	VYLIHNI = "Your egg is ready!\nOpen Nests and press Hatch!\nmazlicku",
 	BOJUJ = "Win your first trial\nOpen Battle and pick your pet.\npatro",
 	NAKRM = "Feed your baby\nTap its habitat or open Pets.\nvyvoj",
@@ -1430,6 +1452,24 @@ Texty.RADY = {
 	VEJCE_V_CHOVNE = "New egg in the Den!\nWalk there and collect it.\nvajec",
 	PRISTAV = "Join the Egg Hunt\nTap Harbor. Win an egg and a sail!\n",
 	HOTOVO = "Done!",
+	-- Predstaveni jedne nove veci, kdyz hrac zrovna ceka (client/RadyNovinek)
+	PARTAK = "Take a buddy along\nOpen Pets, tap Take along.\npartak",
+	UKOLY = "Try the daily tasks\nTap the check mark on the right.\nukoly",
+	OZDOBY = "Decorate your island\nOpen Build and pick a decoration.\nozdob",
+	POZDRAVY = "Someone is here!\nTap the hand on the right to wave.\n",
+	-- Po prvnim souboji: dalsi cil pribehu a co delat, kdyz je vsechno ostatni hotove
+	zkouska = function(cislo: number, souper: string?): string
+		local cil = if souper then `Beat {souper}` else `Win trial {cislo}`
+		return `{cil}\nYour pet is ready. Open Battle!\npatro`
+	end,
+	pripravit = function(cislo: number, souper: string?): string
+		local cil = if souper then `Beat {souper}` else `Win trial {cislo}`
+		return `{cil}\nLearn moves in the Dojo or breed.\npatro`
+	end,
+	KORUNA = "Win a crown\nChallenge the Ember King again!\nkral",
+	druhy = function(chybi: number): string
+		return `Fill your Pet Book\n{chybi} more to find. Breed or buy eggs.\nobjeveno`
+	end,
 	navsteva = function(jmeno: string): string
 		return `Visiting {jmeno}\nClear junk: you both earn gold!\n`
 	end,

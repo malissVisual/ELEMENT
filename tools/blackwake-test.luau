@@ -362,6 +362,11 @@ local function test()
 	task.wait(0.65)
 	local old = {druh="vodni",konec=os.time()+1000,cas=1000}
 	Data.doHnizda(data,1,old)
+	-- The crew of this hunt already paid on another server: two mates wait here, but no gold comes again
+	local paid = math.floor(workspace:GetServerTimeNow()/600)
+	local goldBefore, gemsBefore = data.zlato, data.gemy
+	data.lovParta = paid
+	workspace:SetAttribute("LovParta",2)
 	probe:FireClient(player,"jump","blackwake")
 	waitFor(60,function() return flags.full or Rules.lovi(player) end)
 	check(flags.full and flags["step"..#first.pads],"physical jumps to treasure")
@@ -379,6 +384,8 @@ local function test()
 	local egg = Data.hnizdo(data,1)
 	check(egg and egg.druh==first.egg and Data.vajec(data)==1 and flags.win and data.startHotov,"one usable Magmaw egg")
 	check(data.lov==math.floor(workspace:GetServerTimeNow()/600) or data.lov==math.floor(workspace:GetServerTimeNow()/600)-1,"hunt marked as claimed")
+	check(data.zlato==goldBefore and data.gemy==gemsBefore and data.lovParta==paid,"crew pays once per hunt")
+	workspace:SetAttribute("LovParta",nil)
 	check(string.find(workspace.Harbor.HuntBoard.Panel.Gui.List.Place1.Text,"1. ",1,true)==1,"finisher on the board")
 	check(#data.melodie==1 and data.vzor~="","sail unlock")
 	check(not player:GetAttribute("OnCourse") and (player.Character.HumanoidRootPart.Position-first.start).Magnitude<18,"win safe on pier")
@@ -431,7 +438,7 @@ local function done(msg)
 	finished = true
 	tests:EndTest(msg)
 end
-task.delay(70, function() done("FAIL multiplayer timeout") end)
+task.delay(110, function() done("FAIL multiplayer timeout") end)
 probe.OnServerEvent:Connect(function(player,msg)
 	received[player] = received[player] or {}
 	received[player][msg] = true
@@ -477,7 +484,18 @@ local function test()
 	assert(received[a]["death UI"] and not received[b].dead and not received[b].chase and received[b]["witness safe"],"private chase")
 	assert(Data.vajec(mine)==0 and #mine.melodie==0 and Data.vajec(second)==1 and received[b].win,"separate rewards")
 	assert(second.vzor=="hvezda-vlna-slunce" and second.cil=="","selected sail")
-	done("PASS two clients, open sea, private chase, separate eggs, selected sail")
+	-- The first player comes back and finishes too: both get crew gold once
+	local ga, gb = mine.zlato, second.zlato
+	repeat task.wait(0.2) until a.Character and a.Character:FindFirstChild("HumanoidRootPart") and a.Character.Humanoid.Health>0 and not a:GetAttribute("OnCourse")
+	task.wait(1.2)
+	for _, pad in first.pads do
+		warp(a,course.place(pad, workspace:GetServerTimeNow()+0.2).Position + Vector3.new(0,4,0))
+		task.wait(0.65)
+	end
+	task.wait(1.7)
+	assert(Data.vajec(mine)==1,"second finisher has an egg")
+	assert(mine.zlato>=ga+60 and second.zlato>=gb+60 and mine.lovParta==second.lovParta and (mine.lovParta or 0)>0,"crew gold for both "..(mine.zlato-ga).." "..(second.zlato-gb))
+	done("PASS two clients, crew gold, open sea, private chase, separate eggs, selected sail")
 end
 local ok, err = xpcall(test,debug.traceback)
 if not ok then done("FAIL "..tostring(err)) end

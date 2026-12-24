@@ -10,6 +10,7 @@ local Molo = require(ReplicatedStorage.Shared.Molo)
 local Nabrezi = require(ReplicatedStorage.Shared.Nabrezi)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Brzda = require(script.Parent.Parent.Brzda)
+local Presun = require(script.Parent.Parent.Presun)
 local Parkour = require(script.Parent.Parkour)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
@@ -106,8 +107,7 @@ local function cestovat(hrac: Player, kam: unknown, koho: unknown)
 	else
 		return
 	end
-	clovek.Sit = false
-	postava:PivotTo(cil)
+	Presun.na(postava, cil)
 end
 
 -- Navsteva: hrac odpluje na ostrov jineho hrace (nebo domu, kdyz jde o jeho vlastni clun).
@@ -126,8 +126,7 @@ function Pristav.navstivit(hrac: Player, hostitel: Player)
 	if not Config.PROTOTYP.NAVSTEVY and not Molo.jeNaMole(postava:GetPivot().Position) then
 		return
 	end
-	clovek.Sit = false
-	postava:PivotTo(ostrov.spawn.CFrame * CFrame.new(0, 4, 0))
+	Presun.na(postava, ostrov.spawn.CFrame * CFrame.new(0, 4, 0))
 end
 
 function Pristav.init()

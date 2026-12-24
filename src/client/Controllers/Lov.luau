@@ -14,6 +14,7 @@ local Rozvrh = require(ReplicatedStorage.Shared.Lov)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Odemceni = require(script.Parent.Parent.Odemceni)
 local Pruhy = require(script.Parent.Parent.Pruhy)
 local Stavba = require(script.Parent.Parent.Stavba)
 
@@ -164,7 +165,7 @@ function Lov.start()
 		local stavi = builder ~= nil and builder:IsA("ScreenGui") and builder.Enabled
 		local kamera = workspace.CurrentCamera
 		local scena = kamera ~= nil and kamera.CameraType == Enum.CameraType.Scriptable
-		local ukazat = hrac:GetAttribute("VPristavu") ~= true and not stavi and not scena and not novacek
+		local ukazat = hrac:GetAttribute("VPristavu") ~= true and not stavi and not scena and not novacek and Odemceni.ma("Pristav")
 		local bezi = stav.phase ~= "closed"
 		local cisloCasu = Rozvrh.clock(stav.left)
 

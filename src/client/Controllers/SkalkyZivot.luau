@@ -19,6 +19,7 @@ local Pravidla = require(ReplicatedStorage.Shared.Skalky)
 local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
 local Sceny = require(script.Parent.Parent.Sceny)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
+local Zaber = require(script.Parent.Parent.Zaber)
 local ZivelMazlicka = require(script.Parent.Parent.ZivelMazlicka)
 local Zviratka = require(script.Parent.Parent.Zviratka)
 local Zvuky = require(script.Parent.Zvuky)
@@ -75,7 +76,7 @@ type Skala = {
 }
 
 -- Vejce, ktere leti z hnizda do naruce
-type Let = { model: Model, od: Vector3, start: number, kdo: Player, barva: Color3, stesti: boolean }
+type Let = { model: Model, meritko: number, od: Vector3, start: number, kdo: Player, barva: Color3, stesti: boolean }
 
 local skaly: { [Instance]: Skala } = {}
 local lety: { Let } = {}
@@ -349,7 +350,7 @@ local function oslavit(napis: Instance)
 			end
 		end
 		model.Parent = kam()
-		table.insert(lety, { model = model, od = zem, start = ted, kdo = kdo, barva = barva, stesti = stesti })
+		table.insert(lety, { model = model, meritko = 0, od = zem, start = ted, kdo = kdo, barva = barva, stesti = stesti })
 	end
 end
 
@@ -383,7 +384,10 @@ local function letetVejce(ted: number)
 			misto = nahore:Lerp((postava:GetPivot() * cf(0, -0.4, -1.4)).Position, u)
 			meritko = 1.1 - 0.4 * u
 		end
-		l.model:ScaleTo(meritko)
+		if meritko ~= l.meritko then
+			l.meritko = meritko
+			l.model:ScaleTo(meritko)
+		end
 		l.model:PivotTo(cf(misto) * rot(0, t * 9, 0))
 	end
 end
@@ -391,6 +395,10 @@ end
 ---------------------------------------------------------------------------------------------------
 
 local odPrehledu = PREHLED
+local POLOMER = 32 -- cela skalka i s vetrnikem
+-- Pole pro BulkMoveTo, plni se kazdy snimek znovu
+local hybane: { BasePart } = {}
+local polohy: { CFrame } = {}
 
 local function prehled(oko: Vector3, ted: number)
 	for model, s in skaly do
@@ -437,12 +445,17 @@ local function krok(dt: number)
 		prehled(kamera.CFrame.Position, ted)
 	end
 	letetVejce(ted)
+	table.clear(hybane)
+	table.clear(polohy)
 	local postava = hrac.Character
 	local uHrace = if postava then postava:GetPivot().Position else nil
 	for _, s in skaly do
 		local tvor = s.tvor
 		if tvor then
 			hlidat(s, tvor, dt, ted, uHrace)
+		end
+		if not Zaber.vidi(kamera, s.hnizdo.Position, POLOMER) then
+			continue
 		end
 		local naboj = s.naboj
 		if naboj and s.dal < DALEKO then
@@ -457,16 +470,21 @@ local function krok(dt: number)
 			for i, m in s.mraky do
 				-- Mrak je ze dvou dilu za sebou, oba se hybou spolu
 				local f = math.ceil(i / 2) * 1.9
-				m.dil.CFrame = m.cf + v(0.9 * math.sin(ted * 0.35 + f), 0.45 * math.sin(ted * 0.7 + f), 0)
+				table.insert(hybane, m.dil)
+				table.insert(polohy, m.cf + v(0.9 * math.sin(ted * 0.35 + f), 0.45 * math.sin(ted * 0.7 + f), 0))
 			end
 			local viko, pant = s.viko, s.pant
 			if viko and pant then
 				-- Zeva se pomalu otevre, chvili ukazuje perlu a sklapne
 				local u = ted % 6 / 6
 				local otevreni = if u < 0.3 then Sceny.hladce(u / 0.3) elseif u < 0.82 then 1 + 0.06 * math.sin(ted * 3) else 1 - Sceny.hladce((u - 0.82) / 0.05)
-				viko.CFrame = pant * rot(0.42 + 0.62 * math.max(0, otevreni), 0, 0) * cf(0, 0.35, -1.3)
+				table.insert(hybane, viko)
+				table.insert(polohy, pant * rot(0.42 + 0.62 * math.max(0, otevreni), 0, 0) * cf(0, 0.35, -1.3))
 			end
 		end
+	end
+	if #hybane > 0 then
+		workspace:BulkMoveTo(hybane, polohy, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 

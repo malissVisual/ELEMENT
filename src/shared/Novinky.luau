@@ -6,6 +6,18 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.39.0",
+		nazev = "First Steps",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Hrad", nazev = "A smoother start", popis = "Buttons unlock one by one, right when you need them." },
+			{ ikona = "Zeme", nazev = "Golden trail", popis = "Follow the arrows on the ground to your next step." },
+			{ ikona = "Souboj", nazev = "Better hints", popis = "The hint on top now knows what to do after your first win." },
+			{ ikona = "Pristav", nazev = "Sail from anywhere", popis = "You can sail away even while sitting on a swing." },
+			{ ikona = "Build", nazev = "Lighter evenings", popis = "Islands full of lamps do less work, so they should run smoother." },
+		},
+	},
+	{
 		verze = "0.38.0",
 		nazev = "Say Hi!",
 		den = "Dec 24",

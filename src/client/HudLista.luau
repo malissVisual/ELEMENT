@@ -3,6 +3,7 @@
 -- zvedne, pri stisku zamackne. Odznak vpravo nahore rika proc na ni kliknout (obrazek a pocet: zrala uroda,
 -- hotova vejce), zamcena dlazdice ma visaci zamek, dokud hrac nema budovu, ke ktere patri. Sipka ukazuje
 -- na dlazdici, kterou prave radi rada nahore. Klik i zamcene dlazdice otevre okno: to rekne, co chybi.
+-- Novy hrac ma dlazdice postupne: nova prijede do rady a ostatni ji udelaji misto (client/Odemceni).
 -- Kdy je lista videt a co se stane po kliknuti, urcuje Controllers/Hud.
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -19,6 +20,7 @@ export type Lista = {
 	otevrena: (jmeno: string?) -> (), -- zlaty okraj dlazdice, jejiz okno je otevrene
 	odznak: (jmeno: string, obrazek: string?, pocet: number?) -> (), -- obrazek nil = nic neceka, pocet nil = vykricnik
 	zamknout: (jmeno: string, ano: boolean) -> (),
+	pridat: (jmeno: string, slavit: boolean) -> (), -- dlazdice se poprve ukaze (do te doby v rade neni)
 	radit: (jmeno: string?) -> (), -- kam ukazuje sipka
 	tik: () -> (),
 }
@@ -51,6 +53,7 @@ end
 local function postavitDlazdici(rodic: Frame, p: Polozka, poradi: number): Dlazdice
 	local slot = Styl.ram(rodic, "Slot" .. poradi, 0, 0, W, H)
 	slot.LayoutOrder = poradi
+	slot.Visible = false
 	local t = Instance.new("TextButton")
 	t.Name = p.jmeno
 	t.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -108,11 +111,12 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 	ram.Name = "Menu"
 	ram.AnchorPoint = Vector2.new(0.5, 1)
 	ram.Position = UDim2.new(0.5, 0, 1, -12)
-	ram.Size = UDim2.fromOffset(#polozky * (W + MEZERA) - MEZERA, H)
+	ram.Size = UDim2.fromOffset(0, H) -- sirka podle poctu dlazdic, rada je zarovnana na stred
 	ram.BackgroundTransparency = 1
 	ram.Parent = rodic
 	Styl.rada(ram, MEZERA)
 
+	local vRade = 0
 	local dlazdice: { Dlazdice } = {}
 	local podle: { [string]: Dlazdice } = {}
 
@@ -214,6 +218,26 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 				d.odznak.Size = UDim2.fromOffset(32 + 10 * #cislo + 6, 28)
 				d.pocet.Size = UDim2.fromOffset(10 * #cislo + 4, 22)
 				Styl.poskocit(d.odznak, 1.6)
+				poskokIkony(d)
+			end
+		end,
+		pridat = function(jmeno: string, slavit: boolean)
+			local d = podle[jmeno]
+			if not d or d.slot.Visible then
+				return
+			end
+			vRade += 1
+			ram.Size = UDim2.fromOffset(vRade * (W + MEZERA) - MEZERA, H)
+			d.slot.Visible = true
+			if slavit then
+				-- Sousedi se rozestoupi a dlazdice vyskoci mezi ne
+				d.slot.Size = UDim2.fromOffset(0, H)
+				rychle(d.slot, 0.35, Enum.EasingStyle.Quad, { Size = UDim2.fromOffset(W, H) })
+				local m = meritko(d.t)
+				m.Scale = 0
+				TweenService:Create(m, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.12), { Scale = 1 }):Play()
+				d.obtah.Color = Styl.ZLATA
+				rychle(d.obtah, 3, Enum.EasingStyle.Quint, { Color = Styl.INK })
 				poskokIkony(d)
 			end
 		end,

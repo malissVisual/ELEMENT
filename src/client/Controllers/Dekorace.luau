@@ -5,6 +5,8 @@
 --
 -- Rozpocet: nejblizsi ozdoby do DOSAH studu, dokud se nenascita NEJVIC dilu, a jedno spojeni (PreRender).
 -- Prehled se dela jednou za sekundu. Vzdalena ozdoba se vrati do klidu, svetla ji zhasnou, sklo sviti dal.
+-- Ozdoba mimo zaber stoji, plameny a voda meni velikost dvacetkrat za sekundu. Kolik lamp sviti naraz,
+-- urcuje Controllers/Svetla.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,7 +16,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DekoraceModel = require(ReplicatedStorage.Shared.DekoraceModel)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Zaber = require(script.Parent.Parent.Zaber)
 local DenNoc = require(script.Parent.DenNoc)
+local Svetla = require(script.Parent.Svetla)
 local Zvuky = require(script.Parent.Zvuky)
 
 local Dekorace = {}
@@ -24,6 +28,8 @@ local hrac = Players.LocalPlayer
 local DOSAH = 85
 local NEJVIC = 170 -- hybajicich se dilu najednou
 local PREHLED = 1
+local TVAR, SVIT = 1 / 20, 1 / 10 -- jak casto se pise velikost plamenu a vody a jas svetel
+local STRED, POLOMER = Vector3.new(0, 6, 0), 11 -- koule kolem nejvetsi ozdoby (balon)
 local KLID = 0.6 -- s po objeveni modelu: do te doby Controllers/Vystavba rozhodne, jestli ho necha vyrust
 local SLYSET = 32 -- zvuk pouziti slysi jen hrac pobliz
 local MINCE = 0.65 -- s letu mince
@@ -56,6 +62,7 @@ type Ozdoba = {
 	skupiny: { Skupina },
 	dilky: { Dilek },
 	lampy: { Lampa },
+	ohne: { { svetlo: PointLight, jas: number } }, -- sviti i ve dne
 	zdroje: { ParticleEmitter },
 	pohyblivych: number,
 	noc: number, -- pro jakou tmu jsou nastavene lampy
@@ -113,15 +120,43 @@ local function zapsat(o: Ozdoba)
 				local zar = d:GetAttribute("Zar")
 				local svetlo = d:FindFirstChildOfClass("PointLight")
 				table.insert(o.lampy, { dil = d, barva = d.Color, zar = if typeof(zar) == "Color3" then zar else ZLATA, svetlo = svetlo, jas = if svetlo then svetlo.Brightness else 0 })
+				if svetlo then
+					svetlo.Brightness = 0
+					svetlo.Enabled = true -- dal ho prepina jen Controllers/Svetla
+				end
 			else
 				o.pohyblivych += 1
 				table.insert(o.dilky, { dil = d, zije = zije, cf = d.CFrame, velikost = d.Size, faze = zaklad + i })
+				local ohen = d:FindFirstChildOfClass("PointLight")
+				if ohen then
+					table.insert(o.ohne, { svetlo = ohen, jas = ohen.Brightness })
+				end
 			end
 		end
 	end
 end
 
--- Lampy podle denni doby. Svetlo hori jen u ozdob, ktere se prave hybou (jsou pobliz).
+-- Jas svetel. Hori jen u ozdob, ktere se prave hybou (jsou pobliz).
+local function svitit(o: Ozdoba)
+	local noc = DenNoc.noc()
+	for _, l in o.lampy do
+		local svetlo = l.svetlo
+		if svetlo then
+			local jas = if o.zive and noc > 0.05 then l.jas * noc * Svetla.vaha(svetlo) else 0
+			if math.abs(svetlo.Brightness - jas) > 0.01 or (jas == 0 and svetlo.Brightness > 0) then
+				svetlo.Brightness = jas
+			end
+		end
+	end
+	for _, l in o.ohne do
+		local jas = l.jas * Svetla.vaha(l.svetlo)
+		if math.abs(l.svetlo.Brightness - jas) > 0.01 then
+			l.svetlo.Brightness = jas
+		end
+	end
+end
+
+-- Skla lamp podle denni doby
 local function rozsvitit(o: Ozdoba)
 	local noc = DenNoc.noc()
 	if math.abs(noc - o.noc) > 0.02 or (noc ~= o.noc and (noc == 0 or noc == 1)) then
@@ -131,13 +166,7 @@ local function rozsvitit(o: Ozdoba)
 			l.dil.Material = if noc > 0.4 then Enum.Material.Neon else Enum.Material.Plastic
 		end
 	end
-	for _, l in o.lampy do
-		local svetlo = l.svetlo
-		if svetlo then
-			svetlo.Enabled = o.zive and noc > 0.05
-			svetlo.Brightness = l.jas * noc
-		end
-	end
+	svitit(o)
 end
 
 local function zastavit(o: Ozdoba)
@@ -300,8 +329,24 @@ local function hybatDilkem(d: Dilek, t: number, odPouziti: number)
 	end
 	local v = d.velikost
 	d.dil.Size = Vector3.new(v.X * sirka, v.Y * vyska, v.Z * sirka)
-	d.dil.CFrame = d.cf * CFrame.new(0, v.Y * (vyska - 1) / 2, 0)
+	table.insert(hybane, d.dil)
+	table.insert(kam, d.cf * CFrame.new(0, v.Y * (vyska - 1) / 2, 0))
 end
+
+local function vZaberu(o: Ozdoba, kamera: Camera?): boolean
+	if not kamera or Zaber.vidi(kamera, o.misto + STRED, POLOMER) then
+		return true
+	end
+	-- Houpacka s hracem se houpe vzdycky, veze jeho postavu
+	for _, s in o.skupiny do
+		if s.sedadlo and s.sedadlo.Occupant then
+			return true
+		end
+	end
+	return false
+end
+
+local odTvaru, odSvitu = 0, 0
 
 local function krok(dt: number)
 	if #mince > 0 then
@@ -313,16 +358,30 @@ local function krok(dt: number)
 	local t = workspace:GetServerTimeNow()
 	table.clear(hybane)
 	table.clear(kam)
+	odTvaru += dt
+	odSvitu += dt
+	local tvar, svit = odTvaru >= TVAR, odSvitu >= SVIT
+	odTvaru = if tvar then 0 else odTvaru
+	odSvitu = if svit then 0 else odSvitu
+	local kamera = workspace.CurrentCamera
 	for _, o in zive do
 		if o.model.Parent == nil then
+			continue
+		end
+		if svit then
+			svitit(o)
+		end
+		if not vZaberu(o, kamera) then
 			continue
 		end
 		local odPouziti = math.max(t - o.pouzito, 0)
 		for _, s in o.skupiny do
 			hybatSkupinou(s, t, dt, odPouziti)
 		end
-		for _, d in o.dilky do
-			hybatDilkem(d, t, odPouziti)
+		if tvar then
+			for _, d in o.dilky do
+				hybatDilkem(d, t, odPouziti)
+			end
 		end
 	end
 	if #hybane > 0 then
@@ -385,7 +444,7 @@ local function pribyla(d: Instance)
 	local druh = d:GetAttribute("Druh")
 	local o: Ozdoba = {
 		model = d, druh = if typeof(druh) == "string" then druh else "", misto = d:GetPivot().Position, od = os.clock(),
-		hotova = false, zive = false, skupiny = {}, dilky = {}, lampy = {}, zdroje = {}, pohyblivych = 0,
+		hotova = false, zive = false, skupiny = {}, dilky = {}, lampy = {}, ohne = {}, zdroje = {}, pohyblivych = 0,
 		noc = 0, pouzito = cislo(d, "Pouzito", 0), spojeni = nil,
 	}
 	ozdoby[d] = o

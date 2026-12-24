@@ -4,6 +4,7 @@
 --           ukaze ostrov, hnizdo na vezi a skonci za postavou u stojanu s vejci
 --   cil     kdyz hrac nese vejce (postava ma CarriedEgg) a veze je blizko: nad branou veze poskakuje
 --           velka zlata sipka, v brane stoji svetelny sloup a po zemi k ni bezi zlate sipky
+--   hotovo  prvni vejce lezi v hnizde: z veze vyslehne svetlo a hvezdicky
 -- Vsechno je jen na pohled a jen u tohoto hrace. Vejce vydava i prijima server (Systems/Start).
 -- Mistni dily lezi ve slozce workspace.EggGoal a zmizi, jakmile je vejce v hnizde.
 local Players = game:GetService("Players")
@@ -13,10 +14,11 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
-local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Smerovka = require(script.Parent.Parent.Smerovka)
 local Styl = require(script.Parent.Parent.Styl)
+local Zvuky = require(script.Parent.Zvuky)
 
 local Prilet = {}
 
@@ -162,23 +164,6 @@ end
 -- Cil s vejcem v naruci
 ------------------------------------------------------------------------
 
-local function dil(rodic: Instance, misto: CFrame, velikost: Vector3, barva: Color3): Part
-	local p = Studs.dil(rodic, "Arrow", misto, velikost, barva)
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	return p
-end
-
-local function model(rodic: Instance, jmeno: string): Model
-	local m = Instance.new("Model")
-	m.Name = jmeno
-	m.WorldPivot = CFrame.identity
-	m.Parent = rodic
-	return m
-end
-
 local function volneHnizdo(s: Stav): boolean
 	-- Prvni vejce ma hnizdo vzdycky. U vejce ze skalky staci, ze je volne to hlavni.
 	return s.startHotov == false or s.lihen == nil
@@ -195,16 +180,11 @@ end
 local function ukazatCil(povrch: CFrame)
 	local slozka = Instance.new("Folder")
 	slozka.Name = "EggGoal"
-	-- Sipka dolu z kostek: drik a tri patra hrotu, spicka je v pivotu
-	local sipka = model(slozka, "GoalArrow")
-	for i, sirka in { 1, 2.4, 3.8 } do
-		dil(sipka, CFrame.new(0, i - 0.5, 0), Vector3.new(sirka, 1, 1.2), if i == 1 then Color3.fromRGB(255, 238, 150) else Sceny.ZLATA)
-	end
-	dil(sipka, CFrame.new(0, 4.4, 0), Vector3.new(1.6, 2.8, 1.2), Sceny.ZLATA)
+	local sipka = Smerovka.dolu(slozka)
 	local tabule = Instance.new("BillboardGui")
 	tabule.Name = "GoalLabel"
 	tabule.Size = UDim2.fromScale(13, 1.9)
-	tabule.StudsOffsetWorldSpace = Vector3.new(0, 4.4, 0)
+	tabule.StudsOffsetWorldSpace = Vector3.new(0, 6.2, 0) -- nad spicku sipky i pri pohledu shora
 	tabule.LightInfluence = 0
 	tabule.MaxDistance = DOHLED
 	tabule.Adornee = sipka:FindFirstChildWhichIsA("BasePart")
@@ -232,16 +212,9 @@ local function ukazatCil(povrch: CFrame)
 	svetlo.Range = 14
 	svetlo.Brightness = 1.6
 	svetlo.Parent = sloup
-	-- Sipky na zemi: dve sikma ramena, spicka miri k -Z modelu
 	local sipky: { Model } = {}
 	for i = 1, SIPEK do
-		local s = model(slozka, "GroundArrow")
-		for _, strana in { -1, 1 } do
-			local rameno = dil(s, CFrame.new(strana * 0.55, 0, 0.45) * CFrame.Angles(0, strana * math.rad(-45), 0), Vector3.new(0.5, 0.12, 1.7), Sceny.ZLATA)
-			rameno.Material = Enum.Material.Neon
-			rameno.TopSurface = Enum.SurfaceType.Smooth
-		end
-		sipky[i] = s
+		sipky[i] = Smerovka.naZemi(slozka)
 	end
 	slozka.Parent = workspace
 	cil = { slozka = slozka, povrch = povrch, sipka = sipka, sipky = sipky, cas = 0 }
@@ -266,11 +239,7 @@ local function krokCile(dt: number)
 		local kde = (i - 1) * ROZESTUP + (c.cas * BEH) % ROZESTUP + 2.2
 		local videt = jde and kde < delka
 		local prusvitnost = if videt then 0.15 + 0.6 * math.clamp(1 - (kde - 1.5) / 2, 0, 1) else 1
-		for _, rameno in s:GetChildren() do
-			if rameno:IsA("BasePart") then
-				rameno.Transparency = prusvitnost
-			end
-		end
+		Smerovka.pruhlednost(s, prusvitnost)
 		if videt then
 			local bod = od + cesta.Unit * kde
 			s:PivotTo(c.povrch * CFrame.lookAt(bod, bod + cesta.Unit))
@@ -293,10 +262,31 @@ local function hlidatCil()
 	end
 end
 
+-- Prvni krok hry je hotovy: vejce dosedlo do hnizda na vezi
+local function oslava()
+	local povrch = povrchOstrova()
+	if not povrch or not Sceny.jsemDoma() then
+		return
+	end
+	local vrch = (povrch * CFrame.new(0, 22, Config.HRAD.Z)).Position
+	Zvuky.hrat("vyhra", 1.25)
+	Sceny.sloup(workspace, vrch - Vector3.new(0, 3, 0), 7, 46, Sceny.ZLATA, 1.1)
+	for i, barva in { Sceny.ZLATA, Styl.TYRKYS, Color3.fromRGB(255, 122, 168) } do
+		task.delay((i - 1) * 0.16, Sceny.castice, "FirstEggHome", vrch, {
+			barva = barva, pocet = 26, velikost = 1.1, rychlost = NumberRange.new(16, 34),
+			zivot = NumberRange.new(1, 1.8), rozptyl = 55, tiha = 34, brzda = 0.6,
+		})
+	end
+end
+
 function Prilet.start()
 	Sit.zprava("Stav").OnClientEvent:Connect(function(novy: Stav)
 		if typeof(novy) == "table" then
+			local bylo = stav
 			stav = novy
+			if bylo and bylo.startHotov == false and novy.startHotov and novy.lihen then
+				oslava()
+			end
 		end
 	end)
 	task.spawn(cekatNaPrilet)

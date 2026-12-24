@@ -85,6 +85,7 @@ export type DataHrace = {
 	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)
 	pribeh: number, -- 1 = patro se pocita v etapach pribehu (Shared.Boj); profil bez znacky je z doby veze
 	lov: number, -- poradi posledniho lovu (Shared.Lov), ze ktereho uz hrac vejce dostal (0 = zadny)
+	lovParta: number?, -- posledni lov, za ktery hraci zaplatila posadka (Systems/Parkour); nil = jeste zadny
 	partak: number, -- id mazlicka, ktery chodi s hracem (Systems/Partak), 0 = zadny
 	poklad: Poklady.Poklad, -- kusy mapy a zakopana truhla (Shared.Poklady)
 	skalky: { [string]: number }, -- hnizda na skalkach v mori (Shared.Skalky): zivel -> os.time, od kdy je hraci zase plne
@@ -456,6 +457,10 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(lov) == "number" and lov % 1 == 0 and lov > 0 then
 			data.lov = math.min(lov, os.time() // Lov.PERIOD)
 		end
+		local parta = ulozene.lovParta
+		if typeof(parta) == "number" and parta % 1 == 0 and parta > 0 then
+			data.lovParta = math.min(parta, os.time() // Lov.PERIOD)
+		end
 		data.poklad = Poklady.nacist(ulozene.poklad)
 		if typeof(ulozene.skalky) == "table" then
 			for zivel, kdy in ulozene.skalky do
@@ -516,7 +521,7 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(ulozene.novinky) == "string" then
 			data.novinky = string.sub(ulozene.novinky, 1, 16)
 		end
-		if typeof(ulozene.ukoly) == "table" then
+		if Ukoly.platny(ulozene.ukoly) then
 			data.ukoly = ulozene.ukoly
 		end
 		data.srdce = Navstevy.nacistSrdce(ulozene.srdce)

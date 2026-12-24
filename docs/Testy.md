@@ -896,3 +896,13 @@ Místní sestavení, tlačítko **TEST**.
 7. **Blossom a Frost:** TEST → **Go to Blossom / Frost**. Tučňáci stojí na pláži vedle ledového oblouku.
 8. **Tratě:** robot z T60, krok 9. Běh rychlejší než 8,3 až 9 s (podle tratě) vejce nedostane.
 9. **Srdce na jiném serveru:** na testovacím účtu dej srdce, přejdi na jiný server a zkus to znovu. Druhé nejde.
+
+## T62 First Steps (0.39.0)
+
+1. **Čistý profil:** místní build bez ukládání začíná vždy znovu. Po příletu je dole prázdno a nahoře „Pick your first egg“.
+2. **Odemykání:** vejce ve věži → Build, výběh → Nests, farma → Farm, vylíhnutí → Pets, úroveň 2 → Shop, úroveň 3 → denní úkoly, úroveň 4 → Battle se zámkem a Harbor, první výhra → pozdravy, Passes a What's new.
+3. **Stopa:** šipky na zemi míří od hráče k cíli rady a u cíle zmizí. Po první výhře jen při rozbalené radě.
+4. **Starý hráč:** profil s mazlíčkem má všechna tlačítka hned a bez oslav.
+5. **Odplutí vsedě:** sedni si na houpačku, vypluj do přístavu a zpátky. Postava zůstane v cíli.
+6. **Posádka:** dva hráči doběhnou stejný lov, oba dostanou zlato. Na jiném serveru ve stejném lovu už zlato nepřijde.
+7. **Světla:** `workspace:SetAttribute("DobaTed", "vecer")` a TEST → **Decorate island**. Lampy při chůzi nesmějí rušivě blikat, hlavně na telefonu.

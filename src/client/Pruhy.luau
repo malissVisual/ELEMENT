@@ -5,6 +5,7 @@
 --   hlaska   objevi se na par sekund (odmena posadky, kus mapy). Ceka ve fronte, cas ji bezi, jen kdyz je videt.
 --   trvaly   chce byt videt, dokud ma `chci` (pozvanka na lov, odpocet pocasi). Hlasce misto na chvili uvolni.
 -- Pri stavbe, scene s vlastni kamerou a otevrenem okne se vsechno schova a cas stoji.
+-- Pruhy vypnute vrstvy (novy hrac na ne jeste nema narok, client/Odemceni) misto nezabiraji.
 -- Vlastnik pruhu meni jen jeho obsah a velikost. Misto, meritko a viditelnost ridi tenhle modul.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -149,7 +150,9 @@ local function zajemci(): { Zajemce }
 	local obsazene: { [Pruh]: boolean } = {}
 	local prvni = true
 	for i, h in fronta do
-		if h.bezi then
+		if not h.pruh.gui.Enabled then
+			obsazene[h.pruh] = true
+		elseif h.bezi then
 			obsazene[h.pruh] = true
 			prvni = false
 			table.insert(seznam, { pruh = h.pruh, hlaska = h, vaha = 100, poradi = i })
@@ -164,7 +167,7 @@ local function zajemci(): { Zajemce }
 		end
 	end
 	for i, p in pruhy do
-		if p.chci and not obsazene[p] then
+		if p.chci and p.gui.Enabled and not obsazene[p] then
 			table.insert(seznam, { pruh = p, hlaska = nil, vaha = p.priorita, poradi = 1000 + i })
 		end
 	end
@@ -183,7 +186,14 @@ local function rozhodnout(dt: number)
 		end
 	end
 	local videt: { [Pruh]: boolean } = {}
-	local prvniPruh = pruhy[1]
+	-- Rozmery obrazovky z vrstvy, ktera je zapnuta
+	local prvniPruh: Pruh? = nil
+	for _, p in pruhy do
+		if p.gui.Enabled then
+			prvniPruh = p
+			break
+		end
+	end
 	if prvniPruh and not Pruhy.ruseno() then
 		local gui = prvniPruh.gui
 		local pocet, y = cizi(gui)

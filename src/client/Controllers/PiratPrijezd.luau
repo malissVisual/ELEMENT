@@ -14,6 +14,7 @@ local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Lov = require(ReplicatedStorage.Shared.Lov)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Text = require(ReplicatedStorage.Shared.Texty).BLACKWAKE
+local Odemceni = require(script.Parent.Parent.Odemceni)
 local Okna = require(script.Parent.Parent.Okna)
 local Pirate = require(script.Parent.Parent.BlackwakePirate)
 local Sceny = require(script.Parent.Parent.Sceny)
@@ -135,6 +136,7 @@ function Prijezd.start()
 	local strip = banner()
 
 	local function sound(file: string, rate: number, volume: number)
+		if not Odemceni.ma("Pristav") then return end -- novacek o lovu jeste nevi, at ho neleka
 		local s = Instance.new("Sound")
 		s.SoundId = "rbxasset://sounds/" .. file
 		s.PlaybackSpeed, s.Volume = rate, volume
@@ -173,7 +175,7 @@ function Prijezd.start()
 	local function startLook(show: Lov.Show)
 		local h = human()
 		local camera = workspace.CurrentCamera
-		if seen == show.start or newcomer or not h or not camera or not Okna.volno() or h.Sit or h.MoveDirection.Magnitude > 0.1 then return end
+		if seen == show.start or newcomer or not Odemceni.ma("Pristav") or not h or not camera or not Okna.volno() or h.Sit or h.MoveDirection.Magnitude > 0.1 then return end
 		seen = show.start
 		camera.CameraType = Enum.CameraType.Scriptable
 		local hud = player.PlayerGui:FindFirstChild("Hud")

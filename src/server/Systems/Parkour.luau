@@ -13,6 +13,7 @@ local Poklady = require(ReplicatedStorage.Shared.Poklady)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Track = require(script.Parent.Parent.BlackwakeTrack)
+local Presun = require(script.Parent.Parent.Presun)
 local Data = require(script.Parent.Data)
 local Pisen = require(script.Parent.Pisen)
 local Tvorove = require(script.Parent.Tvorove)
@@ -41,7 +42,7 @@ type Run = {
 }
 -- Paluba s ohnem: kdo na ni dosel, po smrti pokracuje odtud. Plati jen v tomtez lovu.
 type Saved = {course: Course.Course, hunt: number, step: number, begun: number}
-type Finisher = {id: number, name: string, time: number}
+type Finisher = {id: number, name: string, time: number, crew: boolean} -- crew = posadka mu za tento lov nezaplatila uz jinde
 local runs: {[Player]: Run} = {}
 
 -- Nejkratsi mozny cas trati: vodorovna draha od startovnich prken k vejci (bez toho, co ujedou plosiny) rychlosti
@@ -99,7 +100,7 @@ end
 local function dock(player: Player, character: Model, root: BasePart, c: Course.Course)
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
-	character:PivotTo(Course.arrival(player:GetAttribute("Ostrov") or 1, c))
+	Presun.na(character, Course.arrival(player:GetAttribute("Ostrov") or 1, c))
 end
 
 local function pursue(player: Player, run: Run, chase: Chase, h: Humanoid, root: BasePart, now: number, dt: number)
@@ -152,12 +153,13 @@ local function showList()
 end
 
 -- Dalsi clen posadky. `finishers` ma kazdeho hrace v jednom lovu jen jednou, takze se odmena neopakuje
--- ani po dalsim behu, ani po odchodu a navratu. Kdo uz odesel, nedostane nic.
-local function crew(newcomer: Player)
+-- ani po dalsim behu, ani po odchodu a navratu. Kdo uz odesel, nedostane nic. Lov bezi na vsech serverech
+-- zaroven: komu posadka zaplatila jinde (data.lovParta), ten tu sam nic nedostane ani neprida ostatnim.
+local function crew(newcomer: Player, hunt: number)
 	local count = #finishers
 	if count < 2 then return end
 	local member: {[number]: boolean} = {}
-	for _, f in finishers do member[f.id] = true end
+	for _, f in finishers do member[f.id] = f.crew end
 	for _, player in Players:GetPlayers() do
 		local data = if member[player.UserId] then Data.data(player) else nil
 		local mates = if player == newcomer then math.min(count - 1, Lov.CREW_MATES) elseif count - 1 <= Lov.CREW_MATES then 1 else 0
@@ -170,6 +172,7 @@ local function crew(newcomer: Player)
 				message.gemy = 1
 				Data.pridatGemy(player, 1)
 			end
+			data.lovParta = hunt
 			Data.zmeneno(player)
 			Tvorove.obnovit(player)
 		end
@@ -194,11 +197,13 @@ local function finish(player: Player, run: Run, time: number)
 		if RunService:IsStudio() and typeof(workspace:GetAttribute("LovParta")) == "number" then
 			-- Jen pro zkousky s jednim hracem: workspace:SetAttribute("LovParta", 2) = tolik kamaradu uz dobehlo
 			for i = #finishers + 1, math.min(workspace:GetAttribute("LovParta") :: number, 7) do
-				table.insert(finishers, {id = -i, name = "Mate " .. i, time = 60 + i})
+				table.insert(finishers, {id = -i, name = "Mate " .. i, time = 60 + i, crew = false})
 			end
 		end
-		table.insert(finishers, {id = player.UserId, name = name, time = time})
-		crew(player)
+		local data = Data.data(player)
+		local fresh = data ~= nil and (data.lovParta or 0) < run.hunt
+		table.insert(finishers, {id = player.UserId, name = name, time = time, crew = fresh})
+		if fresh then crew(player, run.hunt) end
 	elseif time < mine.time then
 		mine.time = time
 	end

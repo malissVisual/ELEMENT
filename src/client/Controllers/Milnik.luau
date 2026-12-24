@@ -1,6 +1,7 @@
 --!strict
 -- Stitek s dalsim velkym milnikem souostrovi (zadani 20. 12.: dlouhodoby postup na ocich, duvod k navratu).
 -- Lezi vlevo pod prijmem za minutu a jednim radkem rika, kam hrac miri:
+--   First steps 3/8           nez hrac vyhraje prvni souboj (24. 12.); potom "First steps done!" a konfety
 --   Farmland 5/8 plots        dokud neni koupenych vsech 8 parcel Farmlandu
 --   Bridge to Blossom 1/3     potom useky mostu k dalsimu ostrovu
 --   All islands unlocked      kdyz ma vsechny ostrovy; stitek po chvili zmizi
@@ -10,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -25,9 +27,19 @@ local ZELENA = rgb(96, 224, 120)
 
 Milnik.SIRKA = 216 -- body navrhu; nejdelsi napis ma na nejmensim telefonu (meritko 0,63) 105 px pri pismu 11 px
 Milnik.VYSKA = 34
+local KROKY_TRVA = 6 -- jak dlouho je na ocich "First steps done!"
 local HOTOVO_TRVA = 10 -- jak dlouho je videt "All islands unlocked" (sekundy)
 
-export type Stav = { zony: { number }, mosty: { number }? }
+export type Stav = {
+	zony: { number },
+	mosty: { number }?,
+	startHotov: boolean?,
+	habitaty: { any },
+	zahony: { any },
+	tvorove: { { level: number, xp: number } },
+	arena: any,
+	patro: number,
+}
 export type Pomocnici = {
 	text: (rodic: Instance, velikost: number, zarovnani: Enum.TextXAlignment?) -> TextLabel,
 	zaoblit: (prvek: GuiObject, polomer: number) -> (),
@@ -50,9 +62,37 @@ local function cilovyOstrov(s: Stav): number
 	return Mosty.cil(s.mosty or {}, s.zony) -- 0 = hrac ma vsechny ostrovy
 end
 
--- Milnik podle stavu: etapa (1 parcely, 2 most, 3 hotovo), kolik je hotovo a z kolika, text a obrazek
+-- Prvni kroky nove hry. Pocitaji se z toho, co na ostrove uz je, takze se nic noveho neuklada.
+local function kroky(s: Stav): (number, number)
+	local nakrmeny, junior = false, false
+	for _, tvor in s.tvorove do
+		nakrmeny = nakrmeny or tvor.level > 1 or tvor.xp > 0
+		junior = junior or tvor.level >= Druhy.LEVEL_KRIZENI
+	end
+	local hotove = {
+		s.startHotov ~= false, -- vejce na vezi
+		#s.habitaty > 0,
+		#s.zahony > 0,
+		#s.tvorove > 0,
+		nakrmeny,
+		junior,
+		s.arena ~= nil,
+		s.patro > 0,
+	}
+	local n = 0
+	for _, ano in hotove do
+		n += if ano then 1 else 0
+	end
+	return n, #hotove
+end
+
+-- Milnik podle stavu: etapa (0 prvni kroky, 1 parcely, 2 most, 3 hotovo), kolik je hotovo a z kolika, text a obrazek
 local function milnik(s: Stav): (number, number, number, string, string)
 	local parcel = Milnik.parcel(s.zony)
+	if s.patro == 0 and parcel < Zony.NA_OSTROV then
+		local n, celkem = kroky(s)
+		return 0, n, celkem, Texty.milnikKroky(n, celkem), "Beh"
+	end
 	if parcel < Zony.NA_OSTROV then
 		return 1, parcel, Zony.NA_OSTROV, Texty.milnikParcely(parcel, Zony.NA_OSTROV), "Zamek"
 	end
@@ -103,10 +143,64 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 
 	local etapaMinule: number? = nil
 	local hotovoMinule = 0
+	local slavi = 0 -- kolik sekund jeste ma byt videt "First steps done!"
+	local minuly = os.clock()
 	local hotovoOd: number? = nil -- kdy stitek poprve ukazal "All islands unlocked"
 
+	-- Stitek je opravdu na ocich (HUD pri souboji a scenach mizi)
+	local function videt(): boolean
+		local vrstva = ram:FindFirstAncestorWhichIsA("ScreenGui")
+		return ram.Visible and rodic.Visible and vrstva ~= nil and vrstva.Enabled
+	end
+
+	local function konfety()
+		for i = 1, 12 do
+			local k = Instance.new("Frame")
+			k.Name = "Confetti"
+			k.BorderSizePixel = 0
+			k.AnchorPoint = Vector2.new(0.5, 0.5)
+			k.Size = UDim2.fromOffset(9, 9)
+			k.BackgroundColor3 = ({ ZLATA, ZELENA, rgb(255, 122, 168), rgb(122, 244, 255) })[(i - 1) % 4 + 1]
+			k.Position = UDim2.fromScale(0.5, 0.5)
+			k.ZIndex = 5
+			k.Parent = ram
+			local uhel = i / 12 * 2 * math.pi
+			TweenService:Create(k, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.new(0.5, math.cos(uhel) * 135, 0.5, math.sin(uhel) * 58),
+				Rotation = 200,
+				BackgroundTransparency = 1,
+			}):Play()
+			task.delay(1, k.Destroy, k)
+		end
+	end
+
 	return ram, function(s: Stav): boolean
+		local ted = os.clock()
+		local ubehlo = math.min(ted - minuly, 0.5)
+		minuly = ted
 		local etapa, hotovo, celkem, popis, klic = milnik(s)
+		if etapaMinule == 0 and etapa > 0 and s.patro > 0 then
+			slavi = KROKY_TRVA
+		end
+		if slavi > 0 then
+			-- Prvni souboj je vyhrany: stitek pocka, az se HUD vrati, a teprve pak ukaze dalsi cil
+			if videt() then
+				if slavi == KROKY_TRVA then
+					konfety()
+					mera.Scale = 1.3
+					TweenService:Create(mera, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+				end
+				slavi -= ubehlo
+			end
+			if slavi > 0 then
+				napis.Text = Texty.MILNIK_KROKY_HOTOVO
+				Obrazky.nastav(obrazek, "Fajfka")
+				vypln.Size = UDim2.fromScale(1, 1)
+				vypln.BackgroundColor3 = ZELENA
+				etapaMinule = 0.5 -- az oslava skonci, dalsi milnik poskoci jako po kazde zmene etapy
+				return true
+			end
+		end
 		local podil = if celkem > 0 then math.clamp(hotovo / celkem, 0, 1) else 1
 		napis.Text = popis
 		Obrazky.nastav(obrazek, klic)

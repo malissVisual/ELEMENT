@@ -19,6 +19,7 @@ local MoreMista = require(ReplicatedStorage.Shared.MoreMista)
 local Skalky = require(ReplicatedStorage.Shared.Skalky)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Zaber = require(script.Parent.Parent.Zaber)
 local Zviratka = require(script.Parent.Parent.Zviratka)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -218,6 +219,7 @@ type Hejno = {
 	rychlosti: { Vector3 },
 	stred: Vector3,
 	konec: number?, -- od kdy se potapi
+	naposled: Vector3?, -- kde stoji dily
 }
 local hejno: Hejno? = nil
 
@@ -225,7 +227,7 @@ local function noveHejno(uHrace: Vector3): Hejno
 	local model = Instance.new("Model")
 	model.Name = "FishSchool"
 	local uhel = nahoda:NextNumber(0, 2 * math.pi)
-	local h: Hejno = { model = model, dily = {}, ramy = {}, mista = {}, rychlosti = {}, stred = v(uHrace.X + math.cos(uhel) * 18, HLADINA - 7, uHrace.Z + math.sin(uhel) * 18), konec = nil }
+	local h: Hejno = { model = model, dily = {}, ramy = {}, mista = {}, rychlosti = {}, stred = v(uHrace.X + math.cos(uhel) * 18, HLADINA - 7, uHrace.Z + math.sin(uhel) * 18), konec = nil, naposled = nil }
 	for i = 1, RYB do
 		local barva = BARVY_RYB[i % #BARVY_RYB + 1]
 		local m = 0.8 + (i % 3) * 0.2
@@ -295,6 +297,12 @@ local function pohnoutHejno(dt: number, ted: number, uHrace: Vector3, uVody: boo
 		h.ramy[i * 2 - 1] = telo
 		h.ramy[i * 2] = telo * cf(0, 0, 0.8) * rot(0, 0.6 * math.sin(ted * 13 + i * 2 - 1), 0) * cf(0, 0, 0.3)
 	end
+	local kamera = workspace.CurrentCamera
+	local minule = h.naposled
+	if minule and kamera and not Zaber.vidi(kamera, h.stred, 14) and not Zaber.vidi(kamera, minule, 14) then
+		return -- mimo zaber hejno plave dal jen ve vypoctu
+	end
+	h.naposled = h.stred
 	workspace:BulkMoveTo(h.dily, h.ramy, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
@@ -380,7 +388,7 @@ local function najitMisto(kamera: Camera, od: number, az: number, okraj: number,
 	local stred = math.atan2(pohled.Z, pohled.X)
 	local postava = hrac.Character
 	paprsek.FilterDescendantsInstances = if postava then { postava } else {}
-	for _ = 1, 24 do
+	for _ = 1, 8 do -- pokusu naraz malo, aby hledani nezdrzelo snimek; kdo neuspeje, zkusi to brzy znovu
 		local a = stred + nahoda:NextNumber(-0.55, 0.55)
 		local dal = nahoda:NextNumber(od, az)
 		local bod = v(oko.X + math.cos(a) * dal, HLADINA, oko.Z + math.sin(a) * dal)
@@ -420,7 +428,7 @@ local function pohnoutDelfiny(ted: number, kamera: Camera, plavu: boolean)
 		-- K plavci priplavou bliz
 		local bod, smer = najitMisto(kamera, if plavu then 32 else 50, if plavu then 80 else 150, 8, pul)
 		if not bod then
-			dalsiDelfini = ted + 2.5
+			dalsiDelfini = ted + 0.85
 			return
 		end
 		for i = #delfini + 1, DELFINU do
@@ -486,7 +494,7 @@ local function pohnoutVelrybu(ted: number, kamera: Camera)
 		end
 		local bod, smer = najitMisto(kamera, 105, 270, 24, 26)
 		if not bod then
-			dalsiVelryba = ted + 4
+			dalsiVelryba = ted + 1.4
 			return
 		end
 		velryba = velryba or Zviratka.nove("velryba", 0.85)

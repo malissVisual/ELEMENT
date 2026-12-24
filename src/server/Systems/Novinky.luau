@@ -21,7 +21,7 @@ function Novinky.start()
 		if co == "mam" then
 			-- Novacek nema co srovnavat: update log ho pri zacatku nerusi
 			local novacek = #data.tvorove == 0
-			if novacek and data.novinky == nil then
+			if novacek and data.novinky ~= Config.VERZE then
 				data.novinky = Config.VERZE
 				Data.zmeneno(hrac)
 			end

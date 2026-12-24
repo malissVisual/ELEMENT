@@ -6,6 +6,7 @@
 --   vecer     z more kolem tresne stoupaji papirove lampiony.
 -- Vodi ho Controllers/OstrovyZivot, jen na nejblizsim ostrove. zrusit() vrati dily tak, jak je postavil server.
 local Sceny = require(script.Parent.Sceny)
+local Zaber = require(script.Parent.Zaber)
 local Zviratka = require(script.Parent.Zviratka)
 local DenNoc = require(script.Parent.Controllers.DenNoc)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
@@ -30,7 +31,7 @@ local PALETY = {
 	{ telo = rgb(120, 176, 74), sala = rgb(190, 224, 110), kridlo = rgb(244, 255, 226) },
 }
 
-type Lampion = { dily: { BasePart }, cf: { CFrame }, zaves: CFrame, faze: number, ton: number, sila: number, blizko: boolean }
+type Lampion = { dily: { BasePart }, cf: { CFrame }, odZavesu: { CFrame }, zaves: CFrame, faze: number, ton: number, sila: number, blizko: boolean }
 type Kupka = { dil: BasePart, velikost: Vector3, cf: CFrame, pryc: number? }
 type Vazka = { tvor: Zviratka.Zviratko, kde: Vector3, cil: Vector3, uhel: number, dalsi: number }
 type Papirovy = { dil: BasePart, od: Vector3, start: number, faze: number }
@@ -60,9 +61,11 @@ function ZivotBlossom.nova(model: Model, stred: CFrame): Zivot
 			for _, p in provazky do
 				-- Lampy u cesty provazek nemaji, ty zustavaji stat
 				if ((p.Position - d.Position) * VODOROVNE).Magnitude < 0.4 and p.Position.Y > d.Position.Y and p.Position.Y - d.Position.Y < 14 then
+					local zaves = p.CFrame * cf(0, p.Size.Y / 2, 0)
 					table.insert(lampiony, {
 						dily = { d, p }, cf = { d.CFrame, p.CFrame },
-						zaves = p.CFrame * cf(0, p.Size.Y / 2, 0),
+						odZavesu = { zaves:ToObjectSpace(d.CFrame), zaves:ToObjectSpace(p.CFrame) },
+						zaves = zaves,
 						faze = d.Position.X * 0.7 + d.Position.Z * 0.3,
 						ton = TONY[#lampiony % #TONY + 1], sila = 0, blizko = false,
 					})
@@ -105,6 +108,8 @@ function ZivotBlossom.nova(model: Model, stred: CFrame): Zivot
 		table.insert(vazky, { tvor = tvor, kde = kde, cil = kde, uhel = 0, dalsi = 0 })
 	end
 
+	-- Pole pro BulkMoveTo, plni se kazdy snimek znovu
+	local hybane: { BasePart }, polohy: { CFrame } = {}, {}
 	local papirove: { Papirovy } = {}
 	local dalsiPapirovy = 0
 	local minule: Vector3? = nil
@@ -152,6 +157,9 @@ function ZivotBlossom.nova(model: Model, stred: CFrame): Zivot
 			vazka(z, i, dt, ted, hrac)
 		end
 
+		local kamera = workspace.CurrentCamera
+		table.clear(hybane)
+		table.clear(polohy)
 		for _, l in lampiony do
 			local dole = l.cf[1].Position
 			if hrac then
@@ -169,11 +177,18 @@ function ZivotBlossom.nova(model: Model, stred: CFrame): Zivot
 				end
 			end
 			l.sila *= math.exp(-0.7 * dt)
+			if kamera and not Zaber.vidi(kamera, dole, 9) then
+				continue
+			end
 			local a = 0.05 * math.sin(ted * 1.3 + l.faze) + 0.38 * l.sila * math.sin(ted * 5.2)
 			local houpani = l.zaves * rot(a, 0, 0.7 * a)
 			for i, dil in l.dily do
-				dil.CFrame = houpani * l.zaves:ToObjectSpace(l.cf[i])
+				table.insert(hybane, dil)
+				table.insert(polohy, houpani * l.odZavesu[i])
 			end
+		end
+		if #hybane > 0 then
+			workspace:BulkMoveTo(hybane, polohy, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 
 		for _, k in kupky do
@@ -183,9 +198,11 @@ function ZivotBlossom.nova(model: Model, stred: CFrame): Zivot
 				if u >= 1 then
 					k.pryc = nil
 				end
-				local s = math.clamp(u, 0.02, 1)
-				k.dil.Size = v(k.velikost.X * s, k.velikost.Y, k.velikost.Z * s)
-				k.dil.LocalTransparencyModifier = if u > 0 then 0 else 1
+				if u > 0 then -- do te doby je schovana
+					local s = math.clamp(u, 0.02, 1)
+					k.dil.Size = v(k.velikost.X * s, k.velikost.Y, k.velikost.Z * s)
+					k.dil.LocalTransparencyModifier = 0
+				end
 			elseif hrac then
 				local m = k.cf:PointToObjectSpace(hrac)
 				if math.abs(m.X) < k.velikost.X / 2 + 0.9 and math.abs(m.Z) < k.velikost.Z / 2 + 0.9 and m.Y > 0 and m.Y < 4.5 then

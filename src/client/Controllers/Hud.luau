@@ -16,6 +16,8 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local HudLista = require(script.Parent.Parent.HudLista)
 local HudMena = require(script.Parent.Parent.HudMena)
 local HudRada = require(script.Parent.Parent.HudRada)
+local Odemceni = require(script.Parent.Parent.Odemceni)
+local RadyNovinek = require(script.Parent.Parent.RadyNovinek)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
@@ -83,6 +85,16 @@ local obnovovace: { () -> () } = {} -- funkce, ktere prekresli casti HUDu
 local cekaRadaOstrova = false -- hrac dostal novy ostrov a rada o nem jeste nedobehla: stitek milniku pocka (T47)
 local radiDlazdici: string? = nil -- dlazdice, kterou chce otevrit rada nahore (sipka v client/HudLista)
 local poStavu: { () -> () } = {} -- funkce, ktere se zavolaji, kdyz prijde novy stav
+
+-- Rada, kterou ma hrac prave na ocich; Controllers/Stopa podle ni ukaze cestu ve svete
+export type RadaTed = {
+	text: string, citac: string, obrazek: string,
+	rozbalena: boolean,
+	kusy: { Stavby.Kus }, -- ktere kusy neporadku ma odklidit
+	stav: Stav,
+	ubehlo: number, -- sekund od chvile, kdy stav prisel
+}
+local radaTed: RadaTed? = nil
 
 local function zaoblit(prvek: GuiObject, polomer: number)
 	local roh = Instance.new("UICorner")
@@ -707,6 +719,13 @@ local function postavitMenu(gui: Frame)
 		end
 	end)
 	hrac:GetAttributeChangedSignal("PanelVybehu"):Connect(ukazatListu)
+	-- Novy hrac ma dlazdice postupne (client/Odemceni), kdo uz hraje, hned vsechny
+	Odemceni.poZmene(lista.pridat)
+	for _, z in zalozky do
+		if Odemceni.ma(z.jmeno) then
+			lista.pridat(z.jmeno, false)
+		end
+	end
 	-- Odznak rika, proc dlazdici otevrit: zrala plodina a pocet farem, hotova vejce, vejce v chovne, novinka v knize.
 	-- Zamek: Battle bez areny a Farm bez farmy. Okno po kliknuti vysvetli, jak budovu ziskat.
 	table.insert(obnovovace, function()
@@ -731,6 +750,9 @@ local function postavitMenu(gui: Frame)
 		lista.odznak("Sbirka", if zbyvaKrizeni() == 0 then "Krizeni" elseif Mazlicci.novinka() then "Kniha" else nil)
 		lista.zamknout("Souboj", s.arena == nil)
 		lista.zamknout("Farma", (s.zahonu or #s.zahony) == 0)
+		if radiDlazdici then
+			Odemceni.potrebuje(radiDlazdici)
+		end
 		lista.radit(radiDlazdici)
 		lista.tik()
 	end)
@@ -741,6 +763,11 @@ function Hud.otevrit(jmeno: string)
 	if otevritOkno then
 		otevritOkno(jmeno)
 	end
+end
+
+-- Co hrac prave cte nahore (nil = nic)
+function Hud.rada(): RadaTed?
+	return radaTed
 end
 
 -- Vyzva u chovny (Controllers/ChovnaVyzva): hotove vejce, ktere ma kam jit, rovnou posle do hnizda
@@ -802,6 +829,7 @@ function Hud.start()
 		Sit.zprava("Cestovat"):FireServer(if jsemDoma() then "pristav" else "domov")
 	end)
 	table.insert(obnovovace, function()
+		cesta.Visible = Odemceni.ma("Pristav") or not jsemDoma() -- domu se jde vratit vzdycky
 		cesta.Text = if jsemDoma() then Texty.PRISTAV else Texty.DOMU
 		Obrazky.nastav(lod, if jsemDoma() then "Pristav" else "Domu")
 	end)
@@ -812,7 +840,10 @@ function Hud.start()
 		if not s then
 			return {}
 		end
-		local habitatu, farem, osazeno, vyvoj, parcel, uklid, useku = 0, 0, 0, 0, 0, 0, 0
+		local habitatu, farem, osazeno, vyvoj, parcel, uklid, useku, objeveno = 0, 0, 0, 0, 0, 0, 0, 0
+		for _, ano in s.objevene do
+			objeveno += if ano then 1 else 0
+		end
 		for _, h in s.habitaty do
 			habitatu += h.uroven
 		end
@@ -844,6 +875,10 @@ function Hud.start()
 			jidlo = s.jidlo, vyvoj = vyvoj, patro = s.patro, zlato = zlato(), parcel = parcel, uklid = uklid,
 			budov = (if s.arena then 1 else 0) + (if s.chovna then 1 else 0),
 			useku = useku, krizeni = if s.krizeni then 1 else 0,
+			kral = s.kral or 0, objeveno = objeveno,
+			partak = if hrac:GetAttribute("PartakId") ~= nil then 1 else 0,
+			ukoly = RadyNovinek.otevreno("Ukoly"),
+			ozdob = #((s :: any).ozdoby or {}),
 		}
 	end
 	-- Rada nahore uprostred: jedna vec podle toho, co hrac jeste neudelal
@@ -862,6 +897,7 @@ function Hud.start()
 	-- Ktera dlazdice radu splni (podle citace). Vejce jen kdyz jde o nakup, ne o noseni k vezi.
 	local DLAZDICE_RAD: {[string]: string} = {
 		habitatu = "Build", farem = "Build", mazlicku = "Hrad", patro = "Souboj", vyvoj = "Sbirka", osazeno = "Farma", jidlo = "Farma",
+		partak = "Sbirka", ozdob = "Build", kral = "Souboj", objeveno = "Sbirka",
 	}
 	-- Ma mazlicek druhu `druh` volne misto v habitatu sveho zivlu? (Vejce v ostatnich hnizdech se nepocitaji.)
 	local function maDomov(s: Stav, druh: Druhy.Druh): boolean
@@ -1223,6 +1259,15 @@ function Hud.start()
 		end
 		return nil, nil
 	end
+	-- Cena parcely, kterou jde koupit jako dalsi (nil = vsechny uz hrac ma)
+	local function parcelaNaRade(s: Stav): number?
+		for zona = 1, #s.zony do
+			if Zony.lzeKoupit(s.zony, zona) then
+				return Zony.cena(zona) or 0
+			end
+		end
+		return nil
+	end
 	local function radaSMazlickem(s: Stav, zbyva: number?): (string?, string?)
 		local mam = zlato()
 		local lihneSe = zbyva ~= nil and zbyva > 0
@@ -1336,6 +1381,13 @@ function Hud.start()
 		if ostrov and maNaPrvni then
 			return Rady.most(ostrov.jmeno), "Most"
 		end
+		-- Dalsi souboj pribehu, kdyz na nej mazlicek nejspis staci
+		if s.arena then
+			local zkouska, obrazekZkousky = RadyNovinek.zkouska(s :: any)
+			if zkouska then
+				return zkouska, obrazekZkousky
+			end
+		end
 		if s.patro == 0 then
 			-- Prvni souboj: bez areny se nebojuje. Arenu radime az juniorovi (nebo kdyz ji hrac ma v zasobe).
 			if s.arena then
@@ -1436,6 +1488,11 @@ function Hud.start()
 				setriSe = true
 				return Rady.setriMost(ostrov.jmeno, cenaUseku, cenaUseku - mam), "Zlato"
 			end
+			-- Dalsi parcela Farmlandu: bez nich most nezacne (setri se na ni az niz, farma ma prednost)
+			local dalsiParcela = parcelaNaRade(s)
+			if dalsiParcela and mam >= dalsiParcela then
+				return Rady.parcela(dalsiParcela), "Zamek"
+			end
 			-- Pozvanka do pristavu po prvni vyhre (jen dokud hrac nema zadnou melodii a jen jednou, POZVANKA sekund)
 			if s.patro > 0 and (hrac:GetAttribute("Melodii") or 0) == 0 and pozvankaVidet < POZVANKA then
 				return Rady.PRISTAV, "Pristav"
@@ -1443,7 +1500,12 @@ function Hud.start()
 		end
 		-- Farma: jidlo na dalsi rust
 		if not jdeKrmit then
-			return nil, nil
+			-- Vsichni jsou dospeli: setrit na zem, nebo dlouhy cil (dalsi strazce, koruna, kniha)
+			local dalsiParcela = parcelaNaRade(s)
+			if dalsiParcela then
+				return setrit(s, dalsiParcela, Texty.CIL_PARCELA)
+			end
+			return RadyNovinek.dlouhyCil(s :: any)
 		end
 		if roste then
 			return Rady.ROSTE, "Zlato"
@@ -1496,8 +1558,15 @@ function Hud.start()
 				elseif zbyva == nil then Rady.KUP_VEJCE
 				elseif zbyva > 0 then (if s.zahonu == 0 then Rady.LIHNE_SE_ZAHON else nil)
 				else Rady.VYLIHNI
-			if napoveda == nil then -- vejce se lihne a farma stoji: zasadit
-				napoveda, obrazek = radaSetby(s, "lihne")
+			if napoveda == nil then -- vejce se lihne a farma stoji: sklidit, zasadit, nebo jen chvili pockat
+				local _, zrale, volno = RadyNovinek.farma(s :: any, os.clock() - stavPrijat)
+				if zrale then
+					napoveda, obrazek = Rady.SKLID, "Farma"
+				elseif volno and zlato() >= Plodiny.SEZNAM[1].cena then
+					napoveda, obrazek = radaSetby(s, "lihne")
+				else
+					napoveda, obrazek = Rady.LIHNE, "Hnizdo"
+				end
 			end
 		else
 			setriSe = false
@@ -1511,7 +1580,13 @@ function Hud.start()
 			-- v mori. Az po prvnim juniorovi, s prazdnymi hnizdy a jen kdyz na nektere skalce vejce ceka.
 			local cekani = napoveda == Rady.CEKEJ or napoveda == Rady.ROSTE or setriSe
 			local necinny = napoveda == nil or (cekani and os.clock() % 45 < 15)
-			if necinny and s.skalky and vajec(s) == 0 and volneHnizdo() then
+			local predstaveni, obrazekVeci = nil :: string?, nil :: string?
+			if (napoveda == nil or cekani) and not oOstrove then
+				predstaveni, obrazekVeci = RadyNovinek.predstavit(s :: any, zlato())
+			end
+			if predstaveni then
+				napoveda, obrazek = predstaveni, obrazekVeci
+			elseif necinny and s.skalky and vajec(s) == 0 and volneHnizdo() then
 				local junior, ceka = false, false
 				for _, tvor in s.tvorove do
 					if tvor.level >= Druhy.LEVEL_KRIZENI then
@@ -1545,7 +1620,7 @@ function Hud.start()
 		local klic = if hostitel then "Domu" else obrazek or (if napoveda then obrazkyRad[napoveda] else nil) or "Build"
 		local naOcich = karta.obnovit(napoveda, klic, smi) -- rada, kterou hrac prave vidi (stara jeste muze slavit)
 		local citac = if naOcich then string.split(naOcich, "\n")[3] else nil
-		radiDlazdici = if not citac or naOcich ~= napoveda or not karta.rozbalena() then nil
+		radiDlazdici = if not citac or naOcich ~= napoveda or not (karta.rozbalena() or Odemceni.prvniKroky()) then nil
 			elseif citac == "vajec" then (if klic == "Obchod" then "Obchod" else nil)
 			elseif citac == "budov" then (if klic == "Build" then "Build" else nil)
 			else DLAZDICE_RAD[citac]
@@ -1553,6 +1628,12 @@ function Hud.start()
 		local ted = os.clock()
 		local ubehlo = math.min(ted - radaNaposled, 0.5)
 		radaNaposled = ted
+		if naOcich then
+			RadyNovinek.videt(naOcich, ubehlo)
+		end
+		radaTed = if naOcich and naOcich == napoveda and citac and not hostitel
+			then { text = naOcich, citac = citac, obrazek = klic, rozbalena = karta.rozbalena(), kusy = kusyRady, stav = s, ubehlo = ted - stavPrijat }
+			else nil
 		if naOcich == Rady.PRISTAV then
 			pozvankaVidet += ubehlo
 		end
