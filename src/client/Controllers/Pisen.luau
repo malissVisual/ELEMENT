@@ -99,6 +99,8 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 	otevrit.Visible = false
 	otevrit.Parent = plochaHudu
 	zaoblit(otevrit, 12)
+	Styl.citelny(otevrit, 17)
+	Styl.podlozka(otevrit)
 	Obrazky.vedle(otevrit, "Plachty", 24)
 	otevrit.Activated:Connect(otevritOkno)
 	proPrst(otevrit, otevritOkno, 0, 28, 0) -- nad nim je tlacitko Home, plocha roste dolu
@@ -109,7 +111,8 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = rodic
-	local doma = Styl.tlacitko(gui, "Sails", 0, 0, 58, 58, Styl.PANEL, 18, "Plachty", 38)
+	local doma = Styl.tlacitko(gui, "Sails", 0, 0, 58, 58, Styl.PANEL, 18, "Plachty", 48)
+	Styl.podlozka(doma.t)
 	doma.t.AnchorPoint = Vector2.new(1, 0)
 	doma.t.Visible = false
 	local mera = Instance.new("UIScale")
@@ -129,9 +132,9 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 			local kamera = workspace.CurrentCamera
 			-- Pod oknem ani v souboji (vlastni kamera) nema co delat
 			otevrit.Visible = hrac:GetAttribute("VPristavu") == true and not Okna.jeOtevrene() and kamera ~= nil and kamera.CameraType == Enum.CameraType.Custom
-			-- Treti pod dennimi ukoly a novinkami (Ukoly, Novinky: stejne meritko a rozestup 66)
+			-- Treti pod dennimi ukoly a novinkami (Ukoly, Novinky: stejne meritko a rozestup 72)
 			mera.Scale = math.max(m, 0.77)
-			doma.t.Position = UDim2.new(1, -16 * m, 0, 74 * m + 132 * mera.Scale)
+			doma.t.Position = UDim2.new(1, -16 * m, 0, 74 * m + 144 * mera.Scale)
 			doma.t.Visible = mam > 0 and Okna.volno()
 			task.wait(0.25)
 		end
@@ -193,6 +196,8 @@ function Pisen.start()
 	ostrovy.Visible = false
 	ostrovy.Parent = plocha
 	zaoblit(ostrovy, 14)
+	Styl.citelny(ostrovy, 21)
+	Styl.lem(ostrovy, 50)
 	Obrazky.vedle(ostrovy, "Najit", 28)
 	local function otevritOstrovy()
 		Okna.otevrit("Ostrovy")

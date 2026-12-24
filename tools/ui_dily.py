@@ -30,7 +30,7 @@ for e, sila in (('Ohen', .62), ('Voda', .30), ('Zeme', .34), ('Vzduch', .22)):
     tm = {'Ohen': (34, 8, 14), 'Voda': (5, 22, 70), 'Zeme': (6, 32, 16), 'Vzduch': (18, 44, 120)}[e]; b = Image.composite(Image.new('RGB', (w, h), tm), b, m); b.resize((1024, 576), Image.LANCZOS).save(OUT + 't_' + e + '.png')
     k = Image.open(Z + 'k_' + e + '.png').convert('RGB'); w, h = k.size; l = Image.new('L', (w, h)); ImageDraw.Draw(l).ellipse((w * .14, h * .16, w * .86, h * .72), fill=125 if e == 'Ohen' else 90); l = l.filter(ImageFilter.GaussianBlur(60))
     sv = {'Ohen': (255, 170, 70), 'Voda': (120, 225, 255), 'Zeme': (190, 240, 110), 'Vzduch': (225, 245, 255)}[e]; k = Image.composite(Image.new('RGB', (w, h), sv), k, l); k.save(OUT + 'k_' + e + '.png')
-# ---- Obrazky k nahrani: builds/ui/ikony/nahrat/. Polohy vyrezu opisuje client/ZivlyObrazky.luau.
+# ---- Obrazky k nahrani: builds/ui/ikony/nahrat/. Polohy vyrezu opisuje client/Zivly.luau.
 N = 'builds/ui/ikony/nahrat/'; os.makedirs(N, exist_ok=True); ZD = 'art/ui-zivly/zdroj/'
 def otevri(p): return Image.open(p).convert('RGBA')
 def lepsi(im):  # barva pod pruhlednymi okraji, jinak ma obrazek ve hre tmavy lem

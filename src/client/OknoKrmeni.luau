@@ -39,6 +39,7 @@ local Okna = require(script.Parent.Okna)
 local Scenka = require(script.Parent.Scenka)
 local Stavba = require(script.Parent.Stavba)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 local Krmeni = require(script.Parent.Controllers.Krmeni)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
@@ -279,7 +280,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 	-- Rada na jevisti a cedule povyseni
 	local rada = Styl.text(ramec, "Hint", 60, 6, JW - 120, 24, 16)
 	rada.BackgroundTransparency = 0.1
-	rada.BackgroundColor3 = Styl.BILA
+	rada.BackgroundColor3 = Styl.PANEL
 	rada.ZIndex = 4
 	Styl.zaoblit(rada, 8)
 	local cedule = Styl.ram(ramec, "LevelUp", JW / 2, 62, 236, 56, Styl.ZALOZKA, 12)
@@ -571,10 +572,8 @@ local function postavit(): (Okna.Okno, Ovladani)
 		for _, r in radky do
 			r.pridano.Visible = false
 		end
-		local prvni = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-		local druha = Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]]
-		Scenka.prechod(ramec, prvni:Lerp(Styl.BILA, 0.75), druha:Lerp(Styl.BILA, 0.4))
-		ramecObtah.Color = prvni:Lerp(Styl.PANEL, 0.3)
+		Zivly.karta(ramec, druh.elementy[1], 16)
+		ramecObtah.Color = Styl.VYBER
 		for _, d in hody do
 			d.stav = -1 -- bez pohybu, je to jiny mazlicek
 		end

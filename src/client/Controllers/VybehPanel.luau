@@ -29,6 +29,7 @@ local PraniMazlicka = require(script.Parent.Parent.PraniMazlicka)
 local Scenka = require(script.Parent.Parent.Scenka)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
+local Zivly = require(script.Parent.Parent.Zivly)
 local Vyloha = require(script.Parent.Vyloha)
 
 local VybehPanel = {}
@@ -302,7 +303,7 @@ local function postavit(): ScreenGui
 		local d = Druhy.najit(druh)
 		local barva = if d then Druhy.BARVY_ELEMENTU[d.elementy[1]] else Styl.MODRA
 		Scenka.prechod(r.ram, Styl.KARTA:Lerp(barva, 0.17), Styl.VNITREK:Lerp(barva, 0.18)) -- radek v barve zivlu
-		Scenka.prechod(r.portret, barva:Lerp(Styl.BILA, 0.8), barva:Lerp(Styl.BILA, 0.55))
+		Zivly.karta(r.portret, if d then d.elementy[1] else "Voda", 10)
 	end
 
 	-- Mazlicci v otevrenem panelu dychaji a rozhlizeji se, nakrmeny se raduje (30krat za sekundu)

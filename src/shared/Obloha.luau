@@ -120,12 +120,12 @@ local ZAPAD: Vzhled = {
 local SOUMRAK: Vzhled = {
 	barvy = {
 		okoli = rgb(100, 92, 144), venku = rgb(132, 118, 176), slunce = rgb(224, 186, 226), stin = rgb(28, 18, 56),
-		opar = rgb(182, 140, 196), dalka = rgb(126, 84, 156), nadech = rgb(246, 238, 252), mraky = rgb(196, 144, 192),
+		opar = rgb(214, 160, 226), dalka = rgb(150, 110, 214), nadech = rgb(246, 238, 252), mraky = rgb(196, 144, 192),
 		voda = rgb(60, 104, 186), kostky = rgb(200, 146, 194),
 	},
 	cisla = {
-		jas = 1.75, expozice = 0, difuze = 0.65, odlesk = 0.48, mekkost = 0.4, hustota = 0.34, odsazeni = 0.16,
-		zakal = 2, oslneni = 0.15, sytost = 0.14, kontrast = 0.06, svetlost = 0.01, zare = 0.4, prah = 1.55, paprsky = 0.03,
+		jas = 1.75, expozice = 0, difuze = 0.65, odlesk = 0.48, mekkost = 0.4, hustota = 0.36, odsazeni = 0.1,
+		zakal = 2.2, oslneni = 0.2, sytost = 0.14, kontrast = 0.06, svetlost = 0.01, zare = 0.4, prah = 1.55, paprsky = 0.03,
 		pokryti = 0.46, plnost = 0.5,
 	},
 }
@@ -135,8 +135,8 @@ Obloha.DEN = DEN
 -- { hodina, vzhled }: mezi sousedy se prechazi plynule
 local ROZVRH: { { h: number, v: Vzhled } } = {
 	{ h = 0, v = NOC }, { h = 5, v = NOC }, { h = 5.9, v = USVIT }, { h = 6.8, v = VYCHOD }, { h = 8.6, v = RANO },
-	{ h = 10.5, v = DEN }, { h = 15, v = DEN }, { h = 16.4, v = ODPOLEDNE }, { h = 17.5, v = ZAPAD },
-	{ h = 18.3, v = SOUMRAK }, { h = 19.2, v = NOC }, { h = 24, v = NOC },
+	{ h = 10.5, v = DEN }, { h = 15, v = DEN }, { h = 16.4, v = ODPOLEDNE }, { h = 17.35, v = ZAPAD },
+	{ h = 17.6, v = SOUMRAK }, { h = 17.7, v = SOUMRAK }, { h = 18.6, v = NOC }, { h = 24, v = NOC },
 }
 
 local function hladce(t: number): number

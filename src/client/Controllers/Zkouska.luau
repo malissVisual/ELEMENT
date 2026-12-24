@@ -60,6 +60,7 @@ function Zkouska.start()
 		t.FontFace = Styl.PISMO
 		t.TextSize = 15
 		t.Parent = rodic
+		Styl.citelny(t, 15)
 		Styl.zaoblit(t, 8)
 		return t
 	end

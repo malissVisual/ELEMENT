@@ -152,7 +152,7 @@ function OknoPlachty.postavit()
 			-- Vyhrany vzor sviti v barve stranky, chybejici je jen tmavy obrys
 			local barva = BARVY[stranka] or Styl.ZALOZKA
 			if moje then
-				Scenka.prechod(b.t, barva:Lerp(BILA, 0.62), barva:Lerp(BILA, 0.12))
+				Scenka.prechod(b.t, barva:Lerp(BILA, 0.2), barva:Lerp(Styl.VNITREK, 0.25))
 			else
 				Scenka.prechod(b.t, Styl.KARTA:Lerp(barva, 0.22), Styl.VNITREK:Lerp(barva, 0.08))
 			end

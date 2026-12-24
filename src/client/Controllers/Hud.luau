@@ -839,6 +839,7 @@ function Hud.start()
 	cesta.TextSize = 21
 	local lod = Obrazky.vedle(cesta, "Pristav", 32)
 	Styl.stin(cesta)
+	Styl.podlozka(cesta)
 	local cestaNapis = cesta:FindFirstChild("Caption")
 	if cestaNapis and cestaNapis:IsA("TextLabel") then
 		Styl.obrys(cestaNapis, 1.8)
@@ -855,7 +856,7 @@ function Hud.start()
 		cesta.Visible = not Okna.jeOtevrene() and (Odemceni.ma("Pristav") or not jsemDoma()) -- domu se jde vratit vzdycky
 		cesta.Text = if jsemDoma() then Texty.PRISTAV else Texty.DOMU
 		Obrazky.nastav(lod, if jsemDoma() then "Pristav" else "Domu")
-		cesta.BackgroundColor3 = if jsemDoma() then Styl.PANEL else Styl.ZELENA
+		cesta.BackgroundColor3 = if jsemDoma() then Styl.INK else Styl.ZELENA
 	end)
 
 	-- Citace splneni: rada (Texty.RADY) jmenuje ten, ktery vzroste, kdyz ji hrac splni

@@ -1,7 +1,7 @@
 --!strict
 -- Pruh cesty pribehem v okne Battle (napad autora N6, 20. 12.: "aby byl videt postup a cil").
 -- Trinact znacek v rade podle Boj.etapa: zkousky jsou male tecky, strazci a kral medailony s portretem
--- druhu. Vyhrane jsou zlate s fajfkou, dalsi etapa pulzuje, zbytek je sedy (strazce jako tmava silueta
+-- druhu. Vyhrane jsou zlate s fajfkou, dalsi etapa pulzuje, zbytek je tmave vinovy (strazce jako tmava silueta
 -- se zamkem). Kdyz hrac vyhraje novou etapu, znacka se pri pristim pohledu na pruh rozsviti; u strazce
 -- s vetsim efektem (prstenec a jiskry). Pruh nic nerozhoduje, jen kresli cislo `patro` ze zpravy Stav.
 -- Kdyz se znacky do sirky nevejdou, zmensuji se tecky a mezery, texty pod pruhem zustavaji.
@@ -17,9 +17,10 @@ local CestaPribehu = {}
 local rgb = Color3.fromRGB
 local ZLATA = rgb(255, 200, 40)
 local ZLATA_TMAVA = rgb(196, 132, 20)
-local SEDA = rgb(80, 96, 128)
-local SEDA_CARA = rgb(58, 74, 104)
-local STIN = rgb(14, 22, 40) -- silueta strazce, ktery jeste ceka
+local SEDA = rgb(96, 62, 108)
+local SEDA_CARA = rgb(66, 34, 74)
+local CEKA_OKRAJ = rgb(138, 98, 62)
+local STIN = rgb(26, 12, 32) -- silueta strazce, ktery jeste ceka
 local TMAVA = rgb(21, 36, 61)
 local ZELENA = rgb(36, 173, 105)
 local BILA = Color3.new(1, 1, 1)
@@ -199,9 +200,10 @@ function CestaPribehu.postavit(rodic: Frame, sirka: number): (Frame, (vyhrano: n
 			z.obrys.Color = BILA
 			z.obrys.Thickness = 2
 		else
-			-- Cekajici etapa je seda s nadechem barvy sve kapitoly, at je videt, kde zacina dalsi ostrov
+			-- Cekajici etapa je vinova s nadechem barvy sve kapitoly, at je videt, kde zacina dalsi ostrov
 			z.ram.BackgroundColor3 = SEDA:Lerp(barva, 0.22)
-			z.obrys.Thickness = 0
+			z.obrys.Color = CEKA_OKRAJ
+			z.obrys.Thickness = 1.5
 		end
 		if z.portret then
 			obarvitPortret(z.portret, stav == "ceka")

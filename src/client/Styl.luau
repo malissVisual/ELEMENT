@@ -1,7 +1,7 @@
 --!strict
--- Spolecny vzhled oken a hlavni obrazovky. Od 24. 12. svetly a cisty (autor: "ted je to hra z roku 1980, chci
--- svezejsi"): teple bile plochy, oble tvary, mekky stin, zadne cerne obrysy, vystupky ani tmave panely.
--- Zelena = hlavni akce, fialova = vybrane, zlata = mena, cervena = chyba. Podklady v docs/Nas styl UI.
+-- Spolecny vzhled oken a hlavni obrazovky. Od 24. 12. podle zivlu (autor vybral smer A): tmave vinove plochy,
+-- zlate linky, bily text a obrazky zivlu z client/Zivly. Zelena = hlavni akce, zlata = vybrane a mena,
+-- cervena = zavrit a chyba. Podklady v docs/Nas styl UI.
 -- Barvu textu urcuje podklad sam (Styl.citelny): kdo chce hlavni text, pise Styl.TEXT, a na syte barve
 -- nebo nad svetem z nej bude bily. Rozmery jsou v bodech navrhu (okno 760 x 400), zvetsuje je meritko okna
 -- (client/Okna). Nejmensi pismo je 15 bodu: na nizkem telefonu (meritko 0,735) to da 11 px.
@@ -12,36 +12,36 @@ local Obrazky = require(script.Parent.Obrazky)
 local Styl = {}
 
 local hex = Color3.fromHex
-Styl.TEXT = hex("23284A") -- hlavni text; na tmavem podkladu se sam prepne na bily
-Styl.TLUMENA = hex("666C8A") -- vedlejsi text
+Styl.TEXT = hex("2A1230") -- hlavni text; na tmavem podkladu se sam prepne na bily
+Styl.TLUMENA = hex("DCCBE0") -- vedlejsi text; na svetlem podkladu sam ztmavne
 Styl.BILA = hex("FFFFFF")
-Styl.PANEL = hex("FBFAF6") -- okno, lista dole, meny
-Styl.VNITREK = hex("F1F0F7") -- plocha v okne
-Styl.KARTA = hex("FFFFFF")
-Styl.VYBRANA = hex("E9E3FF")
-Styl.DRAHA = hex("E1E1EC") -- draha pruhu, stitek s cislem
-Styl.OKRAJ = hex("E3E3ED") -- klidny okraj karty
-Styl.VYBER = hex("7B4FE0") -- okraj vybrane karty
-Styl.INK = hex("23284A") -- jen stin, clona pres zamcene a obrys pismen nad svetem
+Styl.PANEL = hex("34163A") -- okno, lista dole, meny
+Styl.VNITREK = hex("28102F") -- plocha v okne
+Styl.KARTA = hex("4A2350")
+Styl.VYBRANA = hex("6A3A86")
+Styl.DRAHA = hex("1B0A22") -- draha pruhu, stitek s cislem
+Styl.OKRAJ = hex("68417A") -- klidny okraj karty; zlata patri jen ramu okna a vyberu
+Styl.VYBER = hex("FFD452") -- okraj vybrane karty
+Styl.INK = hex("1B0A22") -- jen stin, clona pres zamcene a obrys pismen nad svetem
 Styl.ZLATA = hex("F2B01E")
-Styl.ZELENA = hex("1FA552")
-Styl.TYRKYS = hex("1E9BC4")
-Styl.CERVENA = hex("E0444C")
-Styl.MODRA = hex("E9E8F3") -- vedlejsi tlacitko
+Styl.ZELENA = hex("23992B")
+Styl.TYRKYS = hex("1C93BC")
+Styl.CERVENA = hex("D8323A")
+Styl.MODRA = hex("6B3F8E") -- vedlejsi tlacitko
 Styl.VYLEPSENI = hex("2F7BE8") -- vylepsit
-Styl.KRIZEK = hex("F1F0F7")
+Styl.KRIZEK = hex("D8262E")
 Styl.ZALOZKA = hex("7B4FE0") -- vybrana zalozka
 -- Barva okna podle obrazku v nadpisu a dlazdice dole podle jmena
 Styl.AKCENT = {
-	Build = hex("F08A2C"), Farma = hex("4FB03C"), Sbirka = hex("7B4FE0"), Hrad = hex("2F8FEA"), Obchod = hex("F0AE22"),
-	Souboj = hex("E0444C"), Passy = hex("E058AC"), Dojo = hex("C9573F"), Krizeni = hex("E0679A"), Pristav = hex("2FA3B5"),
+	Build = hex("F08A2C"), Farma = hex("4FB03C"), Sbirka = hex("7B4FE0"), Hrad = hex("2F8FEA"), Obchod = hex("EBA41A"),
+	Souboj = hex("DC3A30"), Passy = hex("E058AC"), Dojo = hex("C9573F"), Krizeni = hex("E0679A"), Pristav = hex("2FA3B5"),
 	Plachty = hex("2F8FC4"), Kniha = hex("4F9FB8"), Fajfka = hex("3FA66A"), bobule = hex("C8506E"), Krystal = hex("8A5AD6"),
 } :: { [string]: Color3 }
-Styl.VYPNUTA = hex("D5D6E2")
-Styl.CHYBI = hex("D23B44") -- cena, na kterou hrac nema
+Styl.VYPNUTA = hex("5E4B63")
+Styl.CHYBI = hex("FF8A84") -- cena, na kterou hrac nema
 local NUNITO = Font.fromEnum(Enum.Font.Nunito).Family
-Styl.PISMO = Font.new(NUNITO, Enum.FontWeight.ExtraBold)
-Styl.PISMO_DROBNE = Font.new(NUNITO, Enum.FontWeight.Bold)
+Styl.PISMO = Font.fromEnum(Enum.Font.FredokaOne)
+Styl.PISMO_DROBNE = Font.new(NUNITO, Enum.FontWeight.ExtraBold)
 local DROBNE = 16 -- do teto velikosti je text drobny
 
 ---------------------------------------------------------------------------------------------------
@@ -65,15 +65,15 @@ function Styl.naBarve(podklad: Color3): Color3
 	return if Styl.kontrast(Styl.BILA, podklad) >= 3 then Styl.BILA else Styl.TEXT
 end
 
--- Svetly odstin barvy na kartu
+-- Tlumeny odstin barvy na kartu
 function Styl.pastel(barva: Color3): Color3
-	return barva:Lerp(Styl.BILA, 0.8)
+	return Styl.KARTA:Lerp(barva, 0.4)
 end
 
 local function prizpusobit(chce: Color3, podklad: Color3, velky: boolean): Color3
 	local jiste = Styl.naBarve(podklad)
 	if chce == Styl.TEXT or chce == Styl.BILA then
-		return if podklad == Styl.VYPNUTA then Styl.TLUMENA:Lerp(Styl.TEXT, 0.35) else jiste
+		return if podklad == Styl.VYPNUTA then Styl.TLUMENA else jiste
 	end
 	local potreba = if velky then 3 else 4.5
 	for krok = 0, 1, 0.1 do
@@ -85,7 +85,7 @@ local function prizpusobit(chce: Color3, podklad: Color3, velky: boolean): Color
 	return jiste
 end
 
-type Zapis = { chce: Color3, dal: Color3?, velky: boolean }
+type Zapis = { chce: Color3, dal: Color3?, velky: boolean, stin: boolean? }
 local zapisy: { [Instance]: Zapis } = setmetatable({}, { __mode = "k" }) :: any
 local naPodkladu: { [Instance]: { [Instance]: boolean } } = setmetatable({}, { __mode = "k" }) :: any
 local cekaji: { [TextLabel | TextButton]: boolean } = {}
@@ -134,13 +134,16 @@ local function podTextem(t: TextLabel | TextButton): Color3?
 	local prvek: Instance? = t
 	while prvek and prvek:IsA("GuiObject") do
 		hlidat(prvek, t)
+		if prvek:GetAttribute("NaObrazku") then
+			return nil
+		end
 		if prvek.BackgroundTransparency < 0.6 then
 			local prechod = prvek:FindFirstChildOfClass("UIGradient")
 			if prechod and #prechod.Color.Keypoints >= 2 then
 				local body = prechod.Color.Keypoints
 				local vyska = math.max(prvek.AbsoluteSize.Y, 1)
 				local u = math.clamp((t.AbsolutePosition.Y + t.AbsoluteSize.Y / 2 - prvek.AbsolutePosition.Y) / vyska, 0, 1)
-				local barva = body[1].Value:Lerp(body[#body].Value, u)
+				local barva = if prechod.Name == "Lip" then Styl.BILA else body[1].Value:Lerp(body[#body].Value, u)
 				local zaklad = prvek.BackgroundColor3
 				return Color3.new(barva.R * zaklad.R, barva.G * zaklad.G, barva.B * zaklad.B)
 			end
@@ -163,6 +166,13 @@ function vyhodnotit(t: TextLabel | TextButton)
 	local barva = if podklad then prizpusobit(z.chce, podklad, z.velky) elseif z.chce == Styl.TEXT then Styl.BILA else z.chce
 	z.dal = barva
 	t.TextColor3 = barva
+	if not podklad and z.stin == nil then
+		-- Pismena primo na obrazku nebo nad svetem maji vzdy tmavy obrys
+		z.stin = true
+		if not t:FindFirstChildOfClass("UIStroke") then
+			Styl.obrys(t :: any, if z.velky then 2 else 1.5)
+		end
+	end
 	for _, obrys in t:GetChildren() do
 		if obrys:IsA("UIStroke") and obrys.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
 			obrys.Enabled = podklad == nil -- obrys potrebuji jen pismena nad svetem
@@ -365,6 +375,29 @@ function Styl.bublina(rodic: Instance, x: number, y: number, w: number, h: numbe
 	return f
 end
 
+-- Hlavni tlacitko: plocha barva a tmavsi spodni hrana, jako by slo zmacknout
+function Styl.lem(t: GuiObject, h: number)
+	local hrana = 1 - math.clamp(h * 0.09, 3, 5) / h
+	local g = Instance.new("UIGradient")
+	g.Name = "Lip"
+	g.Rotation = 90
+	local dole = Color3.new(0.68, 0.66, 0.72)
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(hrana - 0.002, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(hrana, dole),
+		ColorSequenceKeypoint.new(1, dole),
+	})
+	g.Parent = t
+end
+
+-- Podlozka ikony nad svetem (lista dole, tlacitka po stranach, pocitadla): vsude stejna tmava a pruhledna,
+-- aby vynikly ikony a ne krabicky kolem nich.
+function Styl.podlozka(prvek: GuiObject)
+	prvek.BackgroundColor3 = Styl.INK
+	prvek.BackgroundTransparency = 0.38
+end
+
 -- Tlacitko: jedna barva, oble rohy, mekky stin a uprostred obrazek s napisem. Barvu bere z pozadi, takze ji
 -- staci menit tam. Klik a plochu pro prst mu da az prst() okna (client/Okna).
 function Styl.tlacitko(rodic: Instance, jmeno: string, x: number, y: number, w: number, h: number, barva: Color3, velikost: number, klic: string?, znakVelky: number?): Tlacitko
@@ -377,14 +410,24 @@ function Styl.tlacitko(rodic: Instance, jmeno: string, x: number, y: number, w: 
 	t.Text = ""
 	t.AutoButtonColor = false
 	t.Parent = rodic
-	Styl.zaoblit(t, math.min(h // 2, 18))
-	Styl.stin(t, 0.6)
+	Styl.zaoblit(t, math.floor(h * 0.34))
+	-- Spodni hranu ma jen to hlavni. Filtry, zalozky a vedlejsi tlacitka jsou uplne ploche.
+	local vedlejsi = barva == Styl.KARTA or barva == Styl.MODRA or barva == Styl.PANEL
+	if not vedlejsi then
+		Styl.lem(t, h)
+	end
 	local obtah = Styl.obtah(t, Styl.OKRAJ, 3, true)
 	local obsah = Styl.ram(t, "Content", 0, 0, w, h)
 	Styl.rada(obsah, 6)
 	local znak = if klic then Styl.znak(obsah, klic, znakVelky or 24, 1) else nil
 	local napis = Styl.volnyText(obsah, "Caption", h, velikost, nil, 2)
 	napis.FontFace = Styl.PISMO
+	-- Bez napisu zustane obrazek presne uprostred
+	local function jeNapis()
+		napis.Visible = napis.Text ~= ""
+	end
+	napis:GetPropertyChangedSignal("Text"):Connect(jeNapis)
+	jeNapis()
 	if znak then
 		-- Bily znak (sipka, krizek) ma barvu napisu
 		Obrazky.podleTextu(znak, napis)
@@ -401,8 +444,9 @@ end
 -- Lezi pod ostatnimi prvky panelu. Co ma okno nahore (zlato, zalozky, napoveda), ma stred y 4.
 function Styl.hlavicka(panel: GuiObject, _sirka: number, klic: string, popis: string, sirkaTitulu: number)
 	local f = Styl.ram(panel, "Header", -6, -20, sirkaTitulu + 20, 52)
-	f.ZIndex = 0
-	Obrazky.ikona(f, klic, UDim2.fromOffset(42, 27), 42)
+	f.ZIndex = 1
+	f:SetAttribute("NaObrazku", true)
+	Obrazky.ikona(f, klic, UDim2.fromOffset(42, 27), 44)
 	local t = Styl.text(f, "Title", 72, 6, sirkaTitulu - 58, 42, 28, nil, Enum.TextXAlignment.Left)
 	t.Text = popis
 end

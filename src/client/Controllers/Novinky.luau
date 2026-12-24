@@ -185,8 +185,8 @@ function Novinky.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL, 18, "Kniha", 38)
-	Styl.zaoblit(tl.t, 29)
+	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL, 18, "Kniha", 48)
+	Styl.podlozka(tl.t)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	local mera = Instance.new("UIScale")
@@ -218,7 +218,7 @@ function Novinky.start()
 		local v = gui.AbsoluteSize
 		local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
 		mera.Scale = math.max(m, 0.77)
-		tl.t.Position = UDim2.new(1, -16 * m, 0, 74 * m + 66 * mera.Scale)
+		tl.t.Position = UDim2.new(1, -16 * m, 0, 74 * m + 72 * mera.Scale)
 		local volno = Okna.volno()
 		tl.t.Visible = volno
 		if nove and volno and Odemceni.ma("Novinky") then -- novy hrac je dostane az po prvnim souboji

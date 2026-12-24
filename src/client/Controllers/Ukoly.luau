@@ -349,8 +349,8 @@ function Ukoly.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "Tasks", 0, 0, 58, 58, Styl.PANEL, 18, "Fajfka", 38)
-	Styl.zaoblit(tl.t, 29)
+	local tl = Styl.tlacitko(gui, "Tasks", 0, 0, 58, 58, Styl.PANEL, 18, "Fajfka", 48)
+	Styl.podlozka(tl.t)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	local tlMera = Instance.new("UIScale")

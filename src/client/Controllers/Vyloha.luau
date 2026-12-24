@@ -27,6 +27,7 @@ local Okna = require(script.Parent.Parent.Okna)
 local Scenka = require(script.Parent.Parent.Scenka)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
+local Zivly = require(script.Parent.Parent.Zivly)
 local ZivaFarma = require(script.Parent.Parent.ZivaFarma)
 
 local Vyloha = {}
@@ -510,8 +511,9 @@ local function postavit()
 	end
 
 	local prekreslit: () -> ()
-	-- Karta v mrizce 3 x 2, v barve toho, co ukazuje. Pod mysi se zvetsi.
-	local function karta(jmeno: string, poradi: number, barva: Color3): (TextButton, UIStroke)
+	-- Karta v mrizce 3 x 2: nahore obrazek zivlu, pod textem klidna deska. Pod mysi se zvetsi.
+	local ZIVLY = { "Zeme", "Voda", "Ohen", "Vzduch", "Zeme", "Vzduch" }
+	local function karta(jmeno: string, poradi: number): (TextButton, UIStroke)
 		local b = Instance.new("TextButton")
 		b.Name = jmeno
 		b.Position = UDim2.fromOffset(292 + (poradi - 1) % 3 * 153, 106 + (poradi - 1) // 3 * 142)
@@ -522,8 +524,9 @@ local function postavit()
 		b.Parent = sazet
 		Styl.nastred(b)
 		Styl.zaoblit(b, 14)
-		Scenka.prechod(b, barva:Lerp(Styl.BILA, 0.8), barva:Lerp(Styl.BILA, 0.6))
-		local obtah = Styl.obtah(b, Styl.OKRAJ, 2)
+		Zivly.karta(b, ZIVLY[(poradi - 1) % #ZIVLY + 1], 14)
+		Styl.ram(b, "Plate", 0, 56, 146, 80, Styl.KARTA, 14).ZIndex = 0
+		local obtah = Styl.obtah(b, Styl.OKRAJ, 3, true)
 		b.MouseEnter:Connect(function()
 			b.ZIndex = 3
 			Styl.poskocit(b, 1.06)
@@ -547,7 +550,7 @@ local function postavit()
 	local PAPRSKY = CFrame.new(0, 1.15, 4)
 	local plodiny: { [string]: KartaPlodiny } = {}
 	for i, plodina in Plodiny.SEZNAM do
-		local b, obtah = karta(plodina.id, i, plodina.barva)
+		local b, obtah = karta(plodina.id, i)
 		local misto = Styl.ram(b, "Fruit", 3, 3, 140, 56)
 		local zamekZnak = Obrazky.ikona(b, "Zamek", UDim2.fromOffset(73, 30), 30)
 		zamekZnak.ZIndex = 4
@@ -987,8 +990,10 @@ local function postavit()
 			k.zamek.Visible = not odemcena
 			k.obtah.Color = if tahle then Styl.VYBER else Styl.OKRAJ
 			k.obtah.Thickness = if tahle then 3 else 2
-			local barva = if odemcena then p.barva else p.barva:Lerp(Styl.KARTA, 0.75)
-			Scenka.prechod(k.b, barva:Lerp(Styl.BILA, 0.8), barva:Lerp(Styl.BILA, 0.6))
+			local obrazek = k.b:FindFirstChild("ElementArt")
+			if obrazek and obrazek:IsA("ImageLabel") then
+				obrazek.ImageColor3 = if odemcena then Styl.BILA else Styl.VYPNUTA
+			end
 			k.jidlo.Text = Styl.sCarkami(Plodiny.sklizen(p, kde) * nasobekJidla())
 			k.cas.Text = casem(Plodiny.cas(p, kde))
 			local cena = p.cena * farem

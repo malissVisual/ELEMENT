@@ -27,6 +27,7 @@ local OknoKrmeni = require(script.Parent.Parent.OknoKrmeni)
 local PraniMazlicka = require(script.Parent.Parent.PraniMazlicka)
 local Scenka = require(script.Parent.Parent.Scenka)
 local Styl = require(script.Parent.Parent.Styl)
+local Zivly = require(script.Parent.Parent.Zivly)
 local Kniha = require(script.Parent.Kniha)
 local Partak = require(script.Parent.Partak)
 local VybehPanel = require(script.Parent.VybehPanel)
@@ -485,15 +486,14 @@ local function postavit()
 		prosi = prani
 		local druh = if tvor then Druhy.najit(tvor.druh) else nil
 		if not s or not tvor or not druh then
-			Scenka.prechod(pozadi, Styl.KARTA, Styl.VNITREK)
-			ramJeviste.Color = Styl.KARTA
+			Zivly.prazdna(pozadi, Styl.KARTA)
+			ramJeviste.Color = Styl.OKRAJ
 			minule = nil
 			return
 		end
 		local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-		local _, druha = barvyDruhu(druh)
-		Scenka.prechod(pozadi, barva:Lerp(Styl.BILA, 0.8), druha:Lerp(Styl.BILA, 0.5))
-		ramJeviste.Color = barva:Lerp(Styl.PANEL, 0.25)
+		Zivly.karta(pozadi, druh.elementy[1], 16)
+		ramJeviste.Color = Styl.VYBER
 		local faze = Druhy.faze(tvor.level)
 		scena.ukaz(druh.id, faze, barva)
 		jmeno.Text = druh.jmeno
@@ -621,9 +621,9 @@ local function postavit()
 			znak.ZIndex = 4
 			zivly[i] = znak
 		end
-		local stitek = Styl.ram(b, "Level", -4, -4, 32, 26, Styl.DRAHA, 9)
+		local stitek = Styl.ram(b, "Level", 5, 5, 30, 24, Styl.DRAHA, 8)
 		stitek.ZIndex = 5
-		local uroven = Styl.text(stitek, "Text", 2, 0, 28, 26, 17)
+		local uroven = Styl.text(stitek, "Text", 1, 0, 28, 24, 17)
 		local nazev = Styl.text(b, "Name", 4, 85, 98, 21, 17)
 		Styl.obrys(nazev, 2)
 		local pruh = Styl.ram(b, "Bar", 10, 109, 86, 11, Styl.DRAHA, 5)
@@ -689,7 +689,7 @@ local function postavit()
 		Scenka.prechod(k.b, Styl.KARTA:Lerp(prvni, if vybrana then 0.33 else 0.24), Styl.VNITREK:Lerp(druha, if vybrana then 0.5 else 0.28))
 		k.obtah.Color = if vybrana then Styl.VYBER else Styl.OKRAJ
 		k.obtah.Thickness = if vybrana then 3 else 2
-		Scenka.prechod(k.podklad, prvni:Lerp(Styl.BILA, 0.8), druha:Lerp(Styl.BILA, 0.55))
+		Zivly.karta(k.podklad, druh.elementy[1], 10)
 		Obrazky.portretPozdeji(k.portret, druh.id, Druhy.faze(tvor.level))
 		k.uroven.Text = tostring(tvor.level)
 		k.jmeno.Text = druh.jmeno

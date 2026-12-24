@@ -52,11 +52,12 @@ export type Ovladani = {
 }
 
 local hex = Color3.fromHex
-local PAPIR = Styl.BILA
+local PAPIR = hex("42204A") -- tmava stranka, stejna jako karty v oknech
 local PAPIR_TMAVY = Styl.VNITREK
 local PAPIR_OKRAJ = Styl.OKRAJ
-local DESKY = hex("B79CF2")
-local HRBET = hex("9A7BE3")
+local STIN_HRBETU = Styl.DRAHA
+local DESKY = hex("8A5A2A")
+local HRBET = hex("6B421D")
 local ZLATE_DESKY = hex("FFC93C")
 local ZLATY_HRBET = hex("E8A92E")
 local INKOUST = Styl.TEXT
@@ -214,8 +215,8 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		-- Papir tmavne ke hrbetu
 		local g = Instance.new("UIGradient")
 		g.Color = if vlevo
-			then ColorSequence.new({ ColorSequenceKeypoint.new(0, PAPIR), ColorSequenceKeypoint.new(0.9, PAPIR), ColorSequenceKeypoint.new(1, PAPIR_OKRAJ) })
-			else ColorSequence.new({ ColorSequenceKeypoint.new(0, PAPIR_OKRAJ), ColorSequenceKeypoint.new(0.1, PAPIR), ColorSequenceKeypoint.new(1, PAPIR) })
+			then ColorSequence.new({ ColorSequenceKeypoint.new(0, PAPIR), ColorSequenceKeypoint.new(0.9, PAPIR), ColorSequenceKeypoint.new(1, STIN_HRBETU) })
+			else ColorSequence.new({ ColorSequenceKeypoint.new(0, STIN_HRBETU), ColorSequenceKeypoint.new(0.1, PAPIR), ColorSequenceKeypoint.new(1, PAPIR) })
 		g.Parent = f
 		return f
 	end
@@ -426,7 +427,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 			local stred = Vector3.new(0, 1.75, 0)
 			kamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 0.18, -1).Unit * dalka, stred)
 		end
-		local seda = hex("DFE2EC")
+		local seda = hex("2C1B38")
 		Scenka.prechod(jeviste, if znamy then b.nahore else b.nahore:Lerp(seda, 0.75), if znamy then b.dole else b.dole:Lerp(seda, 0.75))
 		pohled.ImageColor3 = if znamy then BILA else hex("8C97B4")
 		otaznik.Visible = not znamy
@@ -560,7 +561,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		jmeno.Text = if znamy then druh.jmeno else Texty.KNIHA_NEZNAMY
 		cislo.Text = `{strana} / {#Druhy.PORADI}`
 		local prvni, druha = barvyDruhu(druh)
-		Scenka.prechod(stuha, prvni:Lerp(BILA, 0.7), druha:Lerp(BILA, 0.5))
+		Scenka.prechod(stuha, prvni:Lerp(PAPIR, 0.3), druha:Lerp(PAPIR, 0.6))
 		local stupen = Krizeni.popis(druh.id)
 		vzacnostText.Text = stupen.jmeno
 		vzacnost.BackgroundColor3 = stupen.barva
@@ -645,7 +646,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 			-- Objeveny druh sviti barvou zivlu, neobjeveny je jen vybledly otisk
 			if druh then
 				local prvni, druha = barvyDruhu(druh)
-				Scenka.prechod(k.t, prvni:Lerp(PAPIR, if znamy then 0.75 else 0.92), druha:Lerp(PAPIR, if znamy then 0.5 else 0.85))
+				Scenka.prechod(k.t, prvni:Lerp(PAPIR, if znamy then 0.3 else 0.9), druha:Lerp(PAPIR, if znamy then 0.6 else 0.95))
 			end
 			k.jmeno.Text = if znamy and druh then druh.jmeno else Texty.KNIHA_NEZNAMY
 			k.novy.Visible = znamy and nove[k.id] == true
@@ -700,7 +701,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		-- List drzi u hrbetu: vpravo levou hranou, vlevo pravou
 		list.AnchorPoint = Vector2.new(if vpravo then 0 else 1, 0)
 		list.Position = UDim2.fromOffset(if vpravo then PRAVA_X else STRANA_X + STRANA_W, STRANA_Y)
-		listStin.Color = if vpravo then ColorSequence.new(PAPIR_OKRAJ, PAPIR) else ColorSequence.new(PAPIR, PAPIR_OKRAJ)
+		listStin.Color = if vpravo then ColorSequence.new(STIN_HRBETU, PAPIR) else ColorSequence.new(PAPIR, STIN_HRBETU)
 		list.BackgroundTransparency = 0
 		list.Size = UDim2.fromOffset(if otevira then 0 else STRANA_W, STRANA_H)
 		list.Visible = true

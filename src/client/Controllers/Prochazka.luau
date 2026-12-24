@@ -17,12 +17,12 @@
 -- Atribut Rezie (os.clock(), do kdy) na modelu Tvor_<id>: po tu dobu mazlickem hybe nekdo jiny
 -- (Controllers/Krmeni pri krmeni a dorustani), tady jen stoji a dycha.
 local Players = game:GetService("Players")
-local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Zaber = require(script.Parent.Parent.Zaber)
 local ZivelMazlicka = require(script.Parent.Parent.ZivelMazlicka)
+local DenNoc = require(script.Parent.DenNoc)
 local VybehyZivot = require(script.Parent.VybehyZivot)
 
 local Prochazka = {}
@@ -165,8 +165,7 @@ local function jmenovky(kamera: Camera, tvorove: { Model })
 end
 
 local function jeNoc(): boolean
-	local hodin = Lighting.ClockTime
-	return hodin < 6 or hodin >= 18.4
+	return DenNoc.noc() > 0.9
 end
 
 -- Kde u veci stat. Miska a hracka: celem k plotu, tlamou u ni. Domecek: zady ve dverich (velky pred nimi).

@@ -43,7 +43,7 @@ type Aktivni = {
 
 local ja = Players.LocalPlayer
 local T = Texty.POZDRAVY
-local BARVA, BARVA_VYZVY = Styl.PANEL, Styl.ZELENA
+local BARVA, BARVA_VYZVY = Styl.INK, Styl.ZELENA
 local VODOROVNE = Vector3.new(1, 0, 1)
 local DOHLED = 120
 local ROZESTUP = 3.1 -- studu mezi postavami, kdy se dlane potkaji
@@ -422,8 +422,8 @@ function Pozdravy.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = plocha
-	local tl = Styl.tlacitko(gui, "Greet", 0, 0, 58, 58, Styl.PANEL, 18, "Mavani", 38)
-	Styl.zaoblit(tl.t, 29)
+	local tl = Styl.tlacitko(gui, "Greet", 0, 0, 58, 58, Styl.PANEL, 18, "Mavani", 48)
+	Styl.podlozka(tl.t)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	tl.napis.Visible = false
@@ -542,17 +542,17 @@ function Pozdravy.start()
 			kolo.zavrit()
 		end
 		zavirani.Enabled = kolo.jeOtevrene()
-		-- Doma pod ukoly, novinkami a plachtami (sloupec s rozestupem 66), v pristavu pod tlacitky Home a Sails
-		local krok66 = 66 * mera.Scale
+		-- Doma pod ukoly, novinkami a plachtami (sloupec s rozestupem 72), v pristavu pod tlacitky Home a Sails
+		local krok = 72 * mera.Scale
 		local plachty = plocha:FindFirstChild("SailsButton")
 		local jejich = plachty and plachty:FindFirstChild("Sails")
-		local x, y = 16 * m, 74 * m + (if jejich and jejich:IsA("GuiObject") and jejich.Visible then 3 else 2) * krok66
+		local x, y = 16 * m, 74 * m + (if jejich and jejich:IsA("GuiObject") and jejich.Visible then 3 else 2) * krok
 		if ja:GetAttribute("VPristavu") == true or ja:GetAttribute("OnCourse") == true then
 			y = 146 * m
 		elseif UserInputService.PreferredInput == Enum.PreferredInput.Touch and y + 58 * mera.Scale > v.Y - 100 then
 			-- Vpravo dole je tlacitko skoku: ustoupi o sloupec vlevo a o radu vys
-			x += krok66
-			y -= krok66
+			x += krok
+			y -= krok
 		end
 		tl.t.Position = UDim2.new(1, -x, 0, y)
 		-- Novy hrac tlacitko poprve uvidi, az bude koho pozdravit (client/Odemceni); vyzva plati vzdycky

@@ -18,11 +18,12 @@ local STUDIO = RunService:IsStudio()
 local PERIODA = 1200
 -- { sekunda cyklu, hodiny }: mezi body se jde plynule. 29,9 = 5,9 dalsiho dne.
 -- Poledne (slunce kolmo, kratke stiny) prejde behem udalosti pocasi, kdy ma nebe stejne vlastni hodinu.
+-- Vecer zustava v modre hodine (17,62): uz od 17,7 Roblox oblohu ztmavi do hneda a svet pod ni vypada spinave.
 local ROZVRH = {
 	{ 0, 5.9 }, { 50, 7.2 }, { 130, 9 }, { 400, 10.4 }, { 600, 14 }, { 975, 15.6 },
-	{ 1005, 17.45 }, { 1070, 17.6 }, { 1090, 19.4 }, { 1165, 20.2 }, { 1200, 29.9 },
+	{ 1005, 17.3 }, { 1070, 17.42 }, { 1090, 17.6 }, { 1165, 17.63 }, { 1200, 29.9 },
 }
-local ZKOUSKA: { [string]: number } = { svitani = 6.5, den = 14.5, zapad = 17.5, vecer = 19.6 }
+local ZKOUSKA: { [string]: number } = { svitani = 6.5, den = 14.5, zapad = 17.4, vecer = 17.62 }
 
 local function hladce(t: number): number
 	local u = math.clamp(t, 0, 1)
@@ -31,7 +32,7 @@ end
 
 -- Jak moc je v danou hodinu vecer (0 = den, 1 = tma)
 function DenNoc.tma(h: number): number
-	return if h > 12 then hladce((h - 17.7) / 0.9) else 1 - hladce((h - 5.4) / 0.9)
+	return if h > 12 then hladce((h - 17.45) / 0.15) else 1 - hladce((h - 5.4) / 0.9)
 end
 
 -- Jak moc je vecer prave ted. Ctou to lucerny (Pohyby, NocniZare), polarni zare, okna i pristav. Pocita se

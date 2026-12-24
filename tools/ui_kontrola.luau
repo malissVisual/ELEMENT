@@ -24,7 +24,8 @@ local function podklad(t)
 			if g then
 				local k = g.Color.Keypoints
 				local u = math.clamp((t.AbsolutePosition.Y + t.AbsoluteSize.Y / 2 - p.AbsolutePosition.Y) / math.max(p.AbsoluteSize.Y, 1), 0, 1)
-				return k[1].Value:Lerp(k[#k].Value, u)
+				local b, z = k[1].Value:Lerp(k[#k].Value, u), p.BackgroundColor3
+				return Color3.new(b.R * z.R, b.G * z.G, b.B * z.B)
 			end
 			return p.BackgroundColor3
 		end

@@ -86,7 +86,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	jeviste.BackgroundTransparency = 0
 	jeviste.ClipsDescendants = true
 	Styl.obtah(jeviste, BARVA:Lerp(Styl.PANEL, 0.25), 3)
-	Scenka.prechod(jeviste, hex("B9A6F2"), hex("FFE0D2"))
+	Scenka.prechod(jeviste, hex("5B3FA0"), hex("E58AA8"))
 	local pohled, kamera = Scenka.pohled(jeviste, FOV)
 	pohled.ZIndex = 1
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3.6, -24.6), Vector3.new(0, 2, -4.4))
@@ -404,7 +404,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 				d.jmeno.TextColor3 = if mam then Styl.TEXT else Styl.ZLATA
 				d.vzacnost.Text = stupen.jmeno
 				-- Dilek ma barvu vzacnosti
-				Scenka.prechod(d.f, stupen.barva:Lerp(Styl.BILA, 0.8), stupen.barva:Lerp(Styl.BILA, 0.55))
+				Scenka.prechod(d.f, Styl.KARTA:Lerp(stupen.barva, 0.3), Styl.VNITREK:Lerp(stupen.barva, 0.45))
 			end
 		end
 		vysvetleni.Visible = nove and #moznosti <= 2

@@ -1,12 +1,12 @@
 --!strict
--- Uvodni zed z kostek (24. 12., autor: "prilet na zacatku se seka"). Zakryje svet, dokud ho klient nema postaveny:
--- jmeno hry z kostek a pod nim rada, do ktere pribyvaji zlate kostky. Pak se zed ve spare rozjede nahoru a dolu.
+-- Uvodni obraz (24. 12., vzhled podle zivlu). Zakryje svet, dokud ho klient nema postaveny: ctyri zivly s mazlicky,
+-- zlate jmeno hry a dole pruh nacitani. Pak se obraz uprostred rozjede doleva a doprava.
 --   init.client          Uvod.ukazat() jako uplne prvni vec, pri nacitani controlleru Uvod.postup()
 --   Controllers/Prilet   rozhodne, kdy je svet pripraveny (Uvod.klid), a zavola Uvod.otevrit()
 -- Kdyby se na otevreni zapomnelo (chyba v jinem modulu), otevre se zed po POJISTKA sekundach sama.
 --
 -- Atribut hrace "Prilet" (jen na klientovi, server ho nevidi):
---   "nacita"  zed je pres celou obrazovku
+--   "nacita"  obraz je pres celou obrazovku
 --   "leti"    kamera leti nad ostrovem nebo se vraci k postave (Controllers/Prilet)
 --   nil       hraje se
 local ContentProvider = game:GetService("ContentProvider")
@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Davky = require(script.Parent.Davky)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local Uvod = {}
 
@@ -26,13 +27,10 @@ Uvod.ATRIBUT = "Prilet"
 Uvod.VRSTVA = "IntroCover" -- jmeno vrstvy: film (client/Sceny) ji neschovava
 
 local POJISTKA = 25
-local SPARA = 0.64 -- kde se zed deli (dil vysky obrazovky)
-local KOSTEK = 10 -- v rade nacitani
-local KROK_KOSTKY = 0.07 -- nejkratsi doba mezi dvema polozenymi kostkami
+local KROKU = 10 -- dilku v pruhu nacitani
+local CAS_KROKU = 0.07 -- nejkratsi doba mezi dvema dilky
 local ROZJEZD = 0.75
-local PISMENO = 62
-local MEZERA = 7
-local W, H = 7 * (PISMENO + MEZERA), 2 * (PISMENO + 14)
+local W, H = 520, 46 -- pruh nacitani
 
 -- Klid: za jak dlouho po poslednim zaseknuti snimku nebo velke davce novych dilu je svet usazeny
 local NOVYCH = 25 -- dilu za snimek
@@ -43,12 +41,11 @@ local hrac = Players.LocalPlayer
 
 type Zed = {
 	gui: ScreenGui,
-	horni: Frame,
-	dolni: Frame,
-	nazev: Frame,
-	mera: UIScale, -- nazev
-	meraRady: UIScale,
-	mista: { Frame },
+	leva: Frame,
+	prava: Frame,
+	mera: UIScale, -- jmeno hry
+	meraPruhu: UIScale,
+	vypln: Frame,
 	chci: number,
 	polozeno: number,
 	otevira: boolean,
@@ -58,47 +55,41 @@ type Zed = {
 local zed: Zed? = nil
 local klidOd = os.clock()
 
--- Spary mezi velkymi kostkami, ze kterych zed je
-local function spary(pul: Frame, rad: number, posun: number)
-	for i = 1, rad do
-		local y = i / rad
-		if i < rad then
-			local c = Styl.ram(pul, "Joint", 0, 0, 0, 0, Styl.VNITREK)
-			c.Position = UDim2.fromScale(0, y)
-			c.Size = UDim2.new(1, 0, 0, 3)
-		end
-		for k = 0, 4 do
-			local c = Styl.ram(pul, "Joint", 0, 0, 0, 0, Styl.VNITREK)
-			c.Position = UDim2.fromScale((k + (if (i + posun) % 2 == 0 then 0.5 else 0.05)) / 4.4, y - 1 / rad)
-			c.Size = UDim2.new(0, 3, 1 / rad, 0)
-		end
+-- Polovina obrazu a v ni dva mazlicci. Zrcadli se do scale, takze ctvrtiny sedi na kazde obrazovce.
+local function polovina(gui: ScreenGui, jmeno: string, x: number, zdroj: string, prvni: number): Frame
+	local f = Styl.ram(gui, jmeno, 0, 0, 0, 0, Styl.INK)
+	f.Position = UDim2.fromScale(x, 0)
+	f.Size = UDim2.new(0.5, 1, 1, 0)
+	f.Active = true -- klepnuti neprojde do sveta
+	local o = Instance.new("ImageLabel")
+	o.Name = "Elements"
+	o.BackgroundTransparency = 1
+	o.Size = UDim2.fromScale(1, 1)
+	o.Image = zdroj
+	o.Parent = f
+	for i = 0, 1 do
+		local pole = prvni + i
+		local m = Instance.new("ImageLabel")
+		m.Name = "Pet" .. pole
+		m.BackgroundTransparency = 1
+		m.AnchorPoint = Vector2.new(0.5, 1)
+		m.Position = UDim2.fromScale(0.24 + 0.5 * i, 0.87)
+		m.Size = UDim2.fromScale(0.68, 0.47)
+		m.ScaleType = Enum.ScaleType.Fit
+		m.Image = Zivly.UVOD_PETI
+		m.ImageRectOffset = Vector2.new(pole % 2 * 512, 356 + pole // 2 * 334)
+		m.ImageRectSize = Vector2.new(512, 330)
+		m.ZIndex = 2
+		m.Parent = f
 	end
-end
-
-local function pismena(rodic: Frame)
-	for r, slovo in Texty.UVOD.nazev do
-		local barva = if r == 1 then Styl.VYLEPSENI else Styl.ZELENA
-		local sirka = #slovo * (PISMENO + MEZERA) - MEZERA
-		for i = 1, #slovo do
-			local k = Styl.ram(rodic, "Letter", (W - sirka) / 2 + (i - 1) * (PISMENO + MEZERA), (r - 1) * (PISMENO + 14) + 8, PISMENO, PISMENO, barva, 11)
-			k.Rotation = if (i + r) % 2 == 0 then 1.5 else -1.5
-			Styl.obtah(k, Styl.OKRAJ, 2)
-			local t = Styl.text(k, "Text", 4, 0, PISMENO - 8, PISMENO - 7, 44)
-			Styl.obrys(t, 2.5)
-			t.Text = string.sub(slovo, i, i)
-		end
-	end
+	return f
 end
 
 local function polozit(z: Zed)
 	z.polozeno += 1
-	local misto = z.mista[z.polozeno]
-	if not misto then
-		return
-	end
-	local k = Styl.ram(misto, "Brick", 0, -26, 30, 24, Styl.ZLATA, 6)
-	Styl.obtah(k, Styl.OKRAJ, 2)
-	TweenService:Create(k, TweenInfo.new(0.24, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) }):Play()
+	TweenService:Create(z.vypln, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.new(z.polozeno / KROKU, 0, 1, 0),
+	}):Play()
 end
 
 local function zavrit(z: Zed)
@@ -126,56 +117,56 @@ function Uvod.ukazat()
 	gui.ScreenInsets = Enum.ScreenInsets.None -- i za vyrez telefonu a pod horni listu
 	gui.DisplayOrder = 90 -- nad vsim, i nad filmem
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local function pulka(jmeno: string, y: number, vyska: number): Frame
-		local f = Styl.ram(gui, jmeno, 0, 0, 0, 0, Styl.PANEL)
-		f.Position = UDim2.fromScale(0, y)
-		f.Size = UDim2.fromScale(1, vyska)
-		f.Active = true -- klepnuti neprojde do sveta
-		return f
-	end
-	local horni = pulka("Top", 0, SPARA)
-	local dolni = pulka("Bottom", SPARA, 1 - SPARA + 0.01)
-	dolni.ZIndex = 2
-	spary(horni, 4, 0)
-	spary(dolni, 2, 1)
-	-- Horni hrana spodni kostky s vystupky
-	local hrana = Styl.ram(dolni, "Edge", 0, 0, 0, 0, Styl.KARTA)
-	hrana.Size = UDim2.new(1, 0, 0, 7)
-	hrana.ZIndex = 2
-	for i = 0, 15 do
-		local v = Styl.ram(dolni, "Stud", 0, 0, 0, 0, Styl.KARTA, 5)
-		v.AnchorPoint = Vector2.new(0.5, 1)
-		v.Position = UDim2.new((i + 0.5) / 16, 0, 0, 5)
-		v.Size = UDim2.new(0.03, 0, 0, 16)
-	end
+	local leva = polovina(gui, "Left", 0, Zivly.UVOD_LEVY, 0)
+	local prava = polovina(gui, "Right", 0.5, Zivly.UVOD_PRAVY, 2)
 
-	local nazev = Styl.ram(horni, "Name", 0, 0, W, H)
+	local nazev = Instance.new("ImageLabel")
+	nazev.Name = "Logo"
+	nazev.BackgroundTransparency = 1
 	nazev.AnchorPoint = Vector2.new(0.5, 0.5)
-	nazev.Position = UDim2.fromScale(0.5, 0.56)
+	nazev.Position = UDim2.fromScale(0.5, 0.25)
+	nazev.Size = UDim2.fromScale(0.7, 0.42)
+	nazev.ScaleType = Enum.ScaleType.Fit
+	nazev.Image = Zivly.UVOD_PETI
+	nazev.ImageRectOffset = Vector2.new(142, 2)
+	nazev.ImageRectSize = Vector2.new(740, 353)
 	nazev.ZIndex = 3
+	nazev.Parent = gui
 	local mera = Instance.new("UIScale")
 	mera.Parent = nazev
-	pismena(nazev)
 
-	-- Rada nacitani lezi na spodni kostce
-	local rada = Styl.ram(dolni, "Loading", 0, 0, KOSTEK * 36 + 10, 96)
-	rada.AnchorPoint = Vector2.new(0.5, 0)
-	rada.Position = UDim2.new(0.5, 0, 0.16, 0)
-	rada.ZIndex = 3
-	local meraRady = Instance.new("UIScale")
-	meraRady.Parent = rada
-	local zlab = Styl.ram(rada, "Track", 0, 14, KOSTEK * 36 + 10, 38, Styl.DRAHA, 10)
-	local mista: { Frame } = {}
-	for i = 1, KOSTEK do
-		local m = Styl.ram(zlab, "Slot", 8 + (i - 1) * 36, 8, 30, 24)
-		m.ZIndex = 2
-		mista[i] = m
-	end
-	local popis = Styl.text(rada, "Hint", 0, 62, KOSTEK * 36 + 10, 28, 22, Styl.TLUMENA)
+	local pruh = Styl.ram(gui, "Loading", 0, 0, W, H)
+	pruh.AnchorPoint = Vector2.new(0.5, 0.5)
+	pruh.Position = UDim2.fromScale(0.5, 0.925)
+	pruh.ZIndex = 4
+	pruh:SetAttribute("NaObrazku", true)
+	local meraPruhu = Instance.new("UIScale")
+	meraPruhu.Parent = pruh
+	Zivly.dil(pruh, "mena", 0.42, 4, 0)
+	local draha = Styl.ram(pruh, "Track", 7, 7, W - 14, H - 14)
+	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 0, Styl.BILA, (H - 14) // 2)
+	vypln.Size = UDim2.fromScale(0, 1)
+	local zlato = Instance.new("UIGradient")
+	zlato.Rotation = 90
+	zlato.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHex("FFF3A0")), ColorSequenceKeypoint.new(0.5, Color3.fromHex("FFB52E")), ColorSequenceKeypoint.new(1, Color3.fromHex("EE7A1A")),
+	})
+	zlato.Parent = vypln
+	local popis = Styl.text(pruh, "Hint", 20, 6, W - 40, H - 12, 24)
+	popis.ZIndex = 3
 	popis.Text = Texty.UVOD.nacita
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ leva, prava, nazev })
+		Zivly.nacist()
+		-- Mazlicci bez textury jsou sedi, proto se nactou driv, nez hrac otevre prvni okno
+		local modely = ReplicatedStorage.Shared:FindFirstChild("PetiModely")
+		if modely then
+			ContentProvider:PreloadAsync({ modely })
+		end
+	end)
 
 	local z: Zed = {
-		gui = gui, horni = horni, dolni = dolni, nazev = nazev, mera = mera, meraRady = meraRady, mista = mista,
+		gui = gui, leva = leva, prava = prava, mera = mera, meraPruhu = meraPruhu, vypln = vypln,
 		chci = 1, polozeno = 0, otevira = false, spojeni = {}, od = os.clock(),
 	}
 	zed = z
@@ -189,15 +180,13 @@ function Uvod.ukazat()
 		if v.X < 2 and kamera then
 			v = kamera.ViewportSize
 		end
-		local m = math.clamp(math.min(v.X / 640, v.Y / 470), 0.5, 1.8)
-		mera.Scale = m
-		meraRady.Scale = math.clamp(math.min(v.X / 420, v.Y / 520), 0.7, 1.4)
+		meraPruhu.Scale = math.clamp(math.min(v.X / 1000, v.Y / 560), 0.6, 1.8)
 	end
 	prizpusobit()
 	table.insert(z.spojeni, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit))
 
-	-- Kostky do rady a mereni klidu
-	local novych, prumer, posledniKostka = 0, 1 / 60, 0
+	-- Dilky do pruhu a mereni klidu
+	local novych, prumer, posledniDilek = 0, 1 / 60, 0
 	table.insert(z.spojeni, workspace.DescendantAdded:Connect(function()
 		novych += 1
 	end))
@@ -208,8 +197,8 @@ function Uvod.ukazat()
 		end
 		novych = 0
 		prumer += (math.min(dt, 0.1) - prumer) * 0.1
-		if z.polozeno < z.chci and ted - posledniKostka >= KROK_KOSTKY then
-			posledniKostka = ted
+		if z.polozeno < z.chci and ted - posledniDilek >= CAS_KROKU then
+			posledniDilek = ted
 			polozit(z)
 		end
 	end))
@@ -222,11 +211,11 @@ function Uvod.ukazat()
 	end)
 end
 
--- Kolik je hotovo (0 az 1). Rada nikdy neubyva a posledni kostka pocka na otevreni.
+-- Kolik je hotovo (0 az 1). Rada nikdy neubyva a posledni dilek pocka na otevreni.
 function Uvod.postup(podil: number)
 	local z = zed
 	if z then
-		z.chci = math.max(z.chci, math.clamp(math.floor(podil * KOSTEK), 1, KOSTEK - 1))
+		z.chci = math.max(z.chci, math.clamp(math.floor(podil * KROKU), 1, KROKU - 1))
 	end
 end
 
@@ -260,13 +249,13 @@ function Uvod.otevrit(naOdkryti: (() -> ())?)
 		return
 	end
 	z.otevira = true
-	z.chci = KOSTEK
+	z.chci = KROKU
 	task.spawn(function()
-		local konec = os.clock() + KOSTEK * KROK_KOSTKY + 0.3
-		while z.polozeno < KOSTEK and os.clock() < konec do
+		local konec = os.clock() + KROKU * CAS_KROKU + 0.3
+		while z.polozeno < KROKU and os.clock() < konec do
 			task.wait()
 		end
-		task.wait(0.28) -- posledni kostka dosedne
+		task.wait(0.28) -- posledni dilek dojede
 		zavrit(z)
 		if naOdkryti then
 			task.spawn(naOdkryti)
@@ -276,12 +265,14 @@ function Uvod.otevrit(naOdkryti: (() -> ())?)
 			z.gui:Destroy()
 			return
 		end
-		TweenService:Create(z.mera, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0.02 }):Play()
+		for _, m in { z.mera, z.meraPruhu } do
+			TweenService:Create(m, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0.02 }):Play()
+		end
 		local popis = TweenInfo.new(ROZJEZD, Enum.EasingStyle.Cubic, Enum.EasingDirection.InOut)
-		TweenService:Create(z.horni, popis, { Position = UDim2.fromScale(0, -SPARA - 0.02) }):Play()
-		TweenService:Create(z.dolni, popis, { Position = UDim2.new(0, 0, 1, 24) }):Play()
-		z.horni.Active = false
-		z.dolni.Active = false
+		TweenService:Create(z.leva, popis, { Position = UDim2.fromScale(-0.52, 0) }):Play()
+		TweenService:Create(z.prava, popis, { Position = UDim2.fromScale(1.02, 0) }):Play()
+		z.leva.Active = false
+		z.prava.Active = false
 		task.wait(ROZJEZD + 0.05)
 		z.gui:Destroy()
 	end)

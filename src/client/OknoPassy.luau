@@ -168,14 +168,14 @@ function OknoPassy.postavit(): () -> ()
 	for i, pass in passy do
 		local id: number = (Config.PASSY :: { [string]: number })[pass.klic] or 0
 		local karta = Styl.ram(okno.panel, pass.klic, 14 + (i - 1) * 184, 60, W, 328, Styl.VNITREK, 16)
-		Scenka.prechod(karta, Styl.pastel(pass.nahore), pass.nahore:Lerp(Styl.BILA, 0.6))
+		Scenka.prechod(karta, Styl.KARTA:Lerp(pass.dole, 0.35), Styl.VNITREK:Lerp(pass.dole, 0.2))
 		Styl.obtah(karta, Styl.OKRAJ, 2)
 		local scena = Styl.ram(karta, "Scene", 0, 0, W, H, nil, 16)
 		scena.BackgroundTransparency = 0
 		scena.ClipsDescendants = true
-		Scenka.prechod(scena, pass.nahore:Lerp(Styl.BILA, 0.45), pass.nahore)
+		Scenka.prechod(scena, pass.nahore, pass.dole)
 		table.insert(hybat, pass.scena(scena, pass.nahore:Lerp(pass.dole, 0.55)))
-		Styl.nalepka(karta, W - 70, -9, 74, 29).Text = pass.znak -- co pass pridava
+		Styl.nalepka(karta, W - 80, 8, 72, 28).Text = pass.znak -- co pass pridava
 		local jmeno = Styl.text(karta, "Name", 8, 199, W - 16, 29, 22)
 		Styl.obrys(jmeno, 2.2)
 		jmeno.Text = pass.jmeno

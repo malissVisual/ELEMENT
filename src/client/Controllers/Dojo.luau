@@ -24,6 +24,7 @@ local Okna = require(script.Parent.Parent.Okna)
 local Scenka = require(script.Parent.Parent.Scenka)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Styl = require(script.Parent.Parent.Styl)
+local Zivly = require(script.Parent.Parent.Zivly)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local UkazkaUtoku = require(script.Parent.Parent.UkazkaUtoku)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
@@ -441,8 +442,7 @@ local function postavit()
 			local klic = `{tvor.id}:{tvor.druh}:{tvor.level}:{vybranyUtok}:{uroven}:{Trenink.stupen(tvor.trenink, "sila")}:{Trenink.stupen(tvor.trenink, "zivoty")}`
 			if klic ~= predvadi then
 				predvadi = klic
-				local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-				Scenka.prechod(jeviste, barva:Lerp(BILA, 0.75), barva:Lerp(BILA, 0.35))
+				Zivly.karta(jeviste, druh.elementy[1], 16)
 				ukazka.ukaz(tvor.druh, Druhy.faze(tvor.level), tvor.level, vybranyUtok, uroven, tvor.trenink)
 			end
 		elseif predvadi ~= "" then

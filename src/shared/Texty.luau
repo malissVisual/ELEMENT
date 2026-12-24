@@ -1305,6 +1305,8 @@ Texty.TYM = {
 	nejlepsi = "Best team",
 	pridej = "Add",
 	vylihni = "Hatch more",
+	silny = "Strong",
+	slaby = "Weak",
 	snadny = "Looks good!",
 	tesny = "Close fight",
 	tezky = "Very hard",
@@ -1562,8 +1564,7 @@ Texty.PRESKOCIT_OVLADAC = "Press B to skip"
 
 -- Uvodni zed z kostek (24. 12., client/Uvod): slova nazvu hry po radcich, kazde pismeno je kostka
 Texty.UVOD = {
-	nazev = { "ELEMENT", "ISLES" },
-	nacita = "Building your island...",
+	nacita = "Waking up your islands...",
 }
 -- Vylihl se druh, ktery uz hrac ma: jen kostka nahore (client/RychleLihnuti). Nejdelsi jmeno ma asi 10 znaku.
 function Texty.vylihlSe(jmeno: string): string

@@ -9,14 +9,16 @@ local TweenService = game:GetService("TweenService")
 
 local Gemy = require(script.Parent.Gemy)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
 local Okna = {}
 
 local SIRKA, VYSKA = 760, 400
-local CELKEM = 432 -- vyska vcetne hlavicky nad horni hranou a obrysu
+local PRESAH_X, HLAVA, PATA = 8, 34, 8 -- o kolik plocha okna precniva pres panel (vlevo a vpravo, nahore, dole)
+local CELKEM = 474 -- vyska vcetne hlavicky nad horni hranou a zlateho ramu (bez medailonu v rozich)
 local PRST = 44 -- px na obrazovce
-local NAHORE, DOLE = 60, 106 -- misto pro pocitadla a dlazdice Hud, kdyz se tam okno vejde
+local NAHORE, DOLE = 78, 112 -- misto pro pocitadla a dlazdice Hud, kdyz se tam okno vejde
 
 type Dotyk = { t: GuiButton, plocha: TextButton, smer: number }
 export type Okno = {
@@ -100,10 +102,10 @@ local function prizpusobit(z: Zaznam): number
 	local stred = (NAHORE + v.Y - DOLE) / 2
 	pres = m < 0.9
 	if pres then
-		m = math.clamp(math.min((v.X - 8) / (SIRKA + 16), (v.Y - 4) / CELKEM), 0.3, 1.35)
+		m = math.clamp(math.min((v.X - 8) / (SIRKA + 60), (v.Y - 4) / (CELKEM + 8)), 0.3, 1.35)
 		stred = v.Y / 2
 	end
-	z.panel.Position = UDim2.new(0.5, 0, 0, stred + 12 * m)
+	z.panel.Position = UDim2.new(0.5, 0, 0, stred + (HLAVA - PATA) / 2 * m)
 	Styl.dorovnat(z.panel, m)
 	local vrstva = stin and stin.Parent
 	if vrstva and vrstva:IsA("ScreenGui") then
@@ -216,10 +218,17 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 	local panel = Styl.ram(gui, "Panel", 0, 0, SIRKA, VYSKA, Styl.PANEL, 28)
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Active = true -- klik do panelu neprojde do sveta
-	-- Plocha okna saha o 20 bodu nad panel, tam lezi nadpis a krizek
-	local plochaOkna = Styl.ram(panel, "Plocha", 0, -20, SIRKA, VYSKA + 20, Styl.PANEL, 28)
+	-- Plocha okna presahuje panel, nahore lezi nadpis a krizek
+	local plochaOkna = Styl.ram(panel, "Plocha", -PRESAH_X, -HLAVA, SIRKA + 2 * PRESAH_X, VYSKA + HLAVA + PATA, Styl.PANEL, 28)
 	plochaOkna.ZIndex = -1
 	Styl.stin(plochaOkna, 2.4)
+	panel:SetAttribute("NaObrazku", true)
+	panel.BackgroundTransparency = 1
+	Zivly.pozadi(plochaOkna, Zivly.OKNA[klic] or "Voda", 28, 0.25, 0)
+	-- Obrazek zivlu je videt v zahlavi a kolem okraje. Obsah lezi na klidne tmave plose, aby byl prehledny.
+	local klid = Styl.ram(plochaOkna, "Calm", PRESAH_X, HLAVA + 34, SIRKA, VYSKA - 34, Styl.INK, 18)
+	klid.BackgroundTransparency = 0.22
+	Zivly.ram(plochaOkna, 0.23, 1)
 	local mera = Instance.new("UIScale")
 	mera.Parent = panel
 	Styl.hlavicka(panel, SIRKA, klic, popis, sirkaTitulu)
@@ -271,8 +280,7 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 		t.Activated:Connect(klik) -- ovladac vybira samotne tlacitko, mys a prst jeho plochu
 	end
 
-	local krizek = Styl.tlacitko(panel, "Close", 706, -12, 42, 42, Styl.KRIZEK, 23, "Krizek", 20)
-	Styl.zaoblit(krizek.t, 21)
+	local krizek = Styl.tlacitko(panel, "Close", 704, -16, 40, 40, Styl.KRIZEK, 23, "Krizek", 20)
 	krizek.t.ZIndex = 6
 	prst(krizek.t, Okna.zavrit, -1)
 

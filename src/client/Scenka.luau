@@ -10,6 +10,7 @@ local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
 local Pohyb = require(script.Parent.PohybMazlicka)
+local Styl = require(script.Parent.Styl)
 
 local Scenka = {}
 
@@ -138,6 +139,7 @@ function Scenka.prechod(prvek: GuiObject, nahore: Color3, dole: Color3)
 	g.Rotation = 90
 	g.Color = ColorSequence.new(nahore, dole)
 	g.Parent = prvek
+	Styl.podkladSeZmenil(prvek) -- text na nem si znovu vybere svetlou nebo tmavou
 end
 
 return Scenka

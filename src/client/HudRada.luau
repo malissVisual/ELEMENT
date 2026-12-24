@@ -105,8 +105,8 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 	ram.ZIndex = 3
 	ram.Parent = rodic
 
-	local tl = Styl.tlacitko(ram, "Quests", 0, 0, DLAZDICE, DLAZDICE, Styl.PANEL, 18, "Ukol", 42)
-	Styl.zaoblit(tl.t, DLAZDICE // 2)
+	local tl = Styl.tlacitko(ram, "Quests", 0, 0, DLAZDICE, DLAZDICE, Styl.PANEL, 18, "Ukol", 50)
+	Styl.podlozka(tl.t)
 	Styl.nastred(tl.t)
 	local tecka = Styl.ram(tl.t, "Dot", DLAZDICE - 18, -10, 28, 26, Styl.CERVENA, 13)
 	tecka.ZIndex = 6

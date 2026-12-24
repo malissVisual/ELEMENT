@@ -6,11 +6,12 @@ local Studs = {}
 
 local STRANY = { "TopSurface", "BottomSurface", "LeftSurface", "RightSurface", "FrontSurface", "BackSurface" }
 
--- Hranaty dil z plastu s vystupky. jenBoky = horni strana zustane hladka (napr. pod napisem).
+-- Hranaty dil z plastu. Vystupky ma jen nahore jako skutecna kostka, boky jsou hladke (24. 12.: s vystupky na
+-- vsech stranach pusobil svet spinave a neprehledne). jenBoky = hladka je i horni strana (napr. pod napisem).
 function Studs.povrch(dil: BasePart, jenBoky: boolean?)
 	dil.Material = Enum.Material.Plastic
 	for _, strana in STRANY do
-		local hladka = jenBoky and strana == "TopSurface"
+		local hladka = jenBoky or strana ~= "TopSurface"
 		(dil :: any)[strana] = if hladka then Enum.SurfaceType.Smooth else Enum.SurfaceType.Studs
 	end
 end

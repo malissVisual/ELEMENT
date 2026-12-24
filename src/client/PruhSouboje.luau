@@ -190,7 +190,6 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	local tahText = Styl.text(tah, "Text", 4, 2, 120, 36, 21)
 
 	local odejit = Styl.tlacitko(horni, "Leave", 716, 6, 40, 40, Styl.PANEL, 20, "Krizek", 19)
-	Styl.zaoblit(odejit.t, 20)
 	local odejitPlocha = Instance.new("TextButton")
 	odejitPlocha.Name = "Hit"
 	odejitPlocha.AnchorPoint = Vector2.new(1, 0)

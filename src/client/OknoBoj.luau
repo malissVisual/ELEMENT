@@ -22,6 +22,7 @@ local Okna = require(script.Parent.Okna)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local OknoBoj = {}
 
@@ -33,13 +34,11 @@ export type Stav = {
 	tvorove: { { id: number, druh: string, level: number, utoky: { [string]: number }?, sloty: { string }?, trenink: Trenink.Stupne? } },
 	dojo: unknown, -- Training Dojo (nil = nestoji)
 }
-type Karta = { b: TextButton, obtah: UIStroke, druh: Druhy.Druh, tvor: number, poradi: Frame, cislo: TextLabel }
+type Karta = { b: TextButton, obtah: UIStroke, tvor: number, poradi: Frame, cislo: TextLabel }
 type Misto = { f: GuiObject, obtah: UIStroke, portret: Frame, uroven: Frame, urovenText: TextLabel, spodek: Frame, prazdne: TextLabel }
 
 local hex = Color3.fromHex
 local W, H = 732, 214
-local OBLOHA, OBZOR = hex("5DB4F2"), hex("FFE3B0")
-local BILA = Color3.new(1, 1, 1)
 local ctiStav: (() -> Stav?)? = nil
 local bojuje: { number } = {}
 local hrac = Players.LocalPlayer
@@ -49,9 +48,13 @@ function OknoBoj.souboj(): (Stav?, { number })
 	return if ctiStav then ctiStav() else nil, bojuje
 end
 
--- Krizenec prechazi z barvy prvniho zivlu do druheho
-local function barvyDruhu(druh: Druhy.Druh): (Color3, Color3)
-	return Druhy.BARVY_ELEMENTU[druh.elementy[1]], Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]]
+-- Karta mazlicka ma pozadi jeho prvniho zivlu, prazdne misto je jen tmave
+local function vybarvit(karta: GuiObject, druh: Druhy.Druh?)
+	if druh then
+		Zivly.karta(karta, druh.elementy[1], 11)
+	else
+		Zivly.prazdna(karta, Styl.VNITREK)
+	end
 end
 
 function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
@@ -60,38 +63,38 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	local panel, prst = okno.panel, okno.prst
 
 	local arena = Styl.ram(panel, "Arena", 14, 56, W, H, nil, 16)
-	arena.BackgroundTransparency = 0
+	arena:SetAttribute("NaObrazku", true)
 	arena.ClipsDescendants = true
-	Styl.obtah(arena, Styl.OKRAJ, 2)
-	Scenka.prechod(arena, OBLOHA, OBZOR)
+	-- Vlevo zivel hracova prvniho mazlicka, vpravo zivel soupere, mezi nimi sikma zlata hrana
+	local levyZivel = Zivly.pozadi(arena, "Zeme", 16, 0, -2)
+	local pravyZivel = Zivly.pozadi(arena, "Zeme", 16, 0, -1)
+	local rez = Instance.new("UIGradient")
+	rez.Rotation = 25
+	rez.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.499, 1), NumberSequenceKeypoint.new(0.501, 0), NumberSequenceKeypoint.new(1, 0),
+	})
+	rez.Parent = pravyZivel
+	local hrana = Styl.ram(arena, "Edge", W / 2, H / 2, 6, 226, Styl.ZLATA)
+	hrana.AnchorPoint = Vector2.new(0.5, 0.5)
+	hrana.Rotation = 25
+	hrana.ZIndex = 0
+	Styl.obtah(hrana, hex("6B3410"), 2)
+	local ramAreny = Styl.ram(panel, "ArenaFrame", 14, 56, W, H)
+	ramAreny.ZIndex = 2
+	Zivly.dil(ramAreny, "karta", 0.32, 7, 1)
 	local pohled, kamera = Scenka.pohled(arena, 22)
 	pohled.ZIndex = 1
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3.2, -20), Vector3.new(0, 1.55, 0))
-	Scenka.kvadr(pohled, "Sand", 0, -0.5, 6, 44, 1, 20, hex("E2C27E"))
-	Scenka.kvadr(pohled, "Ring", 0, 0.02, 1, 17, 0.1, 6, hex("D0A862"))
-	for i = -3, 3 do
-		local x = i * 5.2
-		Scenka.kvadr(pohled, "Wall", x, 1, 11, 5.2, 2.6, 1.4, if i % 2 == 0 then hex("8F99AE") else hex("838DA3"))
-		Scenka.kvadr(pohled, "Pillar", x + 2.6, 2.2, 10.4, 1.1, 5.4, 1.1, hex("A5AEC0"))
-		Scenka.kvadr(pohled, "Cap", x + 2.6, 5, 10.4, 1.6, 0.5, 1.6, hex("BCC4D2"))
-	end
-	local vlajky: { Part } = {}
-	for i, x in { -7.8, -2.6, 2.6, 7.8 } do
-		vlajky[i] = Scenka.kvadr(pohled, "Banner", x, 3.2, 9.7, 1, 2.4, 0.16, if i % 2 == 0 then hex("E8505B") else hex("FFC93C"))
-	end
 
-	-- Pruh pribehu a dalsi etapa
-	local nahore = Styl.ram(arena, "Path", 0, 0, W, 46, Styl.PANEL)
-	nahore.BackgroundTransparency = 0.2
+	-- Cesta pribehem v hlavicce okna, dalsi etapa v pruhu nad arenou
+	local cesta = Styl.ram(panel, "Path", 200, -14, 490, 40)
+	cesta.ZIndex = 3
+	local _, ukazCestu = CestaPribehu.postavit(cesta, 490)
+	local nahore = Styl.ram(arena, "StageBar", 0, 0, W, 36, Styl.INK)
+	nahore.BackgroundTransparency = 0.25
 	nahore.ZIndex = 3
-	local drzak = Styl.ram(nahore, "Holder", 14, 3, W - 28, 40)
-	drzak.ZIndex = 3
-	local pruhCesty, ukazCestu = CestaPribehu.postavit(drzak, W - 28)
-	pruhCesty.ZIndex = 3
-	local etapaText = Styl.text(panel, "Stage", 216, -19, 480, 27, 22, Styl.ZLATA, Enum.TextXAlignment.Left)
-	Styl.obrys(etapaText, 2)
-	local pribeh = Styl.text(panel, "Story", 216, 5, 480, 21, 16, Styl.TEXT, Enum.TextXAlignment.Left)
-	Styl.obrys(pribeh, 1.5)
+	local etapaText = Styl.text(nahore, "Stage", 16, 8, 210, 26, 21, Styl.ZLATA, Enum.TextXAlignment.Left)
+	local pribeh = Styl.text(nahore, "Story", 232, 8, W - 248, 26, 18, Styl.TEXT, Enum.TextXAlignment.Right)
 
 	-- Mista obou tymu: poradi nastupu, podoba, uroven a dole kostky se zivly
 	local function misto(prvek: GuiObject, i: number): Misto
@@ -100,8 +103,8 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		prvek.ZIndex = 4
 		prvek.Parent = arena
 		Styl.zaoblit(prvek, 11)
-		local obtah = Styl.obtah(prvek, Styl.OKRAJ, 2)
-		local portret = Obrazky.misto(prvek, UDim2.fromOffset(38, 23), 46)
+		local obtah = Styl.obtah(prvek, Styl.OKRAJ, 3, true)
+		local portret = Obrazky.misto(prvek, UDim2.fromOffset(38, 24), 48)
 		portret.ZIndex = 4
 		local poradi = Styl.ram(prvek, "Order", 3, 3, 19, 19, Styl.DRAHA, 9)
 		poradi.ZIndex = 5
@@ -136,7 +139,9 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	local strazceNalepka = Styl.nalepka(arena, W - 92, 119, 84, 17)
 	strazceNalepka.TextColor3 = hex("FF8A7A")
 	strazceNalepka.Text = Texty.BOJ_STRAZCE
-	local proti = Styl.nalepka(arena, 326, 62, 80, 40)
+	local proti = Styl.text(arena, "Versus", 306, 42, 120, 70, 62, hex("FFE27A"))
+	proti.FontFace = Font.fromEnum(Enum.Font.LuckiestGuy)
+	Styl.obrys(proti, 2, hex("6B1A10")).Thickness = 4
 	proti.Rotation = -8
 	proti.ZIndex = 4
 	proti.Text = Texty.BOJ_PROTI
@@ -181,7 +186,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	Styl.obrys(popisAreny, 1.5)
 	local postavArenu = Styl.tlacitko(bezAreny, "BuildArena", 496, 28, 220, 54, Styl.ZELENA, 20, "Build", 28)
 	postavArenu.napis.Text = Texty.STAVET_ARENU
-	local ruina: { Part } = {}
+	local ruina: { Part } = { Scenka.kvadr(pohled, "Ground", 0, -0.5, 6, 44, 1, 20, hex("5C8A3A")) }
 	local KUSY = {
 		{ -7.6, 0.7, 2.4, 2.4, 1.4, 1.6, 12, "8F99AE" }, { -5.6, 0.4, 0.4, 1.4, 0.8, 1.2, -20, "A5AEC0" }, { -8.6, 1.6, 3.4, 1.4, 3.2, 1.4, 6, "838DA3" },
 		{ 7.2, 0.6, 1.8, 2.6, 1.2, 1.8, -14, "8F99AE" }, { 9, 1.8, 3.2, 1.5, 3.6, 1.5, -5, "A5AEC0" }, { 5.3, 0.35, -0.6, 1.1, 0.7, 1, 30, "838DA3" },
@@ -190,7 +195,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	for i, k in KUSY do
 		local dil = Scenka.kvadr(pohled, "Rubble", k[1], k[2], k[3], k[4], k[5], k[6], hex(k[8]))
 		dil.CFrame *= CFrame.Angles(0, math.rad(k[7]), if i % 3 == 0 then 0.12 else 0)
-		ruina[i] = dil
+		table.insert(ruina, dil)
 	end
 	prst(postavArenu.t, stavetArenu)
 
@@ -269,22 +274,29 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		end
 	end
 
-	-- Kostky pod mazlickem: jak si stoji jeho zivel proti kazdemu ze souperu
-	local function vyhody(ram: Frame, druh: Druhy.Druh, souperi: { Boj.Bojovnik }, sirka: number)
+	-- Znaky zivlu dole na karte v arene
+	local function zivlyKarty(ram: Frame, druh: Druhy.Druh)
 		vycistit(ram)
-		for i, o in souperi do
+		for k, zivel in druh.elementy do
+			Styl.znak(ram, zivel, 18, k).ZIndex = 5
+		end
+	end
+
+	-- Jedno slovo pod mazlickem: zivel ma prevahu nad vetsinou souperu, nebo naopak. Vyrovnany nema nic.
+	local function vyhoda(ram: Frame, druh: Druhy.Druh, souperi: { Boj.Bojovnik })
+		local bilance = 0
+		for _, o in souperi do
 			local jehoDruh = Druhy.najit(o.druh)
 			if jehoDruh then
-				local pomer = Boj.nasobekElementu(druh.elementy, jehoDruh.elementy) / Boj.nasobekElementu(jehoDruh.elementy, druh.elementy)
-				local f = Styl.ram(ram, "Edge" .. i, 0, 0, sirka, 18, if pomer > 1 then Styl.ZELENA elseif pomer < 1 then Styl.CERVENA else Styl.MODRA, 6)
-				f.LayoutOrder = i
-				f.ZIndex = 5
-				Styl.obtah(f, Styl.OKRAJ, 1.5)
-				local t = Styl.text(f, "Mark", 0, 0, sirka, 18, 16)
-				t.ZIndex = 5
-				t.Text = if pomer > 1 then `{i}+` elseif pomer < 1 then `{i}-` else tostring(i)
-				Styl.obrys(t, 1.5)
+				bilance += math.sign(Boj.nasobekElementu(druh.elementy, jehoDruh.elementy) - Boj.nasobekElementu(jehoDruh.elementy, druh.elementy))
 			end
+		end
+		if bilance ~= 0 then
+			local f = Styl.ram(ram, "Edge", 0, 0, 66, 19, if bilance > 0 then Styl.ZELENA else Styl.CERVENA, 7)
+			f.ZIndex = 5
+			local t = Styl.text(f, "Mark", 0, 0, 66, 19, 16)
+			t.ZIndex = 5
+			t.Text = if bilance > 0 then Texty.TYM.silny else Texty.TYM.slaby
 		end
 	end
 
@@ -296,7 +308,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		local stoji = s.arena ~= nil
 		bezAreny.Visible = not stoji
 		pas.Visible = stoji
-		nahore.Visible = stoji
+		nahore.Visible, cesta.Visible, hrana.Visible, pravyZivel.Visible = stoji, stoji, stoji, stoji
 		bojovat.t.Visible = stoji
 		sance.Visible = stoji and #s.tvorove > 0
 		for i = 1, Boj.TYM do
@@ -307,8 +319,6 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		for _, dil in ruina do
 			dil.Transparency = if stoji then 1 else 0
 		end
-		etapaText.Visible = s.arena ~= nil
-		pribeh.Visible = s.arena ~= nil
 		proti.Visible = stoji and #s.tvorove > 0
 		if s.arena == nil then
 			-- Arena se nekupuje: hrac ji objevi jako ruinu. Tlacitko do Build ma jen stary profil se stavbou v zasobe.
@@ -317,7 +327,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			postavArenu.t.Visible = s.arenaZdarma == true
 			local sirka = if s.arenaZdarma then 370 else 600
 			titulAreny.Size, popisAreny.Size = UDim2.fromOffset(sirka, 32), UDim2.fromOffset(sirka, 48)
-			Scenka.prechod(arena, OBLOHA, OBZOR)
+			Zivly.nastavPozadi(levyZivel, "Zeme")
 			klicSoupere = ""
 			obsadit(-1, {})
 			local hledac = s.tvorove[1]
@@ -348,11 +358,9 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		local klic = `{patro}:{koruna}`
 		if klic ~= klicSoupere then
 			klicSoupere = klic
-			-- Obloha ma nadech hlavniho soupere
 			local druhHlavniho = Druhy.najit(hlavni.druh)
 			if druhHlavniho then
-				local prvni, druha = barvyDruhu(druhHlavniho)
-				Scenka.prechod(arena, OBLOHA:Lerp(prvni, 0.5), OBZOR:Lerp(druha, 0.18))
+				Zivly.nastavPozadi(pravyZivel, druhHlavniho.elementy[1])
 			end
 			local role: { Role } = {}
 			for i, m in jeho do
@@ -368,12 +376,8 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 					m.urovenText.Text = tostring(o.level)
 					m.prazdne.Text = ""
 					m.obtah.Color = if strazce then Styl.ZLATA else Styl.OKRAJ
-					vycistit(m.spodek)
-					for k, zivel in druh.elementy do
-						Styl.znak(m.spodek, zivel, 18, k).ZIndex = 5
-					end
-					local prvni, druha = barvyDruhu(druh)
-					Scenka.prechod(m.f, Styl.KARTA:Lerp(prvni, 0.26), Styl.VNITREK:Lerp(druha, 0.3))
+					zivlyKarty(m.spodek, druh)
+					vybarvit(m.f, druh)
 					role[i] = { klic = `{klic}:{i}`, druh = o.druh, faze = faze, vyska = if strazce then 4.2 else 3 }
 				end
 			end
@@ -428,8 +432,9 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				b.AutoButtonColor = false
 				b.Parent = seznam
 				Styl.zaoblit(b, 12)
-				local obtah = Styl.obtah(b, Styl.OKRAJ, 2)
-				Obrazky.portretPozdeji(Obrazky.misto(b, UDim2.fromOffset(47, 34), 66), radek.druh.id, Druhy.faze(radek.level))
+				local obtah = Styl.obtah(b, Styl.OKRAJ, 3, true)
+				vybarvit(b, radek.druh)
+				Obrazky.portretPozdeji(Obrazky.misto(b, UDim2.fromOffset(47, 35), 68), radek.druh.id, Druhy.faze(radek.level))
 				local uroven = Styl.ram(b, "Level", 64, 3, 27, 21, Styl.DRAHA, 7)
 				uroven.ZIndex = 4
 				local urovenText = Styl.text(uroven, "Text", 0, 1, 27, 19, 15)
@@ -443,7 +448,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				local spodek = Styl.ram(b, "Edges", 1, 65, 92, 19)
 				spodek.ZIndex = 4
 				Styl.rada(spodek, 3)
-				vyhody(spodek, radek.druh, souperi, 26)
+				vyhoda(spodek, radek.druh, souperi)
 				local id = radek.id
 				prst(b, function()
 					local novyTym = table.clone(tym)
@@ -462,14 +467,12 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 					Styl.poskocit(b, 1.12)
 					zmenit(novyTym)
 				end)
-				table.insert(karty, { b = b, obtah = obtah, druh = radek.druh, tvor = id, poradi = poradi, cislo = cislo })
+				table.insert(karty, { b = b, obtah = obtah, tvor = id, poradi = poradi, cislo = cislo })
 			end
 			seznam.CanvasSize = UDim2.fromOffset(12 + #rada * 102, 0)
 		end
 		for _, k in karty do
 			local kde = table.find(tym, k.tvor)
-			local prvni, druha = barvyDruhu(k.druh)
-			Scenka.prechod(k.b, Styl.KARTA:Lerp(prvni, if kde then 0.35 else 0.2), Styl.VNITREK:Lerp(druha, if kde then 0.55 else 0.25))
 			k.obtah.Color = if kde then Styl.VYBER else Styl.OKRAJ
 			k.obtah.Thickness = if kde then 3 else 2
 			k.poradi.Visible = kde ~= nil
@@ -489,13 +492,15 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				Obrazky.portretPozdeji(m.portret, radek.druh.id, faze)
 				m.urovenText.Text = tostring(radek.level)
 				m.prazdne.Text = ""
-				vyhody(m.spodek, radek.druh, souperi, 22)
-				local prvni, druha = barvyDruhu(radek.druh)
-				Scenka.prechod(m.f, Styl.KARTA:Lerp(prvni, 0.26), Styl.VNITREK:Lerp(druha, 0.3))
+				zivlyKarty(m.spodek, radek.druh)
+				vybarvit(m.f, radek.druh)
+				if i == 1 then
+					Zivly.nastavPozadi(levyZivel, radek.druh.elementy[1])
+				end
 				role[i] = { klic = `{radek.id}:{radek.druh.id}:{faze}`, druh = radek.druh.id, faze = faze, vyska = 2.7 + faze * 0.3 }
 			else
 				m.prazdne.Text = if #rada > #tym then Texty.TYM.pridej else Texty.TYM.vylihni
-				Scenka.prechod(m.f, Styl.KARTA, Styl.VNITREK)
+				vybarvit(m.f, nil)
 			end
 		end
 		obsadit(1, role)
@@ -604,9 +609,6 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				local krci = if i > 1 then -1 elseif strana == 1 then c - 4.8 else c - 1.5
 				postavit(herec.h, strana, i, herec.od, t, rve, krci)
 			end
-		end
-		for i, v in vlajky do
-			v.CFrame = CFrame.new(v.Position.X, 3.2, 9.7) * CFrame.Angles(math.sin(t * 2 + i) * 0.12, 0, math.sin(t * 1.5 + i * 2) * 0.05)
 		end
 		bojovat.t.Rotation = if t % 3 < 0.4 and bojovat.t.Active then math.sin(t % 3 * 45) * 2.2 else 0
 	end)

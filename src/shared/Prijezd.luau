@@ -1,7 +1,7 @@
 --!strict
 -- Prijezd na domovsky ostrov (zadani autora 20. 12.: vizualni stranka). U mista, kde se hrac objevi,
 -- vede od dlazdene cesty drevene molo pres plaz do vody, u jeho hlavy je privazana lodka a nad
--- brankou v plotu stoji vitaci brana. Po prknech mola se chodi, vsechno ostatni je jen na pohled:
+-- brankou v plotu stoji dva sloupky s praporky. Po prknech mola se chodi, vsechno ostatni je jen na pohled:
 -- nekoliduje a nejde zasahnout mysi ani paprskem. O nicem nerozhoduje.
 --
 -- Souradnice jsou mistni jako v Obrysu: -Z miri ke clunu a pristavu, +X doprava pri pohledu od spawnu.
@@ -17,15 +17,11 @@ local rgb = Color3.fromRGB
 -- Molo zacina tam, kde konci dlazdena cesta (Svet: 4 study pred spawnem smerem k vode)
 Prijezd.ZACATEK = -(Config.OSTROV.SPAWN_OD_STREDU + 4)
 Prijezd.POSUN_BRANY = 1.6 -- o kolik stoji sloupy brany pred kuly plotu smerem k vode
--- Spodek tramu brany nad travou. Pri 10,6 zakryval tram v uvodnim pohledu horni okraj jmenovek
--- vajec na stojanech (iPhone 16: 5,9 px z 17, Play 20. 12.). O stud vys je nad nimi s rezervou.
-Prijezd.VYSKA_TRAMU = 11.6
 
 local DREVO = rgb(120, 84, 56)
 local DREVO_TMAVE = rgb(96, 66, 46)
 local FOSNY = rgb(196, 134, 70)
 local TRAM = rgb(150, 100, 62)
-local STRISKA = rgb(96, 60, 44)
 local PROVAZ = rgb(232, 208, 150)
 local ZARE = rgb(255, 215, 136)
 local TRUP = rgb(138, 71, 48)
@@ -120,10 +116,8 @@ local function kulBranky(strana: number): Vector2
 	return Vector2.new(sx * r, sz * r)
 end
 
--- Vitaci brana (10 dilu): dva sloupy tesne pred krajnimi kuly plotu, tram se striskou a dva praporky.
--- Stoji sikmo jako branka v plotu a je sirsi nez ona, pruchod nezuzuje. Visici prkno tu neni:
--- v uvodnim pohledu zakryvalo jmenovky vajec na stojanech a branu hradu (Play 20. 12.).
--- Vsechny vysky nad sloupy se odvozuji od spodku tramu (Prijezd.VYSKA_TRAMU).
+-- Branka na ostrov (8 dilu): dva nizke sloupky s praporky tesne pred krajnimi kuly plotu. Vysoka brana s tramem
+-- tu byla do 24. 12., ale hrac hned po pripojeni videl misto ostrova ji.
 local function brana(rodic: Instance, povrch: CFrame)
 	local a, b = kulBranky(1), kulBranky(-1)
 	if a.X > b.X then
@@ -135,17 +129,14 @@ local function brana(rodic: Instance, povrch: CFrame)
 	-- Mistni X vede od leveho kulu k pravemu, mistni -Z k vode
 	local ram = povrch * CFrame.fromMatrix(Vector3.new(stred.X, 0, stred.Y), Vector3.new(smer.X, 0, smer.Y), Vector3.yAxis)
 	local z = -Prijezd.POSUN_BRANY
-	local spodek = Prijezd.VYSKA_TRAMU
-	local vrch = spodek + 1 -- vrch tramu a sloupu
+	local vrch = 4.6
 	for _, s in { -1, 1 } do
 		local x = s * pul
 		ozdoba(kvadr(rodic, "GateBase", ram, x, z, -1.4, 0.8, 1.8, 1.8, DREVO_TMAVE))
 		ozdoba(kvadr(rodic, "GatePost", ram, x, z, 0.8, vrch, 1.2, 1.2, DREVO))
-		ozdoba(kvadr(rodic, "GateFlagPole", ram, x, z, vrch + 0.4, vrch + 2.2, 0.3, 0.3, DREVO))
+		ozdoba(kvadr(rodic, "GateFlagPole", ram, x, z, vrch, vrch + 2.2, 0.3, 0.3, DREVO))
 		ozdoba(kvadr(rodic, "GateFlag", ram, x + 0.85, z, vrch + 1.3, vrch + 2.2, 1.4, 0.16, Ploty.PRAPOREK))
 	end
-	ozdoba(kvadr(rodic, "GateBeam", ram, 0, z, spodek, vrch, 2 * pul + 3, 1.4, TRAM))
-	ozdoba(kvadr(rodic, "GateRoof", ram, 0, z, vrch, vrch + 0.4, 2 * pul + 4.4, 2.4, STRISKA))
 end
 
 -- Postavi prijezd do modelu dekoraci domovskeho ostrova. povrch = stred travy na jejim povrchu.

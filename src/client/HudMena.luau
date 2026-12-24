@@ -3,7 +3,7 @@
 -- k desticce, ikona u kazdeho poskoci, cislo se dopocita a pod destickou se ukaze "+N". Utrata desticku
 -- kratce zacervena. Kdyz je HUD schovany (film, souboj, okno pres cely telefon), zmena pocka a prehraje se,
 -- az je zase na co koukat. Sklizen a sber z ikon kresli Controllers/Sber sam, tady se pak jen dopocita cislo.
--- Kazda desticka je bila kapsle, pri zmene na chvili dostane barvu.
+-- Kazda desticka je tmava kapsle se zlatym lemem, pri zmene se na chvili zabarvi.
 -- Desticka se jmenuje stejne jako driv ("Zlato", "Jidlo", "Gemy"), je vysoka 46 a stred ikony ma na 25, 23:
 -- podle toho k ni miri Sber.
 local Players = game:GetService("Players")
@@ -161,11 +161,8 @@ end
 
 -- jeVidet = kouka hrac prave na horni radu?
 function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Pocitadlo
-	local TELO = Styl.PANEL
-	local karta = Styl.ram(rodic, p.jmeno, p.x, 12, p.sirka, VYSKA, TELO, VYSKA // 2)
-	Styl.stin(karta)
-	local obtah = Styl.obtah(karta, Styl.OKRAJ, 2)
-	obtah.Transparency = 1
+	local karta = Styl.ram(rodic, p.jmeno, p.x, 12, p.sirka, VYSKA, nil, VYSKA // 2)
+	Styl.podlozka(karta)
 	local DOMA = UDim2.fromOffset(25, 22)
 	local ikona = Obrazky.ikona(karta, p.obrazek, DOMA, 42)
 	local podCislem = Styl.text(karta, "Label", 48, 24, p.sirka - 54, 20, 18, Styl.TLUMENA, Enum.TextXAlignment.Left)
@@ -222,12 +219,9 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 		TweenService:Create(ikona, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = DOMA, Rotation = 0 }):Play()
 	end
 
-	local function blik(okraj: Color3, telo: Color3)
-		local info = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		obtah.Color, karta.BackgroundColor3 = okraj, telo
-		obtah.Transparency, karta.BackgroundTransparency = 0, 0
-		TweenService:Create(obtah, info, { Color = Styl.OKRAJ, Transparency = 1 }):Play()
-		TweenService:Create(karta, info, { BackgroundColor3 = TELO }):Play()
+	local function blik(barva: Color3)
+		karta.BackgroundColor3 = barva
+		TweenService:Create(karta, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundColor3 = Styl.INK }):Play()
 	end
 
 	local function napisZmeny(popis: string, barva: Color3)
@@ -256,7 +250,7 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 		cizi = false
 		if rozdil < 0 then
 			dopocitat(Styl.CHYBI)
-			blik(Styl.CERVENA, Styl.CERVENA:Lerp(TELO, 0.55))
+			blik(Styl.CERVENA)
 			napisZmeny("-" .. Styl.kratce(-rozdil), Styl.CHYBI)
 			return
 		end
@@ -268,7 +262,7 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 		if leti then
 			task.delay(LET, function()
 				dopocitat(Styl.ZLATA)
-				blik(p.barva, TELO:Lerp(p.barva, 0.25))
+				blik(p.barva)
 				poskok()
 				pristalo()
 			end)
@@ -280,7 +274,7 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 			poskok()
 			if poradi == 1 then
 				dopocitat(Styl.ZLATA)
-				blik(p.barva, TELO:Lerp(p.barva, 0.25))
+				blik(p.barva)
 				napisZmeny("+" .. Styl.kratce(rozdil), p.barva)
 			end
 			if poradi == kolik then

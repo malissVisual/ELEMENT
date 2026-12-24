@@ -189,6 +189,7 @@ local function podoba(druh: string, krok: number, faze: number, napis: string, m
 		text.TextColor3 = Styl.TEXT
 		text.Text = napis
 		text.Parent = deska
+		Styl.citelny(text, 14)
 		local okraj = Instance.new("UIPadding")
 		okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
 		okraj.Parent = deska

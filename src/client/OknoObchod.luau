@@ -14,6 +14,7 @@ local Okna = require(script.Parent.Okna)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local OknoObchod = {}
 
@@ -112,7 +113,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		end)
 		local podklad = Styl.ram(b, "Plate", 7, 7, 98, 104, nil, 10)
 		podklad.BackgroundTransparency = 0
-		Scenka.prechod(podklad, barva:Lerp(BILA, 0.75), barva:Lerp(BILA, 0.45))
+		Zivly.karta(podklad, druh.elementy[1], 10)
 		local mazlicek = Obrazky.misto(b, UDim2.fromOffset(70, 46), 92)
 		Obrazky.portret(mazlicek, druh.id, false, 1)
 		local vejce = Obrazky.misto(b, UDim2.fromOffset(38, 78), 74)
@@ -198,9 +199,9 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			herec = Scenka.tvor(pohled, druh.id, 1, 2.9)
 			vejceNaPultu = Scenka.vejce(pohled, druh.id, 2.7)
 			local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-			Scenka.prechod(nebe, barva:Lerp(BILA, 0.75), barva:Lerp(BILA, 0.4))
+			Zivly.karta(nebe, druh.elementy[1], 16)
 			Scenka.prechod(jeviste, Styl.KARTA:Lerp(barva, 0.19), Styl.VNITREK:Lerp(barva, 0.18))
-			ramJeviste.Color = barva:Lerp(Styl.PANEL, 0.25)
+			ramJeviste.Color = Styl.OKRAJ
 			-- Vybrana karta sviti naplno, ostatni jsou tlumenejsi
 			for _, k in karty do
 				local ma = k.druh.id == druh.id
