@@ -294,7 +294,7 @@ function KartaStavby.nova(rodic: Instance, jmeno: string, typ: string, element: 
 	local cipZnak = Styl.znak(cip, "Zlato", 17, 1)
 	local cipText = Styl.volnyText(cip, "Value", 20, 15, nil, 2)
 	local k: Karta = {
-		t = t, typ = typ, element = element, barva = barva, nahled = nahled, okno = okno, jmeno = popis,
+		t = t, typ = typ, element = element, barva = Styl.KARTA:Lerp(barva, 0.18), nahled = nahled, okno = okno, jmeno = popis,
 		cip = cip, cipZnak = cipZnak, cipText = cipText, zivel = if element and typ ~= "ozdoba" then Obrazky.ikona(t, element, UDim2.fromOffset(0, 0), 20) else nil,
 		obtah = obtah, stin = BILA, stred = Vector2.zero, muze = false, duvod = nil,
 		vybrana = false, najeto = false, zvednuto = 0, tresOd = 0, faze = pocet * 1.3,
@@ -361,12 +361,12 @@ function KartaStavby.nastav(k: Karta, p: Podoba)
 	k.vybrana = p.vybrana == true
 	local zlata = k.vybrana or p.doporucena == true
 	k.obtah.Color = if zlata then Styl.ZLATA else Styl.INK
-	k.obtah.Thickness = if zlata then 4.5 else 3
+	k.obtah.Thickness = if zlata then 3 else 2
 	-- Karta, na kterou ted nejde klepnout, je ztlumena. Neobjevena stavba je jen obrys.
 	local barva = if p.skryta then k.barva:Lerp(Styl.INK, 0.72) elseif p.muze or k.vybrana then k.barva else k.barva:Lerp(Styl.INK, 0.5)
 	if barva ~= k.stin then
 		k.stin = barva
-		Scenka.prechod(k.t, barva:Lerp(BILA, 0.16), barva:Lerp(Styl.INK, 0.45))
+		Scenka.prechod(k.t, barva, barva)
 	end
 	k.nahled.pohled.ImageColor3 = if p.skryta then STIN else BILA
 	local cena = p.cena

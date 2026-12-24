@@ -40,8 +40,7 @@ type Karta = {
 
 local hrac = Players.LocalPlayer
 local hex = Color3.fromHex
-local BARVA = hex("398E89")
-local RUZOVA = hex("C9476F")
+local RUZOVA = hex("A34D68")
 local W, H, MEZERA = 236, 160, 9
 -- Prahy ramu cedulky u srdicka, stejne jako RAMY v shared/Navstevy
 local STRIBRNY, ZLATY = 10, 50
@@ -89,7 +88,7 @@ end
 
 function OknoNavstevy.postavit()
 	local T = Texty.NAVSTEVY
-	local okno = Okna.nove("Ostrovy", "IslandsWindow", "Pristav", T.titul, BARVA, 176)
+	local okno = Okna.nove("Ostrovy", "IslandsWindow", "Pristav", T.titul, 176)
 	local panel = okno.panel
 
 	-- Muj ostrov: srdce a druhy, at je s cim se porovnat

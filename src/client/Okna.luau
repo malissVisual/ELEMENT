@@ -40,6 +40,55 @@ local function velikostDotyku(d: Dotyk, m: number)
 	d.plocha.Position = UDim2.fromOffset((w - pw) / 2, if d.smer < 0 then h - ph elseif d.smer > 0 then 0 else (h - ph) / 2)
 end
 
+-- Pod oknem svet ztmavne, aby oko melo jedine misto, kam koukat. Vrstva lezi pod Hud: pocitadla
+-- a dolni dlazdice zustanou videt a jde jimi okno prepnout. Klepnuti vedle okna ho zavre.
+-- Kdyz okno zabira i misto Hud (telefon), lezi vrstva i nad nim a nad joystickem: jinak by klepnuti vlevo spolkl.
+local STIN_POD, STIN_NAD = -2, 2
+local prepnout: (jmeno: string?) -> ()
+local stin: TextButton? = nil
+local stinPohyb: Tween? = nil
+
+local function ztmavit(ano: boolean)
+	local s = stin
+	if not s then
+		if not ano then
+			return
+		end
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "WindowShade"
+		gui.ResetOnSpawn = false
+		gui.ScreenInsets = Enum.ScreenInsets.None -- i pod vyrezem telefonu
+		gui.DisplayOrder = if pres then STIN_NAD else STIN_POD
+		local novy = Instance.new("TextButton")
+		novy.Name = "Shade"
+		novy.Size = UDim2.fromScale(1, 1)
+		novy.BackgroundColor3 = Styl.INK
+		novy.BackgroundTransparency = 1
+		novy.BorderSizePixel = 0
+		novy.Text = ""
+		novy.AutoButtonColor = false
+		novy.Selectable = false
+		novy.Parent = gui
+		novy.Activated:Connect(function()
+			prepnout(nil)
+		end)
+		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		stin = novy
+		s = novy
+	end
+	local plocha = s :: TextButton
+	if stinPohyb then
+		stinPohyb:Cancel()
+	end
+	plocha.Visible = ano
+	plocha.BackgroundTransparency = 1
+	if ano then
+		local t = TweenService:Create(plocha, TweenInfo.new(0.18), { BackgroundTransparency = 0.38 })
+		stinPohyb = t
+		t:Play()
+	end
+end
+
 -- Vrati cilove meritko a posune panel na jeho misto
 local function prizpusobit(z: Zaznam): number
 	local v = z.gui.AbsoluteSize
@@ -54,8 +103,21 @@ local function prizpusobit(z: Zaznam): number
 		stred = v.Y / 2
 	end
 	z.panel.Position = UDim2.new(0.5, 0, 0, stred + 9 * m)
+	local vrstva = stin and stin.Parent
+	if vrstva and vrstva:IsA("ScreenGui") then
+		vrstva.DisplayOrder = if pres then STIN_NAD else STIN_POD
+	end
 	for _, d in z.dotyky do
 		velikostDotyku(d, m)
+	end
+	-- Zlato, jidlo a gemy v okne jen tehdy, kdyz zakryva pocitadla nahore. Dvakrat totez je sum navic.
+	for _, rodic in { z.panel, z.panel:FindFirstChild("Main") or z.panel } do
+		for _, jmeno in { "Gold", "Food", "Gems" } do
+			local cip = rodic:FindFirstChild(jmeno)
+			if cip and cip:IsA("GuiObject") then
+				cip.Visible = pres
+			end
+		end
 	end
 	return m
 end
@@ -92,10 +154,11 @@ function Okna.poZmene(f: (jmeno: string?) -> ())
 	table.insert(posluchaci, f)
 end
 
-local function prepnout(jmeno: string?)
+function prepnout(jmeno: string?)
 	if jmeno == otevrene then
 		return
 	end
+	local bylo = otevrene ~= nil
 	local stare = if otevrene then okna[otevrene] else nil
 	local nove = if jmeno then okna[jmeno] else nil
 	otevrene = if nove then jmeno else nil
@@ -120,6 +183,9 @@ local function prepnout(jmeno: string?)
 			f(true)
 		end
 	end
+	if bylo ~= (otevrene ~= nil) then
+		ztmavit(otevrene ~= nil)
+	end
 	for _, f in posluchaci do
 		f(otevrene)
 	end
@@ -137,7 +203,7 @@ end
 Players.LocalPlayer:GetAttributeChangedSignal("VPristavu"):Connect(Okna.zavrit)
 
 -- Postavi prazdne okno: panel s nadpisem a krizkem. klic = obrazek nadpisu (Obrazky.vzory).
-function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string, barva: Color3, sirkaTitulu: number): Okno
+function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string, sirkaTitulu: number): Okno
 	local gui = Instance.new("ScreenGui")
 	gui.Name = nazevGui
 	gui.ResetOnSpawn = false
@@ -151,7 +217,7 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 	Styl.obtah(panel, Styl.INK, 4)
 	local mera = Instance.new("UIScale")
 	mera.Parent = panel
-	Styl.titul(panel, klic, popis, barva, sirkaTitulu)
+	Styl.titul(panel, klic, popis, sirkaTitulu)
 	local z: Zaznam = { gui = gui, panel = panel, mera = mera, dotyky = {}, posluchaci = {} }
 
 	local function prst(t: GuiButton, akce: () -> (), smer: number?)
@@ -200,7 +266,7 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 		t.Activated:Connect(klik) -- ovladac vybira samotne tlacitko, mys a prst jeho plochu
 	end
 
-	local krizek = Styl.tlacitko(panel, "Close", 704, 10, 40, 40, Styl.CERVENA, 20)
+	local krizek = Styl.tlacitko(panel, "Close", 704, 10, 40, 40, Styl.KARTA, 20)
 	krizek.napis.Text = "X"
 	krizek.t.ZIndex = 4
 	prst(krizek.t, Okna.zavrit, -1)

@@ -52,7 +52,7 @@ type Jmenovka = { jmeno: TextLabel, zivel1: Frame, zivel2: Frame }
 
 local hex = Color3.fromHex
 local BILA = Color3.new(1, 1, 1)
-local RUZOVA = hex("C85AC8")
+local RUZOVA = Styl.ZELENA -- hlavni akce okna
 local STIN = Color3.fromRGB(10, 16, 30) -- silueta neobjeveneho druhu jako v knize sbirky
 local W, H = 732, 214
 local FOV = 22
@@ -60,7 +60,7 @@ local HNIZDO = Chovna.VEJCE.Position
 local SRDCI = 6
 
 function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
-	local okno = Okna.nove("Krizeni", "Breed", "Krizeni", Texty.OKNO_KRIZENI, RUZOVA, 176)
+	local okno = Okna.nove("Krizeni", "Breed", "Krizeni", Texty.OKNO_KRIZENI, 176)
 	local panel, prst = okno.panel, okno.prst
 	local rada = Styl.text(panel, "Hint", 206, 7, 340, 44, 17, nil, Enum.TextXAlignment.Left)
 	rada.TextWrapped = true
@@ -401,9 +401,9 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		Styl.zaoblit(b, 12)
 		local obtah = Styl.obtah(b, Styl.INK, 2.5)
 		local portret = Obrazky.misto(b, UDim2.fromOffset(40, 36), 62)
-		local uroven = Styl.ram(b, "Level", 3, 3, 27, 21, Styl.ZLATA, 7)
+		local uroven = Styl.ram(b, "Level", 3, 3, 27, 21, Styl.INK, 7)
 		uroven.ZIndex = 4
-		local cislo = Styl.text(uroven, "Text", 0, 1, 27, 19, 15, Styl.INK)
+		local cislo = Styl.text(uroven, "Text", 0, 1, 27, 19, 15)
 		cislo.ZIndex = 5
 		local zivel1 = Obrazky.misto(b, UDim2.fromOffset(71, 14), 19)
 		local zivel2 = Obrazky.misto(b, UDim2.fromOffset(71, 35), 19)

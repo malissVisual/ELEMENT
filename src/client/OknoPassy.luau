@@ -139,7 +139,7 @@ local function sberVseho(scena: Frame): Hybat
 end
 
 function OknoPassy.postavit(): () -> ()
-	local okno = Okna.nove("Passy", "Passes", "Passy", Texty.PASSY, hex("8A5CD6"), 184)
+	local okno = Okna.nove("Passy", "Passes", "Passy", Texty.PASSY, 184)
 	local passy = {
 		{ klic = "RYCHLE_LIHNUTI", znak = "x2", jmeno = Texty.PASS_RYCHLE_LIHNUTI, popis = Texty.PASS_RYCHLE_LIHNUTI_POPIS, nahore = hex("FFB347"), dole = hex("E06A2C"), scena = rychle },
 		{ klic = "DVOJITE_JIDLO", znak = "x2", jmeno = Texty.PASS_DVOJITE_JIDLO, popis = Texty.PASS_DVOJITE_JIDLO_POPIS, nahore = hex("FF9DBB"), dole = hex("D9446F"), scena = dvojite },
@@ -155,7 +155,7 @@ function OknoPassy.postavit(): () -> ()
 		local scena = Styl.ram(karta, "Scene", 0, 0, W, H, nil, 16)
 		scena.BackgroundTransparency = 0
 		scena.ClipsDescendants = true
-		Scenka.prechod(scena, pass.nahore, pass.dole)
+		Scenka.prechod(scena, pass.nahore:Lerp(Styl.KARTA, 0.5), pass.dole:Lerp(Styl.KARTA, 0.6))
 		table.insert(hybat, pass.scena(scena))
 		odznak(scena, pass.znak)
 		local jmeno = Styl.text(karta, "Name", 8, 200, W - 16, 28, 20)
@@ -173,7 +173,7 @@ function OknoPassy.postavit(): () -> ()
 			kup.napis.Text = if mam then Texty.PASS_MAM elseif c then Texty.cenaPassu(c) elseif nacteno then Texty.PASS_NEDOSTUPNY else "..."
 			Styl.zapnout(kup, not mam and c ~= nil, Styl.ZELENA)
 			if mam then
-				kup.t.BackgroundColor3 = hex("4A6286")
+				kup.t.BackgroundColor3 = Styl.MODRA
 			end
 		end
 		table.insert(obnovit, kreslit)

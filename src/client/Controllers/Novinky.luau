@@ -18,14 +18,13 @@ local Zvuky = require(script.Parent.Zvuky)
 
 local Novinky = {}
 
-local BARVA = Color3.fromHex("E0703A")
 local KARTA_W, KARTA_H, MEZERA = 376, 76, 9
 local STRIDAT = 7 -- po kolika sekundach prijde dalsi ukazka
 
 type Karta = { t: TextButton, okraj: UIStroke, znak: Frame, nazev: TextLabel, popis: TextLabel }
 
 function Novinky.start()
-	local okno = Okna.nove("Novinky", "WhatsNew", "Kniha", Texty.NOVINKY_TITUL, BARVA, 230)
+	local okno = Okna.nove("Novinky", "WhatsNew", "Kniha", Texty.NOVINKY_TITUL, 230)
 	local verze = 1 -- poradi v Seznam, 1 = nejnovejsi
 	local vybrana = 1 -- novinka na jevisti
 	local sam = true -- ukazky se stridaji samy
@@ -159,7 +158,7 @@ function Novinky.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, BARVA, 18, "Kniha", 38)
+	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL, 18, "Kniha", 38)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	local mera = Instance.new("UIScale")

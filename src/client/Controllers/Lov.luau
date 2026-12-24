@@ -14,7 +14,9 @@ local Rozvrh = require(ReplicatedStorage.Shared.Lov)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Styl = require(script.Parent.Parent.Styl)
 local Odemceni = require(script.Parent.Parent.Odemceni)
+local Okna = require(script.Parent.Parent.Okna)
 local Pruhy = require(script.Parent.Parent.Pruhy)
 local Stavba = require(script.Parent.Parent.Stavba)
 
@@ -22,7 +24,7 @@ local Text = Texty.BLACKWAKE
 local Lov = {}
 local hrac = Players.LocalPlayer
 local rgb = Color3.fromRGB
-local TMAVA, KREM, ZLATA, ZELENA = rgb(20, 33, 54), rgb(255, 247, 217), rgb(255, 193, 62), rgb(58, 184, 96)
+local TMAVA, KREM, ZLATA, ZELENA = Styl.PANEL, Styl.KREM, Styl.ZLATA, Styl.ZELENA
 local PISMO = Font.fromEnum(Enum.Font.FredokaOne)
 
 -- Volne misto v horni liste HUDu: mezi pocitadlem gemu (konci na 460) a tlacitkem Harbor (zacina 166 od kraje)
@@ -82,7 +84,7 @@ function Lov.start()
 	stitek.Visible = false
 	stitek.Parent = gui
 	zaoblit(stitek, 13)
-	local stitekOkraj = okraj(stitek, ZLATA)
+	local stitekOkraj = okraj(stitek, Styl.INK)
 	local stitekText = napis(stitek, "Label", UDim2.new(0, 10, 0, 4), UDim2.new(1, -20, 1, -8), 21, KREM)
 	local stitekMera = Instance.new("UIScale")
 	stitekMera.Parent = stitek
@@ -94,7 +96,7 @@ function Lov.start()
 	pruh.BackgroundColor3 = TMAVA
 	pruh.Parent = gui
 	zaoblit(pruh, 14)
-	local pruhOkraj = okraj(pruh, ZLATA)
+	local pruhOkraj = okraj(pruh, Styl.INK)
 	local pozvanka = Pruhy.novy(gui, pruh, 80)
 	local vejce = Obrazky.misto(pruh, UDim2.fromOffset(34, 33), 58)
 	local nadpis = napis(pruh, "Title", UDim2.fromOffset(68, 4), UDim2.fromOffset(182, 24), 22, KREM)
@@ -104,7 +106,7 @@ function Lov.start()
 		t.TextXAlignment = Enum.TextXAlignment.Left
 	end
 	local jit = tlacitko(pruh, "Join", Text.join, ZELENA, UDim2.fromOffset(254, 2), UDim2.fromOffset(98, 62))
-	local zavrit = tlacitko(pruh, "Close", Text.close, rgb(61, 77, 95), UDim2.fromOffset(356, 2), UDim2.fromOffset(62, 62))
+	local zavrit = tlacitko(pruh, "Close", Text.close, Styl.KARTA, UDim2.fromOffset(356, 2), UDim2.fromOffset(62, 62))
 
 	-- Kratka zprava pro cely server: kdo dobehl prvni
 	local zprava = Instance.new("Frame")
@@ -175,7 +177,7 @@ function Lov.start()
 		stitekMera.Scale = meritko
 		stitek.Size = UDim2.fromOffset(sirka, 42)
 		stitek.Position = UDim2.fromOffset((HUD_VLEVO + mezera / 2) * meritko, 14 * meritko)
-		stitekOkraj.Color = barva
+		stitekOkraj.Color = if stav.phase == "open" then barva else Styl.INK -- barvu ma, jen kdyz jde bezet
 		stitekText.Text = if stav.phase == "open" then `{jmeno}  {Text.open}  {cisloCasu}` else `{jmeno}  {cisloCasu}`
 
 		pruhOkraj.Color = barva
@@ -186,7 +188,7 @@ function Lov.start()
 		cas.Text = if os.clock() < varovaniDo then Text.busy elseif stav.phase == "open" then `{Text.open}  {cisloCasu} {Text.left}` else `{Text.opens} {cisloCasu}`
 
 		pozvanka.chci = ukazat and bezi and zavreny ~= stav.nextIndex
-		stitek.Visible = ukazat and not pozvanka.videt and sirka >= 150
+		stitek.Visible = ukazat and not Okna.jeOtevrene() and not pozvanka.videt and sirka >= 150
 	end
 	while true do
 		obnovit()

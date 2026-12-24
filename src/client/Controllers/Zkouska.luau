@@ -82,7 +82,7 @@ function Zkouska.start()
 	okraj.PaddingBottom = UDim.new(0, 8)
 	okraj.Parent = seznam
 
-	local otevrit = tlacitko(gui, "TEST", Styl.CERVENA, UDim2.fromOffset(48, 32))
+	local otevrit = tlacitko(gui, "TEST", Styl.PANEL, UDim2.fromOffset(48, 32))
 	otevrit.Name = "Open"
 	otevrit.AnchorPoint = Vector2.new(0, 0.5)
 	otevrit.Position = UDim2.new(0, 6, 0.5, 0)

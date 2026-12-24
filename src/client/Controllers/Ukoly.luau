@@ -26,7 +26,7 @@ local Ukoly = {}
 
 local Text = Texty.UKOLY
 local hrac = Players.LocalPlayer
-local FIALOVA = Color3.fromHex("B85AC0")
+local FIALOVA = Styl.VYBRANA -- dnesni den
 local DREVO, DREVO_TMAVE = Color3.fromHex("9F4F2A"), Color3.fromHex("6B3A22")
 
 type Karta = { ram: Frame, scena: Frame, scenka: string, hybat: ScenyUkolu.Hybat?, kostka: Frame, znak: Frame, text: TextLabel, pruh: Frame, podil: number, pocet: TextLabel, odmena: Frame, vzit: Styl.Tlacitko, obtah: UIStroke, razitko: Frame, ceka: boolean }
@@ -241,7 +241,7 @@ function Ukoly.start()
 	local hrdina: ScenyUkolu.Tvor = { druh = "ohnivy", faze = 1 }
 	local kamarad: ScenyUkolu.Tvor = { druh = "vodni", faze = 1 }
 
-	local okno = Okna.nove("Ukoly", "DailyTasks", "Fajfka", Text.nazev, FIALOVA, 262)
+	local okno = Okna.nove("Ukoly", "DailyTasks", "Fajfka", Text.nazev, 262)
 	local panel = okno.panel
 	local zbyva = Styl.text(panel, "Reset", 292, 14, 396, 28, 18, Styl.TLUMENA, Enum.TextXAlignment.Right)
 
@@ -305,7 +305,7 @@ function Ukoly.start()
 	local jeviste = Styl.ram(bonus, "Chest", 0, 6, 88, 84)
 	local bedna = truhla(jeviste)
 	local bonusRada = Styl.ram(bonus, "Reward", 86, 32, 148, 50)
-	local otevrit = Styl.tlacitko(bonus, "Open", 38, 92, 160, 36, FIALOVA, 20)
+	local otevrit = Styl.tlacitko(bonus, "Open", 38, 92, 160, 36, Styl.ZELENA, 20)
 	okno.prst(otevrit.t, function()
 		zprava:FireServer("truhla")
 	end, 1)
@@ -324,7 +324,7 @@ function Ukoly.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "Tasks", 0, 0, 58, 58, FIALOVA, 18, "Fajfka", 38)
+	local tl = Styl.tlacitko(gui, "Tasks", 0, 0, 58, 58, Styl.PANEL, 18, "Fajfka", 38)
 	tl.t.AnchorPoint = Vector2.new(1, 0)
 	tl.t.Visible = false
 	local tlMera = Instance.new("UIScale")
@@ -426,7 +426,7 @@ function Ukoly.start()
 		bedna.nastavit(z.truhla, Pravidla.truhlaJde(z), not dopad)
 		ukazOdmenu(bonusRada, Pravidla.truhla(z.prijem), 17, 15)
 		otevrit.napis.Text = if z.truhla then Text.hotovo else Text.otevritTruhlu
-		Styl.zapnout(otevrit, Pravidla.truhlaJde(z), FIALOVA)
+		Styl.zapnout(otevrit, Pravidla.truhlaJde(z), Styl.ZELENA)
 	end
 
 	okno.poZmene(function(otevrene: boolean)

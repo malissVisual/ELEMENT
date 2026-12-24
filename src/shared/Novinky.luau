@@ -6,6 +6,17 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.41.0",
+		nazev = "Easy on the Eyes",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Zeme", nazev = "Calmer screen", popis = "One quiet color for every button. Green means go, gold means selected." },
+			{ ikona = "Kniha", nazev = "Focus on the window", popis = "The world dims behind an open window. Tap outside to close it." },
+			{ ikona = "Farma", nazev = "New Farm window", popis = "Crops and upgrades have their own tabs, and only the next locked crop is shown." },
+			{ ikona = "Zlato", nazev = "Less on screen", popis = "Gold per minute sits right under your gold, and there is one hint at a time." },
+		},
+	},
+	{
 		verze = "0.40.0",
 		nazev = "Gone Fishing",
 		den = "Dec 24",

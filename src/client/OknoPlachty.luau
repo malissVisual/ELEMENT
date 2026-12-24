@@ -21,7 +21,7 @@ local OknoPlachty = {}
 
 local hrac = Players.LocalPlayer
 local hex = Color3.fromHex
-local BARVA = hex("2F8C88")
+local BARVA = Styl.VYBRANA
 local BUNKA_W, BUNKA_H = 124, 60
 
 -- Vyhrane vzory hrace
@@ -32,7 +32,7 @@ end
 
 -- Postavi okno "Plachty" (otevira ho Controllers/Pisen pres Okna.otevrit)
 function OknoPlachty.postavit()
-	local okno = Okna.nove("Plachty", "SailsWindow", "Plachty", Texty.PLACHTY, BARVA, 166)
+	local okno = Okna.nove("Plachty", "SailsWindow", "Plachty", Texty.PLACHTY, 166)
 	local panel = okno.panel
 	local vsechny = Molo.vsechny()
 	local stranka = Molo.DESKY[1].id

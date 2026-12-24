@@ -43,7 +43,7 @@ type Aktivni = {
 
 local ja = Players.LocalPlayer
 local T = Texty.POZDRAVY
-local BARVA, BARVA_VYZVY = Color3.fromHex("4094F0"), Color3.fromHex("C8963A")
+local BARVA, BARVA_VYZVY = Styl.PANEL, Styl.ZELENA
 local VODOROVNE = Vector3.new(1, 0, 1)
 local DOHLED = 120
 local ROZESTUP = 3.1 -- studu mezi postavami, kdy se dlane potkaji

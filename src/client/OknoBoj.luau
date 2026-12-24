@@ -39,11 +39,10 @@ function OknoBoj.souboj(): (Stav?, number)
 	return if ctiStav then ctiStav() else nil, bojuje
 end
 
-local VYHODA, NEVYHODA = hex("2F7A50"), hex("7A3644")
 
 function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	ctiStav = dejStav
-	local okno = Okna.nove("Souboj", "Battle", "Souboj", Texty.SOUBOJ, hex("E8505B"), 184)
+	local okno = Okna.nove("Souboj", "Battle", "Souboj", Texty.SOUBOJ, 184)
 	local panel, prst = okno.panel, okno.prst
 
 	local arena = Styl.ram(panel, "Arena", 14, 56, W, H, nil, 16)
@@ -95,7 +94,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	end
 	local moje_, mojeJmeno, mojeZivoty, mojeSila, mujZivel1, mujZivel2 = jmenovka("Mine", 12)
 	local jeho_, jehoJmeno, jehoZivoty, jehoSila, jehoZivel1, jehoZivel2 = jmenovka("Rival", W - 230)
-	local bojovat = Styl.tlacitko(arena, "Fight", 268, 146, 196, 60, hex("E8505B"), 27, "Souboj", 32)
+	local bojovat = Styl.tlacitko(arena, "Fight", 268, 146, 196, 60, Styl.ZELENA, 27, "Souboj", 32)
 	bojovat.t.ZIndex = 5
 	bojovat.napis.Text = Texty.BOJOVAT
 
@@ -121,7 +120,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	local titulAreny = Styl.text(bezAreny, "Title", 112, 14, 600, 32, 24, Styl.ZLATA, Enum.TextXAlignment.Left)
 	local popisAreny = Styl.text(bezAreny, "Info", 112, 48, 600, 48, 17, nil, Enum.TextXAlignment.Left)
 	popisAreny.TextWrapped = true
-	local postavArenu = Styl.tlacitko(bezAreny, "BuildArena", 496, 28, 220, 54, hex("E8505B"), 20, "Build", 28)
+	local postavArenu = Styl.tlacitko(bezAreny, "BuildArena", 496, 28, 220, 54, Styl.ZELENA, 20, "Build", 28)
 	postavArenu.napis.Text = Texty.STAVET_ARENU
 	local ruina: { Part } = {}
 	local KUSY = {
@@ -278,7 +277,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				b.AnchorPoint = Vector2.new(0.5, 0.5)
 				b.Position = UDim2.fromOffset(6 + (i - 1) * 102 + 47, 49)
 				b.Size = UDim2.fromOffset(94, 88)
-				b.BackgroundColor3 = if r.pomer > 1 then VYHODA elseif r.pomer < 1 then NEVYHODA else Styl.KARTA
+				b.BackgroundColor3 = Styl.KARTA
 				b.BorderSizePixel = 0
 				b.Text = ""
 				b.AutoButtonColor = false
@@ -286,12 +285,12 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				Styl.zaoblit(b, 12)
 				Styl.obtah(b, Styl.INK, 2.5)
 				Obrazky.portret(Obrazky.misto(b, UDim2.fromOffset(47, 34), 66), r.druh.id, false, Druhy.faze(r.level))
-				local uroven = Styl.ram(b, "Level", 3, 3, 27, 21, Styl.ZLATA, 7)
+				local uroven = Styl.ram(b, "Level", 3, 3, 27, 21, Styl.INK, 7)
 				uroven.ZIndex = 4
-				local cislo = Styl.text(uroven, "Text", 0, 1, 27, 19, 15, Styl.INK)
+				local cislo = Styl.text(uroven, "Text", 0, 1, 27, 19, 15)
 				cislo.ZIndex = 5
 				cislo.Text = tostring(r.level)
-				local sance = Styl.text(b, "Edge", 2, 66, 90, 20, 15, if r.pomer > 1 then hex("9BF0B4") elseif r.pomer < 1 then hex("FFB0A6") else Styl.KREM)
+				local sance = Styl.text(b, "Edge", 2, 66, 90, 20, 15, if r.pomer > 1 then hex("8FDDAE") elseif r.pomer < 1 then Styl.CHYBI else Styl.TLUMENA)
 				sance.Text = if r.pomer > 1 then Texty.BOJ_VYHODA elseif r.pomer < 1 then Texty.BOJ_NEVYHODA else Texty.BOJ_NASTEJNO
 				local id = r.id
 				prst(b, function()
@@ -313,7 +312,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			end
 		end
 
-		Styl.zapnout(bojovat, moje ~= nil, hex("E8505B"))
+		Styl.zapnout(bojovat, moje ~= nil, Styl.ZELENA)
 		moje_.Visible = moje ~= nil
 		if moje then
 			mojeJmeno.Text = Texty.level(moje.druh.jmeno, moje.level)

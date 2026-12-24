@@ -913,7 +913,9 @@ end
 
 -- Okno Farm (navrh z Figmy, 24. 12.)
 Texty.FARMA_PLODINY = "Plant"
-Texty.FARMA_VYBAVA = "Farm upgrades"
+Texty.FARMA_VYBAVA = "Upgrades"
+Texty.FARMA_TAHLE = "Growing"
+Texty.FARMA_ODEMKNOUT = "Unlock"
 Texty.FARMA_DUM = "House"
 Texty.FARMA_VYBER = "Pick a crop"
 Texty.FARMA_VYLEPSIT_DUM = "Upgrade house"

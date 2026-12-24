@@ -275,7 +275,7 @@ local function carkovany(ram: Frame, w: number, h: number, barva: Color3)
 end
 
 local function postavit()
-	local okno = Okna.nove("Sbirka", "MyPets", "Sbirka", Texty.MOJI_MAZLICCI, Styl.MODRA, 182)
+	local okno = Okna.nove("Sbirka", "MyPets", "Sbirka", Texty.MOJI_MAZLICCI, 182)
 	local prst = okno.prst
 	local hlavni = Styl.ram(okno.panel, "Main", 0, 0, 760, 400)
 	local knihaStrana = Styl.ram(okno.panel, "Book", 44, 60, 672, 326)
@@ -292,8 +292,8 @@ local function postavit()
 
 	-- Hlavicka
 	local jidlo = Styl.cip(hlavni, "Food", 286, 12, 122, 34, Styl.VNITREK, "bobule", 17)
-	local sbirka = Styl.tlacitko(hlavni, "BookButton", 418, 10, 170, 40, hex("8A5A34"), 16, "Kniha", 24)
-	local krizit = Styl.tlacitko(hlavni, "Breed", 596, 10, 100, 40, hex("B85AC0"), 16, "Krizeni", 24)
+	local sbirka = Styl.tlacitko(hlavni, "BookButton", 418, 10, 170, 40, Styl.KARTA, 16, "Kniha", 24)
+	local krizit = Styl.tlacitko(hlavni, "Breed", 596, 10, 100, 40, Styl.KARTA, 16, "Krizeni", 24)
 	local function znacka(rodic: TextButton, popis: string, w: number): Frame
 		-- Vetsina odznaku je nad tlacitkem, at nezakryva jeho napis
 		local f = Styl.ram(rodic, "Badge", rodic.Size.X.Offset - w + 6, -16, w, 22, Styl.ZLATA, 9)
@@ -369,7 +369,7 @@ local function postavit()
 	najit.napis.Text = Texty.PETS_NAJIT
 	-- Partak (prototyp): vybrany mazlicek jde s hracem. V rade pak stoji tri tlacitka, Find je jen obrazek.
 	local sPartakem = Config.PROTOTYP.PARTAK == true
-	local vzit = Styl.tlacitko(detail, "TakeAlong", 111, 118, 94, 42, hex("B85AC0"), 15)
+	local vzit = Styl.tlacitko(detail, "TakeAlong", 111, 118, 94, 42, Styl.MODRA, 15)
 	vzit.t.Visible = sPartakem
 	local vyhoda = Styl.text(jeviste, "Perk", 12, 10, 240, 24, 15, Styl.KREM)
 	vyhoda.BackgroundColor3 = Styl.INK
@@ -480,7 +480,7 @@ local function postavit()
 		if sPartakem then
 			local jde = Partak.zvoleny() == tvor.id
 			vzit.napis.Text = if jde then Texty.PETS_DOMU else Texty.PETS_VZIT
-			vzit.t.BackgroundColor3 = if jde then hex("C8963A") else hex("B85AC0")
+			vzit.t.BackgroundColor3 = if jde then Styl.KARTA else Styl.MODRA
 			vyhoda.Text = Partak.vyhoda(tvor.druh)
 		end
 	end
@@ -563,10 +563,9 @@ local function postavit()
 			znak.ZIndex = 4
 			zivly[i] = znak
 		end
-		local stitek = Styl.ram(b, "Level", -6, -6, 32, 26, Styl.ZLATA, 9)
+		local stitek = Styl.ram(b, "Level", -4, -4, 32, 26, Styl.INK, 9)
 		stitek.ZIndex = 5
-		Styl.obtah(stitek, Styl.INK, 2.5)
-		local uroven = Styl.text(stitek, "Text", 2, 0, 28, 26, 17, Styl.INK)
+		local uroven = Styl.text(stitek, "Text", 2, 0, 28, 26, 17)
 		local nazev = Styl.text(b, "Name", 4, 86, 98, 19, 15)
 		local pruh = Styl.ram(b, "Bar", 10, 110, 86, 8, Styl.INK, 4)
 		local plno = Styl.ram(pruh, "Fill", 0, 0, 0, 8, Styl.TYRKYS, 4)
@@ -620,8 +619,8 @@ local function postavit()
 			return
 		end
 		k.b.BackgroundColor3 = if vybrana then Styl.VYBRANA else Styl.KARTA
-		k.obtah.Color = if vybrana then Styl.ZLATA else Krizeni.popis(druh.id).barva
-		k.obtah.Thickness = if vybrana then 5 else 3
+		k.obtah.Color = if vybrana then Styl.ZLATA else Styl.INK
+		k.obtah.Thickness = if vybrana then 3 else 2
 		k.podklad.BackgroundColor3 = Druhy.BARVY_ELEMENTU[druh.elementy[1]]:Lerp(Styl.INK, 0.72)
 		Obrazky.portret(k.portret, druh.id, false, Druhy.faze(tvor.level))
 		k.uroven.Text = tostring(tvor.level)
@@ -714,8 +713,8 @@ local function postavit()
 		sbirka.napis.Text = Texty.petsSbirka(mam, celkem)
 		razeniB.napis.Text = Texty.PETS_RAZENI[razeni]
 		for _, f in tlacitkaFiltru do
-			f.b.t.BackgroundColor3 = if f.zivel == filtr then Styl.ZLATA else Styl.KARTA
-			f.b.napis.TextColor3 = if f.zivel == filtr then Styl.INK else Styl.KREM
+			f.b.t.BackgroundColor3 = if f.zivel == filtr then Styl.VYBRANA else Styl.KARTA
+			f.b.napis.TextColor3 = if f.zivel == filtr then Styl.KREM else Styl.TLUMENA
 		end
 		kreslitDetail()
 		kreslitMrizku()

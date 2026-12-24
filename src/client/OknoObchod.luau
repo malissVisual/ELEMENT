@@ -35,7 +35,7 @@ local HNIZD = 3
 local PULT = 3.3 -- jak vysoky je pult, za kterym se mazlicek schova
 
 function OknoObchod.postavit(sluzby: Sluzby): () -> ()
-	local okno = Okna.nove("Obchod", "Shop", "Obchod", Texty.OBCHOD, Styl.ZELENA, 176)
+	local okno = Okna.nove("Obchod", "Shop", "Obchod", Texty.OBCHOD, 176)
 	local panel, prst = okno.panel, okno.prst
 	local penize = Styl.cip(panel, "Gold", 556, 10, 138, 40, Styl.VNITREK, "Zlato", 19)
 
@@ -90,7 +90,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		b.BorderSizePixel = 0
 		b.Parent = panel
 		Styl.zaoblit(b, 14)
-		Scenka.prechod(b, barva:Lerp(Color3.new(1, 1, 1), 0.12), barva:Lerp(Styl.INK, 0.42))
+		Scenka.prechod(b, Styl.KARTA:Lerp(barva, 0.32), Styl.KARTA:Lerp(barva, 0.12)) -- zivel jen naznaci
 		local obtah = Styl.obtah(b, Styl.INK, 3)
 		local mazlicek = Obrazky.misto(b, UDim2.fromOffset(74, 46), 96)
 		Obrazky.portret(mazlicek, druh.id, false, 1)
@@ -176,7 +176,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			herec = Scenka.tvor(pohled, druh.id, 1, 2.9)
 			vejceNaPultu = Scenka.vejce(pohled, druh.id, 2.7)
 			local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-			Scenka.prechod(nebe, barva:Lerp(Color3.new(1, 1, 1), 0.18), barva:Lerp(Styl.INK, 0.45))
+			Scenka.prechod(nebe, Styl.KARTA:Lerp(barva, 0.6), Styl.KARTA:Lerp(barva, 0.25))
 			jmeno.Text = druh.jmeno
 			Obrazky.nastav(zivel, druh.elementy[1])
 			cas.Text = Texty.casLihnuti(druh.casLihnuti)

@@ -36,13 +36,6 @@ local STABILNI = 0.35 -- tak dlouho musi nova rada platit, nez vystrida starou (
 local OSLAVA = 1.25
 local PRIPOMENOUT = 45
 
--- Kostka pod obrazkem ma barvu dlazdice v dolni liste, ktere se rada tyka
-local BARVY: { [string]: Color3 } = {
-	Build = hex("1CB2B5"), Obchod = hex("24AD69"), Farma = hex("C8963C"), Sbirka = hex("5096EB"), Souboj = hex("EB645A"),
-	Hrad = hex("3CAAC8"), Hnizdo = hex("3CAAC8"), Krizeni = hex("C85AC8"), Zlato = hex("B9801F"), Most = hex("9A6B3E"),
-	Zamek = hex("6E7F9C"), Pristav = hex("398E89"), Domu = hex("398E89"), Krumpac = hex("B0743A"),
-	Mavani = hex("E07A9B"), Fajfka = hex("7D5BD0"),
-}
 -- Tyhle rady prijdou po splneni klidne znovu se stejnym nadpisem (dalsi parcela, dalsi dil mostu)
 local DOKOLA: { [string]: boolean } = { parcel = true, useku = true }
 local KONFETY = { Styl.ZLATA, Styl.TYRKYS, hex("FF7AA8"), hex("8BF08B"), Styl.KREM }
@@ -73,10 +66,8 @@ function HudRada.postavit(rodic: Frame, y: number, citace: () -> Citace): Karta
 	t.AutoButtonColor = false
 	t.Parent = ram
 	Styl.zaoblit(t, 14)
-	Styl.okraj(t, VYSKA, 4)
 	local obtah = Styl.obtah(t, Styl.INK, 3)
-	local kostka = Styl.ram(t, "Tile", 6, 6, 44, 42, BARVY.Build, 11)
-	Styl.obtah(kostka, Styl.INK, 2)
+	local kostka = Styl.ram(t, "Tile", 6, 6, 44, 42, Styl.KARTA, 11)
 	local obrazekRady = Obrazky.misto(kostka, UDim2.fromScale(0.5, 0.5), 36)
 	obrazekRady.Size = UDim2.fromScale(0.84, 0.88)
 	local nadpis = Styl.text(t, "Title", 60, 4, SIRKA - 72, 25, 21, Styl.KREM, Enum.TextXAlignment.Left)
@@ -194,7 +185,7 @@ function HudRada.postavit(rodic: Frame, y: number, citace: () -> Citace): Karta
 		nadpis.RichText = false
 		nadpis.Text, nadpis.TextColor3 = titul, Styl.KREM
 		upresneni.Text = detail
-		kostka.BackgroundColor3 = BARVY[obrazek] or BARVY.Build
+		kostka.BackgroundColor3 = Styl.KARTA
 		Obrazky.nastav(obrazekRady, obrazek)
 		rozbalena = not videne[titul]
 		videnaS, kde, bylaSchovana = 0, misto(), false

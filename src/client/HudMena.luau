@@ -16,11 +16,12 @@ local Styl = require(script.Parent.Styl)
 local HudMena = {}
 
 export type Popis = {
-	jmeno: string, nazev: string, obrazek: string,
+	jmeno: string, obrazek: string,
 	x: number, sirka: number, barva: Color3,
 	zkratit: number, -- od teto castky se cislo pise zkracene (12.3k), jinak by se neveslo
 }
 export type Pocitadlo = {
+	pod: (popis: string) -> (), -- drobny radek pod cislem (vydelek za minutu)
 	nastavit: (hodnota: number, leti: boolean?) -> (), -- leti = obrazky k desticce uz posila nekdo jiny
 	tik: () -> (), -- prehraje, co cekalo na schovany HUD
 }
@@ -161,20 +162,11 @@ end
 function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Pocitadlo
 	local TELO = Styl.PANEL
 	local karta = Styl.ram(rodic, p.jmeno, p.x, 12, p.sirka, VYSKA, TELO, 13)
-	Styl.okraj(karta, VYSKA, 4)
-	local obtah = Styl.obtah(karta, Styl.INK, 3)
-	-- Kostka se dvema vystupky a obrazkem meny
-	for _, x in { 10, 27 } do
-		local stud = Styl.ram(karta, "Stud", x, -4, 12, 8, p.barva:Lerp(Styl.INK, 0.15), 3)
-		Styl.obtah(stud, Styl.INK, 2)
-	end
-	local kostka = Styl.ram(karta, "Tile", 4, 3, 42, 37, p.barva:Lerp(Styl.INK, 0.42), 10)
-	Styl.obtah(kostka, p.barva, 2)
+	local obtah = Styl.obtah(karta, Styl.INK, 2)
 	local DOMA = UDim2.fromOffset(25, 22)
 	local ikona = Obrazky.ikona(karta, p.obrazek, DOMA, 34)
-	local nazev = Styl.text(karta, "Label", 53, 1, p.sirka - 60, 18, 17, p.barva, Enum.TextXAlignment.Left)
-	nazev.Text = p.nazev
-	local cislo = Styl.text(karta, "Cislo", 53, 17, p.sirka - 60, 25, 23, Styl.KREM, Enum.TextXAlignment.Left)
+	local podCislem = Styl.text(karta, "Label", 48, 26, p.sirka - 54, 17, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local cislo = Styl.text(karta, "Cislo", 48, 10, p.sirka - 54, 26, 23, Styl.KREM, Enum.TextXAlignment.Left)
 	cislo.Text = "0"
 	Styl.nastred(cislo)
 
@@ -293,6 +285,12 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 	end
 
 	return {
+		pod = function(popis: string)
+			if podCislem.Text ~= popis then
+				podCislem.Text = popis
+				cislo.Position = UDim2.fromOffset(cislo.Position.X.Offset, if popis == "" then 23 else 15)
+			end
+		end,
 		nastavit = function(hodnota: number, leti: boolean?)
 			if cil == nil then
 				-- Prvni stav po vstupu do hry: jen napsat

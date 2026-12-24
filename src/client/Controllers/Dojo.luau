@@ -37,7 +37,6 @@ type Stav = { tvorove: { Tvor }, jidlo: number }
 
 local hrac = Players.LocalPlayer
 local hex = Color3.fromHex
-local CERVENA = hex("C4423E")
 local OKNO = "Dojo"
 local DOSAH = 10
 
@@ -78,7 +77,7 @@ end
 
 local function postavit()
 	local T = Texty.DOJO
-	local okno = Okna.nove(OKNO, "TrainingDojo", "Dojo", T.jmeno, CERVENA, 232)
+	local okno = Okna.nove(OKNO, "TrainingDojo", "Dojo", T.jmeno, 232)
 	local prst = okno.prst
 	local hlavni = Styl.ram(okno.panel, "Main", 0, 0, 760, 400)
 	local zlato = Styl.cip(hlavni, "Gold", 330, 9, 122, 34, Styl.VNITREK, "Zlato", 17)
@@ -239,7 +238,7 @@ local function postavit()
 		if slaby then
 			k.t.BackgroundColor3 = k.t.BackgroundColor3:Lerp(Styl.INK, 0.55)
 		end
-		k.stitek.BackgroundColor3 = if veSlotu then hex("1E8A50") elseif ma > 0 then hex("3A5578") elseif slaby then Styl.INK else hex("9A6A1E")
+		k.stitek.BackgroundColor3 = if veSlotu then Styl.ZELENA elseif ma > 0 then Styl.MODRA elseif slaby then Styl.INK else Styl.INK
 		k.stitekText.Text = if veSlotu then T.vSouboji elseif ma > 0 then T.umi elseif slaby then T.uroven(u.od) else T.nauc
 		k.stitekText.Size = UDim2.fromOffset(if ma > 0 then KartaUtoku.MALA_W - 62 else KartaUtoku.MALA_W - 16, 18)
 		for i, f in p.pecky do
@@ -368,7 +367,7 @@ local function postavit()
 			Styl.zapnout(koupit, false, Styl.ZELENA)
 		else
 			koupit.napis.Text = if ma == 0 then T.nauc else T.vylepsi
-			Styl.zapnout(koupit, dost, if ma == 0 then Styl.ZELENA else hex("C8963A"))
+			Styl.zapnout(koupit, dost, Styl.ZELENA)
 		end
 	end
 

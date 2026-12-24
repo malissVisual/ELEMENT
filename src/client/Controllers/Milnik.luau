@@ -17,11 +17,12 @@ local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Styl = require(script.Parent.Parent.Styl)
 
 local Milnik = {}
 
 local rgb = Color3.fromRGB
-local TMAVA = rgb(21, 36, 61)
+local TMAVA = Styl.PANEL
 local ZLATA = rgb(255, 200, 40)
 local ZELENA = rgb(96, 224, 120)
 
@@ -182,6 +183,7 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 		if etapaMinule == 0 and etapa > 0 and s.patro > 0 then
 			slavi = KROKY_TRVA
 		end
+		ram:SetAttribute("Party", slavi > 0)
 		if slavi > 0 then
 			-- Prvni souboj je vyhrany: stitek pocka, az se HUD vrati, a teprve pak ukaze dalsi cil
 			if videt() then

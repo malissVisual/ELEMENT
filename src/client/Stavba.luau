@@ -61,11 +61,11 @@ type Umisteni = { typ: string, element: string?, presun: number?, x: number?, z:
 local hrac = Players.LocalPlayer
 local rgb = Color3.fromRGB
 local ink = Styl.INK
-local list = rgb(30, 144, 103)
-local zlata = rgb(255, 201, 88)
-local bila = rgb(255, 252, 240)
-local modra = rgb(41, 106, 170)
-local cervena = rgb(214, 84, 76)
+local list = Styl.ZELENA
+local zlata = Styl.ZLATA
+local bila = Styl.KREM
+local modra = Styl.MODRA
+local cervena = Styl.CERVENA
 local barvaAreny = rgb(196, 92, 74)
 local barvaChovny = rgb(214, 104, 160)
 local barvaHabitatu = rgb(74, 128, 196)
@@ -2287,10 +2287,10 @@ function Stavba.start(hlavni: ScreenGui)
 	meritkoMenu = Instance.new("UIScale", menu)
 	Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 18)
 	local okrajMenu = Instance.new("UIStroke", menu)
-	okrajMenu.Thickness = 4
+	okrajMenu.Thickness = 2
 	okrajMenu.Color = ink
 	Styl.okraj(menu, 146, 5)
-	Styl.titul(menu, "Build", Texty.STAVET, modra, 132)
+	Styl.titul(menu, "Build", Texty.STAVET, 132, true)
 	local titul = menu:FindFirstChild("TitleTile")
 	if titul and titul:IsA("GuiObject") then
 		titul.ZIndex = 6

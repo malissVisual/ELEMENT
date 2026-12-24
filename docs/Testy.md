@@ -916,3 +916,11 @@ Místní sestavení, tlačítko **TEST**.
 5. **Konec:** krok, skok, otevřené okno, odplutí i tři propásnuté záběry rybaření ukončí a ovládání se vrátí.
 6. **Dva hráči:** jedno místo obsadí jen jeden. Vedle sebe berou ryby rychleji. Robot: `loadstring(game.ReplicatedStorage.Shared.FishProbe.Source)()` v ProbeTest, asi minuta.
 7. **Tempo:** úseky k Blossomu stojí 3000, 6000 a 9000, k Frostu 5000, 8000, 11000 a 16000. Starý profil s hotovým mostem o nic nepřijde.
+
+## T64 Easy on the Eyes (0.41.0)
+
+1. **Hlavní obrazovka:** počítadla, dlaždice i pravá tlačítka mají jednu tmavou barvu. Zelená znamená „teď můžeš“, zlatá „vybráno“ nebo „nové“. Zlato za minutu je malé pod zlatem.
+2. **Okno:** svět za ním ztmavne. Zmizí rada, Collect, Harbor, pravá tlačítka i odpočet lovu. Klepnutí vedle okna ho zavře, na telefonu i nad joystickem. Na PC jde dlaždicí rovnou přepnout na jiné okno.
+3. **Farma:** karty **Plant** a **Upgrades**. Ze zamčených plodin je vidět jen nejbližší a její Unlock vede na Upgrades. Zelená cena znamená, že na ni máš.
+4. **Shop, Pets, Battle, Breed, Nests, Passes, úkoly, What's new:** žádné křiklavé podklady karet, úroveň je v tmavém štítku, vybraná karta má zlatý okraj.
+5. **Telefon:** simulovaný iPhone 16. Texty se nepřekrývají, zlato, jídlo a gemy jsou v okně, protože okno zakrývá počítadla.

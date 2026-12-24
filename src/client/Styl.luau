@@ -1,6 +1,7 @@
 --!strict
--- Spolecny vzhled oken My Pets a Farm (navrh z Figmy, 24. 12.): tmave modre panely, dilky s tmavsim
--- spodnim okrajem jako dlazdice v dolnim menu, zlate zvyrazneni a kratke pohyby. Rozmery jsou v bodech
+-- Spolecny vzhled oken a hlavni obrazovky. Od 0.41.0 klidny (autor: "boli me oci, kdyz koukam na to UI"):
+-- jedna tmava barva ve trech stupnich, zelena = hlavni akce, zlata = vybrane nebo mena, cervena = chyba.
+-- Zadne dalsi barvy tlacitek, tenke obrysy, tucne jen nadpisy a tlacitka, drobny text ma klidnejsi pismo. Rozmery jsou v bodech
 -- navrhu (okno 760 x 400), zvetsuje je meritko okna (client/Okna). Nejmensi pismo je 15 bodu: na nizkem
 -- telefonu (meritko 0,735) to da 11 px.
 local TweenService = game:GetService("TweenService")
@@ -10,21 +11,27 @@ local Obrazky = require(script.Parent.Obrazky)
 local Styl = {}
 
 local hex = Color3.fromHex
-Styl.INK = hex("142039")
-Styl.PANEL = hex("16263F")
-Styl.VNITREK = hex("1E3454")
-Styl.KARTA = hex("27405F")
-Styl.VYBRANA = hex("32527A")
-Styl.KREM = hex("FFF9DF")
-Styl.TLUMENA = hex("A9BDD6")
-Styl.ZLATA = hex("FFDF4B")
-Styl.ZELENA = hex("24AD69")
-Styl.TYRKYS = hex("7AF4FF")
-Styl.CERVENA = hex("EA5460")
-Styl.MODRA = hex("4094F0")
-Styl.VYPNUTA = hex("56657D")
-Styl.CHYBI = hex("FF9A9A") -- cena, na kterou hrac nema
+Styl.INK = hex("131A26")
+Styl.PANEL = hex("1C2534")
+Styl.VNITREK = hex("232E40")
+Styl.KARTA = hex("2D3A4F")
+Styl.VYBRANA = hex("3C4D69")
+Styl.KREM = hex("F1F4F8")
+Styl.TLUMENA = hex("A6B3C5")
+Styl.ZLATA = hex("F5CB62")
+Styl.ZELENA = hex("2B9163")
+Styl.TYRKYS = hex("9CD5E2")
+Styl.CERVENA = hex("CC5A62")
+Styl.MODRA = hex("42587A") -- vedlejsi tlacitko: hned vedle hlavniho zeleneho, ale nekrici
+Styl.VYPNUTA = hex("3A4558")
+Styl.CHYBI = hex("F0A0A0") -- cena, na kterou hrac nema
 Styl.PISMO = Font.fromEnum(Enum.Font.FredokaOne)
+Styl.PISMO_DROBNE = Font.new(Font.fromEnum(Enum.Font.Nunito).Family, Enum.FontWeight.Bold)
+local DROBNE = 16 -- do teto velikosti je text drobny
+
+function Styl.pismo(velikost: number): Font
+	return if velikost <= DROBNE then Styl.PISMO_DROBNE else Styl.PISMO
+end
 
 function Styl.zaoblit(prvek: GuiObject, polomer: number)
 	local roh = Instance.new("UICorner")
@@ -36,7 +43,8 @@ function Styl.obtah(prvek: GuiObject, barva: Color3, sila: number): UIStroke
 	local cara = Instance.new("UIStroke")
 	cara.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	cara.Color = barva
-	cara.Thickness = sila
+	-- Tmavy obrys jen oddeli prvek od pozadi, barevny (vybrane, vzacnost) smi byt silnejsi
+	cara.Thickness = if barva == Styl.INK then math.min(sila, 2) else math.min(sila, 3)
 	cara.Parent = prvek
 	return cara
 end
@@ -44,7 +52,7 @@ end
 -- Tmavsi pruh dole (px z vysky prvku). Barvi jen pozadi prvku, proto text a obrazky lezi v jeho detech.
 function Styl.okraj(prvek: GuiObject, vyska: number, px: number)
 	local kde = math.clamp(1 - px / vyska, 0.02, 0.99)
-	local dole = Color3.fromRGB(182, 182, 196)
+	local dole = Color3.fromRGB(222, 222, 230)
 	local g = Instance.new("UIGradient")
 	g.Rotation = 90
 	g.Color = ColorSequence.new({
@@ -81,12 +89,12 @@ function Styl.text(rodic: Instance, jmeno: string, x: number, y: number, w: numb
 	t.BackgroundTransparency = 1
 	t.Position = UDim2.fromOffset(x, y)
 	t.Size = UDim2.fromOffset(w, h)
-	t.FontFace = Styl.PISMO
+	t.FontFace = Styl.pismo(velikost)
 	t.TextSize = velikost
 	t.TextColor3 = barva or Styl.KREM
 	t.TextXAlignment = zarovnani or Enum.TextXAlignment.Center
 	t.Text = ""
-	Obrazky.limit(t, velikost)
+	Obrazky.limit(t, if velikost <= DROBNE then velikost + 2 else velikost) -- drobne pismo je opticky mensi
 	t.Parent = rodic
 	return t
 end
@@ -98,8 +106,8 @@ function Styl.volnyText(rodic: Instance, jmeno: string, vyska: number, velikost:
 	t.BackgroundTransparency = 1
 	t.AutomaticSize = Enum.AutomaticSize.X
 	t.Size = UDim2.fromOffset(0, vyska)
-	t.FontFace = Styl.PISMO
-	t.TextSize = velikost
+	t.FontFace = Styl.pismo(velikost)
+	t.TextSize = if velikost <= DROBNE then velikost + 1 else velikost
 	t.TextColor3 = barva or Styl.KREM
 	t.LayoutOrder = poradi or 0
 	t.Text = ""
@@ -154,6 +162,7 @@ function Styl.tlacitko(rodic: Instance, jmeno: string, x: number, y: number, w: 
 	Styl.rada(obsah, 6)
 	local znak = if klic then Styl.znak(obsah, klic, znakVelky or 24, 1) else nil
 	local napis = Styl.volnyText(obsah, "Caption", h - 4, velikost, nil, 2)
+	napis.FontFace = Styl.PISMO
 	return { t = t, napis = napis, znak = znak, obtah = obtah, obsah = obsah }
 end
 
@@ -162,17 +171,12 @@ function Styl.zapnout(b: Tlacitko, jde: boolean, barva: Color3)
 	b.t.BackgroundColor3 = if jde then barva else Styl.VYPNUTA
 end
 
--- Nadpis okna: kostka s vystupky, ktera visi pres horni hranu
-function Styl.titul(rodic: Instance, klic: string, popis: string, barva: Color3, sirka: number)
-	local f = Styl.ram(rodic, "TitleTile", 16, -18, sirka, 50, barva, 14)
+-- Nadpis okna: obrazek a jmeno primo na panelu. visi = stitek nad horni hranou (Build).
+function Styl.titul(rodic: Instance, klic: string, popis: string, sirka: number, visi: boolean?)
+	local f = Styl.ram(rodic, "TitleTile", if visi then 16 else 10, if visi then -30 else 4, sirka, 38, if visi then Styl.PANEL else nil, 12)
 	f.ZIndex = 3
-	Styl.okraj(f, 50, 5)
-	Styl.obtah(f, Styl.INK, 4)
-	for _, x in { 7, sirka - 17 } do
-		Styl.ram(f, "Stud", x, 6, 10, 9, barva:Lerp(Color3.new(1, 1, 1), 0.35), 4)
-	end
-	Obrazky.ikona(f, klic, UDim2.fromOffset(38, 23), 36)
-	local t = Styl.text(f, "Title", 62, 4, sirka - 80, 38, 24, Styl.KREM, Enum.TextXAlignment.Left)
+	Obrazky.ikona(f, klic, UDim2.fromOffset(24, 19), 28)
+	local t = Styl.text(f, "Title", 46, 1, sirka - 50, 36, 23, Styl.KREM, Enum.TextXAlignment.Left)
 	t.Text = popis
 end
 

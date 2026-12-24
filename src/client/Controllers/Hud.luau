@@ -75,8 +75,8 @@ type Stav = {
 local Rady = Texty.RADY -- kratke rady (client/HudRada)
 local hrac = Players.LocalPlayer
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
-local TMAVA = Color3.fromRGB(21, 36, 61)
-local ZELENA = Color3.fromRGB(36, 173, 105)
+local TMAVA = Styl.PANEL
+local ZELENA = Styl.ZELENA
 local VYPNUTA = Color3.fromRGB(110, 116, 130)
 
 local stav: Stav? = nil
@@ -236,7 +236,6 @@ local function obnovitDotyky(m: number)
 	end
 end
 
-local BARVA_GEMU = Color3.fromRGB(70, 210, 235)
 
 local function mamGemu(): number
 	local hodnota = hrac:GetAttribute("Gemy")
@@ -418,9 +417,9 @@ local function postavitZlato(gui: Frame)
 	local function jeVidet(): boolean
 		return gui.Visible and vrstva ~= nil and vrstva:IsA("ScreenGui") and vrstva.Enabled and not Okna.zakryva()
 	end
-	local mince = HudMena.pocitadlo(gui, { jmeno = "Zlato", nazev = Texty.ZLATO, obrazek = "Zlato", x = 16, sirka = 172, barva = Color3.fromRGB(255, 202, 67), zkratit = 1000000 }, jeVidet)
-	local jidlo = HudMena.pocitadlo(gui, { jmeno = "Jidlo", nazev = Texty.JIDLO, obrazek = "bobule", x = 198, sirka = 140, barva = Color3.fromRGB(255, 112, 134), zkratit = 100000 }, jeVidet)
-	local gemy = HudMena.pocitadlo(gui, { jmeno = "Gemy", nazev = Texty.GEMY, obrazek = "Gemy", x = 348, sirka = 116, barva = BARVA_GEMU, zkratit = 10000 }, jeVidet)
+	local mince = HudMena.pocitadlo(gui, { jmeno = "Zlato", obrazek = "Zlato", x = 16, sirka = 150, barva = Styl.ZLATA, zkratit = 1000000 }, jeVidet)
+	local jidlo = HudMena.pocitadlo(gui, { jmeno = "Jidlo", obrazek = "bobule", x = 174, sirka = 122, barva = Styl.KREM, zkratit = 100000 }, jeVidet)
+	local gemy = HudMena.pocitadlo(gui, { jmeno = "Gemy", obrazek = "Gemy", x = 304, sirka = 104, barva = Styl.TYRKYS, zkratit = 10000 }, jeVidet)
 	local function obnovit()
 		-- Nez server nacte profil, atributy nejsou: desticka by jinak od nuly "vydelala" cele jmeni
 		if hrac:GetAttribute("Zlato") ~= nil then
@@ -457,12 +456,12 @@ local function postavitZlato(gui: Frame)
 	local vyber = tlacitko(gui, Texty.VYBRAT, ZELENA)
 	vyber.Name = "Vybrat"
 	vyber.Position = UDim2.fromOffset(16, 68)
-	vyber.Size = UDim2.fromOffset(172, 44)
+	vyber.Size = UDim2.fromOffset(150, 44)
 	Styl.nastred(vyber)
 	Obrazky.limit(vyber, 21)
 	vyber.Visible = false
 	Styl.okraj(vyber, 44, 4)
-	ramek(vyber, TMAVA, 3)
+	ramek(vyber, Styl.INK, 2)
 	-- Vsechno naraz sbira pass Collect All (zadani autora 20. 12.). Dokud pass neni zalozeny (ID 0), plati
 	-- vsem. Bez passu ma tlacitko zamek a otevre zalozku Passes; sbira se kliknutim na ikony nad budovami
 	-- (Controllers/Sber). Server hromadny sber bez passu odmitne (Tvorove.vybrat).
@@ -480,13 +479,6 @@ local function postavitZlato(gui: Frame)
 		end
 	end)
 
-	local prijem = text(gui, 18, Enum.TextXAlignment.Left)
-	prijem.Name = "Prijem"
-	prijem.Position = UDim2.new(0, 24, 0, 118)
-	prijem.Size = UDim2.fromOffset(166, 24)
-	Obrazky.limit(prijem, 18)
-	obrys(prijem, 2)
-
 	local pobidka = 0 -- kdy Collect naposled poskocil (nektera pokladna je plna)
 	table.insert(obnovovace, function()
 		local s = stav
@@ -496,19 +488,18 @@ local function postavitZlato(gui: Frame)
 		local podPanelem = false
 		if typeof(panel) == "Rect" then
 			local odkud, velikost = vyber.AbsolutePosition, vyber.AbsoluteSize
-			podPanelem = odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y + 34 * (velikost.Y / 44) > panel.Min.Y
+			podPanelem = odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
 		end
-		if not s or (s.prijem <= 0 and ceka <= 0) or podPanelem then
+		mince.pod(if s and s.prijem > 0 then Texty.zaMinutu(math.floor(s.prijem * 60 + 0.5)) else "")
+		if not s or (s.prijem <= 0 and ceka <= 0) or podPanelem or Okna.jeOtevrene() then
 			vyber.Visible = false
-			prijem.Text = ""
 			return
 		end
 		vyber.Visible = true
 		local zamceno = not smimSbiratVse()
 		zamekSberu.Visible = zamceno
 		vyber.Text = `{if zamceno then "      " else ""}{Texty.VYBRAT} +{if ceka >= 100000 then Styl.kratce(ceka) else Styl.sCarkami(ceka)}`
-		vyber.BackgroundColor3 = if zamceno then Color3.fromRGB(150, 110, 220) elseif ceka > 0 then ZELENA else VYPNUTA
-		prijem.Text = Texty.zaMinutu(math.floor(s.prijem * 60 + 0.5))
+		vyber.BackgroundColor3 = if zamceno then Styl.KARTA elseif ceka > 0 then ZELENA else Styl.PANEL
 		if not zamceno and os.clock() - pobidka > 3 and plnyHabitat(s) then
 			pobidka = os.clock()
 			Styl.poskocit(vyber, 1.1)
@@ -526,7 +517,7 @@ local function postavitZlato(gui: Frame)
 			return
 		end
 		local maCo = ukazCil(s :: any)
-		cilRam.Position = UDim2.fromOffset(16, if vyber.Visible then 148 else 68)
+		cilRam.Position = UDim2.fromOffset(16, if vyber.Visible then 122 else 68)
 		local naOstrove = hrac:GetAttribute("NaOstrove")
 		local doma = hrac:GetAttribute("VPristavu") ~= true and (naOstrove == nil or naOstrove == hrac:GetAttribute("Ostrov"))
 		local hraciGui = hrac:FindFirstChildOfClass("PlayerGui")
@@ -537,7 +528,10 @@ local function postavitZlato(gui: Frame)
 			local odkud, velikost = cilRam.AbsolutePosition, cilRam.AbsoluteSize
 			podPanelem = odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
 		end
-		cilRam.Visible = maCo and doma and not scena and not podPanelem and not cekaRadaOstrova
+		-- Jedna vec naraz: dokud radi karta nahore, stitek s dalsim cilem mlci (oslavu splneni ale ukaze)
+		local radi = gui:FindFirstChild("Rada")
+		local ticho = radi ~= nil and radi:IsA("GuiObject") and radi.Visible and cilRam:GetAttribute("Party") ~= true
+		cilRam.Visible = maCo and not ticho and not Okna.jeOtevrene() and doma and not scena and not podPanelem and not cekaRadaOstrova
 	end)
 end
 
@@ -571,13 +565,13 @@ local function postavitMenu(gui: Frame)
 	-- a Controllers/Mazlicci, ostatni client/OknoObchod, OknoBoj, OknoPassy, OknoHnizda a OknoKrizeni.
 	-- Okno Breed (Krizeni) dlazdici nema: otevira se u chovny a tlacitkem ve sbirce.
 	local zalozky: { HudLista.Polozka } = {
-		{ jmeno = "Build", text = Texty.STAVET, barva = Color3.fromRGB(28, 178, 181) },
-		{ jmeno = "Obchod", text = Texty.OBCHOD, barva = ZELENA },
-		{ jmeno = "Farma", text = Texty.FARMA, barva = Color3.fromRGB(200, 150, 60) },
-		{ jmeno = "Sbirka", text = Texty.SBIRKA, barva = Color3.fromRGB(80, 150, 235) },
-		{ jmeno = "Souboj", text = Texty.SOUBOJ, barva = Color3.fromRGB(235, 100, 90) },
-		{ jmeno = "Passy", text = Texty.PASSY, barva = Color3.fromRGB(150, 110, 220) },
-		{ jmeno = "Hrad", text = Texty.HRAD, barva = Color3.fromRGB(60, 170, 200) },
+		{ jmeno = "Build", text = Texty.STAVET },
+		{ jmeno = "Obchod", text = Texty.OBCHOD },
+		{ jmeno = "Farma", text = Texty.FARMA },
+		{ jmeno = "Sbirka", text = Texty.SBIRKA },
+		{ jmeno = "Souboj", text = Texty.SOUBOJ },
+		{ jmeno = "Passy", text = Texty.PASSY },
+		{ jmeno = "Hrad", text = Texty.HRAD },
 	}
 	-- Okna My Pets a Farm jsou samostatna (client/Okna), odsud dostanou jen cestu do ostatnich oken
 	Mazlicci.nastavit({
@@ -812,14 +806,14 @@ function Hud.start()
 	end)
 
 	-- Cesta na verejne molo a zpet (vpravo nahore)
-	local cesta = tlacitko(plocha, Texty.PRISTAV, Color3.fromRGB(57, 142, 137))
+	local cesta = tlacitko(plocha, Texty.PRISTAV, Styl.PANEL)
 	cesta.Name = "Cesta"
 	cesta.AnchorPoint = Vector2.new(1, 0)
 	cesta.Position = UDim2.new(1, -16, 0, 12)
-	cesta.Size = UDim2.fromOffset(150, 46)
-	cesta.TextSize = 24
-	local lod = Obrazky.vedle(cesta, "Pristav", 36)
-	ramek(cesta, TMAVA, 2)
+	cesta.Size = UDim2.fromOffset(136, 46)
+	cesta.TextSize = 21
+	local lod = Obrazky.vedle(cesta, "Pristav", 32)
+	ramek(cesta, Styl.INK, 2)
 	-- Mimo vlastni souostrovi (molo, navsteva) vede tlacitko domu
 	local function jsemDoma(): boolean
 		local naOstrove = hrac:GetAttribute("NaOstrove")
@@ -829,7 +823,7 @@ function Hud.start()
 		Sit.zprava("Cestovat"):FireServer(if jsemDoma() then "pristav" else "domov")
 	end)
 	table.insert(obnovovace, function()
-		cesta.Visible = Odemceni.ma("Pristav") or not jsemDoma() -- domu se jde vratit vzdycky
+		cesta.Visible = not Okna.jeOtevrene() and (Odemceni.ma("Pristav") or not jsemDoma()) -- domu se jde vratit vzdycky
 		cesta.Text = if jsemDoma() then Texty.PRISTAV else Texty.DOMU
 		Obrazky.nastav(lod, if jsemDoma() then "Pristav" else "Domu")
 	end)

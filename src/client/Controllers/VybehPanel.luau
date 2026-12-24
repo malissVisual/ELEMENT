@@ -243,7 +243,7 @@ local function postavit(): ScreenGui
 	local jidloCip = Styl.ram(panel, "FoodChip", 0, 7, 86, 44, Styl.VNITREK, 12)
 	Obrazky.ikona(jidloCip, "bobule", UDim2.new(0, 18, 0.5, 0), 24).Name = "FoodIcon"
 	local jidlo = Styl.text(jidloCip, "Food", 33, 0, 48, 40, 18, nil, Enum.TextXAlignment.Left)
-	local zavrit = Styl.tlacitko(panel, "Close", 0, 7, 48, 48, Styl.CERVENA, 20)
+	local zavrit = Styl.tlacitko(panel, "Close", 0, 7, 48, 48, Styl.KARTA, 20)
 	zavrit.napis.Text = Texty.ZAVRIT
 	zavrit.t.Activated:Connect(VybehPanel.zavrit)
 

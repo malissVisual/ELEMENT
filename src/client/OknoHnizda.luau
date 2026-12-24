@@ -57,7 +57,7 @@ type Karta = {
 }
 
 function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
-	local okno = Okna.nove("Hrad", "Nests", "Hrad", Texty.HRAD, hex("34A5C8"), 176)
+	local okno = Okna.nove("Hrad", "Nests", "Hrad", Texty.HRAD, 176)
 	local panel, prst = okno.panel, okno.prst
 	local gemy = Styl.cip(panel, "Gems", 574, 10, 120, 40, Styl.VNITREK, "Gemy", 19)
 
@@ -194,17 +194,17 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 			if balicek.id == 0 then
 				continue
 			end
-			local b = Styl.tlacitko(vpravo, "Pack" .. balicek.gemy, 8 + poradi * (sirka + 6), 10, sirka, 56, hex("2E9FC0"), 15)
+			local b = Styl.tlacitko(vpravo, "Pack" .. balicek.gemy, 8 + poradi * (sirka + 6), 10, sirka, 56, Styl.MODRA, 15)
 			poradi += 1
 			b.napis.Text = "..."
-			Styl.zapnout(b, false, hex("2E9FC0"))
+			Styl.zapnout(b, false, Styl.MODRA)
 			task.spawn(function()
 				local ok, info = pcall(function()
 					return MarketplaceService:GetProductInfoAsync(balicek.id, Enum.InfoType.Product)
 				end)
 				local jde = ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number"
 				b.napis.Text = if jde then Texty.balicekGemu(balicek.gemy, (info :: any).PriceInRobux) else Texty.PASS_NEDOSTUPNY
-				Styl.zapnout(b, jde, hex("2E9FC0"))
+				Styl.zapnout(b, jde, Styl.MODRA)
 			end)
 			prst(b.t, function()
 				MarketplaceService:PromptProductPurchase(Players.LocalPlayer, balicek.id)
