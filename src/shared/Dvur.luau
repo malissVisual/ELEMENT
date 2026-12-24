@@ -70,6 +70,9 @@ end
 local KAMEN, KAMEN_SVETLY, KAMEN_TMAVY = rgb(142, 142, 138), rgb(156, 154, 148), rgb(92, 96, 106)
 local DLAZBA, DLAZBA_2 = rgb(164, 154, 132), rgb(148, 138, 118)
 local MECH = rgb(88, 134, 74)
+local TRAVA, TRAVA_TMAVA, PISEK = rgb(88, 176, 72), rgb(70, 150, 62), rgb(245, 217, 138) -- jako Svet.BARVY
+local SKALA = { rgb(112, 112, 116), rgb(128, 124, 118), rgb(98, 100, 110) }
+local PLAZ_Y = Config.OSTROV.VYSKA_PLAZE - Config.OSTROV.VYSKA_TRAVY -- pisek vzhledem k trave
 local MODRA, ZLATA = rgb(58, 120, 214), rgb(255, 205, 70)
 
 function Dvur.postavit(rodic: Instance, povrch: CFrame)
@@ -200,6 +203,86 @@ function Dvur.postavit(rodic: Instance, povrch: CFrame)
 		-- Kusy se v ohybu prekryvaji, proto je kazdy druhy o chlup vyssi (jinak by vrsky blikaly)
 		kusHradby(CFrame.new(stred.X, 0, stred.Y) * CFrame.Angles(0, math.atan2(-smer.Y, smer.X), 0), smer.Magnitude + 0.7, V_BREH + i % 2 * 0.06, i, 3)
 		minuly = bod
+	end
+
+	-- Hrad srostly s ostrovem (autor 24. 12.): hradba vyrusta ze skaly, ta klesa do pisku a porusta travou.
+	-- Jen vzhled, nahoda ma pevne seminko, takze vsechny ostrovy vypadaji stejne.
+	local nahoda = Random.new(2412)
+	local function kvadr(jmeno: string, misto: CFrame, spodek: number, velikost: Vector3, barva: Color3, pevny: boolean?)
+		local p = Studs.dil(model, jmeno, povrch * misto * CFrame.new(0, spodek + velikost.Y / 2, 0), velikost, barva)
+		if not pevny then
+			p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
+		end
+	end
+	local function mezi(a_: number, b_: number): number
+		return math.round(nahoda:NextNumber(a_, b_) * 2) / 2
+	end
+	-- Skala pod pobrezni hradbou: velky kus u zdi, mensi pred nim, nakonec oblazek v pisku
+	local kroku = math.round(delka / 3.2)
+	for i = 0, kroku do
+		local bod = Ploty.bod(od + (po - od) * i / kroku)
+		local ven = bod.Unit
+		local zaklad = CFrame.lookAt(Vector3.new(bod.X, 0, bod.Y), Vector3.new(bod.X + ven.X, 0, bod.Y + ven.Y)) -- -Z miri k mori
+		local vlna = 0.5 + 0.5 * math.sin(i * 1.15) -- misty skala vybiha, misty ustupuje trave
+		local barva = SKALA[i % #SKALA + 1]
+		local vrch = 0.4 + math.round(vlna * 4) / 2
+		local hloubka = 3 + math.round(vlna * 3) / 2
+		local sirka = mezi(3.5, 4.5)
+		local natoceni = CFrame.Angles(0, nahoda:NextNumber(-0.16, 0.16), 0)
+		kvadr("CastleRock", zaklad * CFrame.new(0, 0, -hloubka / 2 - 0.4) * natoceni, PLAZ_Y - 0.6, Vector3.new(sirka, vrch - PLAZ_Y + 0.6, hloubka), barva, true)
+		if vlna < 0.55 then
+			kvadr("CastleGrass", zaklad * CFrame.new(0, 0, -hloubka / 2 - 0.4) * natoceni, vrch, Vector3.new(sirka + 0.3, 0.45, hloubka + 0.3), if i % 2 == 0 then TRAVA else TRAVA_TMAVA)
+		else
+			kvadr("CastleGrass", zaklad * CFrame.new(mezi(-0.5, 0.5), 0, -1.2) * natoceni, vrch, Vector3.new(sirka * 0.6, 0.35, 1.6), MECH)
+		end
+		-- Druhy stupen a prisypany pisek
+		if i % 2 == 0 then
+			local dal = hloubka + mezi(0.5, 1.5)
+			kvadr("CastleRock", zaklad * CFrame.new(mezi(-1, 1), 0, -dal) * CFrame.Angles(0, nahoda:NextNumber(-0.4, 0.4), 0), PLAZ_Y - 0.6, Vector3.new(mezi(2, 3), mezi(1.2, 1.9), mezi(2, 3)), SKALA[(i // 2) % #SKALA + 1], true)
+		else
+			kvadr("CastleSand", zaklad * CFrame.new(0, 0, -hloubka - 0.8), PLAZ_Y - 0.2, Vector3.new(mezi(3, 5), 0.6, 2.5), PISEK)
+		end
+		if i % 4 == 1 then
+			kvadr("CastlePebble", zaklad * CFrame.new(mezi(-1.5, 1.5), 0, -hloubka - mezi(3, 4.5)) * CFrame.Angles(0, nahoda:NextNumber(0, 1.5), 0), PLAZ_Y - 0.3, Vector3.new(1.2, 0.9, 1), KAMEN)
+		end
+		-- Brectan splyva z hradby ven i dovnitr
+		if i % 3 == 1 then
+			local dolu = mezi(2, 3.5)
+			kvadr("CastleIvy", zaklad * CFrame.new(0, 0, -1.12), V_BREH + 0.3 - dolu, Vector3.new(mezi(1.5, 2.5), dolu, 0.5), if i % 2 == 0 then MECH else TRAVA_TMAVA)
+			kvadr("CastleIvy", zaklad * CFrame.new(1.2, 0, 1.12), V_BREH - 1.9, Vector3.new(1.5, 2, 0.5), MECH)
+		end
+	end
+	-- Travnaty nasep s drny a kameny podel rovne zdi. strana = na kterou stranu od zdi (+1 / -1).
+	local function nasep(ax: number, az: number, bx: number, bz: number, strana: number)
+		local podelX = ax ~= bx
+		local dlouha = math.abs(bx - ax) + math.abs(bz - az)
+		local kusu_ = math.max(1, math.round(dlouha / 2.6))
+		for i = 1, kusu_ do
+			local t = (i - 0.5) / kusu_
+			local x, z = ax + (bx - ax) * t, az + (bz - az) * t
+			local siroky, vysoky = mezi(1, 2), mezi(0.5, 1.5)
+			local posun = strana * (1.2 + siroky / 2 - 0.2)
+			local misto = if podelX then CFrame.new(-x, 0, z + posun) else CFrame.new(-x - posun, 0, z)
+			local dal = dlouha / kusu_ + 0.2
+			local kamenny = i % 4 == 2
+			kvadr(if kamenny then "CastleRock" else "CastleGrass", misto, -0.2, if podelX then Vector3.new(dal, vysoky + 0.2, siroky) else Vector3.new(siroky, vysoky + 0.2, dal), if kamenny then SKALA[i % #SKALA + 1] elseif i % 2 == 0 then TRAVA else TRAVA_TMAVA)
+		end
+	end
+	nasep(27, LEVA, -b.X - 3, LEVA, 1) -- ven k arene
+	nasep(ZADNI + 3, LEVA, -b.X - 3, LEVA, -1)
+	nasep(KRIDLO, PRAVA - 3, KRIDLO, a.Y + 3, -1) -- ven k molu
+	nasep(KRIDLO, PRAVA - 3, KRIDLO, a.Y + 3, 1)
+	nasep(ZADNI, LEVA - 5, ZADNI, PRAVA + 3, 1)
+	nasep(ZADNI - 3, PRAVA, KRIDLO + 3, PRAVA, -1)
+	-- Osslapana dlazba v nadvorich mezi hradbami: u zdi husta, ke stredu ridne do travy
+	for i = 1, 26 do
+		local uKridla = i % 2 == 0
+		local x = if uKridla then nahoda:NextNumber(KRIDLO + 3, ZADNI - 1) else nahoda:NextNumber(ZADNI + 3, ZADNI + 12)
+		local z = if uKridla then nahoda:NextNumber(PRAVA - 9, PRAVA - 3) else nahoda:NextNumber(PRAVA + 4, LEVA - 4)
+		local r = math.sqrt(x * x + z * z)
+		if r < Ploty.bod(math.deg(math.atan2(-x, z))).Magnitude - 2.5 then
+			kvadr("CastlePaving", CFrame.new(-x, 0, z), -0.1, Vector3.new(mezi(1.5, 3), 0.2 + i % 3 * 0.03, mezi(1.5, 3)), if i % 3 == 0 then DLAZBA_2 else DLAZBA)
+		end
 	end
 	model.Parent = rodic
 end
