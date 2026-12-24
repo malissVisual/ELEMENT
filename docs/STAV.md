@@ -1,6 +1,6 @@
 # Stav
 
-**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Nový vzhled UI čeká na nahrání obrázku s ikonami, do té doby jsou v novém sestavení místa ikon prázdná. Poslední sestavení k hraní (starý vzhled): `builds/zivot/LocalTest-200433.rbxl`. Rozcestník: [[INDEX]].
+**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Nový vzhled UI má i ikony. Sestavení k hraní: `builds/zivot/LocalTest-223353.rbxl`. Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.
@@ -11,7 +11,7 @@
 - Farma s úrovní viditelně roste (pole, domek, plot, brána, vybavení). Než ji stavitel dostaví, je zavřená. Ostatní budovy ve stavbě také nevydělávají.
 - Hrad je jedna stavba v hradbě ostrova, bez vlastního plotu. Slepice se volně pasou, vejce hlídá jen kohout. Kope se dál na místě.
 - Kratší čekání v souboji, krmení, líhnutí a dojo, čísla jsou v [[Deník|Deníku]] 24. 12. 17:30. Hlavní okna prošla i na simulovaném iPhonu 16.
-- Svěží UI v celé hře: světlá okna, kulatá tlačítka, čitelné písmo ([[Náš styl UI]]). Barvu textu a bílých symbolů si hra hlídá sama podle podkladu.
+- Svěží UI v celé hře: světlá okna, kulatá tlačítka, čitelné písmo ([[Náš styl UI]]). Barvu textu a bílých symbolů si hra hlídá sama podle podkladu. Ikony jsou nahrané na Roblox, schválené a vidět na PC i na simulovaném iPhonu 16.
 - Starý profil po načtení o nic nepřišel (zkušební profily 0.30 až 0.44, ne skutečné uložení na Roblox).
 
 ## Zbývá do vydání
@@ -33,7 +33,7 @@
 - **Další ostrovy přidávají místo, ne sílu. Vejce jen za herní zlato.**
 - **O cenách, odměnách a výsledku boje rozhoduje server.**
 
-- **Dungeony (autor schválil 24. 12.):** tři po deseti patrech: aréna na Farmlandu, zřícenina na Blossom a na Frost. Další se otevře s ostrovem. Boss na 10. patře dá vejce, trofej a klíč, král pustí jen se třemi klíči. Po prohře jde bojovat hned. Staré profily si nechají poražené bosse. Vzhled okna: nový světlý styl.
+- **Dungeony (autor schválil 24. 12.):** tři po deseti patrech: aréna na Farmlandu, zřícenina na Blossom a na Frost. Další se otevře s ostrovem. Boss na 10. patře dá vejce, trofej a klíč, král pustí jen se třemi klíči. Po prohře jde bojovat hned. Staré profily si nechají poražené bosse. Vzhled okna: nový světlý styl. Podrobný návrh a co se dotkne kódu: [[Dungeony]].
 - **Hladké modely:** autor nechce kostičkované. Nové se dělají v Blenderu (`tools/blender`), nahrání na Roblox až po jeho souhlasu. Když šablona druhu v `src/shared/PetiModely` chybí, hra postaví starý model z kostek.
 
 ## Známé chyby
@@ -41,6 +41,5 @@
 - Samovolná sklizeň z 20. 12. se nikdy nezopakovala a příčina není doložená. Nejspíš to byl klik, kterým se hráč vrátil do okna hry. Takový klik teď nesklidí, v Play to ale ověřené není.
 
 ## Další krok
-1. Nahrát obrázek ikon `builds/ui/ikony/ui-atlas-1.png` (nahrání autor schválil, chybí povolená složka ve Studiu), číslo dát do `client/IkonyAtlas.OBRAZEK` a projít [[Testy]] T72 krok 8.
-2. Postavit tři dungeony podle Rozhodnutí.
-3. [[Testy]] T68 kroky 14 a 15, T69 kroky 13 až 16, T70 kroky 7 a 8, T71 krok 9, T72 kroky 9 a 10.
+1. Postavit tři dungeony podle [[Dungeony]] (autor je schválil, kód ještě není).
+2. [[Testy]] T68 kroky 14 a 15, T69 kroky 13 až 16, T70 kroky 7 a 8, T71 krok 9, T72 kroky 9 a 10.

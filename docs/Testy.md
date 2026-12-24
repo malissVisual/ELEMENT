@@ -1177,6 +1177,6 @@ Zaškrtnuté kroky prošly v Play 24. 12. s jedním hráčem a zkušebním profi
 5. [x] **Krmení:** čtyři hody zvednou Puddlefina z úrovně 7 na 8.
 6. [x] **Souboj:** celý až po výhru na PC, první tah na telefonu.
 7. [x] **Nový hráč:** přílet, uvítání a první cíl.
-8. [ ] **Ikony** jsou vidět všude (až po nahrání obrázku na Roblox).
+8. [x] **Ikony** jsou vidět: PC hlavní obrazovka, Build, Pets, Battle, Passes, Nests, denní úkoly, novinky, pozdravy, úkoly; simulovaný iPhone 16 hlavní obrazovka, Pets, Battle, mapa ostrova. Všech 380 obrázků v UI bere atlas `93266897629082`.
 9. [ ] **Plavba, rybaření, přístav a návštěvy** v novém vzhledu. Prošlo: přístav, ukazatel závodu před startem, rybaření, dalekohled, okna Islands a Sails. Zbývá: průběh závodu a návštěva cizího ostrova.
 10. [ ] **Skutečný telefon.**

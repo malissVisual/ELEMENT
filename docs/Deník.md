@@ -2033,3 +2033,10 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Opravené nálezy:** nápis závodu v přístavu byl světlý na světlém, 22 bílých symbolů by po nahrání ikon nebylo vidět (před opravou 22 špatně, po ní 0 z 24), tlačítko Islands bylo bílé na šedém, při rybaření trčela za tlačítkem výzva od člunu.
 - **Neověřeno:** ikony (obrázek ještě není na Robloxu), průběh závodu, návštěva cizího ostrova, skutečný telefon, dva klienti.
 - **První další krok:** autor povolí složku `builds/ui/ikony` ve Studiu, pak nahrát obrázek a projít krok 8.
+
+### Ikony ve hře, stále 0.44.1 · 24. 12. 22:45
+
+- **Výsledek:** obrázek s 64 ikonami je nahraný na účtu autora (`93266897629082`, stav Approved) a zapsaný v `client/IkonyAtlas`.
+- **Důkaz:** kontrola zdroje `279 souboru, 0 nalezu`, build `LocalTest-223353`. V Play na PC používá atlas všech 380 obrázků v UI a jeho načtení hlásí `Success`, prošlo deset obrazovek. Na simulovaném iPhonu 16 čtyři obrazovky. V Output žádná chyba skriptů hry.
+- **Neověřeno:** skutečný telefon, okno Farm s ikonami, dva hráči. Koruna krále v cestě okna Battle je nahoře kousek uříznutá, okno se u dungeonů předělává.
+- **První další krok:** tři dungeony podle [[Dungeony]].
