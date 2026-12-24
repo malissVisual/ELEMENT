@@ -60,6 +60,7 @@ end''')
         shutil.copy2(root/'tools/blackwake-test.luau',d/'src/shared/Probe.luau')
         # Two clients visiting each other: the same with Shared.VisitProbe
         shutil.copy2(root/'tools/navsteva-test.luau',d/'src/shared/VisitProbe.luau')
+        shutil.copy2(root/'tools/rybareni-test.luau',d/'src/shared/FishProbe.luau')
         build(d,'ProbeTest')
         names.append('ProbeTest.rbxl')
         (d/'src/shared/Probe.luau').unlink()

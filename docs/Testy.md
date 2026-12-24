@@ -914,5 +914,5 @@ Místní sestavení, tlačítko **TEST**.
 3. **Rychlá zkouška:** TEST → **Fishing: rare bite** dá pokaždé jiný vzácný úlovek, sedmý je bota.
 4. **Vzhled:** zkontroluj posed, ryby v rukou, tabuli Biggest catch, vlajky nad hlavou a tlačítko na telefonu.
 5. **Konec:** krok, skok, otevřené okno, odplutí i tři propásnuté záběry rybaření ukončí a ovládání se vrátí.
-6. **Dva hráči:** jedno místo obsadí jen jeden. Vedle sebe berou ryby rychleji.
+6. **Dva hráči:** jedno místo obsadí jen jeden. Vedle sebe berou ryby rychleji. Robot: `loadstring(game.ReplicatedStorage.Shared.FishProbe.Source)()` v ProbeTest, asi minuta.
 7. **Tempo:** úseky k Blossomu stojí 3000, 6000 a 9000, k Frostu 5000, 8000, 11000 a 16000. Starý profil s hotovým mostem o nic nepřijde.

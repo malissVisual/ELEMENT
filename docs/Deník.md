@@ -1876,3 +1876,10 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - `tools/blackwake-test.luau` na 0.40.0 (sestavení 061323) skončil `failures=9`. Stejný běh na 0.39.0 (053357), která s obrazem prošla s `failures=0`, selhal ve stejných devíti bodech. Test skáče přes `BindToRenderStep` a měří záběr, a Studio kvůli spícímu monitoru nekreslí. Chyba verze 0.40.0 se tím neukázala.
 - **Prošlo i bez obrazu:** pořadí plošin na Blackwake, smrt po chycení, vejce, zlato posádky jednou za lov, návrat domů. Lagoon, Kraken a část se dvěma hráči na 0.40.0 ověřené nejsou.
 - **První další krok:** až bude Studio kreslit, T63 kroky 1 až 4 a tratě robotem znovu.
+
+### 24. 12. 2026 07:34 · Claude · dva rybáři vedle sebe
+
+- **Ověřeno robotem:** nový `tools/rybareni-test.luau` se dvěma klienty, 14 kontrol PASS za 56 sekund. Jedno místo obsadí jen jeden hráč, oba vidí dva pruty i cizí úlovek, oběma se připíše odměna, nesmyslné zprávy nic nezmění. Chůze pryč, smrt i odchod ze hry místo uvolní a po odešlém hráči nezůstane prut.
+- První dva běhy hlásily po jednom FAIL. V obou případech šlo o chybu testu (kamera bez kreslení nejde za hráčem, prut se počítal až po novém nahození), hra se neměnila.
+- **Neověřeno:** Studio v 07:32 pořád nekreslilo, vzhled rybaření tedy nikdo neviděl. Herní kód je stejný jako v sestavení 061323.
+- **První další krok:** T63 kroky 1, 2 a 4 na obrazovce, potom tratě robotem.
