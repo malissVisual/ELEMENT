@@ -39,6 +39,17 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 - [x] **Porost a dostavba ruin** · Parcely se sekají, ruinu hráč po očištění dostaví čtyřmi údery (N29, N30).
 - [ ] [[Testy#T66 Kostkové UI (0.43.0)|T66]] se dvěma hráči a na skutečném telefonu.
 
+## Stavebník, jeskyně a atmosféra (0.44.0)
+
+- [x] **Přílet** · Svět se nejdřív dostaví za zdí z kostek, let má stálou rychlost (N31).
+- [x] **UI stavění** · Kostková tlačítka, cedule s cenou a časem, výběr domova zblízka (N32, N34).
+- [x] **Stavebník** · Každá stavba i vylepšení chvíli trvá a roste od země. Při rekonstrukci budova dál funguje (N33).
+- [x] **Líhnutí** · Film jen u druhu, který hráč ještě nemá (N35).
+- [x] **Hora a jeskyně** · Hora stojí zpola na ostrově, uvnitř jsou krystalové žíly, netopýr a oltář tréninku (N36).
+- [x] **Krmení** · Jídlo se hází mazlíčkovi a každá úroveň je vidět jako vylepšení (N37).
+- [x] **Atmosféra** · Jednotné světlo podle hodiny a ostrova, vítr, mraky, ptáci a noční světla (N38).
+- [ ] [[Testy#T67 The Builder Moves In (0.44.0)|T67]] se dvěma hráči, na telefonu a se starým profilem.
+
 ## Vodní svět (až po Blossomu a Frostu)
 
 Návrh a pravidla: [[Vodní svět]] (N23).

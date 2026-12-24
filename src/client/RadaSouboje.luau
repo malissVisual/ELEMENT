@@ -16,12 +16,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
 
 local RadaSouboje = {}
 
 export type Naucene = { id: string, uroven: number }
-export type Tvor = { id: number, druh: string, level: number, utoky: { [string]: number }?, sloty: { string }? }
+export type Tvor = { id: number, druh: string, level: number, utoky: { [string]: number }?, sloty: { string }?, trenink: Trenink.Stupne? }
 export type Rada = {
 	co: "strike" | "krmit" | "rust" | "jiny" | "zivel" | "krizit" | "utok" | "znovu",
 	druh: string, -- koho se rada tyka (portret)
@@ -51,12 +52,12 @@ local function sila(u: Utoky.Utok): number
 end
 
 -- Kolikrat dele vydrzi mazlicek nez souper (vic nez 1 = spis vyhraje)
-local function pomer(druh: Druhy.Druh, level: number, utoky: { Naucene }, souper: Boj.Bojovnik, patro: number): number
+local function pomer(druh: Druhy.Druh, level: number, utoky: { Naucene }, souper: Boj.Bojovnik, patro: number, trenink: Trenink.Stupne?): number
 	local jehoDruh = Druhy.najit(souper.druh)
 	if not jehoDruh then
 		return 0
 	end
-	local ja = Boj.bojovnik(druh, level)
+	local ja = Boj.bojovnik(druh, level, nil, trenink)
 	-- Souper stridave dava zakladni a zivlovy utok, obcas svuj zvlastni
 	local jeho = souper.sila * (1 + 1.25 * Boj.nasobekElementu(jehoDruh.elementy, druh.elementy)) / 2
 	local idZvlastni = if Utoky.zapnuto() then Utoky.soupere(patro) else nil
@@ -111,7 +112,7 @@ local function nauceneTvora(tvor: Tvor): { Naucene }
 end
 
 -- Utok, jehoz nauceni nebo vylepseni pomuze nejvic. Vraci ho, jeho novou uroven a pomer s nim.
-local function nejlepsiUtok(druh: Druhy.Druh, level: number, utoky: { Naucene }, souper: Boj.Bojovnik, patro: number): (string?, number, number)
+local function nejlepsiUtok(druh: Druhy.Druh, level: number, utoky: { Naucene }, souper: Boj.Bojovnik, patro: number, trenink: Trenink.Stupne?): (string?, number, number)
 	local vybrany: string? = nil
 	local uroven, nejvic = 0, 0
 	if not Utoky.zapnuto() then
@@ -139,7 +140,7 @@ local function nejlepsiUtok(druh: Druhy.Druh, level: number, utoky: { Naucene },
 				table.remove(pokus, misto)
 			end
 			table.insert(pokus, { id = u.id, uroven = ma + 1 })
-			local p = pomer(druh, level, pokus, souper, patro)
+			local p = pomer(druh, level, pokus, souper, patro, trenink)
 			if p > nejvic then
 				vybrany, uroven, nejvic = u.id, ma + 1, p
 			end
@@ -169,14 +170,20 @@ function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: num
 	for _, n in ja.utoky or {} do
 		table.insert(utoky, { id = n.id, uroven = n.uroven })
 	end
-	local ted = pomer(druh, ja.level, utoky, souper, patro)
+	local trenink: Trenink.Stupne? = nil
+	for _, tvor in tvorove do
+		if tvor.id == bojoval then
+			trenink = tvor.trenink
+		end
+	end
+	local ted = pomer(druh, ja.level, utoky, souper, patro, trenink)
 	if odolal and ted >= STACI then
 		return rada("strike", druh.id)
 	end
 
 	local cil: number? = nil
 	for level = ja.level + 1, MAX do
-		if pomer(druh, level, utoky, souper, patro) >= STACI then
+		if pomer(druh, level, utoky, souper, patro, trenink) >= STACI then
 			cil = level
 			break
 		end
@@ -189,7 +196,7 @@ function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: num
 	for _, tvor in tvorove do
 		local d = Druhy.najit(tvor.druh)
 		if d and tvor.id ~= bojoval then
-			local p = pomer(d, tvor.level, nauceneTvora(tvor), souper, patro)
+			local p = pomer(d, tvor.level, nauceneTvora(tvor), souper, patro, tvor.trenink)
 			if p > jeho then
 				jiny, jeho = tvor, p
 			end
@@ -231,13 +238,13 @@ function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: num
 			return rada("jiny", id, mam.level)
 		end
 		for level = mam.level + 1, MAX do
-			if pomer(d, level, nauceneTvora(mam), souper, patro) >= STACI then
+			if pomer(d, level, nauceneTvora(mam), souper, patro, mam.trenink) >= STACI then
 				return rada("krmit", id, level)
 			end
 		end
 		return rada("rust", id, MAX)
 	end
-	local utok, uroven, sUtokem = nejlepsiUtok(druh, ja.level, utoky, souper, patro)
+	local utok, uroven, sUtokem = nejlepsiUtok(druh, ja.level, utoky, souper, patro, trenink)
 	local nejlip = math.max(ted, sUtokem)
 	if nejlip < 0.95 and Boj.nasobekElementu(druh.elementy, jehoDruh.elementy) <= 1 then
 		if silaZakladniho >= STACI then
@@ -247,7 +254,7 @@ function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: num
 		end
 	end
 	if ja.level < MAX then
-		local dospely = pomer(druh, MAX, utoky, souper, patro)
+		local dospely = pomer(druh, MAX, utoky, souper, patro, trenink)
 		if dospely >= 0.8 and dospely >= sUtokem then
 			return rada("rust", druh.id, MAX)
 		end

@@ -8,6 +8,8 @@ local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
+local Staveniste = require(ReplicatedStorage.Shared.Staveniste)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Uroda = require(ReplicatedStorage.Shared.Uroda)
 local Brzda = require(script.Parent.Parent.Brzda)
@@ -45,8 +47,8 @@ end
 
 -- Zasadi plodinu na jednu farmu. Vraci, jestli se to povedlo (stav neposila).
 local function zasit(hrac: Player, data: Data.DataHrace, index: number, plodina: Plodiny.Plodina): boolean
-	if index > #data.zahony or data.farma[index].plodina ~= "" then
-		return false -- farma jeste nestoji, nebo na ni neco roste
+	if not Stavenist.slouzi(data.zahony[index]) or data.farma[index].plodina ~= "" then
+		return false -- farma jeste nestoji (ani kdyz ji stavebnik teprve stavi), nebo na ni neco roste
 	end
 	if not Plodiny.odemcena(plodina, Plodiny.urovenFarmy(data.zahony[index])) then
 		return false -- plodinu odemkne az vyssi uroven farmy
@@ -251,6 +253,7 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		dum.Name = "Dum_" .. i
 		local uroven = Plodiny.urovenFarmy(kde)
 		dum:SetAttribute("Uroven", uroven)
+		Staveniste.oznacit(dum, kde.stavi) -- farmy sdili model, staveniste proto nese domecek
 		Uroda.domek(dum, misto, uroven)
 		dum.Parent = model
 
@@ -279,6 +282,10 @@ function prerust(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local ted = os.time()
 	for i, pole in data.farma do
 		local kde = data.zahony[i]
+		local dum = model:FindFirstChild("Dum_" .. i)
+		if kde and dum then
+			Staveniste.oznacit(dum, kde.stavi)
+		end
 		local cedule = model:FindFirstChild("Cedule_" .. i)
 		if kde and cedule and cedule:GetAttribute("Plodina") ~= (Plodiny.rozlozit(pole.plodina)) then
 			cedule:ClearAllChildren()

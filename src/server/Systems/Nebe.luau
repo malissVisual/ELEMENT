@@ -1,64 +1,58 @@
 --!strict
--- Svetlo a obloha (zadani autora 20. 12.: hra potrebuje vizualni stranku).
--- Teple odpoledni slunce, lehky opar nad morem, mraky a jemne dobarveni obrazu.
--- Nastavuje se jednou pri startu serveru, klientum se to posle samo. Zapad slunce a vecer z techto hodnot
--- odvozuje klient (Controllers/DenNoc), efekty pozna podle jmen Bloom a Grading.
+-- Svetlo a obloha pri startu serveru (zadani autora 20. 12.: hra potrebuje vizualni stranku).
+-- Zalozi opar, zari, dobarveni, slunecni paprsky a mraky a nastavi je na denni vzhled z Shared.Obloha.
+-- Klientum se to posle samo. Od te chvile vsechno ridi u kazdeho hrace jediny Controllers/Nalada (denni doba,
+-- pocasi, misto, scena); efekty pozna podle jmen Atmosphere, Bloom, Grading a SunRays.
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Obloha = require(ReplicatedStorage.Shared.Obloha)
 
 local Nebe = {}
 
-local rgb = Color3.fromRGB
-
 function Nebe.init()
+	local b, c = Obloha.DEN.barvy, Obloha.DEN.cisla
 	Lighting.ClockTime = 14.5
 	Lighting.GeographicLatitude = 28
-	Lighting.Brightness = 2 -- v Play 20. 12.: s 2,6 byly bile dily (Air habitat, cesta, plot) prepalene bez vystupku
-	Lighting.Ambient = rgb(110, 118, 135)
-	Lighting.OutdoorAmbient = rgb(140, 148, 160)
-	Lighting.ColorShift_Top = rgb(255, 240, 214)
-	Lighting.EnvironmentDiffuseScale = 0.7
-	Lighting.EnvironmentSpecularScale = 0.4
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.3
-	Lighting.ExposureCompensation = -0.15
+	Lighting.Brightness = c.jas
+	Lighting.ExposureCompensation = c.expozice
+	Lighting.Ambient, Lighting.OutdoorAmbient = b.okoli, b.venku
+	Lighting.ColorShift_Top, Lighting.ColorShift_Bottom = b.slunce, b.stin
+	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = c.difuze, c.odlesk
+	Lighting.ShadowSoftness = c.mekkost
 
 	-- Opar: vzdalene ostrovy blednou do barvy oblohy, more ma hloubku
-	local atmosfera = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	atmosfera.Density = 0.28
-	atmosfera.Offset = 0.2
-	atmosfera.Color = rgb(205, 226, 244)
-	atmosfera.Decay = rgb(120, 160, 205)
-	atmosfera.Glare = 0.2
-	atmosfera.Haze = 1.4
-	atmosfera.Parent = Lighting
+	local opar = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	opar.Name = "Atmosphere"
+	opar.Density, opar.Offset, opar.Haze, opar.Glare = c.hustota, c.odsazeni, c.zakal, c.oslneni
+	opar.Color, opar.Decay = b.opar, b.dalka
+	opar.Parent = Lighting
 
 	-- Zari jen opravdu svitici dily (lucerny, krystaly, mince)
 	local zare = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
 	zare.Name = "Bloom"
-	zare.Intensity = 0.3
 	zare.Size = 22
-	zare.Threshold = 1.7
+	zare.Intensity, zare.Threshold = c.zare, c.prah
 	zare.Parent = Lighting
 
-	-- Sytejsi barvy plastu a o chlup vic kontrastu
 	local barvy = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
 	barvy.Name = "Grading"
-	barvy.Saturation = 0.14
-	barvy.Contrast = 0.07
-	barvy.Brightness = 0.01
-	barvy.TintColor = rgb(255, 251, 244)
+	barvy.Saturation, barvy.Contrast, barvy.Brightness = c.sytost, c.kontrast, c.svetlost
+	barvy.TintColor = b.nadech
 	barvy.Parent = Lighting
 
 	local paprsky = Lighting:FindFirstChildOfClass("SunRaysEffect") or Instance.new("SunRaysEffect")
-	paprsky.Intensity = 0.05
+	paprsky.Name = "SunRays"
+	paprsky.Intensity = c.paprsky
 	paprsky.Spread = 0.7
 	paprsky.Parent = Lighting
 
+	-- Vysoke rozfoukane mraky. Hlavni jsou kostkove, ty stavi klient (Controllers/Oblaka).
 	local teren = workspace.Terrain
 	local mraky = teren:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-	mraky.Cover = 0.5
-	mraky.Density = 0.55
-	mraky.Color = rgb(255, 255, 255)
+	mraky.Cover, mraky.Density = c.pokryti, c.plnost
+	mraky.Color = b.mraky
 	mraky.Parent = teren
 end
 

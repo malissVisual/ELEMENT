@@ -10,6 +10,7 @@ local Boj = require(ReplicatedStorage.Shared.Boj)
 local Budova = require(ReplicatedStorage.Shared.Dojo)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
@@ -28,7 +29,7 @@ export type Udalosti = {
 	posila: () -> (),
 }
 export type Ukazka = {
-	ukaz: (druhId: string, faze: number, level: number, utok: string, uroven: number) -> (),
+	ukaz: (druhId: string, faze: number, level: number, utok: string, uroven: number, trenink: Trenink.Stupne?) -> (),
 	krok: (dt: number) -> (),
 	zastavit: () -> (),
 }
@@ -101,8 +102,8 @@ end
 
 -- Cisla utoku pro mazlicka dane sily (stejne vypocty jako Utoky.provest, bez rozptylu a vyhody zivlu)
 export type Cisla = { rana: number, horeni: number, leceni: number, stit: number, omraceni: number, posila: number }
-function UkazkaUtoku.cisla(id: string, druh: Druhy.Druh, level: number, uroven: number): Cisla
-	local ja = Boj.bojovnik(druh, level)
+function UkazkaUtoku.cisla(id: string, druh: Druhy.Druh, level: number, uroven: number, trenink: Trenink.Stupne?): Cisla
+	local ja = Boj.bojovnik(druh, level, nil, trenink)
 	local c: Cisla = { rana = 0, horeni = 0, leceni = 0, stit = 0, omraceni = 0, posila = 0 }
 	local u = Utoky.najit(id)
 	if not u then
@@ -166,7 +167,7 @@ function UkazkaUtoku.nova(rodic: Frame): Ukazka
 		nalada, naladaTrva, otres, uder = "klid", 0, 0, -10
 	end
 
-	local function ukaz(druhId: string, faze: number, level: number, utok: string, uroven: number)
+	local function ukaz(druhId: string, faze: number, level: number, utok: string, uroven: number, trenink: Trenink.Stupne?)
 		zastavit()
 		if not panak then
 			-- Dojo se do okenka postavi az pri prvnim otevreni
@@ -205,7 +206,7 @@ function UkazkaUtoku.nova(rodic: Frame): Ukazka
 				otres = math.min(1, math.max(otres, sila))
 			end,
 		}
-		local cisla = UkazkaUtoku.cisla(utok, druh, level, uroven)
+		local cisla = UkazkaUtoku.cisla(utok, druh, level, uroven, trenink)
 		local u = Utoky.najit(utok)
 		local hlavaPanaka = cil.zem + Vector3.new(0, 3.2, 0)
 		local hlava = od.zem + Vector3.new(0, od.vyska + 0.2, 0)
@@ -269,7 +270,7 @@ function UkazkaUtoku.nova(rodic: Frame): Ukazka
 				if u and u.posila then
 					-- Posila je videt az na pristim uderu
 					nasobek = cisla.posila
-					cisla.rana = UkazkaUtoku.cisla("zakladni", druh, level, 1).rana
+					cisla.rana = UkazkaUtoku.cisla("zakladni", druh, level, 1, trenink).rana
 					if not UtokShow.cekat(hodiny, 0.7) or not UtokShow.naraz("zakladni", k, 1, 1) then
 						return
 					end

@@ -91,7 +91,7 @@ local function stin(rodic: Instance, povrch: CFrame, t: { z: number, vyska: numb
 	local hloubka = Obrys.POD_HRANOU
 	for i = -math.ceil(Obrys.NEJVETSI / 4), math.ceil(Obrys.NEJVETSI / 4) - 1 do
 		local x = (i + 0.5) * 4
-		if math.abs(x) >= Obrys.SCHODY.pul and Obrys.uvnitr(1, x, t.z - hloubka / 2, 0) then
+		if math.abs(x) >= Obrys.SCHODY.pul and Obrys.uvnitr(1, x, t.z - hloubka / 2, 0) and not Obrys.vHore(x, t.z, 0) then
 			local p = ozdoba(Studs.dil(rodic, "WallShade", povrch * CFrame.new(x, spodek + 0.04, t.z - hloubka / 2), Vector3.new(4, 0.08, hloubka), TRAVA_STIN))
 			p.CastShadow = false
 		end
@@ -112,7 +112,7 @@ local function rimsyZadni(rodic: Instance, povrch: CFrame, vyska: number, konec:
 		local ven = nahoda:NextNumber(0.6, 0.95)
 		local delka = nahoda:NextNumber(1.4, vyska * 0.5)
 		local sirkaSliku = nahoda:NextNumber(0.7, 1.3)
-		if not z or not chci or math.abs(x) < Obrys.VRCHOL.pul + 6 then
+		if not z or not chci or math.abs(x) < Obrys.VRCHOL.pul + 6 or Obrys.vHore(x, z, 2) then -- ve skale hory nic neroste
 			continue
 		end
 		poradi += 1
@@ -151,6 +151,9 @@ local function rimsyBocni(rodic: Instance, povrch: CFrame, t: { z: number, vyska
 			while z + 2.2 <= z1 - 0.3 do
 				poradi += 1
 				local delka = math.min(nahoda:NextNumber(2.2, 3.6), z1 - 0.3 - z)
+				if Obrys.vHore(bok, z + delka, 2) then
+					break -- dal uz je skala hory
+				end
 				local ven = nahoda:NextNumber(0.6, 0.95)
 				local y = dole + nahoda:NextNumber(0.8, t.vyska - dole - 1.5)
 				local cf = povrch * CFrame.new(bok + strana * ven / 2, y, z + delka / 2)

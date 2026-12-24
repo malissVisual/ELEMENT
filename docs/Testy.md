@@ -978,3 +978,26 @@ Co už prošlo Play, je v [[Deník|Deníku]] 24. 12. 10:40. Pravidla vzhledu: [[
 15. [ ] **Simulovaný iPhone 16 na šířku:** všechna okna z kroků 2 až 8. Cedule a křížek nejsou uříznuté horním okrajem, texty se nepřekrývají, plochy mají aspoň 44 × 44 px.
 16. [ ] **Skutečný telefon:** Farm, panel habitatu, Build a jedna bublina prstem.
 17. [ ] **Konzole:** po celém průchodu žádná chyba skriptu hry.
+
+## T67 The Builder Moves In (0.44.0)
+
+Nahrazuje starší kroky s kulatými tlačítky stavby, s výběrem domova shora a s létajícími kostkami (T66 krok 10). Zaškrtnuté kroky prošly v Play s jedním klientem na PC, důkazy: [[Deník]] 24. 12. 12:20. Příprava: TEST → **Full sample island**.
+
+1. [x] **Přílet:** zeď z kostek s názvem hry se otevře, až je svět hotový. Kamera letí plynule a vrátí se k postavě.
+2. [x] **První minuty:** vejce z hlíny do věže, `Build a Fire Habitat`, první výběh za 6 s, `Hatch!`, výběr domova, film, úkol `Build a farm house`.
+3. [x] **Pokládání stavby:** cedule se jménem, cenou a časem, pod ní křížek, otočení a potvrzení.
+4. [x] **Stavba:** přijde stavebník, vyroste lešení, budova přibývá od země a nic nelétá. Tabulka ukazuje zbývající čas.
+5. [x] **Vylepšení:** `Building level N`, mazlíčci zůstávají a vydělávají, na konci `LEVEL N!`. Výběh, který by se zvětšený nevešel, vylepšit nejde.
+6. [x] **Výběr domova:** kamera je nízko u výběhu a mazlíček se vznáší nad svým místem.
+7. [x] **Líhnutí:** nový druh má film, známý druh jen oznámení `X hatched!`.
+8. [x] **Krmení:** klepnutí na Throw i držení. Mazlíček jí, XP přibývá a povýšení rozsvítí další kostku.
+9. [x] **Proměna v okně krmení:** přechod na úroveň 7 ukáže `LEVEL 7! Adult!` a dospělou podobu.
+10. [x] **Jeskyně:** TEST → **60 crystals and cave**. Žíla se kope úder, krok, úder. Zlatá dá trojnásobek, netopýr se chytá klávesou E.
+11. [x] **Trénink:** u oltáře krystaly zvednou útok, zdraví nebo zlato. Každý stupeň přidá aspoň 1.
+12. [x] **Nálada:** TEST → **Mood** přepíná svítání, den, západ a noc. Noční lampy neoslňují.
+13. [ ] **Dva hráči:** druhý vidí stavbu, lešení i horu a nemůže cizí žíly kopat ani u cizího oltáře trénovat.
+14. [ ] **Telefon:** pokládání stavby, výběr domova, házení prstem a Pet Training na šířku i na výšku.
+15. [ ] **Starý profil:** stavba, která by stála ve skále, se při načtení posune na volné místo. Zkus i téměř plný ostrov.
+16. [ ] **Návrat do hry:** rozestavěná budova se za nepřítomnosti dostaví, krystaly, žíly a trénink zůstanou.
+17. [ ] **Blossom a Frost:** vlastní nálada, pyl a ledový prach.
+18. [ ] **Drobnosti:** přeskočení příletu klepnutím i mezerníkem, tlačítko **Map** s prodejem parcel, šipky mezi více výběhy, proměna Baby → Junior v okně krmení.

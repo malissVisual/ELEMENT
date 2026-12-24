@@ -6,6 +6,19 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.44.0",
+		nazev = "The Builder Moves In",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Build", nazev = "Meet your builder", popis = "He puts up scaffolding and builds from the ground up. Upgrades take a moment too!" },
+			{ ikona = "Gemy", nazev = "Dig in the Crystal Mine", popis = "The mountain moved onto your island. Mine crystals inside and catch the crystal bat!" },
+			{ ikona = "Souboj", nazev = "Pet Training", popis = "Trade crystals at the altar for more Attack, Health or Gold. It lasts forever." },
+			{ ikona = "Sbirka", nazev = "Throw the food!", popis = "Your pet jumps and catches it. See what every new level brings before you get there." },
+			{ ikona = "Hnizdo", nazev = "Move in up close", popis = "Pick a home for your new pet right at the habitat, not from the sky." },
+			{ ikona = "Hvezda", nazev = "A world that breathes", popis = "Sunrises, gusts of wind, drifting clouds and lanterns that glow at night." },
+		},
+	},
+	{
 		verze = "0.43.0",
 		nazev = "Brick by Brick",
 		den = "Dec 24",

@@ -49,6 +49,8 @@ local JMENA = {
 	"Porost", -- klient -> server: sekl jsem srpem; server -> klient: (misto, zlato, je parcela cela posekana) (Systems/Porost)
 	"Prisery", -- klient -> server: ("sek", id) | ("okno", otevrene); server -> klient: { akce = "vlna" | "zasah" | "smrt" | "rana" | "zahojeno" | "omdlel", ... } (Systems/Prisery)
 	"Dul", -- server -> vsichni klienti: { akce = "otevreno" | "vybrano", majitel, misto, ... } (Systems/Dul)
+	"Zily", -- server -> vsichni klienti: { akce = "uder" | "vytezeno" | "netopyr" | "utekl" | "chycen", majitel, misto, kolik, ... } krystalove zily v jeskyni (Systems/Zily)
+	"Trenink", -- klient -> server: (id mazlicka, "sila" | "zivoty" | "zlato") trenovat u oltare; server -> klient: (id mazlicka, vlastnost, stupen) (Systems/Trenink)
 	"Rybareni", -- klient -> server: ("nahodil", id mista), "sekl", "vytahl" nebo "dost"; server -> klient: { akce = "hod" | "zaber" | "tah" | "brzy" | "utekla" | "ulovek", hrac, ... } (Systems/Rybareni)
 }
 

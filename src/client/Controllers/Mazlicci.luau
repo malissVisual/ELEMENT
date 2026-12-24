@@ -1,7 +1,7 @@
 --!strict
 -- Okno My Pets (napad autora N5d, 20. 12.: "svoje mazlicky udelat vlastni menu a v tom collection book
 -- nekde v rohu"; 24. 12. predelane podle navrhu docs/UI-my-pets.png). Vlevo jeviste: vybrany mazlicek
--- se toci na podstavci, pod nim rust, vlastnosti, Feed (jedna davka, rozhoduje server) a Find (natoci
+-- se toci na podstavci, pod nim rust, vlastnosti, Feed (otevre okno krmeni, client/OknoKrmeni) a Find (natoci
 -- kameru k mazlickovi, ukaze nad nim sipku a zblizka otevre panel jeho vybehu). Vpravo mrizka karet
 -- s filtrem zivlu a razenim. Okno je samostatne (client/Okna), otevira ho dlazdice Pets v Hud.
 -- V rohu je tlacitko knihy (Controllers/Kniha) s poctem objevenych druhu; novy objev ho na chvili
@@ -19,8 +19,10 @@ local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
+local OknoKrmeni = require(script.Parent.Parent.OknoKrmeni)
 local PraniMazlicka = require(script.Parent.Parent.PraniMazlicka)
 local Scenka = require(script.Parent.Parent.Scenka)
 local Styl = require(script.Parent.Parent.Styl)
@@ -31,7 +33,7 @@ local VybehPanel = require(script.Parent.VybehPanel)
 local Mazlicci = {}
 
 type Stav = Kniha.Stav
-type Tvor = { id: number, druh: string, level: number, xp: number, domov: number }
+type Tvor = { id: number, druh: string, level: number, xp: number, domov: number, trenink: Trenink.Stupne? }
 export type Sluzby = {
 	otevrit: (jmeno: string) -> (), -- otevre jine okno ("Krizeni" = Breed, "Hrad" = hnizda)
 	vejceVChovne: () -> boolean,
@@ -232,7 +234,7 @@ type Karta = {
 
 local function zlatychZaMinutu(tvor: Tvor): number
 	local druh = Druhy.najit(tvor.druh)
-	return if druh then Druhy.prijem(druh, tvor.level) else 0
+	return if druh then Druhy.prijem(druh, tvor.level, tvor.trenink) else 0
 end
 
 local RAZENI: { (Tvor) -> number } = {
@@ -481,14 +483,14 @@ local function postavit()
 			vypln.Size = cil
 		end
 		minule = { id = tvor.id, level = tvor.level, xp = tvor.xp }
-		local bojovnik = Boj.bojovnik(druh, tvor.level)
+		local bojovnik = Boj.bojovnik(druh, tvor.level, nil, tvor.trenink)
 		sila.Text = Styl.sCarkami(bojovnik.sila)
 		zivoty.Text = Styl.sCarkami(bojovnik.maxZivoty)
 		prijem.Text = Texty.petsZaMinutu(Styl.sCarkami(zlatychZaMinutu(tvor)))
-		local davka = Config.TVOROVE.JIDLA_NA_KRMENI * tvor.level
-		krmit.napis.Text = if naMaximu then Texty.PETS_MAX else Texty.petsKrmit(Styl.sCarkami(if s.jidlo > 0 then math.min(s.jidlo, davka) else davka));
+		-- Okno krmeni jde otevrit vzdy: bez jidla ukaze cestu na farmu, na nejvyssi urovni pohar
+		krmit.napis.Text = if naMaximu then Texty.PETS_MAX else Texty.KRMENI.otevrit;
 		(krmit.znak :: Frame).Visible = not naMaximu
-		Styl.zapnout(krmit, not naMaximu and s.jidlo > 0, Styl.ZELENA)
+		Styl.zapnout(krmit, true, if naMaximu then Styl.ZALOZKA else Styl.ZELENA)
 		Styl.zapnout(najit, modelTvora(tvor) ~= nil, Styl.MODRA) -- partak ve vybehu neni
 		if sPartakem then
 			local jde = Partak.zvoleny() == tvor.id
@@ -500,7 +502,9 @@ local function postavit()
 
 	prst(krmit.t, function()
 		if najitTvora(vybrany) then
-			Sit.zprava("Nakrmit"):FireServer(vybrany)
+			OknoKrmeni.otevrit(vybrany, function()
+				Okna.otevrit("Sbirka") -- vybrany mazlicek zustal
+			end)
 		end
 	end, 1)
 	prst(vzit.t, function()
@@ -912,6 +916,7 @@ function Mazlicci.start()
 			poZmeneStavu()
 		end
 	end)
+	OknoKrmeni.start()
 	postavit()
 end
 

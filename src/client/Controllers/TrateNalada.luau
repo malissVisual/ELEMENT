@@ -1,11 +1,11 @@
 --!strict
 -- Nalada trati lovu vajec (24. 12.): ridi krajinu z client/TrateSvet. Postavi ji, kdyz kapitan priplouva,
 -- vysouva ji z more spolu s plosinami (stejny cas Lov.lift), hybe s ni, kdyz je hrac nablizku, a po lovu ji
--- potopi s bublinami a smaze. K tomu barva svetla podle trati a u Krakena dest a blesky.
+-- potopi s bublinami a smaze. K tomu barva svetla podle trati (vrstva sceny v Controllers/Nalada) a u Krakena
+-- dest a blesky.
 -- Vsechno je jen u tohoto hrace, bez kolize. Plosiny a jejich casy patri BlackwakeMotion, na ty se nesaha:
 -- odtud se jen vlni chapadla a hybou zornice krakena, ktere stoji na mori s trati.
 local Debris = game:GetService("Debris")
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,10 +13,12 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Course = require(ReplicatedStorage.Shared.Blackwake)
 local Lov = require(ReplicatedStorage.Shared.Lov)
+local Obloha = require(ReplicatedStorage.Shared.Obloha)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Svet = require(script.Parent.Parent.TrateSvet)
 local TrateDojem = require(script.Parent.Parent.TrateDojem)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
+local NaladaSveta = require(script.Parent.Nalada)
 
 local Nalada = {}
 
@@ -29,12 +31,23 @@ local BLIZKO, DALEKO = 130, 300 -- studu od kamery: plynuly pohyb, kazdy ctvrty 
 local CASTICE_OD = 190
 local PENA, FIALOVA = rgb(224, 246, 255), rgb(190, 150, 255)
 
-type Barvy = { nadech: Color3, kontrast: number, sytost: number, jas: number }
-local BARVY: { [string]: Barvy } = {
-	blackwake = { nadech = rgb(216, 240, 236), kontrast = 0.07, sytost = -0.1, jas = -0.03 },
-	lagoon = { nadech = rgb(255, 238, 252), kontrast = 0.04, sytost = 0.14, jas = 0.01 },
-	kraken = { nadech = rgb(214, 206, 244), kontrast = 0.1, sytost = -0.02, jas = -0.06 },
+-- Barva svetla na trati: vrak v zelene mlze, laguna v ruzovem oparu, u Krakena fialova bourka.
+-- Opar houstne jen malo, dalsi plosiny a brana musi byt videt.
+local BARVY: { [string]: Obloha.Uprava } = {
+	blackwake = {
+		krat = { nadech = v(0.85, 0.945, 0.945), opar = v(0.86, 1, 0.97), voda = v(0.85, 0.95, 0.9) },
+		plus = { kontrast = 0.07, sytost = -0.1, svetlost = -0.03, hustota = 0.02 },
+	},
+	lagoon = {
+		krat = { nadech = v(1, 0.945, 1), opar = v(1.06, 0.93, 1.03), voda = v(1.5, 1.05, 1.02) },
+		plus = { kontrast = 0.04, sytost = 0.1, svetlost = 0.01, zare = 0.05 },
+	},
+	kraken = {
+		krat = { nadech = v(0.84, 0.82, 0.985), opar = v(0.72, 0.68, 0.86), dalka = v(0.7, 0.62, 0.9), mraky = v(0.55, 0.52, 0.7), kostky = v(0.55, 0.52, 0.7), voda = v(1.1, 0.72, 0.85) },
+		plus = { kontrast = 0.1, sytost = -0.02, svetlost = -0.06, pokryti = 0.25, paprsky = -0.1 },
+	},
 }
+local ZABLESK: Obloha.Uprava = { plus = { svetlost = 0.09 } }
 
 type Krajina = { id: string, start: number, model: Model, kusy: { Svet.Kus }, zije: boolean }
 type Chapadlo = { pata: CFrame, strana: number, dily: { BasePart }, clanek: { number }, prisavka: { boolean }, ram: { CFrame } }
@@ -203,11 +216,7 @@ function Nalada.start()
 	local pristav = workspace:WaitForChild("Harbor")
 	local nahoda = Random.new()
 
-	local svetlo = Instance.new("ColorCorrectionEffect")
-	svetlo.Name = "CourseMood"
-	svetlo.Enabled = false
-	svetlo.Parent = Lighting
-	local barvaTed: Barvy = BARVY.blackwake
+	local barvaTed: Obloha.Uprava = BARVY.blackwake
 	local sila, zablesk = 0, 0
 	local mrholeni: Part? = nil
 	local kapky: ParticleEmitter? = nil
@@ -254,13 +263,8 @@ function Nalada.start()
 		end
 		sila += (cil - sila) * (1 - math.exp(-2.5 * dt))
 		zablesk = math.max(0, zablesk - dt * 3.2)
-		local zapnout = sila > 0.01 or zablesk > 0
-		if svetlo.Enabled ~= zapnout then svetlo.Enabled = zapnout end
-		if zapnout then
-			svetlo.TintColor = Color3.new(1, 1, 1):Lerp(barvaTed.nadech, sila)
-			svetlo.Contrast, svetlo.Saturation = barvaTed.kontrast * sila, barvaTed.sytost * sila
-			svetlo.Brightness = barvaTed.jas * sila + 0.09 * zablesk
-		end
+		NaladaSveta.scena("trat", barvaTed, sila)
+		NaladaSveta.scena("blesk", ZABLESK, zablesk)
 
 		-- Dest jen u vraku
 		local prsi = c ~= nil and c.id == "kraken" and sila > 0.35

@@ -6,6 +6,9 @@
 --   vybuch      zablesk, kostky odleti, nova podoba vyskoci v plne barve a raduje se
 -- Majitel to vidi jako kratky film (Sceny.film) se jmenem a silou predtim a potom, ostatni bez filmu.
 -- Jen na pohled: o urovni rozhodl server. Skutecneho partaka po tu dobu schova Controllers/Partak.
+-- Tutez promenu hraje i okno krmeni na svem jevisti (naJevisti, client/OknoKrmeni). Dokud je to okno otevrene,
+-- promena ve svete bezi bez filmu a bez zvuku (tise), at kamera hraci okno nezavre a nehraje se dvakrat.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +19,8 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Pohyb = require(script.Parent.PohybMazlicka)
+local Scenka = require(script.Parent.Scenka)
+local TreninkMazlicka = require(script.Parent.TreninkMazlicka)
 local Sceny = require(script.Parent.Sceny)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
@@ -42,6 +47,15 @@ export type Popis = {
 }
 
 Evoluce.NEJDELE = KONEC + 2
+
+-- Okno krmeni je otevrene: promeny ve svete nesmi vzit kameru ani hrat zvuky
+local potichu = false
+function Evoluce.tise(ano: boolean)
+	potichu = ano
+end
+function Evoluce.jeTise(): boolean
+	return potichu
+end
 
 local function vyska(model: Model): number
 	local stred, rozmery = model:GetBoundingBox()
@@ -106,6 +120,10 @@ end
 -- Prehraje promenu. false = model se nepovedl postavit, volajici si povyseni oslavi sam.
 function Evoluce.prehrat(p: Popis): boolean
 	local fazePred, faze = Druhy.faze(p.pred), Druhy.faze(p.level)
+	local moje = p.moje and not potichu
+	-- Partak je vzdy mazlicek z atributu PartakId; u ciziho hrace se srovnani neukazuje
+	local partak = if moje then Players.LocalPlayer:GetAttribute("PartakId") else nil
+	local trenink = if typeof(partak) == "number" then TreninkMazlicka.stupne(partak) else nil
 	local stary = StudsPets.create(p.druh.id, CFrame.identity, p.krokPred, fazePred)
 	local novy = StudsPets.create(p.druh.id, CFrame.identity, p.krok, faze)
 	if not stary or not novy then
@@ -197,7 +215,7 @@ function Evoluce.prehrat(p: Popis): boolean
 				local ktera = if math.floor(stridani) % 2 == 1 then 2 else 1
 				if ktera ~= ukazuje then
 					ukazat(ktera)
-					if p.moje then
+					if moje then
 						Zvuky.hrat("plod", 0.7 + 0.8 * v)
 					end
 				end
@@ -233,7 +251,7 @@ function Evoluce.prehrat(p: Popis): boolean
 				barva = Sceny.BILA, barva2 = Sceny.ZLATA, pocet = 30, velikost = velky * 0.2,
 				rychlost = NumberRange.new(velky * 5, velky * 5.6), zivot = NumberRange.new(0.5, 0.7), rozptyl = 0, tiha = 0, brzda = 3, kolem = true,
 			})
-			if p.moje then
+			if moje then
 				Zvuky.hrat("rust")
 				Zvuky.hrat("vyhra", 1.2)
 			end
@@ -244,8 +262,8 @@ function Evoluce.prehrat(p: Popis): boolean
 					maly = `{Texty.FAZE[fazePred] or ""}  →  {Texty.FAZE[faze] or ""}`,
 					velky = Texty.vyrostl(p.druh.jmeno, faze),
 					srovnani = {
-						{ klic = "Souboj", popis = Texty.VYROSTL_SILA, od = Boj.bojovnik(p.druh, p.pred).sila, na = Boj.bojovnik(p.druh, p.level).sila },
-						{ klic = "Zlato", popis = Texty.VYROSTL_ZLATO, od = Druhy.prijem(p.druh, p.pred), na = Druhy.prijem(p.druh, p.level) },
+						{ klic = "Souboj", popis = Texty.VYROSTL_SILA, od = Boj.bojovnik(p.druh, p.pred, nil, trenink).sila, na = Boj.bojovnik(p.druh, p.level, nil, trenink).sila },
+						{ klic = "Zlato", popis = Texty.VYROSTL_ZLATO, od = Druhy.prijem(p.druh, p.pred, trenink), na = Druhy.prijem(p.druh, p.level, trenink) },
 					},
 				})
 			else
@@ -274,7 +292,7 @@ function Evoluce.prehrat(p: Popis): boolean
 		end
 	end
 
-	if p.moje then
+	if moje then
 		film = Sceny.film({
 			jmeno = "GrowScene",
 			vaha = 3,
@@ -306,6 +324,176 @@ function Evoluce.prehrat(p: Popis): boolean
 		spojeni = RunService.Heartbeat:Connect(krok)
 	end
 	return true
+end
+
+---------------------------------------------------------------------------------------------------
+-- Promena na jevisti okna (ViewportFrame). Obrys ani castice se v nem nekresli: silueta zesvetla primo
+-- na dilech (Neon je v nahledu plocha barva bez stinu) a jiskry jsou kostky.
+---------------------------------------------------------------------------------------------------
+
+local J_KONEC = VYBUCH + 1.15 -- novou podobu pak prebira okno
+
+export type PopisJeviste = {
+	rodic: Instance, -- ViewportFrame
+	druh: Druhy.Druh,
+	pred: number, -- uroven predtim a potom
+	level: number,
+	vyskaPred: number, -- jak velky je mazlicek na jevisti predtim a potom (studu)
+	vyskaPo: number,
+	vybuch: () -> (), -- nova podoba je poprve videt
+}
+export type NaJevisti = {
+	krok: (dt: number) -> boolean, -- volat kazdy snimek, true = dohrano a uklizeno
+	zrusit: () -> (),
+}
+
+type Odstin = { dil: BasePart, barva: Color3, material: Enum.Material }
+
+local function odstiny(model: Model): { Odstin }
+	local seznam: { Odstin } = {}
+	for _, dil in model:GetChildren() do
+		if dil:IsA("BasePart") then
+			table.insert(seznam, { dil = dil, barva = dil.Color, material = dil.Material })
+		end
+	end
+	return seznam
+end
+
+-- sila 0 = vlastni barvy, 1 = cista svetla silueta
+local function rozsvitit(seznam: { Odstin }, sila: number)
+	for _, o in seznam do
+		o.dil.Color = o.barva:Lerp(BILA, sila)
+		o.dil.Material = if sila > 0.55 then Enum.Material.Neon else o.material
+	end
+end
+
+function Evoluce.naJevisti(p: PopisJeviste): NaJevisti?
+	local fazePred, faze = Druhy.faze(p.pred), Druhy.faze(p.level)
+	local stary = Scenka.tvor(p.rodic, p.druh.id, fazePred, p.vyskaPred)
+	local novy = Scenka.tvor(p.rodic, p.druh.id, faze, p.vyskaPo)
+	if not stary or not novy then
+		if stary then
+			stary.model:Destroy()
+		end
+		if novy then
+			novy.model:Destroy()
+		end
+		return nil
+	end
+	local stareBarvy, noveBarvy = odstiny(stary.model), odstiny(novy.model)
+	local meritko = novy.model:GetScale()
+	local velky = math.max(p.vyskaPred, p.vyskaPo)
+	local polomer = math.max(stary.polomer, novy.polomer)
+	novy.model.Parent = nil
+	rozsvitit(noveBarvy, 1)
+
+	local kostky: { Part } = {}
+	for i = 1, KOSTEK do
+		local d = Instance.new("Part")
+		d.Name = "Spark"
+		d.Anchored = true
+		d.CanCollide = false
+		d.CanQuery = false
+		d.CanTouch = false
+		d.CastShadow = false
+		d.Material = Enum.Material.SmoothPlastic
+		d.Color = if i % 3 == 0 then Sceny.ZLATA else Druhy.BARVY_ELEMENTU[p.druh.elementy[(i - 1) % #p.druh.elementy + 1]]
+		d.Size = Vector3.one * velky * 0.08
+		d.Parent = p.rodic
+		kostky[i] = d
+	end
+
+	local cas, stridani, ukazuje = 0, 0, 1
+	local vybuchl, hotovo = false, false
+	local function zrusit()
+		if hotovo then
+			return
+		end
+		hotovo = true
+		stary.model:Destroy()
+		novy.model:Destroy()
+		for _, d in kostky do
+			d:Destroy()
+		end
+	end
+	local function ukazat(ktera: number)
+		ukazuje = ktera
+		stary.model.Parent = if ktera == 1 then p.rodic else nil
+		novy.model.Parent = if ktera == 2 then p.rodic else nil
+	end
+
+	local function krok(dt: number): boolean
+		if hotovo then
+			return true
+		end
+		cas += dt
+		local t = cas
+		if t < VYBUCH then
+			local u = math.clamp(t / NABITI, 0, 1)
+			local v = math.clamp((t - NABITI) / (VYBUCH - NABITI), 0, 1)
+			local nahoru = velky * 0.16 * Sceny.hladce(u) + velky * 0.02 * math.sin(t * 8)
+			local kde = CFrame.new(velky * 0.02 * u * math.sin(t * 55), nahoru, 0) * CFrame.Angles(0, v * v * 4 * math.pi, 0)
+			if u < 1 then
+				rozsvitit(stareBarvy, Sceny.hladce(u))
+				Scenka.hrej(stary, kde, Pohyb.nalada("premena", t))
+			else
+				stridani += dt * (if GuiService.ReducedMotionEnabled then 3 else 3 + 13 * v)
+				local ktera = if math.floor(stridani) % 2 == 1 then 2 else 1
+				if ktera ~= ukazuje then
+					ukazat(ktera)
+					Zvuky.hrat("plod", 0.7 + 0.8 * v)
+				end
+				if ktera == 1 then
+					Scenka.hrej(stary, kde, Pohyb.nalada("premena", t))
+				else
+					local od = math.clamp(p.vyskaPred / p.vyskaPo, 0.3, 1)
+					novy.model:ScaleTo(meritko * (od + (1 - od) * v))
+					novy.model:PivotTo(kde)
+				end
+			end
+			local cely = t / VYBUCH
+			for i, d in kostky do
+				local uhel = i / KOSTEK * 2 * math.pi + t * (1.5 + 5 * cely)
+				local r = (polomer + velky * 0.5) * (1 - 0.6 * cely * cely) * math.min(1, t * 4)
+				local y = nahoru + velky * (0.1 + 0.9 * ((i * 0.37 + t * 0.6) % 1))
+				d.CFrame = CFrame.new(math.cos(uhel) * r, y, math.sin(uhel) * r) * CFrame.Angles(uhel, uhel * 2, 0)
+			end
+			return false
+		end
+		local po = t - VYBUCH
+		if not vybuchl then
+			vybuchl = true
+			ukazat(2)
+			Zvuky.hrat("rust")
+			Zvuky.hrat("vyhra", 1.2)
+			p.vybuch()
+		end
+		rozsvitit(noveBarvy, math.clamp(1 - po / 0.4, 0, 1))
+		-- Kostky odleti do stran a spadnou
+		for i, d in kostky do
+			local uhel = i / KOSTEK * 2 * math.pi
+			local dal = velky * (0.3 + 2.2 * Sceny.ven(po / 0.9))
+			local y = velky * (0.6 + 0.35 * math.sin(i * 2.4)) + velky * 1.1 * po - velky * 1.9 * po * po
+			d.Size = Vector3.one * math.max(0.02, velky * 0.09 * (1 - po / 1.05))
+			d.CFrame = CFrame.new(math.cos(uhel) * dal, math.max(y, 0.05), math.sin(uhel) * dal * 0.6) * CFrame.Angles(po * 6 + i, po * 5, 0)
+		end
+		if po >= J_KONEC - VYBUCH then
+			zrusit()
+			return true
+		end
+		local skok = if po < 0.55 then math.sin(po / 0.55 * math.pi) * velky * 0.22 else 0
+		if po < ROST then
+			novy.model:ScaleTo(meritko * (0.7 + 0.3 * Sceny.pruzne(po / ROST)))
+			novy.model:PivotTo(CFrame.new(0, skok, 0))
+		else
+			if novy.model:GetScale() ~= meritko then
+				novy.model:ScaleTo(meritko)
+			end
+			Scenka.hrej(novy, CFrame.new(0, skok, 0), Pohyb.nalada(if faze >= 3 then "rev" else "radost", po - ROST))
+		end
+		return false
+	end
+	return { krok = krok, zrusit = zrusit }
 end
 
 return Evoluce

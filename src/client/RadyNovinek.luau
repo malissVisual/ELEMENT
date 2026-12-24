@@ -7,14 +7,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Odemceni = require(script.Parent.Odemceni)
 local Okna = require(script.Parent.Okna)
 
 local RadyNovinek = {}
 
 type Stav = {
-	tvorove: { { druh: string, level: number } },
+	tvorove: { { druh: string, level: number, trenink: Trenink.Stupne? } },
 	farma: { { plodina: string, zbyva: number } },
 	zahony: { any },
 	objevene: { [string]: boolean },
@@ -59,7 +61,7 @@ local function stacina(s: Stav, patro: number): boolean
 	for _, tvor in s.tvorove do
 		local muj = Druhy.najit(tvor.druh)
 		if muj then
-			local ja = Boj.bojovnik(muj, tvor.level)
+			local ja = Boj.bojovnik(muj, tvor.level, nil, tvor.trenink)
 			local dam = ja.sila * math.max(1, 1.25 * Boj.nasobekElementu(muj.elementy, jeho.elementy))
 			local dostanu = souper.sila * (1 + 1.25 * Boj.nasobekElementu(jeho.elementy, muj.elementy)) / 2
 			if ja.maxZivoty * dam >= souper.maxZivoty * dostanu * JISTOTA then
@@ -89,7 +91,7 @@ function RadyNovinek.farma(s: Stav, ubehlo: number): (boolean, boolean, boolean)
 	for i = 1, #s.zahony do
 		local pole = s.farma[i]
 		if not pole or pole.plodina == "" then
-			volno = true
+			volno = volno or Stavenist.slouzi(s.zahony[i]) -- na farmu, kterou stavbar teprve stavi, se neseje
 		elseif pole.zbyva > ubehlo then
 			roste = true
 		else

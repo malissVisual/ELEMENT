@@ -13,7 +13,10 @@ local Pohyb = require(script.Parent.PohybMazlicka)
 
 local Scenka = {}
 
-export type Herec = { model: Model, figurka: Pohyb.Figurka?, vyska: number, polomer: number }
+export type Herec = {
+	model: Model, figurka: Pohyb.Figurka?, vyska: number, polomer: number,
+	rozmery: { [BasePart]: Vector3 }?, -- puvodni velikosti dilu, kdyz je zrovna zmackly (Scenka.zmacknout)
+}
 
 function Scenka.pohled(rodic: GuiObject, fov: number): (ViewportFrame, Camera)
 	local pohled = Instance.new("ViewportFrame")
@@ -44,7 +47,7 @@ function Scenka.tvor(rodic: Instance, id: string, faze: number, vyska: number): 
 	model:ScaleTo(model:GetScale() * vyska / math.max(puvodni, 0.1))
 	local _, nove = model:GetBoundingBox()
 	model.Parent = rodic
-	return { model = model, figurka = Pohyb.figurka(model), vyska = vyska, polomer = math.max(nove.X, nove.Z) / 2 }
+	return { model = model, figurka = Pohyb.figurka(model), vyska = vyska, polomer = math.max(nove.X, nove.Z) / 2, rozmery = nil }
 end
 
 function Scenka.hrej(h: Herec, kde: CFrame, poza: Pohyb.Poza)
@@ -52,6 +55,47 @@ function Scenka.hrej(h: Herec, kde: CFrame, poza: Pohyb.Poza)
 		Pohyb.poza(h.figurka, kde, poza)
 	else
 		h.model:PivotTo(kde)
+	end
+end
+
+-- Oci a pusu meni kazdy snimek Pohyb.poza sam, jejich velikosti se zmacknuti nedotyka
+local VLASTNI_VELIKOST: { [string]: boolean } = { Eye = true, Mouth = true, Tongue = true, HappyEye = true }
+
+-- Pruzne telo: mira 0.8 = splacnuty a sirsi, 1.2 = natazeny a uzsi, 1 = beze zmeny. Volat hned po Scenka.hrej
+-- se stejnym `kde`, dily se posouvaji od pozy, kterou prave dostaly.
+function Scenka.zmacknout(h: Herec, kde: CFrame, mira: number)
+	local puvodni = h.rozmery
+	if math.abs(mira - 1) < 0.005 then
+		if puvodni then
+			h.rozmery = nil
+			for dil, velikost in puvodni do
+				dil.Size = velikost
+			end
+		end
+		return
+	end
+	if not puvodni then
+		local nove: { [BasePart]: Vector3 } = {}
+		for _, dil in h.model:GetChildren() do
+			if dil:IsA("BasePart") and not VLASTNI_VELIKOST[dil.Name] then
+				nove[dil] = dil.Size
+			end
+		end
+		h.rozmery = nove
+		puvodni = nove
+	end
+	local boky = 1 / math.sqrt(mira)
+	local mera = Vector3.new(boky, mira, boky)
+	local rozmery = puvodni :: { [BasePart]: Vector3 }
+	for _, dil in h.model:GetChildren() do
+		if dil:IsA("BasePart") then
+			local misto = kde:ToObjectSpace(dil.CFrame)
+			dil.CFrame = kde * (misto.Rotation + misto.Position * mera)
+			local velikost = rozmery[dil]
+			if velikost then
+				dil.Size = velikost * mera
+			end
+		end
 	end
 end
 

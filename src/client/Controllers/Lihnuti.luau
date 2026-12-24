@@ -10,7 +10,9 @@
 --             sloupu, dopadne az se zatrese kamera a zarve. Za vzacnejsimi se toci paprsky.
 --   odlet     mlade odleti obloukem do sveho vybehu, kde uz stoji skutecny mazlicek ze serveru
 --   dopad     hvezdy, skutecny mazlicek se ukaze, raduje se a sousede s nim; kamera zpatky k postave
--- Cela scena trva podle vzacnosti asi 5 az 7 s (casy pocita `casy`), zname druhy jsou kratsi.
+-- Cela scena trva podle vzacnosti asi 5 az 7 s (casy pocita `casy`).
+-- Od 24. 12. ji majitel vidi jen u druhu, ktery jeste nema (`novy` ve zprave). Znamy druh mu kameru nebere:
+-- vylihne se behem vteriny rovnou ve svete (client/RychleLihnuti). Hostum se nic nezmenilo.
 -- Majitel scenu preskoci klepnutim kamkoli. Host vidi totez ve svete, jen bez kamery a bez preskoceni.
 -- Scena je jen na pohled: o vylihnuti rozhodl server a mazlicek uz ve vybehu stoji. Vsechno, co tu
 -- vznikne, je mistni a lezi ve slozce workspace.HatchScene, ktera se po scene cela smaze.
@@ -31,6 +33,7 @@ local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
+local RychleLihnuti = require(script.Parent.Parent.RychleLihnuti)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Prochazka = require(script.Parent.Prochazka)
 local Zvuky = require(script.Parent.Zvuky)
@@ -58,7 +61,9 @@ local KUSY: { { { any } } } = {
 }
 local PAPRSKU = { 0, 6, 8, 12 }
 local LET = 0.65
-local NAJEZD = 0.45 -- jak dlouho kamera jede k hnizdu
+-- Jak dlouho kamera jede k hnizdu: z dalky a z nadhledu Build dele, at nepreskoci
+local NAJEZD, NAJEZD_NEJVIC = 0.45, 0.85
+local NAJEZD_RYCHLE = 130 -- studu za sekundu
 local POLE = 58 -- zorne pole u vejce a za letu
 local POLE_MLADE = 42 -- pri predstaveni mladete: uzsi pole, okoli ustoupi
 local PRED_HNIZDEM = 8 -- bliz by kamera vjela do okraje velkeho hnizda
@@ -823,6 +828,7 @@ local function bezSceny(z: Zprava, druh: Druhy.Druh, obsah: Instance?)
 	if z.majitel ~= hrac.UserId then
 		return
 	end
+	RychleLihnuti.ohlasit(druh)
 	Zvuky.hrat("lihnuti")
 	task.spawn(function()
 		local konec = os.clock() + 2
@@ -873,6 +879,10 @@ local function zacit(z: Zprava)
 	local kde = hrac:GetAttribute("NaOstrove")
 	if moje and typeof(kde) == "number" and kde ~= z.ostrov then
 		bezSceny(z, druh, obsah)
+		return
+	end
+	if moje and not z.novy then
+		RychleLihnuti.spustit(z, druh, obsah, vez, povrch)
 		return
 	end
 	local stara = scena
@@ -993,7 +1003,7 @@ local function zacit(z: Zprava)
 			vynutit = true, -- vejce se lihne i z Build, ktere se teprve zavira
 			atribut = "HatchSceneSpeed",
 			nejdele = casy.konec + 2,
-			najezd = NAJEZD,
+			najezd = math.clamp((kamera.CFrame.Position - s.pohled1.Position).Magnitude / NAJEZD_RYCHLE, NAJEZD, NAJEZD_NEJVIC),
 			ostrost = 14,
 			zaber = function()
 				return zaber(s)
@@ -1020,6 +1030,7 @@ function Lihnuti.start()
 			or typeof(z.druh) ~= "string"
 			or typeof(z.habitat) ~= "number"
 			or typeof(z.tvor) ~= "number"
+			or typeof(z.novy) ~= "boolean"
 		then
 			return
 		end

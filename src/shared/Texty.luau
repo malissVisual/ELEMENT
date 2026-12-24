@@ -1476,9 +1476,30 @@ Texty.OZDOBY = {
 
 -- Filmove sceny (24. 12., client/Sceny.film)
 Texty.STAVBA_HOTOVA = "New building!"
+-- Tabulka nad stavenistem a napis po rekonstrukci (Controllers/Stavebnik)
+Texty.STAVENISTE = {
+	stavi = "Building",
+	uroven = function(uroven: number): string
+		return `Building level {uroven}`
+	end,
+	hotovo = function(uroven: number): string
+		return `LEVEL {uroven}!`
+	end,
+}
 Texty.PRILET_VITEJ = "Welcome to"
 Texty.PRILET_CIL = "Find your first egg!"
 Texty.CIL_VEZ = "Bring your egg here!"
+Texty.PRESKOCIT_OVLADAC = "Press B to skip"
+
+-- Uvodni zed z kostek (24. 12., client/Uvod): slova nazvu hry po radcich, kazde pismeno je kostka
+Texty.UVOD = {
+	nazev = { "ELEMENT", "ISLES" },
+	nacita = "Building your island...",
+}
+-- Vylihl se druh, ktery uz hrac ma: jen kostka nahore (client/RychleLihnuti). Nejdelsi jmeno ma asi 10 znaku.
+function Texty.vylihlSe(jmeno: string): string
+	return `{jmeno} hatched!`
+end
 
 -- Prvni minuty noveho hrace (24. 12.): karticka u tlacitka, ktere se prave ukazalo (Controllers/Odemykani),
 -- a stitek s prvnimi kroky (Controllers/Milnik). Nazev se vejde do 14 a popis asi do 28 znaku.
@@ -1637,6 +1658,104 @@ Texty.DUL = {
 	end,
 	odmena = function(zlato: number, gemy: number): string
 		return `+{zlato} gold` .. (if gemy > 0 then ` and +{gemy} {if gemy == 1 then "gem" else "gems"}!` else "")
+	end,
+}
+
+-- Stavebni rezim (OvladaniStavby, VyberDomova, Stavba, KartaStavby)
+Texty.STAVBA_UI = {
+	cas = function(sekund: number): string
+		local s = math.max(0, math.ceil(sekund))
+		return `{s // 60}:{string.format("%02d", s % 60)}`
+	end,
+	stavi = function(sekund: number): string
+		return `Building {Texty.STAVBA_UI.cas(math.max(1, sekund))}`
+	end,
+	vylepsuje = function(sekund: number): string
+		return `Upgrading {Texty.STAVBA_UI.cas(math.max(1, sekund))}`
+	end,
+	pracuje = "The builder is still working here. Wait until it is done.",
+	presun = "Drop it here",
+	mapa = "Map",
+	mapaRada = "Your island from above. Buy land or tap a building.",
+	koupit = function(cena: number): string
+		return `Buy · {cena}`
+	end,
+	chybi = function(kolik: number): string
+		return `Need {kolik} more`
+	end,
+	vylepsit = "Upgrade",
+	vylepsovani = "Upgrading",
+	staveni = "Building",
+	malo = function(kolik: number): string
+		return `You need {kolik} more gold for this upgrade.`
+	end,
+	vetsi = function(kapacita: number): string
+		return `Upgrade it to fit {kapacita} pets.`
+	end,
+	domov = function(jmeno: string): string
+		return `A home for {jmeno}`
+	end,
+	nastehovat = "Move in",
+	brzy = "Not yet",
+} :: any
+
+-- Okno krmeni (client/OknoKrmeni, client/KrmeniCesta)
+Texty.KRMENI = {
+	titul = "Feeding",
+	otevrit = "Feed", -- tlacitko v My Pets a v panelu vybehu
+	uroven = function(cislo: number): string
+		return `Lv {cislo}`
+	end,
+	povysil = function(cislo: number): string
+		return `LEVEL {cislo}!`
+	end,
+	radky = { sila = "Attack", zivoty = "Health", zlato = "Gold/min" },
+	hodit = "Throw",
+	rada = "Drag food and flick it, or just tap!",
+	hladit = "Tap your pet to cuddle it.",
+	dojedl = "The crate is empty. Harvest more food on your farm!",
+	bezFarmy = "The crate is empty. Build a farm to grow food!",
+	naFarmu = "Go to Farm",
+	postavitFarmu = "Build a farm",
+	hotovo = "Fully trained! Nothing left to learn from food.",
+	zpet = "Back",
+	krizeni = "Can breed now!",
+} :: any
+
+-- Krystalove zily a trenink mazlicku v jeskyni (Shared.Jeskyne, Controllers/Jeskyne, Controllers/Trenink)
+Texty.JESKYNE = {
+	zila = "Crystal Vein",
+	zlataZila = "Golden Vein",
+	netopyr = "Crystal Bat",
+	chytit = "Catch",
+	vyletel = "A crystal bat! Catch it!",
+	utekl = "The bat got away",
+	zisk = function(kolik: number): string
+		return `+{kolik} {if kolik == 1 then "crystal" else "crystals"}`
+	end,
+	doroste = function(sekund: number): string
+		return `{math.floor(sekund / 60)}:{string.format("%02d", sekund % 60)}`
+	end,
+}
+Texty.TRENINK = {
+	jmeno = "Pet Training",
+	vyzva = "Train",
+	oltar = "Crystal Altar",
+	vlastnosti = { sila = "Attack", zivoty = "Health", zlato = "Gold/min" },
+	trenovat = "Train",
+	hotovo = "MAX",
+	zadny = "Hatch a pet first!",
+	-- Pod mazlickem: kolik stupnu uz ma ze vsech
+	stupne = function(ma: number, zeVsech: number): string
+		return `Training {ma}/{zeVsech}`
+	end,
+	rada = "Crystals make a pet stronger forever.",
+	chybi = function(kolik: number): string
+		return `{kolik} more {if kolik == 1 then "crystal" else "crystals"} needed. Mine the veins in this cave!`
+	end,
+	plny = "This pet is fully trained. Amazing!",
+	stoupl = function(vlastnost: string): string
+		return `{vlastnost} up!`
 	end,
 }
 

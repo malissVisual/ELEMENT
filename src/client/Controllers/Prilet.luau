@@ -1,12 +1,17 @@
 --!strict
 -- Prvni minuta hry (24. 12.): novy hrac ma hned videt, kam prijel a co ma delat.
---   prilet  jednou za pripojeni, dokud nema prvni vejce: kamera (Sceny.film, asi 5 s) prileti od more,
---           ukaze ostrov, hnizdo na vezi a slepici dvorek, kde je zakopane prvni vejce
+--   uvod    kazdy hrac po pripojeni: svet zakryva zed z kostek (client/Uvod), dokud klient nedostavi okoli a
+--           snimky nejdou pravidelne. Tady se rozhoduje, kdy se otevre. Nikdo neceka dele nez LIMIT_NOVY.
+--   prilet  jednou za pripojeni, dokud hrac nema prvni vejce: kamera (Sceny.film, asi 7 s) prileti od more,
+--           ukaze ostrov, vez s hnizdem a slepici dvorek, kde je zakopane prvni vejce, a plynule dojede k hraci.
+--           Prvni zaber ceka pod zdi, za letu stoji vsechny davky stavby (client/Davky). Se zapnutym omezenim
+--           pohybu se neleti. Ze se leti, rika atribut hrace "Prilet" (popis v client/Uvod).
 --   cil     kdyz hrac nese vejce (postava ma CarriedEgg) a veze je blizko: nad branou veze poskakuje
 --           velka zlata sipka, v brane stoji svetelny sloup a po zemi k ni bezi zlate sipky
 --   hotovo  prvni vejce lezi v hnizde: z veze vyslehne svetlo a hvezdicky
 -- Vsechno je jen na pohled a jen u tohoto hrace. Vejce vydava i prijima server (Systems/Start).
 -- Mistni dily lezi ve slozce workspace.EggGoal a zmizi, jakmile je vejce v hnizde.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,22 +22,33 @@ local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Davky = require(script.Parent.Parent.Davky)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Smerovka = require(script.Parent.Parent.Smerovka)
 local Styl = require(script.Parent.Parent.Styl)
+local Uvod = require(script.Parent.Parent.Uvod)
 local Zvuky = require(script.Parent.Zvuky)
 
 local Prilet = {}
 
 local hrac = Players.LocalPlayer
 
+-- Uvod (sekundy)
+local NEJMENE = 1.3 -- zed jen neblikne
+local KLID = 0.5 -- tak dlouho uz nic noveho nepribylo a obraz se nezasekl
+local LIMIT = 9 -- hrac, ktery se vraci
+local LIMIT_NOVY = 14 -- novacek (a kdo jeste nedostal stav ze serveru)
+
 -- Prilet (sekundy)
-local LET = 3.7 -- kamera doletela k dvorku
-local KONEC = 5.2
-local NAPIS_OSTROV = 0.5
-local NAPIS_CIL = 3.1
-local POLE = 62
-local CEKANI = 25 -- kdyz se do te doby prilet nespusti (jina scena, stavba), uz neprijde
+local LET = 5.4 -- kamera doletela k dvorku
+local ROZJEZD, DOJEZD = 1.5, 2.3 -- z toho plynule zrychleni a zpomaleni, mezi nimi leti stale stejne rychle
+local KONEC = 6.1
+local NAVRAT = 1.2 -- od dvorku k postave
+local NAPIS_OSTROV = 0.7
+local NAPIS_CIL = 4
+local POLE_OD, POLE_DO = 66, 58
+local KLID_ZABERU = 0.35 -- pod zdi: prvni pohled od more se nacetl
+local KLID_NEJDELE = 2
 
 -- Cil
 -- Vejce se nese vchodem do dvora (Shared.Dvur) a dvorem k vratum veze
@@ -83,85 +99,122 @@ local function novacek(): boolean
 	return s ~= nil and s.startHotov == false and (s.nese == nil or s.nese == "")
 end
 
-local function prilet(povrch: CFrame)
+local function prilet(povrch: CFrame): boolean
 	local dvorek = Stavby.DVOREK
 	local function bod(x: number, y: number, z: number): Vector3
 		return (povrch * CFrame.new(x, y, z)).Position
 	end
-	-- Od more obloukem az sikmo za zada postavy, ktera stoji u mola celem k vejcim
-	local body = {
-		bod(46, 44, -178),
-		bod(30, 34, -130),
-		bod(22, 26, -74),
-		bod(dvorek.x - 9, 12, dvorek.z - 17), -- sikma nad slepicim dvorkem
-	}
+	-- Od more nad branou az sikmo nad slepici dvorek. Krivka body jen sleduje (Sceny.krivka), v rozich nezatoci ostre.
+	local draha = Sceny.draha({
+		bod(44, 42, -182),
+		bod(36, 37, -144),
+		bod(24, 30, -106),
+		bod(15, 23, -72),
+		bod(dvorek.x - 12, 13, dvorek.z - 20),
+	})
+	-- Pohled drzi ostrov s vezi vpravo a pak se jednim klidnym obloukem otoci na dvorek (nejvys asi 38 stupnu za sekundu)
 	local cile = {
-		bod(0, 6, 10),
-		bod(0, 14, -30),
-		bod(Config.HRAD.X, 16, Config.HRAD.Z), -- hnizdo na vezi
+		bod(0, 6, -4),
+		bod(-4, 8, -16),
+		bod(-4, 9, -26),
+		bod(14, 6, -26),
 		bod(dvorek.x, 1, dvorek.z),
 	}
 	local napsano = 0
+	local cas = 0 -- cas letu, bezi az s otevrenou zdi
+	local zadano, leti, hotovo = false, false, false
 	local f: Sceny.Film? = nil
+	Uvod.odZnovu()
 	f = Sceny.film({
 		jmeno = "ArrivalScene",
 		vaha = 2,
-		najezd = 0.01, -- prvni zaber je strih ze tmy
-		nejdele = KONEC + 2,
-		zaber = function(t: number)
-			if t >= KONEC then
+		atribut = "ArrivalSceneSpeed",
+		najezd = 0.01, -- strih na prvni zaber zakryva zed
+		nejdele = KLID_NEJDELE + KONEC + 5,
+		navrat = NAVRAT,
+		plynule = true,
+		skokPreskoci = true,
+		smiPreskocit = function()
+			return leti
+		end,
+		zaber = function(t: number, dt: number)
+			if not zadano and (Uvod.klid() > KLID_ZABERU or t > KLID_NEJDELE) then
+				zadano = true
+				hrac:SetAttribute(Uvod.ATRIBUT, "leti")
+				Uvod.otevrit(function()
+					if not hotovo then
+						leti = true
+						Davky.pozastavit(true)
+					end
+				end)
+			end
+			if leti then
+				cas += dt
+			end
+			if cas >= KONEC then
 				return nil
 			end
-			if napsano == 0 and t >= NAPIS_OSTROV then
+			if napsano == 0 and cas >= NAPIS_OSTROV then
 				napsano = 1
 				Sceny.napsat(f, { maly = Texty.PRILET_VITEJ, velky = Config.OSTROVY[1].jmeno })
-			elseif napsano == 1 and t >= NAPIS_CIL then
+			elseif napsano == 1 and cas >= NAPIS_CIL then
 				napsano = 2
 				Sceny.napsat(f, { velky = Texty.PRILET_CIL, barva = Sceny.ZLATA })
 			end
-			local u = Sceny.hladce(t / LET)
-			-- Na konci se jeste pomalu priblizuje k dvorku
-			local bliz = math.clamp((t - LET) / (KONEC - LET), 0, 1) * 2.5
-			local kde, kam = Sceny.poCeste(body, u), Sceny.poCeste(cile, u)
-			return CFrame.lookAt(kde, kam) * CFrame.new(0, 0, -bliz), POLE
+			local u = Sceny.jizda(cas, LET, ROZJEZD, DOJEZD)
+			return CFrame.lookAt(draha(u), Sceny.krivka(cile, u)), POLE_OD + (POLE_DO - POLE_OD) * Sceny.jemne(cas / LET)
 		end,
 	})
-	Sceny.zablesk(f, 1, 0.8, Styl.INK)
+	local film = f
+	if not film then
+		return false
+	end
+	-- Probehne vzdy: konec letu, preskoceni, smrt i dulezitejsi scena
+	table.insert(film.uklid, function()
+		hotovo = true
+		Davky.pozastavit(false)
+		hrac:SetAttribute(Uvod.ATRIBUT, if Uvod.bezi() then "nacita" else nil)
+		Uvod.otevrit()
+	end)
+	return true
 end
 
--- Pocka, az postava stoji na ostrove a dvorek je nacteny
-local function cekatNaPrilet()
-	local konec: number? = nil
+-- Postava stoji na svem ostrove a server na nem uz postavil vez (novackovi i dvorek). Vrati povrch ostrova.
+local function svetStoji(): CFrame?
+	local model = mujOstrov()
+	local obsah = model and model:FindFirstChild("Obsah")
+	local dil = koren()
+	if not model or not obsah or not dil or not obsah:FindFirstChild("Lihen") or (novacek() and not obsah:FindFirstChild("StartEggs")) then
+		return nil
+	end
+	local povrch = model:GetPivot()
+	-- Dal: postava se na ostrov teprve presouva
+	return if (dil.Position - povrch.Position).Magnitude <= Config.OSTROV.POLOMER_PLAZE + 30 then povrch else nil
+end
+
+-- Drzi uvodni zed, dokud neni co ukazat, a pak ji otevre: novackovi priletem, ostatnim rovnou k postave
+local function uvod()
+	local od = os.clock()
 	while true do
-		task.wait(0.2)
-		if stav == nil then
-			continue
-		elseif not novacek() then
-			return
+		task.wait(0.1)
+		local ubehlo = os.clock() - od
+		if ubehlo > (if stav and not novacek() then LIMIT else LIMIT_NOVY) then
+			break
 		end
-		local model = mujOstrov()
-		local obsah = model and model:FindFirstChild("Obsah")
-		local dil = koren()
-		if not model or not obsah or not dil or not obsah:FindFirstChild("StartEggs") or not obsah:FindFirstChild("Lihen") then
-			continue
-		end
-		local povrch = model:GetPivot()
-		if (dil.Position - povrch.Position).Magnitude > Config.OSTROV.POLOMER_PLAZE + 30 then
-			continue -- postava se na ostrov teprve presouva
-		end
-		local limit = konec or os.clock() + CEKANI
-		konec = limit
-		if os.clock() > limit then
-			return
-		end
-		if Sceny.muzeFilm(2) then
-			task.wait(0.35) -- Stavba mezitim nastavi prvni pohled, ke kteremu se film vrati
-			if novacek() and Sceny.muzeFilm(2) then
-				prilet(povrch)
-				return
+		if stav then
+			local stoji = svetStoji() ~= nil
+			local klid = if stoji then Uvod.klid() else 0
+			Uvod.postup(if stoji then 0.8 + 0.15 * math.min(klid / KLID, 1) else 0.7)
+			if klid > KLID and ubehlo > NEJMENE then
+				break
 			end
 		end
 	end
+	local povrch = svetStoji()
+	if povrch and novacek() and not GuiService.ReducedMotionEnabled and Sceny.muzeFilm(2) and prilet(povrch) then
+		return
+	end
+	Uvod.otevrit()
 end
 
 ------------------------------------------------------------------------
@@ -294,7 +347,13 @@ function Prilet.start()
 			end
 		end
 	end)
-	task.spawn(cekatNaPrilet)
+	task.spawn(function()
+		local ok, chyba = pcall(uvod)
+		if not ok then
+			warn("[Prilet]", chyba)
+			Uvod.otevrit()
+		end
+	end)
 	local od = 0
 	RunService.PreRender:Connect(function(dt: number)
 		od += dt

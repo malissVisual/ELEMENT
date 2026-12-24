@@ -2,6 +2,7 @@
 -- Seznam tvoru (den 5): 10 druhu, elementy, sila, vydelek.
 -- Zakladni 4 druhy se kupuji jako vajicka, 6 krizencu vznikne krizenim.
 local Config = require(script.Parent.Config)
+local Trenink = require(script.Parent.Trenink)
 
 export type Element = "Ohen" | "Voda" | "Zeme" | "Vzduch"
 
@@ -70,8 +71,8 @@ end
 Druhy.MIN_CENA = minimum
 
 -- Zlato za minutu pro tvora na danem levelu
-function Druhy.prijem(druh: Druh, level: number): number
-	return math.floor(druh.prijem * (1 + (level - 1) * 0.5))
+function Druhy.prijem(druh: Druh, level: number, trenink: Trenink.Stupne?): number
+	return Trenink.pridat(druh.prijem * (1 + (level - 1) * 0.5), trenink, "zlato")
 end
 
 -- Kolik XP je potreba z daneho levelu na dalsi

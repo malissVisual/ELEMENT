@@ -15,6 +15,7 @@ local Budova = require(ReplicatedStorage.Shared.Dojo)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local KartaUtoku = require(script.Parent.Parent.KartaUtoku)
 local Obrazky = require(script.Parent.Parent.Obrazky)
@@ -32,7 +33,7 @@ local Zvuky = require(script.Parent.Zvuky)
 
 local Dojo = {}
 
-type Tvor = { id: number, druh: string, level: number, xp: number, utoky: { [string]: number }?, sloty: { string }? }
+type Tvor = { id: number, druh: string, level: number, xp: number, utoky: { [string]: number }?, sloty: { string }?, trenink: Trenink.Stupne? }
 type Stav = { tvorove: { Tvor }, jidlo: number }
 
 local hrac = Players.LocalPlayer
@@ -290,8 +291,8 @@ local function postavit()
 
 	-- Cisla utoku: ted, a kdyz ho hrac umi a jde vylepsit, i po vylepseni
 	local function kreslitCisla(id: string, u: Utoky.Utok?, tvor: Tvor, druh: Druhy.Druh, ma: number, dalsi: boolean)
-		local ted = UkazkaUtoku.cisla(id, druh, tvor.level, math.max(ma, 1))
-		local pak = if dalsi then UkazkaUtoku.cisla(id, druh, tvor.level, ma + 1) else nil
+		local ted = UkazkaUtoku.cisla(id, druh, tvor.level, math.max(ma, 1), tvor.trenink)
+		local pak = if dalsi then UkazkaUtoku.cisla(id, druh, tvor.level, ma + 1, tvor.trenink) else nil
 		local pouzito = 0
 		local function radek(nazev: string, a: number, b: number?, format: (n: number) -> string)
 			pouzito += 1
@@ -432,12 +433,12 @@ local function postavit()
 			jmeno.Text = `{druh.jmeno}  Lv {tvor.level}`
 			kreslitDetail(tvor, druh)
 			local uroven = math.max((tvor.utoky or {})[vybranyUtok] or 1, 1)
-			local klic = `{tvor.id}:{tvor.druh}:{tvor.level}:{vybranyUtok}:{uroven}`
+			local klic = `{tvor.id}:{tvor.druh}:{tvor.level}:{vybranyUtok}:{uroven}:{Trenink.stupen(tvor.trenink, "sila")}:{Trenink.stupen(tvor.trenink, "zivoty")}`
 			if klic ~= predvadi then
 				predvadi = klic
 				local barva = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
 				Scenka.prechod(jeviste, barva:Lerp(Styl.INK, 0.35), barva:Lerp(BILA, 0.45))
-				ukazka.ukaz(tvor.druh, Druhy.faze(tvor.level), tvor.level, vybranyUtok, uroven)
+				ukazka.ukaz(tvor.druh, Druhy.faze(tvor.level), tvor.level, vybranyUtok, uroven, tvor.trenink)
 			end
 		elseif predvadi ~= "" then
 			predvadi = ""

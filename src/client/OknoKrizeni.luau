@@ -14,6 +14,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Ruiny = require(ReplicatedStorage.Shared.Ruiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
@@ -639,7 +640,11 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 				polozVejce("?")
 			end
 			local dost = mam >= Boj.CENA_KRIZENI
-			if oba and not dost then
+			local chovna = s.chovna :: any
+			local hotova = Stavenist.slouzi(chovna) -- dokud na chovne pracuje stavebnik, server krizeni nezacne
+			if not hotova then
+				rada.Text = Texty.STAVBA_UI.stavi(Stavenist.zbyva(chovna.stavi, workspace:GetServerTimeNow()))
+			elseif oba and not dost then
 				rada.Text = Texty.KRIZENI_MALO_ZLATA
 			elseif oba and #moznosti > 0 then
 				local od, po = math.huge, 0
@@ -650,12 +655,12 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			else
 				rada.Text = if a or b then Texty.KRIZENI_JESTE_JEDEN else Texty.KRIZENI_VYBER
 			end
-			rada.TextColor3 = if oba and not dost then Styl.CHYBI else Styl.KREM;
+			rada.TextColor3 = if hotova and oba and not dost then Styl.CHYBI else Styl.KREM;
 			(akce.znak :: Frame).Visible = true
 			Obrazky.nastav(akce.znak :: Frame, "Zlato")
 			akce.napis.Text = `{Texty.OKNO_KRIZENI}  {Boj.CENA_KRIZENI}`
 			akce.napis.TextSize = 24
-			Styl.zapnout(akce, oba and dost, Styl.ZELENA)
+			Styl.zapnout(akce, oba and dost and hotova, Styl.ZELENA)
 		elseif rezim == "ceka" then
 			if cele then
 				polozVejce("?")

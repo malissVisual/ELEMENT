@@ -9,7 +9,9 @@ local RunService = game:GetService("RunService")
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local CestaPribehu = require(script.Parent.Controllers.CestaPribehu)
 local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
@@ -24,7 +26,7 @@ export type Stav = {
 	arenaZdarma: boolean?,
 	patro: number,
 	kral: number?,
-	tvorove: { { id: number, druh: string, level: number, utoky: { [string]: number }?, sloty: { string }? } },
+	tvorove: { { id: number, druh: string, level: number, utoky: { [string]: number }?, sloty: { string }?, trenink: Trenink.Stupne? } },
 	dojo: unknown, -- Training Dojo (nil = nestoji)
 }
 type Karta = { b: TextButton, obtah: UIStroke, druh: Druhy.Druh, tvor: number }
@@ -274,7 +276,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		for _, tvor in s.tvorove do
 			local druh = Druhy.najit(tvor.druh)
 			if druh and druhSoupere then
-				local b = Boj.bojovnik(druh, tvor.level)
+				local b = Boj.bojovnik(druh, tvor.level, nil, tvor.trenink)
 				local muj = Boj.nasobekElementu(druh.elementy, druhSoupere.elementy)
 				local jeho = Boj.nasobekElementu(druhSoupere.elementy, druh.elementy)
 				table.insert(rada, { id = tvor.id, druh = druh, level = tvor.level, bojovnik = b, pomer = muj / jeho, sance = b.sila * math.max(muj, 1) * b.maxZivoty / jeho })
@@ -350,7 +352,10 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			k.obtah.Thickness = if vybrana then 3 else 2
 		end
 
-		Styl.zapnout(bojovat, moje ~= nil, Styl.ZELENA)
+		-- Dokud na arene pracuje stavbar, server souboj nezacne
+		local hotova = Stavenist.slouzi(s.arena :: any)
+		bojovat.napis.Text = if hotova then Texty.BOJOVAT else Texty.STAVENISTE.stavi
+		Styl.zapnout(bojovat, moje ~= nil and hotova, Styl.ZELENA)
 		moje_.Visible = moje ~= nil
 		if moje then
 			mojeJmeno.Text = Texty.level(moje.druh.jmeno, moje.level)
@@ -367,7 +372,8 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	end
 
 	prst(bojovat.t, function()
-		if vybrany ~= 0 then
+		local s = dejStav()
+		if vybrany ~= 0 and s and Stavenist.slouzi(s.arena :: any) then
 			bojuje = vybrany
 			Sit.zprava("SoubojStart"):FireServer(vybrany)
 		end

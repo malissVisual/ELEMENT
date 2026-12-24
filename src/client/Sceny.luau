@@ -38,6 +38,12 @@ function Sceny.hladce(u: number): number
 	return u * u * (3 - 2 * u)
 end
 
+-- Jeste jemnejsi rozjezd a dojezd nez `hladce`: ani zrychleni nikde neskoci (dlouhe navraty kamery)
+function Sceny.jemne(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * u * (u * (u * 6 - 15) + 10)
+end
+
 -- Prestreli cil a vrati se
 function Sceny.pruzne(u: number): number
 	u = math.clamp(u, 0, 1)
@@ -191,7 +197,10 @@ function Sceny.preskoceni(jmeno: string, naKlik: () -> ()): ScreenGui?
 	rada.Size = UDim2.new(0.6, 0, 0, 26)
 	rada.FontFace = Sceny.FONT
 	rada.TextScaled = true
-	rada.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then Texty.PRESKOCIT_KLEP else Texty.PRESKOCIT_KLIK
+	local vstup = UserInputService.PreferredInput
+	rada.Text = if vstup == Enum.PreferredInput.Touch then Texty.PRESKOCIT_KLEP
+		elseif vstup == Enum.PreferredInput.Gamepad then Texty.PRESKOCIT_OVLADAC
+		else Texty.PRESKOCIT_KLIK
 	rada.TextColor3 = Sceny.BILA
 	rada.TextTransparency = 0.15
 	rada.TextStrokeColor3 = Sceny.TMAVA
@@ -211,8 +220,14 @@ local JMENO_FILMU = "Film"
 local PRUH = 0.085 -- vyska tmaveho pruhu (dil vysky obrazovky)
 local NAVRAT = 0.45
 local NAVRAT_PRESKOK = 0.22
+local NAVRAT_PRESKOK_NEJVIC = 0.6
+local NAVRAT_RYCHLE = 220 -- studu za sekundu: z daleka se po preskoceni vraci o neco dele, at kamera neskoci
 local KLID = 0.6 -- tak dlouho po zacatku se klepnuti nepocita
+local KLAVESY: { [Enum.KeyCode]: boolean } = { [Enum.KeyCode.Return] = true, [Enum.KeyCode.ButtonB] = true }
+-- Skok preskoci jen film, ktery si o to rekne (prilet). U jinych by ho zrusil hrac, ktery si zrovna poskakuje.
+local SKOK: { [Enum.KeyCode]: boolean } = { [Enum.KeyCode.Space] = true, [Enum.KeyCode.ButtonA] = true }
 local DALEKY_POSUN = 70 -- kdyz se postava behem filmu presunula dal, vraci se kamera za jeji zada
+local PLYNULE = 0.2 -- jak rychle se krok casu plynuleho filmu prizpusobi skutecnym snimkum
 
 -- Vrstvy, ktere si Enabled prepinaji samy (nebo je kresli Roblox): film na ne nesaha
 local VLASTNI: { [string]: boolean } = {
@@ -224,6 +239,7 @@ local VLASTNI: { [string]: boolean } = {
 	BlackwakeHUD = true,
 	DojoScene = true,
 	FightBar = true,
+	IntroCover = true, -- uvodni zed (client/Uvod), pod ni prilet zacina
 	TouchGui = true,
 }
 
@@ -236,6 +252,10 @@ export type Popis = {
 	najezd: number?, -- jak dlouho kamera najizdi z pohledu hrace
 	ostrost: number?, -- polomer ostreho mista ve studech, za nim se obraz jemne rozmaze
 	vratitOkno: boolean?, -- po filmu znovu otevrit okno, ze ktereho hrac prisel
+	navrat: number?, -- jak dlouho se kamera na konci vraci k hraci (bez udani NAVRAT)
+	plynule: boolean?, -- jeden dlouhy snimek posune cas jen o kousek: kamera radsi zpomali, nez by poskocila
+	skokPreskoci: boolean?, -- film preskoci i mezernik a A na ovladaci
+	smiPreskocit: (() -> boolean)?, -- false = klepnuti a klavesy se zatim nepocitaji
 	zaber: (t: number, dt: number) -> (CFrame?, number?, Vector3?), -- pohled, zorne pole, na co ostrit; nil = konec
 	konec: ((preskoceno: boolean) -> ())?, -- zavola se prave jednou, jeste nez se kamera vrati
 }
@@ -256,6 +276,7 @@ export type Film = {
 	posledniFov: number,
 	navrat: number?,
 	navratTrva: number,
+	dt: number, -- vyhlazeny krok casu (jen plynule)
 	otres: number,
 	ostreni: DepthOfFieldEffect?,
 	cisla: { { napis: TextLabel, od: number, na: number, kdy: number } },
@@ -316,6 +337,35 @@ function Sceny.beziFilm(): boolean
 	return film ~= nil
 end
 
+-- Jak daleko a na co ma hrac kameru nastavenou. Vychozi kamera Robloxu si priblizeni pamatuje sama a po scene
+-- na nej hned skoci, proto se film musi vratit presne tam. Cte se jen, kdyz kameru drzi hrac.
+local oddaleni = 22
+local ohnisko = Vector3.new(0, 1.5, 0) -- na co se kamera diva vzhledem ke korenu postavy
+local pusteno = 0 -- kdy film naposled vratil kameru: hned potom v ni jeste zbyvaji jeho cisla
+local function zapamatovat()
+	local kamera = workspace.CurrentCamera
+	local dil = koren(hrac.Character)
+	if film or os.clock() - pusteno < 0.1 or not kamera or not dil or kamera.CameraType ~= Enum.CameraType.Custom then
+		return
+	end
+	local nad = kamera.Focus.Position - dil.Position
+	if nad.Magnitude < 6 then -- jinak se kamera diva na nekoho jineho (sledovani mazlicka)
+		ohnisko = nad
+		oddaleni = math.clamp((kamera.CFrame.Position - kamera.Focus.Position).Magnitude, 0.5, 100)
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		zapamatovat()
+	end
+end)
+
+local function zaPostavou(dil: BasePart, smer: Vector3): CFrame
+	local kam = dil.Position + ohnisko
+	return CFrame.lookAt(kam - smer * oddaleni, kam)
+end
+
 -- Pohled zpatky u postavy: tam, kde kamera byla, jen posunuta o to, co postava mezitim usla
 local function pohledDomu(f: Film): CFrame
 	local dil = koren(hrac.Character)
@@ -328,8 +378,7 @@ local function pohledDomu(f: Film): CFrame
 	end
 	local vpred = dil.CFrame.LookVector * Vector3.new(1, 0, 1)
 	vpred = if vpred.Magnitude > 0.05 then vpred.Unit else Vector3.zAxis
-	local hlava = dil.Position + Vector3.new(0, 1.5, 0)
-	return CFrame.lookAt(hlava - vpred * 20 + Vector3.new(0, 9, 0), hlava)
+	return zaPostavou(dil, (vpred * 20 - Vector3.new(0, 9, 0)).Unit)
 end
 
 local function skoncit(f: Film, preskoceno: boolean)
@@ -365,6 +414,7 @@ local function uvolnit(f: Film)
 		f.ostreni:Destroy()
 	end
 	Sceny.vratitKameru()
+	pusteno = os.clock()
 	skoncit(f, true)
 end
 
@@ -439,7 +489,12 @@ local function zacitNavrat(f: Film, preskoceno: boolean)
 	end
 	f.bezi = false
 	f.navrat = 0
-	f.navratTrva = if preskoceno then NAVRAT_PRESKOK else NAVRAT
+	if preskoceno then
+		local daleko = (pohledDomu(f).Position - f.posledni.Position).Magnitude
+		f.navratTrva = math.clamp(daleko / NAVRAT_RYCHLE, NAVRAT_PRESKOK, NAVRAT_PRESKOK_NEJVIC)
+	else
+		f.navratTrva = f.p.navrat or NAVRAT
+	end
 	Sceny.skrytTitulek(f)
 	for i, pruh in f.pruhy do
 		TweenService:Create(pruh, TweenInfo.new(f.navratTrva, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
@@ -471,6 +526,20 @@ local function krokFilmu(f: Film, dt: number)
 	local hud = vrstva("Hud")
 	if hud and hud.Enabled then
 		hud.Enabled = false
+	end
+	if GuiService.TouchControlsEnabled then
+		GuiService.TouchControlsEnabled = false -- Build se behem lihnuti zavrel a joystick vratil
+	end
+	if not f.bylaVolna and postava and kamera.CameraType == Enum.CameraType.Custom then
+		-- Film zacal pri stavbe z nadhledu a Build kameru mezitim pustil: domu vede uz pohled hrace
+		local dil, smer = koren(postava), kamera.CFrame.LookVector
+		if dil and math.abs(smer.Y) < 0.9 then -- pohled kolmo dolu je jeste z Build, ten nechceme
+			f.odkud, f.korenOd, f.bylaVolna = zaPostavou(dil, smer), dil.Position, true
+		end
+	end
+	if f.p.plynule then
+		f.dt += (math.min(dt, 1 / 15) - f.dt) * PLYNULE
+		dt = f.dt
 	end
 	dt = math.min(dt, 0.1) * (if f.p.atribut then Sceny.rychlost(f.p.atribut) else 1)
 	f.t += dt
@@ -516,8 +585,8 @@ local function krokFilmu(f: Film, dt: number)
 		-- Navrat bezi skutecnym casem i pri zpomaleni ve Studiu
 		local n = (f.navrat or 0) + math.max(dt, 1 / 240)
 		f.navrat = n
-		local u = Sceny.hladce(n / f.navratTrva)
-		if u >= 1 then
+		local u = if f.p.navrat then Sceny.jemne(n / f.navratTrva) else Sceny.hladce(n / f.navratTrva)
+		if n >= f.navratTrva then
 			kamera.CFrame = pohledDomu(f)
 			uvolnit(f)
 			return
@@ -555,6 +624,7 @@ function Sceny.film(p: Popis): Film?
 	if not p.vynutit and not Sceny.muzeFilm(p.vaha) then
 		return nil
 	end
+	zapamatovat()
 	local odkud, korenOd, volna = kamera.CFrame, nil :: Vector3?, kamera.CameraType == Enum.CameraType.Custom
 	local dil = koren(hrac.Character)
 	korenOd = if dil then dil.Position else nil
@@ -566,11 +636,14 @@ function Sceny.film(p: Popis): Film?
 	end
 
 	local f: Film
-	local gui = Sceny.preskoceni(p.jmeno, function()
-		-- Klepnuti, ktere jeste patrilo tlacitku pred scenou (rychle krmeni), scenu nepreskoci
-		if f.t > KLID then
+	-- Klepnuti, ktere jeste patrilo tlacitku pred scenou (rychle krmeni), scenu nepreskoci
+	local function preskocit(klid: number)
+		if f.t > klid and (not p.smiPreskocit or p.smiPreskocit()) then
 			zacitNavrat(f, true)
 		end
+	end
+	local gui = Sceny.preskoceni(p.jmeno, function()
+		preskocit(KLID)
 	end)
 	if not gui then
 		return nil
@@ -628,6 +701,7 @@ function Sceny.film(p: Popis): Film?
 		posledniFov = fovOd,
 		navrat = nil,
 		navratTrva = NAVRAT,
+		dt = 1 / 60,
 		otres = 0,
 		ostreni = nil,
 		cisla = {},
@@ -636,6 +710,14 @@ function Sceny.film(p: Popis): Film?
 		uklid = {},
 	}
 	film = f
+	local klavesy = UserInputService.InputBegan:Connect(function(vstup: InputObject)
+		if (KLAVESY[vstup.KeyCode] or (p.skokPreskoci and SKOK[vstup.KeyCode])) and not UserInputService:GetFocusedTextBox() then
+			preskocit(KLID)
+		end
+	end)
+	table.insert(f.uklid, function()
+		klavesy:Disconnect()
+	end)
 	local ok, chyba = pcall(schovat, f, plocha)
 	if not ok then
 		warn("[Sceny]", chyba)
@@ -652,6 +734,7 @@ function Sceny.film(p: Popis): Film?
 		ostreni.Parent = kamera
 		f.ostreni = ostreni
 	end
+	kamera.CameraType = Enum.CameraType.Scriptable -- hned: do prvniho snimku filmu s ni nikdo nepohne
 	-- Za kamerou hry i za Stavbou (Camera + 1)
 	RunService:BindToRenderStep(JMENO_FILMU, Enum.RenderPriority.Camera.Value + 3, function(dt: number)
 		if film ~= f then
@@ -806,6 +889,64 @@ function Sceny.poCeste(body: { Vector3 }, u: number): Vector3
 	local p3 = body[math.min(i + 3, #body)]
 	local v2, v3 = v * v, v * v * v
 	return 0.5 * ((2 * p1) + (p2 - p0) * v + (2 * p0 - 5 * p1 + 4 * p2 - p3) * v2 + (3 * p1 - p0 - 3 * p2 + p3) * v3)
+end
+
+-- Klidna krivka pro let kamery (kubicky B-spline): na rozdil od `poCeste` body jen priblizne sleduje, zato nema
+-- roh ani skok ve zrychleni. Zacina a konci presne v krajnich bodech a v obou se sama rozjede a zastavi.
+-- u = 0 az 1. Hodi se na to, kam se kamera diva; pro drahu kamery je `draha`.
+function Sceny.krivka(body: { Vector3 }, u: number): Vector3
+	local n = #body
+	local useku = n + 1
+	local kde = math.clamp(u, 0, 1) * useku
+	local i = math.min(math.floor(kde), useku - 1)
+	local v = kde - i
+	local p0 = body[math.clamp(i - 1, 1, n)]
+	local p1 = body[math.clamp(i, 1, n)]
+	local p2 = body[math.clamp(i + 1, 1, n)]
+	local p3 = body[math.clamp(i + 2, 1, n)]
+	local w = 1 - v
+	local v2, v3 = v * v, v * v * v
+	return (p0 * (w * w * w) + p1 * (3 * v3 - 6 * v2 + 4) + p2 * (-3 * v3 + 3 * v2 + 3 * v + 1) + p3 * v3) / 6
+end
+
+local VZORKU = 96
+-- Tataz krivka merena delkou: podil 0,5 je pulka cesty. Kdyz podil roste rovnomerne, kamera leti stale stejne rychle.
+-- Vraci funkci pro kazdy snimek; delky si spocita jednou predem.
+function Sceny.draha(body: { Vector3 }): (podil: number) -> Vector3
+	local delky = table.create(VZORKU + 1, 0)
+	local minuly = Sceny.krivka(body, 0)
+	for i = 1, VZORKU do
+		local bod = Sceny.krivka(body, i / VZORKU)
+		delky[i + 1] = delky[i] + (bod - minuly).Magnitude
+		minuly = bod
+	end
+	local usek = 1 -- cas jde dopredu, hleda se od minuleho mista
+	return function(podil: number): Vector3
+		local kde = math.clamp(podil, 0, 1) * delky[VZORKU + 1]
+		while usek > 1 and delky[usek] > kde do
+			usek -= 1
+		end
+		while usek < VZORKU and delky[usek + 1] < kde do
+			usek += 1
+		end
+		local delka = delky[usek + 1] - delky[usek]
+		local v = if delka > 1e-6 then (kde - delky[usek]) / delka else 0
+		return Sceny.krivka(body, (usek - 1 + v) / VZORKU)
+	end
+end
+
+-- Jaky podil cesty je za sebou v case t: plynuly rozjezd (sekundy), stala rychlost, plynuly dojezd
+function Sceny.jizda(t: number, trva: number, rozjezd: number, dojezd: number): number
+	local function rampa(x: number): number -- plocha pod smoothstepem, cela rampa ma 1/2
+		x = math.clamp(x, 0, 1)
+		return x * x * x - x * x * x * x / 2
+	end
+	t = math.clamp(t, 0, trva)
+	local ujel = rozjezd * rampa(t / rozjezd) + math.max(0, math.min(t, trva - dojezd) - rozjezd)
+	if t > trva - dojezd then
+		ujel += dojezd * (0.5 - rampa((trva - t) / dojezd))
+	end
+	return ujel / (trva - (rozjezd + dojezd) / 2)
 end
 
 return Sceny

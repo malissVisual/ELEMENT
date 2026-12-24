@@ -1,6 +1,7 @@
 --!strict
 -- Zivot sveta (zadani autora 20. 12.: vizualni stranka). Drobny pohyb, ktery dela ostrov zivym:
 -- motyli u kvetin, racci krouzici nad ostrovem, kde hrac stoji, a obcas rybka, ktera vyskoci z more u brehu.
+-- Vecer motyli a racci zmizi a rano se vrati (Controllers/DenNoc), v noci zustava rybka.
 -- Vsechno je jen na pohled a jen u tohoto hrace: dily vznikaji na klientovi, s nicim nekoliduji,
 -- nic se neposila na server a nic se necte ze vstupu.
 --
@@ -13,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local DenNoc = require(script.Parent.DenNoc)
 
 local Zivot = {}
 
@@ -100,6 +102,7 @@ local ryba: Ryba? = nil
 local dalsiRyba = 0
 local odPrehledu = PREHLED
 local bezi = false
+local spi = 0 -- 1 = noc, motyli a racci nejsou videt
 
 local function hladce(t: number): number
 	local u = math.clamp(t, 0, 1)
@@ -251,7 +254,7 @@ local function osaditMotyly()
 			table.remove(motyli, i)
 		end
 	end
-	local chybi = math.min(2, math.min(MOTYLU, #kvety) - #motyli)
+	local chybi = if spi > 0 then 0 else math.min(2, math.min(MOTYLU, #kvety) - #motyli)
 	for _ = 1, chybi do
 		local zdroj = if #kvetyBlizko > 0 and nahoda:NextNumber() < 0.75 then kvetyBlizko else kvety
 		table.insert(motyli, novyMotyl(zdroj[nahoda:NextInteger(1, #zdroj)]))
@@ -262,7 +265,7 @@ local function pohnoutMotyly(dt: number, ted: number, oko: Vector3)
 	for i = #motyli, 1, -1 do
 		local m = motyli[i]
 		local kvet = m.kvet
-		if kvet.Parent == nil or (m.misto - oko).Magnitude > DOHLED then
+		if spi >= 1 or kvet.Parent == nil or (m.misto - oko).Magnitude > DOHLED then
 			zrusitMotyla(m)
 			table.remove(motyli, i)
 			continue
@@ -302,8 +305,8 @@ local function pohnoutMotyly(dt: number, ted: number, oko: Vector3)
 		m.telo.CFrame = zaklad
 		m.leve.CFrame = zaklad * CFrame.new(-0.1, 0.06, 0) * CFrame.Angles(0, 0, -mavnuti) * CFrame.new(-0.4, 0, 0)
 		m.prave.CFrame = zaklad * CFrame.new(0.1, 0.06, 0) * CFrame.Angles(0, 0, mavnuti) * CFrame.new(0.4, 0, 0)
-		if not m.videt then
-			local pruhlednost = math.max(0, 1 - m.vek / 0.6)
+		if not m.videt or spi > 0 then
+			local pruhlednost = math.max(0, 1 - m.vek / 0.6, spi)
 			m.telo.Transparency = pruhlednost
 			m.leve.Transparency = pruhlednost
 			m.prave.Transparency = pruhlednost
@@ -346,8 +349,8 @@ end
 
 local function pohnoutRacky(dt: number, ted: number, oko: Vector3, kde: Vector3)
 	local o = ostrov
-	if not o then
-		-- Hrac neni u zadneho ostrova (pristav, more) nebo ostrov zmizel
+	if not o or spi >= 1 then
+		-- Hrac neni u zadneho ostrova (pristav, more), ostrov zmizel nebo je noc
 		if #racci > 0 then
 			zrusitRacky()
 		end
@@ -389,7 +392,7 @@ local function pohnoutRacky(dt: number, ted: number, oko: Vector3, kde: Vector3)
 		r.prave.CFrame = zaklad * CFrame.new(0.4, 0.1, 0) * CFrame.Angles(0, 0, mavnuti) * CFrame.new(1.3, 0, 0)
 		-- U hranice dohledu se rozplyne, po objeveni se rozsviti
 		local pruhlednost = math.clamp(((misto - oko).Magnitude - (DOHLED - 20)) / 20, 0, 1)
-		pruhlednost = math.max(pruhlednost, math.clamp(1 - r.vek / 1.2, 0, 1))
+		pruhlednost = math.max(pruhlednost, math.clamp(1 - r.vek / 1.2, 0, 1), spi)
 		local skok = (pruhlednost == 0 or pruhlednost == 1) and pruhlednost ~= r.pruhlednost
 		if skok or math.abs(pruhlednost - r.pruhlednost) > 0.02 then
 			r.pruhlednost = pruhlednost
@@ -554,6 +557,7 @@ local function krok(dt: number)
 	local ted = os.clock()
 	local oko = kamera.CFrame.Position
 	local kde = (koren :: BasePart).Position
+	spi = hladce((DenNoc.noc() - 0.25) / 0.5)
 	odPrehledu += krat
 	if odPrehledu >= PREHLED then
 		odPrehledu = 0

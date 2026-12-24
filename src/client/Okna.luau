@@ -148,6 +148,7 @@ function Okna.volno(): boolean
 		and kamera ~= nil and kamera.CameraType == Enum.CameraType.Custom
 		and hrac:GetAttribute("VPristavu") ~= true and hrac:GetAttribute("OnCourse") ~= true
 		and typeof(hrac:GetAttribute("PanelVybehu")) ~= "Rect"
+		and hrac:GetAttribute("Prilet") == nil -- uvodni zed a prilet (client/Uvod)
 end
 
 function Okna.poZmene(f: (jmeno: string?) -> ())

@@ -3,9 +3,9 @@
 --   Golden Hour     nizke zlate slunce, zlaty prach ze zeme a trpyt nad vybehy
 --   Growth Spurt    (klic "rainbow") jen osete farmy jemne jiskri. Obri duhu a barevne kapky autor 24. 12. zrusil.
 --   Shooting Stars  soumrak, meteory a hvezdy, ktere dopadnou na ostrovy (posila Systems/PocasiSveta)
+-- Oblohu a barvu svetla ridi Controllers/Nalada (Nalada.pocasi), tady jsou jen veci ve svete a stitek.
 -- Mimo udalost nebezi nic po snimcich, jen jednou za 0,25 s kontrola rozvrhu.
 local Debris = game:GetService("Debris")
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,6 +18,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Pruhy = require(script.Parent.Parent.Pruhy)
 local Styl = require(script.Parent.Parent.Styl)
+local Nalada = require(script.Parent.Nalada)
 
 local PocasiSveta = {}
 local hrac = Players.LocalPlayer
@@ -25,12 +26,8 @@ local rgb = Color3.fromRGB
 local nahoda = Random.new()
 local BILA = Color3.new(1, 1, 1)
 
-type Vzhled = { hodiny: number, odstin: Color3, jas: number, sytost: number, barva: Color3 }
-local VZHLED: { [string]: Vzhled } = {
-	golden = { hodiny = 17.2, odstin = rgb(255, 226, 170), jas = 0.03, sytost = 0.12, barva = rgb(255, 210, 80) },
-	rainbow = { hodiny = 13, odstin = rgb(246, 255, 238), jas = 0, sytost = 0.04, barva = rgb(150, 232, 130) },
-	stars = { hodiny = 18.7, odstin = rgb(196, 206, 255), jas = 0.04, sytost = 0.05, barva = rgb(190, 170, 255) },
-}
+-- Barva nadpisu na stitku
+local BARVY: { [string]: Color3 } = { golden = rgb(255, 210, 80), rainbow = rgb(150, 232, 130), stars = rgb(190, 170, 255) }
 
 local function dil(jmeno: string, velikost: Vector3): Part
 	local p = Instance.new("Part")
@@ -103,20 +100,12 @@ end
 
 -- Spusti vzhled jedne udalosti, vraci funkci, ktera ho uklidi
 local function spustit(druh: string): () -> ()
-	local v = VZHLED[druh]
 	local slozka = Instance.new("Folder")
 	slozka.Name = "WorldWeather"
 	slozka.Parent = workspace
 	local spojeni: { RBXScriptConnection } = {}
 
-	-- Nebe: jen dve veci, ktere se na konci vrati. Nebe.luau na serveru je nastavuje jednou pri startu.
-	local puvodniHodiny = Lighting.ClockTime
-	local odstin = Instance.new("ColorCorrectionEffect")
-	odstin.Name = "WorldWeather"
-	odstin.Parent = Lighting
-	local pomalu = TweenInfo.new(4, Enum.EasingStyle.Sine)
-	TweenService:Create(Lighting, pomalu, { ClockTime = v.hodiny }):Play()
-	TweenService:Create(odstin, pomalu, { TintColor = v.odstin, Brightness = v.jas, Saturation = v.sytost }):Play()
+	Nalada.pocasi(druh)
 
 	-- Deska u zeme pro zlaty prach
 	local zem = dil("Ground", Vector3.new(50, 0.2, 50))
@@ -275,9 +264,7 @@ local function spustit(druh: string): () -> ()
 			s:Disconnect()
 		end
 		slozka:Destroy()
-		TweenService:Create(Lighting, pomalu, { ClockTime = puvodniHodiny }):Play()
-		TweenService:Create(odstin, pomalu, { TintColor = BILA, Brightness = 0, Saturation = 0 }):Play()
-		Debris:AddItem(odstin, 4.2)
+		Nalada.pocasi(nil)
 	end
 end
 
@@ -301,7 +288,7 @@ function PocasiSveta.start()
 		local text = Texty.POCASI[druh]
 		ram.Size = if velky then UDim2.fromOffset(360, 66) else UDim2.fromOffset(230, 32)
 		nadpis.Size = UDim2.fromOffset(if velky then 340 else 210, if velky then 32 else 24)
-		nadpis.TextColor3 = VZHLED[druh].barva
+		nadpis.TextColor3 = BARVY[druh]
 		nadpis.Text = `{text.jmeno}  {Lov.clock(zbyva)}`
 		popis.Text = text.popis
 		popis.Visible = velky
@@ -318,7 +305,6 @@ function PocasiSveta.start()
 			if uklid then
 				uklid()
 				uklid = nil
-				task.wait(4.2) -- nebe se nejdriv vrati, az pak se smi zmenit znovu
 			end
 			if s then
 				uklid = spustit(s.druh)

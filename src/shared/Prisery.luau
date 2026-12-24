@@ -254,8 +254,8 @@ end
 
 -- Kde prisera vyleze: pred jeskyni v hore, kdyz k ni hrac nema daleko, jinak ze zeme kus od nej.
 -- jina = mista ostatnich ve vlne. nil = ostrov je plny.
-local JESKYNE = (Hora.ram(CFrame.identity) * CFrame.new(0, 0, -9)).Position
-Prisery.OD_JESKYNE = 70
+local JESKYNE = (Hora.ram(CFrame.identity) * CFrame.new(0, 0, -11)).Position
+Prisery.OD_JESKYNE = 55 -- hora stoji od 24. 12. na ostrove: z vetsi dalky by prisery sly k hraci moc dlouho
 function Prisery.vylez(prekazky: { Prekazka }, hx: number, hz: number, r: number, jina: { Telo }, nahoda: Random): (number?, number?)
 	local function jde(x: number, z: number): boolean
 		if not Prisery.volno(prekazky, x, z, r + 0.4) then

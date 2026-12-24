@@ -20,6 +20,8 @@ local Ostrovy = require(script.Parent.Ostrovy)
 local Passy = require(script.Parent.Passy)
 local Ukoly = require(script.Parent.Ukoly)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
+local Staveniste = require(ReplicatedStorage.Shared.Staveniste)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 
 local Tvorove = {}
@@ -37,7 +39,7 @@ local function prijmy(data: Data.DataHrace): { [number]: number }
 	for _, tvor in data.tvorove do
 		local druh = Druhy.najit(tvor.druh)
 		if druh and tvor.domov > 0 then
-			podle[tvor.domov] = (podle[tvor.domov] or 0) + Druhy.prijem(druh, tvor.level) / 60
+			podle[tvor.domov] = (podle[tvor.domov] or 0) + Druhy.prijem(druh, tvor.level, tvor.trenink) / 60
 		end
 	end
 	return podle
@@ -117,6 +119,7 @@ end
 
 -- Smi hrac dostat dalsi vejce druhu `druh`? Potrebuje volne hnizdo a misto v habitatu jeho zivlu,
 -- ktere uz neceka na jine vejce z hnizd. Hrac bez habitatu smi vzdy: prvni habitat je zdarma.
+-- Pocita se i habitat, ktery se teprve stavi: nez se vejce vylihne, byva hotovy (a jinak na nej vejce pocka).
 -- staciHnizdo = true: staci volne hnizdo (odmena z veze), habitat si hrac postavi pozdeji.
 function Tvorove.muzeVejce(hrac: Player, data: Data.DataHrace, druh: Druhy.Druh, staciHnizdo: boolean?): boolean
 	if not volnaLihen(hrac, data) then
@@ -214,7 +217,7 @@ local function poslatStav(hrac: Player)
 	for i, h in data.habitaty do
 		local prijem = podle[h.id] or 0
 		celkem += prijem * pocasi
-		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, puvodni = h.puvodni, o = h.o, x = h.x, z = h.z, r = h.r, zlato = h.zlato, prijem = prijem * pocasi, strop = strop(prijem, h.uroven) }
+		habitaty[i] = { id = h.id, element = h.element, uroven = h.uroven, puvodni = h.puvodni, o = h.o, x = h.x, z = h.z, r = h.r, zlato = h.zlato, prijem = prijem * pocasi, strop = strop(prijem, h.uroven), stavi = h.stavi }
 	end
 	local farma = {}
 	for i, pole in data.farma do
@@ -245,6 +248,7 @@ local function poslatStav(hrac: Player)
 		hrad = data.hrad,
 		hnizdo = data.hnizdo,
 		gemy = data.gemy,
+		krystaly = data.krystaly,
 		nasbirano = data.nasbirano,
 		prijem = celkem,
 		jidlo = data.jidlo,
@@ -568,6 +572,7 @@ local function obnovitOstrov(hrac: Player)
 						postavitTvora(tvor, druh, stara * CFrame.new(mista[i] or Vector3.zero), minuly)
 					end
 				end
+				Staveniste.oznacit(minuly, h.stavi) -- zacatek rekonstrukce a konec stavby: model zustava
 				continue
 			end
 			minuly:Destroy()
@@ -576,6 +581,7 @@ local function obnovitOstrov(hrac: Player)
 		slozka.Name = jmeno
 		slozka:SetAttribute("Podpis", podpis)
 		slozka:SetAttribute("Id", h.id)
+		Staveniste.oznacit(slozka, h.stavi)
 		local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z, h.r)
 		local podlaha = Krajina.habitat(slozka, misto, h, Texty.habitat(Druhy.JMENA_ELEMENTU[h.element :: Druhy.Element], #doma, Stavby.kapacita(h.uroven)))
 		local mista = Stavby.mistaTvoru(#doma, h)
@@ -661,7 +667,7 @@ local function vylihnout(hrac: Player, cislo: unknown, ktera: unknown)
 	end
 	local h = najitHabitat(data, cislo)
 	local druh = Druhy.najit(lihen.druh)
-	if not h or not druh or not Stavby.muzeBydlet(druh, h.element) or Data.obyvatel(data, h.id) >= Stavby.kapacita(h.uroven) then
+	if not h or not druh or not Stavenist.slouzi(h) or not Stavby.muzeBydlet(druh, h.element) or Data.obyvatel(data, h.id) >= Stavby.kapacita(h.uroven) then
 		return
 	end
 	usadit(data)
@@ -731,7 +737,7 @@ end
 local function presadit(hrac: Player, idTvora: unknown, idHabitatu: unknown)
 	local data = prijmout(hrac)
 	local h = data and najitHabitat(data, idHabitatu)
-	if not data or not h or typeof(idTvora) ~= "number" then
+	if not data or not h or not Stavenist.slouzi(h) or typeof(idTvora) ~= "number" then
 		return
 	end
 	for _, tvor in data.tvorove do
@@ -855,8 +861,8 @@ local function krizit(hrac: Player, idA: unknown, idB: unknown)
 	if not druhA or not druhB or nejmensi < Druhy.LEVEL_KRIZENI then
 		return
 	end
-	-- Bez chovny se nekrizi a v chovne bezi nejvys jedno krizeni (i hotove vejce, ktere ceka na vyzvednuti).
-	if not data.chovna or data.krizeni then
+	-- Bez (dostavene) chovny se nekrizi a v chovne bezi nejvys jedno krizeni (i hotove vejce, ktere ceka na vyzvednuti).
+	if not Stavenist.slouzi(data.chovna) or data.krizeni then
 		return
 	end
 	-- Losuje se z krizencu, kteri maji uz ted kde bydlet (nalez z dotyku 20. 12.). Kdyz se zrovna nevejde

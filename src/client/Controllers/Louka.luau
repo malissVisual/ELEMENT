@@ -13,7 +13,8 @@
 -- Rozpocet: nejvys 150 dilu na ostrov (Farmland 150, Blossom 110, Frost 106), jen na ostrovech
 -- te skupiny, u ktere hrac prave je, v jedne slozce workspace.Meadow. Zadne spojeni na snimek:
 -- smycka se jednou za pul sekundy podiva, jestli se na ostrove neco zmenilo, a jen tehdy prepocita,
--- ktere drobnosti jsou videt. Rozmisteni je podle cisla ostrova vzdy stejne, u vsech hracu.
+-- ktere drobnosti jsou videt. Stavi i pocita po davkach (client/Davky), zadny snimek na ni neceka.
+-- Rozmisteni je podle cisla ostrova vzdy stejne, u vsech hracu.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,6 +23,7 @@ local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Studs = require(ReplicatedStorage.Shared.Studs)
+local Davky = require(script.Parent.Parent.Davky)
 
 local Louka = {}
 
@@ -222,7 +224,7 @@ local function volno(ostrov: number, x: number, z: number, pul: number): boolean
 end
 
 -- Drobnosti jednoho ostrova. Zatim nejsou ve svete: ukaze je az prepocet obsazenych mist.
-local function rozsypat(ostrov: number, povrch: CFrame): { Kus }
+local function rozsypat(ostrov: number, povrch: CFrame, dech: () -> ()): { Kus }
 	local kusy: { Kus } = {}
 	local druhy = DRUHY[ostrov]
 	if not druhy then
@@ -238,6 +240,9 @@ local function rozsypat(ostrov: number, povrch: CFrame): { Kus }
 		local hotovo = 0
 		while hotovo < druh.pocet and pokusu < POKUSU do
 			pokusu += 1
+			if pokusu % 40 == 0 then
+				dech()
+			end
 			local pul, navrhy = druh.tvar(nahoda)
 			local x, z = nahoda:NextInteger(-dosah, dosah), nahoda:NextInteger(-dosah, dosah)
 			if not volno(ostrov, x, z, pul) then
@@ -264,6 +269,7 @@ local function rozsypat(ostrov: number, povrch: CFrame): { Kus }
 			table.insert(mistni, { x = x, z = z, pul = pul })
 			table.insert(kusy, { x = bod.X, z = bod.Z, pul = pul, dily = dily, videt = false })
 			hotovo += 1
+			dech()
 		end
 	end
 	return kusy
@@ -360,9 +366,15 @@ local function zapomenoutCast(s: Skupina, cast: Instance)
 end
 
 -- Ukaze drobnosti na volnych mistech a schova ty, na kterych neco stoji
-local function prepocitat(s: Skupina)
+local function prepocitat(s: Skupina, dech: () -> ())
 	local povrch = s.model:GetPivot()
+	-- Pri cekani v dech() muze ostrov oznacit dalsi casti, proto se prochazi opis. Ty nove prijdou na radu priste.
+	local fronta: { Instance } = {}
 	for cast in s.spinave do
+		table.insert(fronta, cast)
+	end
+	table.clear(s.spinave)
+	for _, cast in fronta do
 		local c = s.casti[cast]
 		if c then
 			local obsazene: { [number]: boolean } = {}
@@ -371,9 +383,9 @@ local function prepocitat(s: Skupina)
 			for policko in obsazene do
 				table.insert(c.policka, policko)
 			end
+			dech()
 		end
 	end
-	table.clear(s.spinave)
 	local mriz: { [number]: boolean } = {}
 	for _, c in s.casti do
 		for _, policko in c.policka do
@@ -399,6 +411,7 @@ local function prepocitat(s: Skupina)
 				for _, p in kus.dily do
 					p.Parent = if videt then s.slozka else nil
 				end
+				dech()
 			end
 		end
 	end
@@ -501,7 +514,7 @@ local function nejblizsi(kde: Vector3): Model?
 	return nej
 end
 
-local function krok()
+local function krok(dech: () -> ())
 	local postava = hrac.Character
 	local koren = postava and postava:FindFirstChild("HumanoidRootPart")
 	local kamera = workspace.CurrentCamera
@@ -537,7 +550,7 @@ local function krok()
 		local kusy = s.kusy[i]
 		if stoji and not kusy and not rozsypano then
 			rozsypano = true -- jeden ostrov za krok, at se snimek nezasekne
-			s.kusy[i] = rozsypat(i, s.model:GetPivot())
+			s.kusy[i] = rozsypat(i, s.model:GetPivot(), dech)
 			s.zmena = true
 		elseif not stoji and kusy then
 			zahodit(kusy)
@@ -559,13 +572,13 @@ local function krok()
 	end
 	if s.zmena then
 		s.zmena = false
-		prepocitat(s)
+		prepocitat(s, dech)
 	end
 end
 
 function Louka.start()
 	while true do
-		local ok, chyba = pcall(krok)
+		local ok, chyba = pcall(Davky.postavit, krok)
 		if not ok then
 			warn("[Louka] " .. tostring(chyba))
 		end

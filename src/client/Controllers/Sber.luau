@@ -890,6 +890,9 @@ local function prohlednout()
 			if not n or not dum:IsA("Model") or not farma then
 				continue
 			end
+			if dum:GetAttribute("StaveniNova") == true then
+				continue -- farmu teprve stavi stavebnik (Shared.Staveniste): neni kam sazet
+			end
 			local klic = `{cislo}/farma/{n}`
 			local zahon = farma:FindFirstChild("Zahon_" .. n)
 			local zem = if zahon and zahon:IsA("BasePart") then zahon.Position + Vector3.new(0, 1.6, 0) else nil

@@ -1,26 +1,26 @@
 --!strict
 -- Hora s jeskyni na konci Farmlandu (napad autora 24. 12.: "myslel jsem, ze by Farmland byl spis nejaka hora,
 -- ze by tam byla jeskyne a celkove takovy biom a nejaka budova po odemknuti mista").
--- Stoji na plazi a v mori ZA okrajem travy vzadu, vzdy naproti vezi (ta stoji vpredu u clunu a horu by zakryla).
--- Na trave se tim nemeni zadna vyska ani misto ke stavbe (Obrys.vyska, Stavby.lze), do pruhu u brehu zasahuje
--- jen vchod. Mosty z rozcesti vedou jinudy.
+-- 24. 12. se prestehovala do ostrova (autor: "dal bych ji vic do ostrova a prizpusobil bych tomu i teren"):
+-- vchod je na horni terase celem k ceste, predhuri stoupa po kamennych stupnich z travy a zada padaji do more.
+-- Pudorys, na kterem se nestavi, je v Obrys.HORA (paty) a skala z nej nikde nevylezne.
 --
--- Vlastni souradnice hory (Hora.ram): pocatek = okraj travy ve smeru Hora.UHEL, ve vysce horni terasy.
---   +Z ven od stredu ostrova (do hory), Y = 0 podlaha jeskyne. Hladina more je na Y = -10, plaz na -9.
+-- Vlastni souradnice hory (Hora.ram): pocatek = Obrys.HORA, ve vysce horni terasy.
+--   +Z do hory (ven od ostrova), Y = 0 podlaha jeskyne. Treti rada parcel je na Y = -4, druha na -8,
+--   hladina more na -10, plaz na -9.
 --   Cisla x v tomhle souboru: + k mostu, - ke clunu. Na strane +X ostrova je ram zrcadleny, prevadi je STRANA.
 -- Telo je z vrstev (VRSTVY). Kazda je pudorys z nekolika elips slozeny z pruhu Studs.obrys, jeskyne je
--- v nich vynechana, takze zadny dil nevisi pres pruchod. Co patri jen majiteli (zavora, tezebni vez, vozik),
--- stavi Systems/Dul pres Hora.zavora a Hora.stroj. Pravidla tezby jsou v Shared.Dul.
-local Config = require(script.Parent.Config)
+-- v nich vynechana, takze zadny dil nevisi pres pruchod. Co patri jen majiteli (zavora, tezebni vez, vozik,
+-- krystalove zily a oltar), stavi Systems/Dul a Systems/Zily. Pravidla tezby jsou v Shared.Dul.
 local Obrys = require(script.Parent.Obrys)
-local Pozemky = require(script.Parent.Pozemky)
 local Studs = require(script.Parent.Studs)
 
 local Hora = {}
 local rgb = Color3.fromRGB
 
-local STRANA = if Config.HRAD.X < 0 then -1 else 1 -- -1 = hora je na strane +X ostrova
-Hora.UHEL = -52 * STRANA -- stupne jako v Obrysu: 0 = +Z (rozcesti), 90 = +X
+local STRANA = -Obrys.HORA.smer -- -1 = hora je na strane +X ostrova
+Hora.STRANA = STRANA
+Hora.UHEL = 90 * Obrys.HORA.smer -- stupne jako v Obrysu: 0 = +Z (rozcesti), 90 = +X
 Hora.JMENO = "Mountain"
 Hora.PUL_VCHODU = 4.5 -- pul sirky vchodu mezi tramy
 Hora.VYSKA_VCHODU = 10.4 -- a jeho vyska pod prekladem
@@ -31,6 +31,7 @@ local HLADINA = -10
 
 local KAMEN = { rgb(104, 100, 108), rgb(130, 124, 126), rgb(152, 146, 142), rgb(176, 170, 164) }
 local SNIH, SNIH_STIN = rgb(244, 249, 255), rgb(214, 228, 242)
+local TRAVA, STERK = rgb(88, 176, 72), rgb(158, 150, 134)
 local MECH, MECH_SVETLY = rgb(92, 158, 74), rgb(122, 188, 92)
 local DREVO, DREVO_SVETLE, DREVO_TMAVE = rgb(130, 88, 56), rgb(176, 126, 80), rgb(92, 60, 42)
 local KOV = rgb(78, 84, 96)
@@ -41,9 +42,8 @@ local ZARE = rgb(255, 214, 150)
 Hora.KRYSTALY = { FIALOVA, TYRKYS, RUZOVA }
 
 -- Mistni souradnice hory na ostrove. povrch = stred travy domovskeho ostrova.
-local pata = Obrys.polomer(1, math.sin(math.rad(Hora.UHEL)), math.cos(math.rad(Hora.UHEL)))
-local RAM = CFrame.new(pata * math.sin(math.rad(Hora.UHEL)), Obrys.TERASY[#Obrys.TERASY].vyska, pata * math.cos(math.rad(Hora.UHEL)))
-	* CFrame.Angles(0, math.rad(Hora.UHEL), 0)
+local TERASA = Obrys.TERASY[#Obrys.TERASY].vyska
+local RAM = CFrame.new(Obrys.HORA.x, TERASA, Obrys.HORA.z) * CFrame.Angles(0, math.rad(Hora.UHEL), 0)
 function Hora.ram(povrch: CFrame): CFrame
 	return povrch * RAM
 end
@@ -60,30 +60,41 @@ Hora.VOZIK = CFrame.new(0, 2, 18)
 type Elipsa = { x: number, z: number, a: number, b: number }
 type Vrstva = { od: number, po: number, barva: Color3, elipsy: { Elipsa }, celo: boolean? }
 
--- Hlavni vrchol se nahoru zuzuje a mirne nakloni ke clunu. Tam ma i druhy,
--- nizsi vrchol, mezi nimi pada vodopad. Na opacne strane, k mostu, je jen nizky hreben.
+-- Hlavni vrchol se nahoru zuzuje. Smerem ke clunu ma druhy, nizsi vrchol, mezi nimi pada vodopad do tunky
+-- na treti rade parcel. Na opacne strane, k mostu, je jen nizky hreben.
 -- celo = vrstva ma i rovnou stenu se vchodem (CELO)
 local VRSTVY: { Vrstva } = {
-	{ od = DNO, po = -6, barva = KAMEN[1], celo = true, elipsy = { { x = -15, z = 23, a = 27, b = 21 }, { x = 9, z = 9, a = 11, b = 8.5 }, { x = -35.5, z = 17.5, a = 13.5, b = 13 } } },
-	{ od = -6, po = PODLAHA, barva = KAMEN[2], celo = true, elipsy = { { x = -15, z = 23, a = 25.5, b = 20 }, { x = 9, z = 9, a = 10.5, b = 8 }, { x = -35, z = 17.5, a = 12, b = 11.5 } } },
-	{ od = PODLAHA, po = 6, barva = KAMEN[1], celo = true, elipsy = { { x = -15, z = 23, a = 24.5, b = 19 }, { x = 9, z = 9, a = 9.5, b = 7 }, { x = -34.5, z = 18, a = 10.5, b = 10 } } },
-	{ od = 6, po = 12, barva = KAMEN[2], celo = true, elipsy = { { x = -15, z = 23, a = 22.5, b = 17.5 }, { x = 9, z = 9, a = 6.5, b = 5.5 }, { x = -34, z = 19, a = 9, b = 9 } } },
-	{ od = 12, po = 17, barva = KAMEN[3], celo = true, elipsy = { { x = -15, z = 23, a = 20, b = 15.5 }, { x = -33.5, z = 20, a = 7.5, b = 7.5 } } },
-	{ od = 17, po = 22, barva = KAMEN[2], elipsy = { { x = -15.5, z = 23, a = 17, b = 13.5 }, { x = -34.5, z = 20.5, a = 6, b = 6 } } },
-	{ od = 22, po = 27, barva = KAMEN[3], elipsy = { { x = -16, z = 23, a = 14, b = 11.5 }, { x = -35, z = 21, a = 4.4, b = 4.4 } } },
-	{ od = 27, po = 32, barva = KAMEN[4], elipsy = { { x = -16.5, z = 23.5, a = 11.5, b = 9.5 } } },
-	{ od = 32, po = 36, barva = SNIH_STIN, elipsy = { { x = -17, z = 23.5, a = 9, b = 7.5 } } },
-	{ od = 36, po = 40, barva = SNIH, elipsy = { { x = -17.5, z = 24, a = 6.4, b = 5.4 } } },
-	{ od = 40, po = 43, barva = SNIH, elipsy = { { x = -18, z = 24, a = 3.6, b = 3.2 } } },
+	{ od = DNO, po = -6, barva = KAMEN[1], elipsy = { { x = -11, z = 23, a = 27, b = 22 }, { x = 9, z = 9, a = 10.5, b = 8 }, { x = -26, z = 27, a = 12, b = 13 } } },
+	{ od = -6, po = PODLAHA, barva = KAMEN[2], elipsy = { { x = -11, z = 23, a = 26, b = 21 }, { x = 9, z = 9, a = 10, b = 7.5 }, { x = -26, z = 27, a = 11.5, b = 12 } } },
+	{ od = PODLAHA, po = 6, barva = KAMEN[1], celo = true, elipsy = { { x = -11, z = 23, a = 24.5, b = 19.5 }, { x = 9, z = 9, a = 9, b = 7 }, { x = -26, z = 27, a = 11, b = 11.5 } } },
+	{ od = 6, po = 12, barva = KAMEN[2], celo = true, elipsy = { { x = -11, z = 23, a = 23, b = 18.5 }, { x = 9, z = 9, a = 6.5, b = 5.5 }, { x = -26.5, z = 27, a = 10, b = 10.5 } } },
+	{ od = 12, po = 17, barva = KAMEN[3], celo = true, elipsy = { { x = -11, z = 23, a = 20.5, b = 15.5 }, { x = -26.5, z = 27.5, a = 8.5, b = 9 } } },
+	{ od = 17, po = 22, barva = KAMEN[2], elipsy = { { x = -11, z = 23.5, a = 17.5, b = 13.5 }, { x = -27.5, z = 28, a = 7, b = 7.5 } } },
+	{ od = 22, po = 27, barva = KAMEN[3], elipsy = { { x = -11.5, z = 24, a = 14.5, b = 11.5 }, { x = -28, z = 28, a = 5, b = 5.5 } } },
+	{ od = 27, po = 32, barva = KAMEN[4], elipsy = { { x = -12, z = 24, a = 11.5, b = 9.5 } } },
+	{ od = 32, po = 36, barva = SNIH_STIN, elipsy = { { x = -12.5, z = 24, a = 9, b = 7.5 } } },
+	{ od = 36, po = 40, barva = SNIH, elipsy = { { x = -13, z = 24.5, a = 6.4, b = 5.4 } } },
+	{ od = 40, po = 43, barva = SNIH, elipsy = { { x = -13.5, z = 24.5, a = 3.6, b = 3.2 } } },
 }
 
--- Rovna stena se vchodem a pod ni plosina, ktera navaze na terasu
-local CELO = { x = 10, od = 2, po = 14 }
-local PLOSINA = { x = 9, od = -4 }
+-- Rovna stena se vchodem
+local CELO = { x = Obrys.HORA.celo, od = 2, po = 14 }
+-- Tunka pod vodopadem: lezi uvnitr paty (Obrys.HORA.paty), stupne predhuri ji vynechaji
+local TUNKA = { x = -26, z = 3.9, sirka = 8, hloubka = 4 }
+-- Sal jeskyne: stred a poloosy
+local SAL = { x = -12, z = 22, a = 17, b = 11 }
 
--- Hora se nesmi dotknout ostrova za mostem (Blossom vlevo, Frost vpravo), mezi nimi zustane pruh vody
-local SOUSED = Pozemky.stred(CFrame.identity, if STRANA == 1 then 2 else 3).Position
-local OD_SOUSEDA = 76
+-- Misto hory (x, z) v mistnich souradnicich ostrova
+local function naOstrove(x: number, z: number): (number, number)
+	return Obrys.HORA.x + z * Obrys.HORA.smer, Obrys.HORA.z + x
+end
+
+-- Vyska zeme ostrova pod mistem hory (0 = horni terasa, -4 treti rada, -8 druha rada a plaz)
+local function zem(x: number, z: number): number
+	local ox, oz = naOstrove(x, z)
+	return Obrys.vyska(1, ox, oz) - TERASA
+end
+Hora.zem = zem
 
 -- Je misto uvnitr jeskyne? Chodba siroka 12 (tri pruhy), za ni sal s nizsim okrajem a vyssim stredem.
 local function vJeskyni(vrstva: Vrstva, x: number, z: number): boolean
@@ -91,33 +102,34 @@ local function vJeskyni(vrstva: Vrstva, x: number, z: number): boolean
 		return false
 	end
 	if vrstva.od >= 12 then
-		return ((x + 9) / 9) ^ 2 + ((z - 22) / 7) ^ 2 < 1
+		return ((x - SAL.x) / 12) ^ 2 + ((z - SAL.z) / 7.5) ^ 2 < 1
 	end
-	if math.abs(x) < 6 and z < 14 then
+	if math.abs(x) < 6 and z < 20 then
 		return true
 	end
-	return ((x + 8) / 13) ^ 2 + ((z - 21) / 10.5) ^ 2 < 1
+	return ((x - SAL.x) / SAL.a) ^ 2 + ((z - SAL.z) / SAL.b) ^ 2 < 1
 end
 
 -- Lezi misto ve skale vrstvy? Okraj je zvlneny, u kazde vrstvy jinak: vznikaji rimsy.
 local function veSkale(i: number, x: number, z: number): boolean
 	local v = VRSTVY[i]
-	if v.celo and math.abs(x) < CELO.x and z < CELO.po and z >= (if v.od < PODLAHA then PLOSINA.od else CELO.od) then
-		if v.od >= PODLAHA or math.abs(x) < PLOSINA.x or z >= CELO.od then
-			return not vJeskyni(v, x, z)
-		end
+	-- Vrstva cela pod zemi terasy se nestavi. Pruh skaly je siroky 4, proto se pta i o kousek niz ke clunu.
+	if v.po <= math.min(zem(x, z), zem(x - 3, z)) then
+		return false
+	end
+	local ox, oz = naOstrove(x, z)
+	if not Obrys.vHore(ox, oz, 0) then
+		return false -- skala nikdy neleze na misto, kde se smi stavet
+	end
+	if v.celo and math.abs(x) < CELO.x and z < CELO.po then
+		return z >= CELO.od and not vJeskyni(v, x, z)
 	end
 	for k, e in v.elipsy do
 		local dx, dz = (x - e.x) / e.a, (z - e.z) / e.b
 		local uhel = math.atan2(dx, dz)
 		local vlna = 1 + 0.06 * math.sin(3 * uhel + i * 1.7 + k) + 0.05 * math.sin(5 * uhel - i * 2.3)
 		if dx * dx + dz * dz < vlna * vlna then
-			-- Skala nikdy nesaha nad travu ostrova ani do pruhu s plotem
-			local misto = RAM * Vector3.new(x * STRANA, 0, z)
-			if math.sqrt((misto.X - SOUSED.X) ^ 2 + (misto.Z - SOUSED.Z) ^ 2) < OD_SOUSEDA then
-				return false
-			end
-			return not vJeskyni(v, x, z) and not Obrys.uvnitr(1, misto.X, misto.Z, -1)
+			return not vJeskyni(v, x, z)
 		end
 	end
 	return false
@@ -160,7 +172,7 @@ local function zarit(p: BasePart, barva: Color3, dosah: number, jas: number)
 end
 
 -- Trs krystalu: jeden vysoky sviti (Neon), dva mensi kolem jsou z plastu, at neni jeskyne prepalena
-local function krystaly(rodic: Instance, m: CFrame, x: number, y: number, z: number, vyska: number, barva: Color3, natoceni: number): Part
+function Hora.krystaly(rodic: Instance, m: CFrame, x: number, y: number, z: number, vyska: number, barva: Color3, natoceni: number): Part
 	local kde = m * CFrame.new(x * STRANA, y - 0.3, z) * CFrame.Angles(0, natoceni * STRANA, 0)
 	local hlavni = Studs.dil(rodic, "MineCrystal", kde * CFrame.Angles(0.12, 0, -0.1) * CFrame.new(0, vyska / 2, 0), Vector3.new(vyska * 0.26, vyska, vyska * 0.26), barva)
 	hlavni.Material = Enum.Material.Neon
@@ -174,6 +186,7 @@ local function krystaly(rodic: Instance, m: CFrame, x: number, y: number, z: num
 	end
 	return hlavni
 end
+local krystaly = Hora.krystaly
 
 local function borovice(rodic: Instance, m: CFrame, x: number, y: number, z: number, s: number)
 	kvadr(rodic, "PineTrunk", m, x, z, y - 0.2, y + 2 * s, 1.2 * s, 1.2 * s, DREVO_TMAVE)
@@ -221,22 +234,107 @@ local function telo(model: Model, m: CFrame)
 			jenNaPohled(p :: BasePart)
 		end
 	end
-	-- Bila pena kolem paty hory na hladine
+	-- Bila pena kolem paty hory na hladine (na ostrove a na plazi neni)
 	for _, p in Studs.obrys(model, "MountainFoam", mriz, function(mx: number, z: number): boolean
 		local x = (mx + 2) * STRANA
-		return z > 10 and not veSkale(1, x, z) and (veSkale(1, x, z - 2) or veSkale(1, x - 2, z - 1) or veSkale(1, x + 2, z - 1))
+		local ox, oz = naOstrove(x, z)
+		return z > 10 and not Obrys.uvnitr(1, ox, oz, -Obrys.PLAZ) and not veSkale(1, x, z)
+			and (veSkale(1, x, z - 2) or veSkale(1, x - 2, z - 1) or veSkale(1, x + 2, z - 1))
 	end, 48, HLADINA - 0.3, HLADINA + 0.2, PENA):GetChildren() do
 		jenNaPohled(p :: BasePart).CastShadow = false
 	end
+	-- Kamenna podlaha: v jeskyni nesmi byt videt trava terasy
+	Studs.obrys(model, "MineFloor", mriz, function(mx: number, z: number): boolean
+		return z > 2 and vJeskyni(VRSTVY[3], (mx + 2) * STRANA, z)
+	end, 48, -0.6, 0.06, rgb(96, 90, 104))
 end
 
--- Vodopad po schodech hory: v kazde vrstve svisly pruh na stene a tenka voda na rimse nad nim.
--- Miri k ostrovu a ke clunu, takze je videt uz pri prijezdu.
-local VODOPAD = { x = -26, sirka = 3.4, odVrstvy = 7 }
+-- Predhuri: z travy vedou ke skale dva kamenne stupne a do nich zasahuji travnate jazyky, takze hora
+-- z ostrova vyrusta a nestoji na nem jako kulisa. Kazda rada parcel lezi jinak vysoko, stupne se stavi pro kazdou zvlast.
+local function predhuri(model: Model, m: CFrame)
+	local mriz = m * CFrame.new(2, 0, 0)
+	local STUPEN, VYSSI = 1.1, 2.4
+	local function stupen(x: number, z: number, odstup: number): boolean
+		local ox, oz = naOstrove(x, z)
+		if not Obrys.uvnitr(1, ox, oz, 0) or not Obrys.vHore(ox, oz, odstup) or veSkale(3, x, z) then
+			return false
+		end
+		if math.abs(x) < 8 and z < 4 or (math.abs(x) < CELO.x and z >= CELO.od) then
+			return false -- zaprazi a chodba
+		end
+		return math.abs(x - TUNKA.x) > TUNKA.sirka / 2 + 1.5 or z > TUNKA.z + TUNKA.hloubka
+	end
+	for _, y in { 0, -4, -8 } do
+		-- Spodek saha pod hranu nizsi terasy, at stupen na kraji nevisi
+		Studs.obrys(model, "Foothill", mriz, function(mx: number, z: number): boolean
+			local x = (mx + 2) * STRANA
+			return zem(x, z) == y and stupen(x, z, 0) and not stupen(x, z, -2)
+		end, 48, y - 4.2, y + STUPEN, STERK)
+		Studs.obrys(model, "Foothill", mriz, function(mx: number, z: number): boolean
+			local x = (mx + 2) * STRANA
+			return zem(x, z) == y and stupen(x, z, -2)
+		end, 48, y - 4.2, y + VYSSI, KAMEN[3])
+		for _, p in Studs.obrys(model, "MountainMoss", mriz, function(mx: number, z: number): boolean
+			local x = (mx + 2) * STRANA
+			return zem(x, z) == y and stupen(x, z, 0) and not stupen(x, z, -2) and math.sin(x * 0.8) + math.sin(z * 1.1 + x * 0.3) > 0.1
+		end, 48, y + STUPEN - 0.3, y + STUPEN + 0.15, TRAVA):GetChildren() do
+			jenNaPohled(p :: BasePart).CastShadow = false
+		end
+	end
+	-- Balvany, trsy travy a kere na stupnich: { x, z, velikost, druh }
+	for i, b in { { -36.5, 15, 2.6, 1 }, { -33, 9.4, 1.8, 2 }, { -18.6, 2.6, 2.4, 1 }, { -14, 1.6, 1.6, 3 }, { -21.4, 2.8, 1.5, 2 }, { 12.4, 2, 2.2, 1 }, { 17, 4.4, 1.6, 2 }, { 19, 8, 1.8, 3 }, { -30.6, 5.6, 1.7, 3 } } do
+		local x, z, s = b[1], b[2], b[3]
+		local ox, oz = naOstrove(x, z)
+		if not Obrys.uvnitr(1, ox, oz, 0) or not Obrys.vHore(ox, oz, 0.5) then
+			continue
+		end
+		local y = zem(x, z)
+		if b[4] == 1 then
+			local kde = m * CFrame.new(x * STRANA, y + s * 0.45, z) * CFrame.Angles(0.06, i * 0.9, -0.05)
+			Studs.dil(model, "Boulder", kde, Vector3.new(s * 1.25, s * 1.5, s), KAMEN[i % 2 + 2])
+			jenNaPohled(Studs.dil(model, "BoulderMoss", kde * CFrame.new(0, s * 0.78, 0), Vector3.new(s, 0.3, s * 0.8), MECH)).CastShadow = false
+		elseif b[4] == 2 then
+			kvadr(model, "FootBush", m, x, z, y, y + STUPEN + s, s * 1.4, s * 1.3, rgb(70, 148, 60))
+			kvadr(model, "FootBush", m, x + s * 0.6, z - 0.2, y, y + STUPEN + s * 0.55, s, s, rgb(104, 184, 80))
+		else
+			for k = -1, 1 do
+				local steblo = jenNaPohled(Studs.dil(model, "FootGrass", m * CFrame.new(x * STRANA + k * 0.5, y + STUPEN + s * 0.35, z + math.abs(k) * 0.3) * CFrame.Angles(0, 0, k * -0.25), Vector3.new(0.35, s * 0.9, 0.35), if k == 0 then MECH_SVETLY else MECH))
+				steblo.CastShadow = false
+			end
+		end
+	end
+end
+
+-- Stezka ze sterku od cesty stredem ostrova ke vchodu. Lezi na trave jen jako dlazba: stavba ji smi zakryt.
+function Hora.stezka(rodic: Instance, povrch: CFrame)
+	local m = Hora.ram(povrch)
+	local konec = -(math.abs(Obrys.HORA.x) - Obrys.SCHODY.pul - 1.6)
+	local i = 0
+	local z = -Obrys.HORA.zapraz + 0.6
+	while z > konec do
+		i += 1
+		local posun = math.sin(i * 1.3) * 0.7
+		local p = kvadr(rodic, "MinePath", m, posun, z, -0.2, 0.12, 4.6 + (i % 3) * 0.6, 2.7, if i % 2 == 0 then rgb(150, 132, 112) else rgb(168, 148, 124))
+		p.CastShadow = false
+		if i % 4 == 2 then
+			local s = if i % 8 == 2 then 1 else -1
+			kvadr(rodic, "MinePath", m, posun + s * 3.6, z + 0.6, -0.2, 0.45, 0.9, 0.8, KAMEN[3]).CastShadow = false
+		end
+		z -= 3
+	end
+end
+
+-- Vodopad po schodech hory: v kazde vrstve svisly pruh na stene a tenka voda na rimse nad nim. Konci v tunce
+-- na treti rade parcel. Miri k ceste, takze je videt z cele horni casti ostrova.
+local VODOPAD = { x = TUNKA.x, sirka = 3.4, odVrstvy = 7 }
 local function vodopad(model: Model, m: CFrame)
 	local nad: number? = nil -- kde zacina vrstva o patro vys
+	local dno = zem(VODOPAD.x, TUNKA.z)
 	for i = VODOPAD.odVrstvy, 1, -1 do
 		local v = VRSTVY[i]
+		if v.po <= dno then
+			break
+		end
 		-- Nejblizsi skala v cele sirce vodopadu
 		local z = math.huge
 		for _, dx in { -1.6, 0, 1.6 } do
@@ -245,7 +343,7 @@ local function vodopad(model: Model, m: CFrame)
 		if z == math.huge then
 			continue
 		end
-		local dole = math.max(v.od, HLADINA + 0.6)
+		local dole = math.max(v.od, dno + 0.4)
 		local zad = nad or z + 4
 		if zad > z then
 			local voda = kvadr(model, "WaterTop", m, VODOPAD.x, (z + zad) / 2 - 0.3, v.po, v.po + 0.35, VODOPAD.sirka, zad - z + 0.6, VODA)
@@ -255,8 +353,17 @@ local function vodopad(model: Model, m: CFrame)
 		pruh.CastShadow = false
 		nad = z
 	end
-	local z = nad or 0
-	kvadr(model, "WaterFoam", m, VODOPAD.x, z - 1.4, HLADINA + 0.9, HLADINA + 1.9, VODOPAD.sirka + 1.6, 2, PENA).CastShadow = false
+	-- Tunka: hladina, kamenny lem a pena pod vodopadem
+	local zadek = math.max((nad or 6) + 0.4, TUNKA.z + 1)
+	local predekTunky = TUNKA.z - TUNKA.hloubka / 2
+	kvadr(model, "PoolWater", m, TUNKA.x, (zadek + predekTunky) / 2, dno - 0.3, dno + 0.5, TUNKA.sirka - 1, zadek - predekTunky, VODA).CastShadow = false
+	kvadr(model, "PoolFoam", m, TUNKA.x, zadek - 1.2, dno + 0.4, dno + 1.1, VODOPAD.sirka + 1.4, 1.8, PENA).CastShadow = false
+	for i, k in { { 0, predekTunky, 4.2, 1 }, { -3, predekTunky + 0.3, 2.4, 1.3 }, { 3.1, predekTunky + 0.2, 2.6, 1.2 } } do
+		kvadr(model, "PoolRim", m, TUNKA.x + k[1], k[2], dno - 0.3, dno + 0.7 + (i % 2) * 0.3, k[3], k[4], KAMEN[i % 2 + 3], true)
+	end
+	for _, s in { -1, 1 } do
+		kvadr(model, "PoolRim", m, TUNKA.x + s * (TUNKA.sirka / 2 - 0.2), (zadek + predekTunky) / 2, dno - 0.3, dno + 1.1, 1.3, zadek - predekTunky + 0.6, KAMEN[3], true)
+	end
 end
 
 -- Vchod: drevene tramy, prkno s napisem, lucerny, balvany a stezka od travy
@@ -272,8 +379,8 @@ local function vchod(model: Model, m: CFrame, napis: string)
 		-- Balvany drzi hrace na plosine a lemuji vchod
 		kvadr(model, "Boulder", m, s * 8.4, 0.4, PODLAHA - 1, 4.2, 3, 3.4, KAMEN[3], true)
 		kvadr(model, "BoulderMoss", m, s * 8.4, 0.4, 4.2, 4.6, 2.6, 3, MECH)
-		kvadr(model, "Boulder", m, s * 8.2, -2.6, PODLAHA - 1, 2, 2.4, 2.4, KAMEN[2], true)
-		krystaly(model, m, s * 6.9, 0, -1.2, 2.6, if s > 0 then TYRKYS else FIALOVA, s * 0.6)
+		kvadr(model, "Boulder", m, s * 6.1, -3.2, PODLAHA - 1, 1.7, 2, 2, KAMEN[2], true)
+		krystaly(model, m, s * 6.2, 0, -1.2, 2.6, if s > 0 then TYRKYS else FIALOVA, s * 0.6)
 	end
 	kvadr(model, "MineBeam", m, 0, 1.6, vyska, vyska + 1.6, pul * 2 + 5, 2.2, DREVO_TMAVE, true)
 	local prkno = kvadr(model, "MineSign", m, 0, 0.9, vyska + 1.8, vyska + 4.6, 10.4, 0.6, DREVO_SVETLE)
@@ -283,7 +390,7 @@ local function vchod(model: Model, m: CFrame, napis: string)
 		kvadr(model, "MineBeam", m, s * 5.4, 9, PODLAHA, 11, 1.2, 1.4, DREVO, true)
 	end
 	kvadr(model, "MineBeam", m, 0, 9, 10.8, 12, 12, 1.6, DREVO_TMAVE, true)
-	-- Stezka ze sterku. Zacina az v pruhu u brehu, kde se nestavi (Obrys.OKRAJ).
+	-- Zaprazi ze sterku, dal k ceste pokracuje Hora.stezka
 	for i, z in { -3.8, -0.9, 2.3 } do
 		kvadr(model, "MinePath", m, (i % 2) * 0.5 - 0.25, z, -0.1, 0.12, 6.4, 2.9, if i % 2 == 0 then rgb(150, 132, 112) else rgb(168, 148, 124))
 	end
@@ -298,13 +405,19 @@ local function uvnitr(model: Model, m: CFrame)
 		kvadr(model, "MineTie", m, 0, 5.2 + i * 3, -0.06, 0.16, 4, 1, DREVO_TMAVE)
 	end
 	kvadr(model, "MineStop", m, 0, 21.6, 0, 1.6, 3.6, 0.8, DREVO, true)
-	zarit(krystaly(model, m, 1.6, 0, 27, 6.4, FIALOVA, -0.3), FIALOVA, 22, 1.4)
-	zarit(krystaly(model, m, -18.4, 0, 18, 5.6, TYRKYS, -1.4), TYRKYS, 22, 1.3)
-	krystaly(model, m, -5.6, 0, 29.6, 3.6, RUZOVA, -2.2)
-	krystaly(model, m, -7.4, 0, 12.2, 3.2, TYRKYS, 0.7)
-	krystaly(model, m, 3.2, 0, 15.6, 2.6, RUZOVA, -0.9)
+	-- Tri barevna svetla v salu, tezitelne zily jsou mimo ne (Shared.Jeskyne)
+	zarit(krystaly(model, m, -13.5, 0, 31.2, 6.6, FIALOVA, -0.3), FIALOVA, 15, 2)
+	zarit(krystaly(model, m, -25.6, 0, 27.6, 5, TYRKYS, -1.4), TYRKYS, 14, 1.8)
+	zarit(krystaly(model, m, 0.6, 0, 28, 4.6, RUZOVA, 0.8), RUZOVA, 14, 1.6)
+	krystaly(model, m, -15.4, 0, 12.8, 2.6, RUZOVA, -2.2)
+	krystaly(model, m, -23.4, 0, 16, 3, FIALOVA, 0.7)
+	-- Krapniky pod nizsim stropem salu
+	for i, k in { { -22, 27, 3 }, { -18.5, 14.5, 2.2 }, { -5, 28.6, 2.6 }, { -26, 22, 1.8 }, { 2.6, 21.6, 2 } } do
+		kvadr(model, "Stalactite", m, k[1], k[2], 12 - k[3] * 0.5, 12.1, 1.3, 1.3, KAMEN[2])
+		kvadr(model, "Stalactite", m, k[1], k[2], 12 - k[3], 12 - k[3] * 0.5, 0.7, 0.7, KAMEN[i % 2 + 2])
+	end
 	-- Zlate zily ve skale chodby
-	for _, z in { { -5.95, 5.4, 4.2 }, { 5.95, 7, 6.4 }, { -5.95, 12.4, 7.4 } } do
+	for _, z in { { -5.95, 5.4, 4.2 }, { 5.95, 7, 6.4 }, { 5.95, 15.8, 7.4 } } do
 		local zila = kvadr(model, "GoldVein", m, z[1], z[2], z[3], z[3] + 0.9, 0.4, 1.8, rgb(255, 204, 84))
 		zila.CastShadow = false
 	end
@@ -312,21 +425,23 @@ end
 
 -- Skaly a stromky na rimsach a kolem paty, vlajka na vrcholu
 local function biom(model: Model, m: CFrame)
-	for _, b in { { 12, 9, 0.9 }, { -29, 14.4, 1.1 }, { -2, 13.5, 0.9 }, { -40.5, 17, 0.8 } } do
-		local vrch, x, z = VRSTVY[1].po, b[1], b[2]
+	for _, b in { { 13, 9, 0.9 }, { -31.5, 20.5, 1.1 }, { 7.4, 8.6, 0.9 }, { -35.5, 30, 0.8 } } do
+		local vrch, x, z = -math.huge, b[1], b[2]
 		for i, v in VRSTVY do
 			if veSkale(i, x, z) then
 				vrch = v.po
 			end
 		end
-		borovice(model, m, x, vrch, z, b[3])
+		if vrch > -7 then
+			borovice(model, m, x, vrch, z, b[3])
+		end
 	end
-	-- Balvany v melcine
-	for _, b in { { -47, 27, 6, -5 }, { -40, 36, 4, -7.6 } } do
+	-- Balvany na plazi a v melcine za horou
+	for _, b in { { -39, 37, 5, -5 }, { 15, 33, 4, -7.6 }, { 10, 38, 3, -8.4 } } do
 		kvadr(model, "Boulder", m, b[1], b[2], DNO, b[4], b[3], b[3] - 1, KAMEN[2], true)
 	end
 	-- Krystaly na uboci, at je hora poznat i vecer
-	for i, k in { { -6, 6, 3.4 }, { -33, 5, 3 }, { -12, 7, 2.8 } } do
+	for i, k in { { -6, 6, 3.4 }, { -33, 5, 3 }, { -15, 7, 2.8 } } do
 		local z = predek(k[2], k[1])
 		if z then
 			krystaly(model, m, k[1], VRSTVY[k[2]].od, z - 0.6, k[3], Hora.KRYSTALY[i], i)
@@ -344,6 +459,7 @@ function Hora.postavit(rodic: Instance, povrch: CFrame, napis: string): Model
 	local model = Instance.new("Model")
 	model.Name = Hora.JMENO
 	telo(model, m)
+	predhuri(model, m)
 	vodopad(model, m)
 	vchod(model, m, napis)
 	uvnitr(model, m)

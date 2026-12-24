@@ -16,6 +16,7 @@ local Boj = require(ReplicatedStorage.Shared.Boj)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
@@ -154,8 +155,8 @@ local function zacit(hrac: Player, idTvora: unknown)
 	if not data or typeof(idTvora) ~= "number" or souboje[hrac] then
 		return
 	end
-	if not data.arena then
-		return -- bez postavene areny se nebojuje (zadani autora 20. 12., stavi se v Build)
+	if not Stavenist.slouzi(data.arena) then
+		return -- bez postavene areny se nebojuje (zadani autora 20. 12.), ani dokud na ni stavi stavbar
 	end
 	for _, tvor in data.tvorove do
 		if tvor.id == idTvora then
@@ -166,7 +167,7 @@ local function zacit(hrac: Player, idTvora: unknown)
 				local souboj: Souboj = {
 					patro = patro,
 					koruna = koruna,
-					ja = Boj.bojovnik(druh, tvor.level),
+					ja = Boj.bojovnik(druh, tvor.level, nil, tvor.trenink),
 					souper = Boj.souper(patro, if koruna > 0 then koruna else nil),
 					priste = "zakladni",
 					nabiji = 0,

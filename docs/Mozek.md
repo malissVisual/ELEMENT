@@ -32,9 +32,9 @@ aliases: [Start, Dokončení hry]
 
 ## Teď
 
-**24. 12. 2026 · 0.43.0 Brick by Brick (Claude)** · Podněty autora: vlastní styl celého UI včetně vyskakovacích výzev, pryč s duhou a kapkami, živější stavění, evoluce partáka, hradba kolem hradu, víc zarostlý ostrov a ruiny, které hráč po očištění sám dostaví. Všechno je v kódu a prošlo Play s jedním klientem na PC. Pravidla vzhledu drží [[Náš styl UI]]. Stav a důkazy: [[Deník]] 24. 12. 10:40, scénář [[Testy]] T66. **První další krok:** autor si zahraje nejnovější `builds/zivot/LocalTest-*.rbxl` a vybere nové živly z návrhu [[Nápady#Návrh · zhruba 10 živlů (N26)|N26]]. Potom T66 krok 14 (dva hráči) a T65 důl a bedny.
+**24. 12. 2026 · 0.44.0 The Builder Moves In (Claude)** · Podněty autora po hraní 0.43.0: plynulý přílet, nové UI stavění, stavebník a čas stavby, vylepšení jako rekonstrukce, bližší výběr domova, film jen u nového druhu, hora na ostrově s jeskyní a tréninkem mazlíčků, krmení házením a lepší atmosféra. Všechno je v kódu a prošlo Play s jedním klientem na PC. Stav a důkazy: [[Deník]] 24. 12. 12:20, scénář [[Testy]] T67. **První další krok:** autor si zahraje nejnovější `builds/zivot/LocalTest-*.rbxl`. Potom T67 krok 13 (dva hráči) a krok 14 (telefon). Návrh nových živlů [[Nápady#Návrh · zhruba 10 živlů (N26)|N26]] pořád čeká na výběr autora.
 
-**Starší verze** · Odstavce 0.42.0 až 0.21.0 jsou celé v poznámce [[Starší předání]].
+**Starší verze** · Odstavce 0.43.0 až 0.21.0 jsou celé v poznámce [[Starší předání]].
 
 ## Pořadí práce
 

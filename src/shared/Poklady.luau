@@ -69,7 +69,7 @@ function Poklady.prijem(tvorove: { any }): number
 	for _, t in tvorove do
 		local druh = Druhy.najit(t.druh)
 		if druh and t.domov > 0 then
-			celkem += Druhy.prijem(druh, t.level)
+			celkem += Druhy.prijem(druh, t.level, t.trenink)
 		end
 	end
 	return celkem

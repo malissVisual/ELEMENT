@@ -1,6 +1,7 @@
 --!strict
 -- Pravidla souboju a krizeni: ciste vypocty, pouziva je server (a klient pro nahled).
 local Druhy = require(script.Parent.Druhy)
+local Trenink = require(script.Parent.Trenink)
 
 local Boj = {}
 
@@ -153,13 +154,14 @@ export type Bojovnik = {
 	maxZivoty: number,
 }
 
-function Boj.bojovnik(druh: Druhy.Druh, level: number, nasobekZivotu: number?): Bojovnik
+-- trenink = stupne z Crystal Mine (tvor.trenink), souper zadny nema
+function Boj.bojovnik(druh: Druhy.Druh, level: number, nasobekZivotu: number?, trenink: Trenink.Stupne?): Bojovnik
 	local nasobek = Druhy.nasobekLevelu(level)
-	local zivoty = math.floor(druh.zivoty * nasobek * (nasobekZivotu or 1))
+	local zivoty = Trenink.pridat(druh.zivoty * nasobek * (nasobekZivotu or 1), trenink, "zivoty")
 	return {
 		druh = druh.id,
 		level = level,
-		sila = math.floor(druh.sila * nasobek),
+		sila = Trenink.pridat(druh.sila * nasobek, trenink, "sila"),
 		zivoty = zivoty,
 		maxZivoty = zivoty,
 	}

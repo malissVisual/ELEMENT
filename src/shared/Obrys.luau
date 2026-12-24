@@ -4,6 +4,8 @@
 --
 -- Souradnice jsou mistni: stred ostrova je 0, +Z miri od stredu sveta (k mostu na dalsi ostrov),
 -- -Z ke spawnu a k pristavu. Hrac od spawnu hledi k +Z, takze +X ma vlevo a -X vpravo.
+local Config = require(script.Parent.Config)
+
 local Obrys = {}
 
 -- Svet 2 (zadani autora 20. 12.: „o trochu vetsi ten Farmland a celkove islandy, at veci nejsou scvrknute"):
@@ -49,9 +51,83 @@ function Obrys.breh(ostrov: number, x: number, z: number): number
 	return Obrys.polomer(ostrov, x, z) + (if ostrov == 1 then Obrys.PLAZ else Obrys.PLAZ_DALSICH)
 end
 
+-- Hora s jeskyni stoji napul na ostrove (zadani autora 24. 12.: "tu horu bych dal vic do ostrova a prizpusobil
+-- bych tomu i teren"). Tady je jen jeji pata: pudorys, na kterem se nestavi, nic neroste a nelezi neporadek.
+-- Skalu, jeskyni a predhuri uvnitr paty stavi Shared.Hora.
+--   x, z = bod uprostred vchodu na horni terase. Hora miri kolmo od cesty (smer 1 = k +X), vchod hledi na cestu.
+--   Vlastni souradnice hory: mx podel ostrova (+ k mostu), mz do hory (+ ven od ostrova).
+-- Misto je vybrane vypoctem (24. 12.): 51 % paty lezi na trave a 77 % s plazi, k plazi za mostem zbyva 15 studu vody,
+-- k mostu 30, k ceste 37. Obdelniky obou parcel i rozestupy neporadku zustaly a na treti radu se stale vejde stavba 22x22.
+type Pata = { x: number, z: number, a: number, b: number }
+local SMER = if Config.HRAD.X < 0 then 1 else -1 -- vzdy naproti vezi
+Obrys.HORA = {
+	x = 48 * SMER, z = 53, smer = SMER,
+	-- hlavni vrchol, druhy vrchol ke clunu, hreben k mostu a tunka pod vodopadem
+	paty = {
+		{ x = -11, z = 23, a = 27.5, b = 22.5 }, { x = -26, z = 27, a = 12.5, b = 13.5 },
+		{ x = 9, z = 9, a = 11, b = 8.5 }, { x = -26, z = 5.5, a = 5.5, b = 4 },
+	} :: { Pata },
+	celo = 10, -- pul sirky rovne steny se vchodem
+	predVchodem = 5, zapraz = 7, -- volne misto pred vchodem: pul sirky a hloubka
+}
+Obrys.OD_HORY = 2 -- nejmensi odstup staveb, neporadku a rostlin od paty
+
+-- Misto ostrova v souradnicich hory (mx, mz)
+function Obrys.kHore(x: number, z: number): (number, number)
+	return z - Obrys.HORA.z, (x - Obrys.HORA.x) * SMER
+end
+
+-- Lezi bod v pate hory (nebo na zaprazi vchodu)? odstup = o kolik studu se pata pocita sirsi
+function Obrys.vHore(x: number, z: number, odstup: number): boolean
+	local h = Obrys.HORA
+	local mx, mz = z - h.z, (x - h.x) * SMER
+	if mz < -h.zapraz - odstup or mz > 47 + odstup or mx < -39 - odstup or mx > 20 + odstup then
+		return false -- vetsina ostrova je odsud daleko
+	end
+	if mz < 14 and (math.abs(mx) < h.predVchodem + odstup or (math.abs(mx) < h.celo + odstup and mz > -1 - odstup)) then
+		return true
+	end
+	for _, e in h.paty do
+		local dx, dz = (mx - e.x) / (e.a + odstup), (mz - e.z) / (e.b + odstup)
+		if dx * dx + dz * dz < 1 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Je bod uz za prahem jeskyne? Prisery tam nechodi (Systems/Prisery).
+function Obrys.vJeskyni(x: number, z: number): boolean
+	local _, mz = Obrys.kHore(x, z)
+	return mz > 0 and Obrys.vHore(x, z, 0)
+end
+
+-- Dotyka se ctverec se stredem x, z a pulstranou `pul` paty hory? Obchazi se po obvodu nejvys po trech studech,
+-- at mezi dvema body neprojde uzky vybezek.
+function Obrys.uHory(ostrov: number, x: number, z: number, pul: number): boolean
+	local h = Obrys.HORA
+	if ostrov ~= 1 or x * SMER + pul < h.x * SMER - h.zapraz - Obrys.OD_HORY or z + pul < h.z - 39 - Obrys.OD_HORY then
+		return false
+	end
+	local kroku = math.max(1, math.ceil(pul * 2 / 3))
+	for k = 0, kroku do
+		local p = -pul + 2 * pul * k / kroku
+		if Obrys.vHore(x + p, z - pul, Obrys.OD_HORY) or Obrys.vHore(x + p, z + pul, Obrys.OD_HORY)
+			or Obrys.vHore(x - pul, z + p, Obrys.OD_HORY) or Obrys.vHore(x + pul, z + p, Obrys.OD_HORY) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Lezi bod na trave? okraj = o kolik studu dovnitr od brehu musi byt (zaporny = az na plazi).
+-- S kladnym okrajem jde o volne misto (stavba, neporadek, rostliny, prisery), a to neni ani v hore. Se zapornym
+-- a nulovym okrajem jde o tvar zeme: trava pokracuje i pod horou, jeji vysky jsou stejne jako driv.
 function Obrys.uvnitr(ostrov: number, x: number, z: number, okraj: number): boolean
-	return x * x + z * z <= math.max(0, Obrys.polomer(ostrov, x, z) - okraj) ^ 2
+	if x * x + z * z > math.max(0, Obrys.polomer(ostrov, x, z) - okraj) ^ 2 then
+		return false
+	end
+	return okraj <= 0 or ostrov ~= 1 or not Obrys.vHore(x, z, math.min(okraj, Obrys.OD_HORY))
 end
 
 -- Kopec na konci Farmlandu (napad autora N3, 20. 12.: "Farmland ne jen rovny, hornaty povrch, kde se da

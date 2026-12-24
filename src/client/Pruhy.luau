@@ -73,10 +73,10 @@ function Pruhy.meritko(gui: ScreenGui): number
 	return math.clamp(math.min(gui.AbsoluteSize.X / 790, gui.AbsoluteSize.Y / 500), 0.72, 1)
 end
 
--- Stavi se, bezi scena s vlastni kamerou nebo je otevrene okno: zadne pruhy navic
+-- Stavi se, bezi scena s vlastni kamerou, stoji uvodni zed nebo je otevrene okno: zadne pruhy navic
 function Pruhy.ruseno(): boolean
 	local plocha = hrac:FindFirstChildOfClass("PlayerGui")
-	if not plocha or Okna.jeOtevrene() then
+	if not plocha or Okna.jeOtevrene() or hrac:GetAttribute("Prilet") ~= nil then
 		return true
 	end
 	local builder = plocha:FindFirstChild("IslandBuilder")

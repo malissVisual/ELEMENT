@@ -45,6 +45,14 @@ Co znamená stav: **čeká** = ještě se nezačalo · **dělá se** = někdo na
 | N28 | Okolo hradu hradba, která se vytrácí do stran. Bezpečnou zónu jen ohraničit bez hradeb. | Zeď je u věže nejvyšší, do stran klesá v rozpadlé zuby. Dvůr má jen barevný pruh v zemi. | hotovo (0.43.0) |
 | N29 | Víc zarostlý ostrov, ať ho hráč víc čistí. | Deset trsů na parcele, seká se klávesou C nebo cestou při kopání. Občas vypadne zlato, za celou parcelu je odměna. | hotovo (0.43.0) |
 | N30 | Po očištění budovy na ní ještě něco dostavit a pak ji s animací vylepšit. | Zůstane rozbitá budova úrovně 0, čtyři údery kladivem ji složí z kostek a čtvrtý spustí LEVEL UP! | hotovo (0.43.0) |
+| N31 | Přílet na začátku hry se seká. | Let počká, až je svět kolem dráhy hotový, a kamera jede plynule stejnou rychlostí. | hotovo (0.44.0) |
+| N32 | Tlačítka při stavění jsou stará a ošklivá. | Kostková tlačítka s kreslenými ikonami a cedulka s cenou. | hotovo (0.44.0) |
+| N33 | Při stavění nechci vidět dílky létat vzduchem, stavba má hezky růst od spodu. Staví ji stavebník a chvíli to trvá, u všech budov. Při vylepšení je budova v rekonstrukci. | Přijde stavebník s helmou, vyroste lešení a stavba roste vrstvu po vrstvě. Čas hlídá server, běží i mimo hru. První stavba je skoro hned. Při rekonstrukci mazlíčci dál bydlí a vydělávají. | hotovo (0.44.0) |
+| N34 | Při pokládání peta je kamera moc daleko, chci to víc jako ve hře. | Kamera sletí k výběhu, pet se vznáší nad svým místem a mezi výběhy se přepíná šipkami. | hotovo (0.44.0) |
+| N35 | Animaci líhnutí pouštět jen u nových petů, které nemám ve sbírce. | Známý druh jen vyskočí z vejce a hráč dál ovládá postavu. | hotovo (0.44.0) |
+| N36 | Horu dát víc do ostrova, přizpůsobit terén a přidat do jeskyně něco ke hraní a vylepšení statistik petů. | Hora vyrůstá z horní terasy. V jeskyni se těží krystaly a u oltáře se za ně petovi trvale zvedá útok, životy nebo zlato, každé v pěti stupních. | hotovo (0.44.0) |
+| N37 | Krmení: každý level jako vylepšení, jídlo petovi házet a vidět, jak jí a reaguje. | Vlastní obrazovka s živým petem, jídlo se hází prstem nebo myší, řada kostek ukazuje, co který level přidá. | hotovo (0.44.0) |
+| N38 | Lepší celková atmosféra hry. | Jednotné světlo pro ráno, den, západ a noc, nálada podle ostrova, vítr a život na moři. | hotovo (0.44.0) |
 
 ## 🧪 Návrhy k rozhodnutí
 

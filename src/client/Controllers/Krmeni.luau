@@ -19,6 +19,8 @@
 -- velikosti. Mistni dily lezi ve slozce workspace.PetCare, ktera po poslednim efektu zmizi.
 -- S mazlickem pri tom hybe tento modul (atribut Rezie zastavi Controllers/Prochazka), velikost pri
 -- dorustani kresli client/PohybMazlicka podle atributu Roste a RosteOd.
+-- Dokud ma majitel otevrene okno krmeni (client/OknoKrmeni), hraje se jeho mazlickum vsechno bez zvuku, karty
+-- a filmu (Krmeni.tise): stejnou chvili ukazuje okno a kamera filmu by ho zavrela.
 -- Nahrazuje drivejsi sloup hvezdicek a zpravu "grew into" z Controllers/Efekty a zvuky urovne ze Zvuky.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,6 +36,7 @@ local Obrazky = require(script.Parent.Parent.Obrazky)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Styl = require(script.Parent.Parent.Styl)
+local TreninkMazlicka = require(script.Parent.Parent.TreninkMazlicka)
 local Prochazka = require(script.Parent.Prochazka)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -63,8 +66,12 @@ local SRDCE_ODSTUP = 0.14
 local NEJVIC_SRDCI = 3
 local NEJVIC_BOBULI = 3 -- vic jich najednou neleti ani nelezi; dalsi porce se jen pricte
 local HOD_NEJDAL = 120 -- hazejici dal od vybehu: bobule pada shora
--- Jak casto ma smysl krmit drzenim tlacitka (Controllers/VybehPanel): jeden hod, dobeh a sousto
-Krmeni.RYTMUS = 0.5
+
+-- Okno krmeni je otevrene: mym mazlickum ve svete bez zvuku, karty a filmu
+local potichu = false
+function Krmeni.tise(ano: boolean)
+	potichu = ano
+end
 
 -- Dorustani: casy od zacatku zare
 local ZAR = 1.15 -- jak dlouho se rozsveci, nez se zacne smrskavat
@@ -242,7 +249,9 @@ end
 
 local function zvuk(a: Akt, jmeno: string)
 	if a.moje then
-		Zvuky.hrat(jmeno)
+		if not potichu then
+			Zvuky.hrat(jmeno)
+		end
 		return
 	end
 	local kamera = workspace.CurrentCamera
@@ -363,7 +372,11 @@ local function schovatKartu()
 	end
 end
 
-local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenPred: number, uroven: number)
+local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenPred: number, uroven: number, idTvora: number)
+	if potichu then
+		return
+	end
+	local trenink = TreninkMazlicka.stupne(idTvora)
 	local rodic = hrac:FindFirstChildOfClass("PlayerGui")
 	if not rodic then
 		return
@@ -438,7 +451,7 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenP
 		napis.Text = text
 	end
 	radek("Title", Texty.vyrostl(druh.jmeno, faze), Styl.ZLATA, 6, 26, 21)
-	radek("Phases", `{Texty.VYROSTL_SILA} {Boj.bojovnik(druh, urovenPred).sila}  →  {Boj.bojovnik(druh, uroven).sila}`, Styl.KREM, 32, 23, 18)
+	radek("Phases", `{Texty.VYROSTL_SILA} {Boj.bojovnik(druh, urovenPred, nil, trenink).sila}  →  {Boj.bojovnik(druh, uroven, nil, trenink).sila}`, Styl.KREM, 32, 23, 18)
 
 	gui.Parent = rodic
 	prizpusobit()
@@ -806,16 +819,21 @@ local function kresli(a: Akt, t: number, rychlost: number)
 		kolem = a.natoceni
 	end
 	if rust and a.moje and not a.filmZkousen and t >= rust - PRED_RUSTEM then
-		zacitFilm(a, stoji)
+		if potichu then
+			a.filmZkousen = true -- promenu prave ukazuje okno krmeni
+		else
+			zacitFilm(a, stoji)
+		end
 	end
 	if a.film and not a.napsano and a.vyskocil and t >= a.filmOd + VYSKOK + NAPIS_PO then
 		a.napsano = true
+		local trenink = TreninkMazlicka.stupne(a.z.tvor)
 		Sceny.napsat(a.film, {
 			maly = `{Texty.FAZE[a.rustPred] or ""}  →  {Texty.FAZE[a.rustFaze] or ""}`,
 			velky = Texty.vyrostl(a.druh.jmeno, a.rustFaze),
 			srovnani = {
-				{ klic = "Souboj", popis = Texty.VYROSTL_SILA, od = Boj.bojovnik(a.druh, a.urovenPred).sila, na = Boj.bojovnik(a.druh, a.rustLevel).sila },
-				{ klic = "Zlato", popis = Texty.VYROSTL_ZLATO, od = Druhy.prijem(a.druh, a.urovenPred), na = Druhy.prijem(a.druh, a.rustLevel) },
+				{ klic = "Souboj", popis = Texty.VYROSTL_SILA, od = Boj.bojovnik(a.druh, a.urovenPred, nil, trenink).sila, na = Boj.bojovnik(a.druh, a.rustLevel, nil, trenink).sila },
+				{ klic = "Zlato", popis = Texty.VYROSTL_ZLATO, od = Druhy.prijem(a.druh, a.urovenPred, trenink), na = Druhy.prijem(a.druh, a.rustLevel, trenink) },
 			},
 		})
 	end
@@ -925,7 +943,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 				Sceny.zablesk(a.film, 0.75, 0.45)
 				Sceny.otrast(a.film, if a.rustFaze >= 3 then 0.5 else 0.28)
 			elseif a.moje then
-				ukazatKartu(a.druh, a.rustPred, a.rustFaze, a.urovenPred, a.rustLevel)
+				ukazatKartu(a.druh, a.rustPred, a.rustFaze, a.urovenPred, a.rustLevel, a.z.tvor)
 			end
 			prasknout(a, stoji.Position + Vector3.new(0, nahoru + a.vyska * 0.5, 0))
 		end
@@ -1095,9 +1113,11 @@ local function prijmout(z: Zprava)
 	local kamera = workspace.CurrentCamera
 	if not obsah or typeof(podlaha) ~= "CFrame" or not kamera or (kamera.CFrame.Position - podlaha.Position).Magnitude > DOHLED then
 		-- Vybeh neni videt: majitel aspon uslysi povyseni a pri dorusteni dostane kartu
-		if moje and faze > fazePred then
+		if potichu then
+			return -- povyseni ukaze okno krmeni
+		elseif moje and faze > fazePred then
 			Zvuky.hrat("rust")
-			ukazatKartu(druh, fazePred, faze, z.pred, z.level)
+			ukazatKartu(druh, fazePred, faze, z.pred, z.level, z.tvor)
 		elseif moje and z.level > z.pred then
 			Zvuky.hrat("level")
 		end
@@ -1339,6 +1359,7 @@ local function prijmout(z: Zprava)
 end
 
 function Krmeni.start()
+	TreninkMazlicka.start()
 	Sit.zprava("Krmeni").OnClientEvent:Connect(function(z: Zprava)
 		if
 			typeof(z) ~= "table"

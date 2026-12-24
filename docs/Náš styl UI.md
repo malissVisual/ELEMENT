@@ -44,6 +44,8 @@ Má ji cedule s názvem, lem okna a slabě i dlaždice dole. Obsah okna se do n�
 | Sails | `Plachty` | `2F8FC4` |
 | What's new | `Kniha` | `4F9FB8` |
 | Denní úkoly | `Fajfka` | `3FA66A` |
+| Feeding | `bobule` | `C8506E` |
+| Pet Training | `Krystal` | `8A5AD6` |
 
 ## Stavební díly
 

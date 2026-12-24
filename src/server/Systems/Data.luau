@@ -32,6 +32,9 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zamek = require(ReplicatedStorage.Shared.Zamek)
 local Ukoly = require(ReplicatedStorage.Shared.Ukoly)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
+local Trenink = require(ReplicatedStorage.Shared.Trenink)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
+local Staveniste = require(ReplicatedStorage.Shared.Staveniste)
 
 export type Tvor = {
 	id: number, -- jedinecne cislo tvora u hrace
@@ -41,6 +44,7 @@ export type Tvor = {
 	domov: number, -- id habitatu, kde bydli (0 = zatim nikde, nevydelava)
 	utoky: { [string]: number }?, -- naucene utoky a jejich uroven (Shared.Utoky); nil = jen dva vrozene
 	sloty: { string }?, -- nejvys dva naucene utoky, se kterymi jde do souboje
+	trenink: Trenink.Stupne?, -- stupne z Crystal Mine (Shared.Trenink), nil = netrenovany
 }
 
 export type Lihen = {
@@ -92,6 +96,8 @@ export type DataHrace = {
 	partak: number, -- id mazlicka, ktery chodi s hracem (Systems/Partak), 0 = zadny
 	poklad: Poklady.Poklad, -- kusy mapy a zakopana truhla (Shared.Poklady)
 	dul: number?, -- os.time posledniho vybrani dolu v jeskyni (Shared.Dul), nil = jeste neni otevreny
+	krystaly: number, -- krystaly z jeskyne na trenink mazlicku (Shared.Trenink)
+	zily: { number }, -- os.time, kdy krystalove zily v jeskyni dorostou (Shared.Dul.nacistZily), 0 = plna
 	skalky: { [string]: number }, -- hnizda na skalkach v mori (Shared.Skalky): zivel -> os.time, od kdy je hraci zase plne
 	lihenStoji: boolean, -- hrad lihne stoji od zacatku (od 0.28.0 vzdy true)
 	lihen: Lihen?,
@@ -217,6 +223,8 @@ local function noveData(): DataHrace
 		hrad = 0,
 		hnizdo = 0,
 		gemy = 0,
+		krystaly = 0,
+		zily = Dul.nacistZily(nil, 0),
 		nakupy = {},
 		nasbirano = 0,
 		vyberOd = os.time(),
@@ -261,7 +269,7 @@ local function nacistMisto(m: any, ma: { boolean }): Stavby.Misto?
 		return nil
 	end
 	-- r = otoceni stavby (20. 12.): profil ulozeny pred otacenim pole nema a stavba stoji jako driv (0)
-	return { o = o, x = math.clamp(math.round(x), -90, 90), z = math.clamp(math.round(z), -90, 90), r = Stavby.otoceni(m.r) }
+	return { o = o, x = math.clamp(math.round(x), -90, 90), z = math.clamp(math.round(z), -90, 90), r = Stavby.otoceni(m.r), stavi = Stavenist.nacist(m.stavi, os.time()) }
 end
 
 local function obyvatel(data: DataHrace, habitat: number): number
@@ -306,8 +314,11 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 				z = misto.z,
 				r = misto.r,
 				zlato = if typeof(h.zlato) == "number" and h.zlato == h.zlato then math.max(0, h.zlato) else 0,
+				stavi = misto.stavi,
 			})
 		end
+		-- Co se dostavelo, kdyz hrac nebyl ve hre, je hotove driv, nez se rozdavaji domovy
+		Staveniste.dokoncit(data, os.time())
 		for _, tvor in data.tvorove do
 			tvor.domov = noveId[tvor.domov] or 0
 		end
@@ -363,7 +374,7 @@ local function nacistHabitaty(data: DataHrace, ulozene: any, id: { [number]: num
 		if tvor.domov == 0 and druh then
 			for _, h in data.habitaty do
 				local pocet = obsazeno[h.id] or 0
-				if Stavby.muzeBydlet(druh, h.element) and pocet < Stavby.kapacita(h.uroven) then
+				if Stavenist.slouzi(h) and Stavby.muzeBydlet(druh, h.element) and pocet < Stavby.kapacita(h.uroven) then
 					tvor.domov = h.id
 					obsazeno[h.id] = pocet + 1
 					break
@@ -426,6 +437,7 @@ local function opravit(ulozene: any): DataHrace
 						druh = t.druh,
 						utoky = utoky,
 						sloty = sloty,
+						trenink = Trenink.nacist(t.trenink),
 						level = if typeof(t.level) == "number" then math.clamp(math.floor(t.level), 1, Config.TVOROVE.MAX_LEVEL) else 1,
 						xp = if typeof(t.xp) == "number" then math.max(0, math.floor(t.xp)) else 0,
 						domov = if typeof(t.domov) == "number" then t.domov else 0, -- stare id habitatu, prepise nacistHabitaty
@@ -446,6 +458,8 @@ local function opravit(ulozene: any): DataHrace
 		data.hrad = if typeof(hrad) == "number" and hrad % 1 == 0 then math.clamp(hrad, 0, #Config.HRAD.CENA_HNIZDA) else 0
 		data.hnizdo = if typeof(hnizdo) == "number" and hnizdo % 1 == 0 then math.clamp(hnizdo, 0, #Config.HRAD.RYCHLOST) else 0
 		data.gemy = if typeof(gemy) == "number" and gemy == gemy then math.max(0, math.floor(gemy)) else 0
+		local krystaly = ulozene.krystaly
+		data.krystaly = if typeof(krystaly) == "number" and krystaly == krystaly then math.clamp(math.floor(krystaly), 0, 1e6) else 0
 		if typeof(ulozene.nakupy) == "table" then
 			for _, id in ulozene.nakupy do
 				if typeof(id) == "string" and #data.nakupy < MAX_NAKUPU then
@@ -578,6 +592,7 @@ local function opravit(ulozene: any): DataHrace
 		end
 		data.zony = Zony.nacist(ulozene.zony, ostrovu, zastaveno)
 		data.dul = Dul.nacist(ulozene.dul, data.zony, os.time())
+		data.zily = Dul.nacistZily(ulozene.zily, os.time())
 		-- Mosty: kdo ostrov uz ma, ma jeho most cely uklizeny (stary profil pole `mosty` nema).
 		-- A kdyby profil mel most cely uklizeny bez ostrova (ulozeni uprostred), ostrov dostane.
 		data.mosty = Mosty.nacist(ulozene.mosty, ostrovu)
@@ -605,6 +620,8 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(ulozene.dojo) == "table" then
 			data.dojo = nacistMisto(ulozene.dojo, ostrovu)
 		end
+		-- Farmy, arena, chovna a dojo dostavene v dobe, kdy hrac nebyl ve hre (habitaty resi nacistHabitaty)
+		Staveniste.dokoncit(data, os.time())
 		if starySvet then
 			local arena, chovna = data.arena, data.chovna
 			if arena then

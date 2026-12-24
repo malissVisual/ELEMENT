@@ -35,7 +35,7 @@ local function prijem(data: Data.DataHrace): number
 	for _, tvor in data.tvorove do
 		local druh = Druhy.najit(tvor.druh)
 		if druh and tvor.domov > 0 then
-			celkem += Druhy.prijem(druh, tvor.level)
+			celkem += Druhy.prijem(druh, tvor.level, tvor.trenink)
 		end
 	end
 	return celkem

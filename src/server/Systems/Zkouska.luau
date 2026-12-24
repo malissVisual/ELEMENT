@@ -145,14 +145,22 @@ function Zkouska.start()
 			zavolat("Navstevy", hrac)
 		elseif co == "dojo" then
 			zavolat("Dojo", hrac)
+		elseif co == "stavby" then
+			zavolat("Budovy", hrac)
 		elseif co == "dul" then
 			zavolat("Dul", hrac)
+		elseif co == "krystaly" then
+			zavolat("Zily", hrac)
 		elseif co == "prisery" then
 			zavolat("Prisery", hrac)
 		elseif co == "ryba" then
 			zavolat("Rybareni", hrac)
 		elseif co == "more" then
 			workspace:SetAttribute("MoreTed", workspace:GetServerTimeNow())
+		elseif co == "nalada" then
+			-- Dokola: svitani, den, zapad, vecer a zpatky k casu serveru (cte client/Controllers/DenNoc)
+			local dalsi: { [string]: string } = { [""] = "svitani", svitani = "den", den = "zapad", zapad = "vecer", vecer = "" }
+			workspace:SetAttribute("DobaTed", dalsi[tostring(workspace:GetAttribute("DobaTed") or "")] or "")
 		elseif co == "ostrovy" and (hodnota == "2" or hodnota == "3") then
 			naOstrov(hrac, data, if hodnota == "2" then 2 else 3)
 		elseif co == "novinky" then

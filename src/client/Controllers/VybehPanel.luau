@@ -2,9 +2,9 @@
 -- Panel vybehu (napad autora N5b, 20. 12.: "kdyz kliknu na habitat, chci krmit mazlicka a videt, jak mu
 -- hazim jidlo, on ho jde snist; lip udelej leveling a kolik potrebujes; jidlo po castech, ale bez limitu").
 -- Klik nebo klepnuti na vlastni vybeh (plot, podlaha, mazlicek) nebo E u branky otevre u kraje obrazovky
--- maly panel: mazlicci vybehu s portretem, fazi, urovni, pruhem do dalsi urovne s cisly a tlacitkem Feed
--- s cenou jedne davky. Drzeni tlacitka krmi dal v rytmu hozene bobule (Controllers/Krmeni). Dole je odkaz
--- na vylepseni vybehu v Build. O jidle a urovni rozhoduje server (zprava Nakrmit), tady se jen ukazuje stav.
+-- maly panel: mazlicci vybehu s portretem, fazi, urovni, pruhem do dalsi urovne s cisly a tlacitkem Feed.
+-- To otevre okno krmeni (client/OknoKrmeni, 24. 12.), jeho Back se vrati sem. Dole je odkaz na vylepseni
+-- vybehu v Build. O jidle a urovni rozhoduje server, tady se jen ukazuje stav.
 -- Mince nad vybehem ma vlastni ClickDetector (Systems/Tvorove) a plochu pro prst (Controllers/Sber):
 -- ten je v modelu Coin hloubeji nez nas ve slozce vybehu, takze klik na minci dal vybira zlato.
 -- 24. 12. (navrh ve Figme "Habitat panel"): mazlicci v radcich ziji, po nakrmeni se raduji a vyleti nad nimi XP.
@@ -13,22 +13,22 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Klik = require(script.Parent.Parent.Klik)
 local Okna = require(script.Parent.Parent.Okna)
+local OknoKrmeni = require(script.Parent.Parent.OknoKrmeni)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local PraniMazlicka = require(script.Parent.Parent.PraniMazlicka)
 local Scenka = require(script.Parent.Parent.Scenka)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
-local Krmeni = require(script.Parent.Krmeni)
 local Vyloha = require(script.Parent.Vyloha)
 
 local VybehPanel = {}
@@ -70,7 +70,7 @@ local E_DOSAH = 8
 local JMENO_KLIKU = "PetsClick"
 local JMENO_MISTA = "PetsSpot"
 
-type Tvor = { id: number, druh: string, level: number, xp: number, domov: number }
+type Tvor = { id: number, druh: string, level: number, xp: number, domov: number, trenink: Trenink.Stupne? }
 type Habitat = { id: number, element: string, uroven: number }
 type Stav = { habitaty: { Habitat }, tvorove: { Tvor }, jidlo: number }
 
@@ -105,9 +105,6 @@ local stav: Stav? = nil
 local gui: ScreenGui? = nil
 local otevreny: number? = nil -- id vybehu
 local radky: { Radek } = {}
-local drzeni: {}? = nil -- znacka prave bezici smycky krmeni drzenim
-local drzenyVstup: InputObject? = nil
-local hlaska = 0 -- os.clock(), do kdy paticka rika "malo jidla"
 local prekreslit: (() -> ())? = nil
 local zvyrazneni: Highlight? = nil
 
@@ -125,20 +122,6 @@ local function najitHabitat(s: Stav, id: number): Habitat?
 		end
 	end
 	return nil
-end
-
-local function najitTvora(s: Stav, id: number): Tvor?
-	for _, t in s.tvorove do
-		if t.id == id then
-			return t
-		end
-	end
-	return nil
-end
-
--- Kolik jidla stoji jedna davka (server: Systems/Tvorove.nakrmit)
-local function davka(tvor: Tvor): number
-	return Config.TVOROVE.JIDLA_NA_KRMENI * tvor.level
 end
 
 -- Smi hrac prave otevrit panel? Ne pri stavbe (Hud je vypnuty) a tazeni stavby, scene, otevrenem okne a vyloze farmy.
@@ -165,8 +148,6 @@ end
 
 function VybehPanel.zavrit()
 	otevreny = nil
-	drzeni = nil
-	drzenyVstup = nil
 	if gui then
 		gui.Enabled = false
 	end
@@ -174,42 +155,6 @@ function VybehPanel.zavrit()
 	if z then
 		z.Adornee = nil
 	end
-end
-
--- Posle jedno nakrmeni. Vraci false, kdyz to nejde (neni jidlo, mazlicek je na maximu nebo uz neni).
-local function nakrmit(idTvora: number): boolean
-	local s = stav
-	local tvor = if s then najitTvora(s, idTvora) else nil
-	if not s or not tvor or tvor.level >= Config.TVOROVE.MAX_LEVEL then
-		return false
-	end
-	if s.jidlo <= 0 then
-		hlaska = os.clock() + 2.2
-		if prekreslit then
-			prekreslit()
-		end
-		return false
-	end
-	Sit.zprava("Nakrmit"):FireServer(idTvora)
-	return true
-end
-
--- Drzeni tlacitka: prvni davka hned, dalsi v rytmu hozene bobule, dokud hrac drzi a je cim krmit
-local function zacitDrzet(idTvora: number, vstup: InputObject)
-	local znacka = {}
-	drzeni = znacka
-	drzenyVstup = vstup
-	task.spawn(function()
-		while drzeni == znacka and otevreny do
-			if not nakrmit(idTvora) then
-				break
-			end
-			task.wait(Krmeni.RYTMUS)
-		end
-		if drzeni == znacka then
-			drzeni = nil
-		end
-	end)
 end
 
 local function postavit(): ScreenGui
@@ -326,19 +271,16 @@ local function postavit(): ScreenGui
 			bublina = bublina, bublinaZnak = bublinaZnak, prosi = nil,
 			tvor = 0, podil = 0, uroven = 0, xp = 0, radostOd = 0,
 		}
-		-- Stisk mysi nebo prstu: krmi hned a drzenim dal. Ovladac a klavesnice jdou pres Activated.
-		krmit.t.InputBegan:Connect(function(vstup: InputObject)
-			if vstup.UserInputType == Enum.UserInputType.MouseButton1 or vstup.UserInputType == Enum.UserInputType.Touch then
-				if r.tvor ~= 0 then
-					Styl.poskocit(krmit.t, 0.9)
-					zacitDrzet(r.tvor, vstup)
-				end
-			end
-		end)
-		krmit.t.Activated:Connect(function(vstup: InputObject)
-			local typ = if vstup then vstup.UserInputType else nil
-			if typ ~= Enum.UserInputType.MouseButton1 and typ ~= Enum.UserInputType.Touch and r.tvor ~= 0 then
-				nakrmit(r.tvor)
+		krmit.napis.Text = Texty.KRMENI.otevrit
+		krmit.t.Activated:Connect(function()
+			local vybeh = otevreny
+			if r.tvor ~= 0 and vybeh then
+				local tvor = r.tvor
+				VybehPanel.zavrit()
+				OknoKrmeni.otevrit(tvor, function()
+					Okna.zavrit()
+					VybehPanel.otevrit(vybeh)
+				end)
 			end
 		end)
 		return r
@@ -490,7 +432,7 @@ local function postavit(): ScreenGui
 			r.prijem.Position = UDim2.fromOffset(zleva, 27)
 			-- Prani ma ve vyssim radku prednost pred vydelkem, v nizkem zbyde bublina u portretu
 			local prani = PraniMazlicka.ceho(tvor.id)
-			r.prijemText.Text = if prani then Texty.PRANI[prani] elseif druh then Texty.petsZaMinutu(tostring(Druhy.prijem(druh, tvor.level))) else ""
+			r.prijemText.Text = if prani then Texty.PRANI[prani] elseif druh then Texty.petsZaMinutu(tostring(Druhy.prijem(druh, tvor.level, tvor.trenink))) else ""
 			r.prijemText.TextColor3 = if prani then PraniMazlicka.RUZOVA else Styl.KREM
 			local minceZnak = r.prijem:FindFirstChildOfClass("Frame")
 			if minceZnak then
@@ -527,12 +469,6 @@ local function postavit(): ScreenGui
 			r.krmit.t.Visible = not naMaximu
 			r.max.Visible = naMaximu
 			velikost(r.krmit, KRMIT_SIRKA, prst)
-			if not naMaximu then
-				local muze = s.jidlo > 0
-				r.krmit.napis.Text = Texty.nakrmit(if muze then math.min(s.jidlo, davka(tvor)) else davka(tvor))
-				r.krmit.t.BackgroundColor3 = if muze then ZELENA else Styl.VYPNUTA
-				r.krmit.t:SetAttribute("Davka", davka(tvor))
-			end
 		end
 		for i = #moji + 1, #radky do
 			radky[i].ram.Visible = false
@@ -546,11 +482,9 @@ local function postavit(): ScreenGui
 		-- Paticka: obsazenost a odkaz na vylepseni (karta vybehu je v Build)
 		local dole = hlava + 6 + vyskaSeznamu
 		local kapacita = Stavby.kapacita(h.uroven)
-		local maloJidla = os.clock() < hlaska
 		mist.Position = UDim2.fromOffset(12, dole)
 		mist.Size = UDim2.fromOffset(SIRKA - 24 - 186, patka)
-		mist.Text = if maloJidla then Texty.PANEL_MALO_JIDLA else Texty.panelMist(#moji, kapacita)
-		mist.TextColor3 = if maloJidla then Styl.CHYBI else SEDY_TEXT
+		mist.Text = Texty.panelMist(#moji, kapacita)
 		vylepsit.t.Visible = jdeVylepsit
 		maximum.Visible = not jdeVylepsit
 		vylepsit.t.Position = UDim2.fromOffset(SIRKA - 186, dole)
@@ -616,9 +550,7 @@ function VybehPanel.otevrit(id: number)
 	end
 	local zmena = otevreny ~= id
 	otevreny = id
-	hlaska = 0
 	if zmena then
-		drzeni = nil
 		for _, r in radky do
 			r.tvor = 0 -- jiny vybeh: pruhy se nemaji animovat ze stavu predchoziho
 		end
@@ -760,12 +692,6 @@ local function hlidat()
 	if z and (not z.Adornee or not z.Adornee.Parent) then
 		z.Adornee = slozka:FindFirstChild("Home") -- server model po vylepseni postavil znovu
 	end
-	if hlaska ~= 0 and os.clock() >= hlaska then
-		hlaska = 0
-		if prekreslit then
-			prekreslit()
-		end
-	end
 end
 
 function VybehPanel.start()
@@ -778,12 +704,6 @@ function VybehPanel.start()
 	hrac:GetAttributeChangedSignal("Prani"):Connect(function()
 		if otevreny and prekreslit then
 			prekreslit()
-		end
-	end)
-	UserInputService.InputEnded:Connect(function(vstup: InputObject)
-		if drzeni and (vstup == drzenyVstup or vstup.UserInputType == Enum.UserInputType.MouseButton1) then
-			drzeni = nil
-			drzenyVstup = nil
 		end
 	end)
 	while true do

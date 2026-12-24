@@ -190,6 +190,66 @@ function Svet.postavitMore()
 	end
 end
 
+-- Bod plotu ve smeru `stupne` (jako v Obrysu: 0 = +Z k mostu, 180 = ke clunu)
+local function bodPlotu(stupne: number): Vector2
+	local sx, sz = math.sin(math.rad(stupne)), math.cos(math.rad(stupne))
+	local r = Obrys.polomer(1, sx, sz) - Ploty.OD_BREHU
+	return Vector2.new(sx * r, sz * r)
+end
+
+-- Od kolika do kolika stupnu stoji na care plotu hora
+local function uhlyHory(): (number, number)
+	local od, po = math.huge, -math.huge
+	for k = -360, 360 do
+		local b = bodPlotu(k / 2)
+		if Obrys.vHore(b.X, b.Y, 0.4) then
+			od, po = math.min(od, k / 2), math.max(po, k / 2)
+		end
+	end
+	return od, po
+end
+
+-- Plot kolem Farmlandu (zadani autora 20. 12.). Mezery: branka u mostu, branka u clunu a skala hory, ke ktere
+-- plot z obou stran dobehne. Ploty.obvod umi jen stejne siroke branky, proto se useky skladaji tady.
+local function oplotit(rodic: Instance, povrch: CFrame, horaOd: number, horaPo: number)
+	local model = Instance.new("Model")
+	model.Name = "Fence"
+	local vzhled = Ploty.OSTROVY[1]
+	local function branka(stupne: number, pul: number): { number }
+		local d = math.deg(pul / bodPlotu(stupne).Magnitude)
+		return { stupne - d, stupne + d }
+	end
+	local posun = if horaOd < 0 then 360 else 0
+	local mezery = {
+		branka(0, math.max(Ploty.PUL_BRANKY, Obrys.VRCHOL.pul + 1.5)), -- plot konci vedle skaly vrcholu, na vrchol neleze
+		branka(180, Ploty.PUL_BRANKY),
+		{ horaOd + posun, horaPo + posun },
+	}
+	table.sort(mezery, function(a: { number }, b: { number }): boolean
+		return a[1] < b[1]
+	end)
+	for i, m in mezery do
+		local od = m[2]
+		local po = if i == #mezery then mezery[1][1] + 360 else mezery[i + 1][1]
+		local delka, minuly = 0, bodPlotu(od)
+		for k = 1, 64 do
+			local b = bodPlotu(od + (po - od) * k / 64)
+			delka += (b - minuly).Magnitude
+			minuly = b
+		end
+		local n = math.max(1, math.ceil(delka / vzhled.roztec))
+		local body: { Vector2 } = {}
+		for k = 0, n do
+			table.insert(body, bodPlotu(od + (po - od) * k / n))
+		end
+		Ploty.cara(model, povrch, body, vzhled, false, true, nil, true, function(x: number, z: number): number
+			return Obrys.vyska(1, x, z)
+		end)
+	end
+	model.WorldPivot = povrch
+	model.Parent = rodic
+end
+
 -- Jeden ostrov: pisecna plaz, trava, spawn, cedule se jmenem a par stromu.
 -- "stred" je stred ostrova na urovni hladiny, predkem ke stredu sveta.
 function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): StavbaOstrova
@@ -214,7 +274,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 
 	-- Kopec na konci ostrova (N3): dve terasy, schody v ceste a vrchol. Vysky urcuje Obrys.vyska.
 	Terasy.postavit(model, povrch, index)
-	-- Za okrajem travy vzadu stoji hora s jeskyni. Zavoru nebo dul do ni stavi Systems/Dul.
+	-- Vzadu naproti vezi vyrusta z horni terasy hora s jeskyni. Zavoru nebo dul do ni stavi Systems/Dul.
 	Hora.postavit(model, povrch, Texty.DUL.jmeno)
 
 	-- Spawn je zapusteny v trave (horni strana v urovni travy) a neviditelny.
@@ -271,6 +331,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	dekorace.Name = "Dekorace"
 	dekorace.Parent = model
 	local nahoda = Random.new(index)
+	Hora.stezka(dekorace, povrch) -- od cesty ke vchodu do jeskyne
 
 	-- Stromy v pruhu u brehu, kde se nestavi. Vpredu u spawnu (uhel 0) a u mostu (uhel 180) zustava volno.
 	local POCET_STROMU = 9
@@ -289,12 +350,19 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 			end
 		end
 		local misto = povrch * CFrame.new(tx, Obrys.vyska(1, tx, tz), tz)
-		strom(misto, nahoda:NextNumber(7, 10), dekorace, (i - 1) % 3 + 1)
+		local vyskaStromu = nahoda:NextNumber(7, 10)
+		if not Obrys.vHore(tx, tz, 4) then -- u hory rostou borovice na skale (Shared.Hora)
+			strom(misto, vyskaStromu, dekorace, (i - 1) % 3 + 1)
+		end
 	end
 
-	-- Plot kolem ostrova (zadani autora 20. 12.) s brankou u mostu (uhel 0), u clunu (uhel 180) a u jeskyne v hore
-	local branky = { 0, 180, Hora.UHEL }
-	Ploty.obvod(dekorace, povrch, 1, Ploty.OSTROVY[1], branky)
+	-- Plot kolem ostrova s brankou u mostu (uhel 0) a u clunu (uhel 180). Kvetiny u plotu nejsou u branek ani v hore.
+	local horaOd, horaPo = uhlyHory()
+	oplotit(dekorace, povrch, horaOd, horaPo)
+	local branky = { 0, 180 }
+	for stupne = horaOd, horaPo, 8 do
+		table.insert(branky, stupne)
+	end
 
 	-- Vez stoji v pravem rohu za svym dvorem (Dvur), cesta od clunu vede kolem jeho vchodu rovnou k mostu
 	Dvur.postavit(dekorace, povrch)
@@ -326,7 +394,10 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 		local vzdalenost = Obrys.polomer(1, kx, kz) + Obrys.PLAZ / 2
 		local misto = stred * CFrame.new(kx * vzdalenost, O.VYSKA_PLAZE, kz * vzdalenost)
 		local otoceni = CFrame.Angles(nahoda:NextNumber(0, 0.6), nahoda:NextNumber(0, math.pi), nahoda:NextNumber(0, 0.6))
-		kamen(misto, nahoda:NextNumber(2, 3.5), otoceni, dekorace)
+		local velikost = nahoda:NextNumber(2, 3.5)
+		if not Obrys.vHore(kx * vzdalenost, kz * vzdalenost, 3) then
+			kamen(misto, velikost, otoceni, dekorace)
+		end
 	end
 
 	-- Plaz: dve palmy po stranach a par hvezdic a musli v pisku. Uhly lezi mimo kameny (45, 135, 225

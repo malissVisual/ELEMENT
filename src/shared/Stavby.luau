@@ -9,6 +9,7 @@ local Dekorace = require(script.Parent.Dekorace)
 local Druhy = require(script.Parent.Druhy)
 local Obrys = require(script.Parent.Obrys)
 local Pozemky = require(script.Parent.Pozemky)
+local Stavenist = require(script.Parent.Stavenist)
 local Zony = require(script.Parent.Zony)
 
 local Stavby = {}
@@ -26,6 +27,7 @@ export type Misto = {
 	puda: number?,
 	strasak: number?,
 	stavba: number?, -- jen ruiny: dostavovana stavba, bity hotovych casti (nil = ruina je jeste zarostla; viz Stavby.DOSTAVBA)
+	stavi: Stavenist.Stavi?, -- prave se stavi nebo rekonstruuje (nil = hotovo)
 }
 
 export type Habitat = {
@@ -38,6 +40,7 @@ export type Habitat = {
 	z: number,
 	r: number?, -- otoceni: 0 az 3 ctvrtotacky (nil = 0)
 	zlato: number, -- vydelek, ktery ceka v pokladne habitatu
+	stavi: Stavenist.Stavi?, -- prave se stavi nebo rekonstruuje (nil = hotovo)
 }
 
 -- Co pravidla potrebuji vedet o hraci (profil na serveru, stav na klientovi)
@@ -269,6 +272,9 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 		if not Obrys.uvnitr(o, rx, rz, Obrys.OKRAJ) then
 			return false, "breh"
 		end
+	end
+	if Obrys.uHory(o, x, z, pul) then
+		return false, "breh" -- skala hory konci ostrov stejne jako breh
 	end
 	if math.abs(x) < Stavby.CESTA + pul or Stavby.uHradu(o, x, z, s) or (typ == "ozdoba" and uMola(o, x, z, pul)) then
 		return false, "cesta"
@@ -637,6 +643,7 @@ end
 
 -- Kopec s terasami (N3): stavba ulozena pred terasami muze lezet pres hranu nebo na vrcholu. Posune se do rady, ve ktere
 -- ma stred, na nejblizsi misto, kde stat smi (nejdriv volna zem hrace, pak jeho neuklizena, nakonec nekoupena;
+-- totez plati pro stavbu, ktera by od 24. 12. stala ve skale hory (Obrys.uHory), ta smi i na dalsi ostrov hrace;
 -- zemi pod ni pak srovna uvolnitZony). Kdyz v te rade misto neni, hleda se kdekoli na ostrove, a kdyz ani
 -- tam, zustane stat (o stavbu hrac neprijde, stoji pak ve vysce sveho stredu). Vraci, kolik staveb se posunulo.
 -- Nakonec dvere areny a chovny: stavba ulozena dvermi do steny terasy nebo nad sraz (pred pravidlem
@@ -648,7 +655,8 @@ function Stavby.poTerasach(r: Rozlozeni): number
 	local volne = bezNeporadku(r)
 	local posunuto = 0
 	local function srovnat(typ: string, m: { o: number, x: number, z: number }, vynechat: number, uroven: number?, strana: number)
-		if not Obrys.presHranu(m.o, m.z - strana / 2, m.z + strana / 2) and not Obrys.uVrcholu(m.o, m.x, m.z, strana / 2) then
+		local vHore = Obrys.uHory(m.o, m.x, m.z, strana / 2)
+		if not vHore and not Obrys.presHranu(m.o, m.z - strana / 2, m.z + strana / 2) and not Obrys.uVrcholu(m.o, m.x, m.z, strana / 2) then
 			return
 		end
 		local rada = Zony.rada(Zony.zonaMista(m.o, m.x, m.z))
@@ -678,8 +686,36 @@ function Stavby.poTerasach(r: Rozlozeni): number
 			if x == m.x and z == m.z then
 				-- V dosahu misto neni (velky vybeh na zastavenem ostrove): hledej jeste na druhe strane cesty
 				local jx, jz = presunout(r, volne, typ, m.o, -m.x, m.z, vynechat, uroven, strana)
-				if jx ~= -m.x or jz ~= m.z then
+				if Stavby.lze(volne, typ, m.o, jx, jz, typ, vynechat, uroven, strana) then
 					x, z = jx, jz
+				end
+			end
+			if vHore and x == m.x and z == m.z then
+				-- Farmland je plny a ve skale stavba zustat nemuze: jeste dalsi ostrovy hrace
+				for o = 2, #Config.OSTROVY do
+					for _, sx in if Stavby.ma(r.zony, o) then { 20, -20 } else {} do
+						local jx, jz = presunout(r, volne, typ, o, sx, 0, vynechat, uroven, strana)
+						if Stavby.lze(volne, typ, o, jx, jz, typ, vynechat, uroven, strana) then
+							m.o, m.x, m.z = o, jx, jz
+							posunuto += 1
+							return
+						end
+					end
+				end
+				-- Ani tam: vybeh se vejde aspon ve starem mensim pudorysu (pole `puvodni`, uroven i obyvatele zustavaji)
+				local h: Habitat? = if typ == "habitat" then (m :: any) :: Habitat else nil
+				if h and not h.puvodni then
+					h.puvodni = true
+					local mala = Stavby.stranaHabitatu(h)
+					for _, sx in { m.x, -m.x } do
+						local jx, jz = presunout(r, volne, typ, m.o, sx, m.z, vynechat, uroven, mala)
+						if Stavby.lze(volne, typ, m.o, jx, jz, typ, vynechat, uroven, mala) then
+							m.x, m.z = jx, jz
+							posunuto += 1
+							return
+						end
+					end
+					h.puvodni = nil
 				end
 			end
 		end

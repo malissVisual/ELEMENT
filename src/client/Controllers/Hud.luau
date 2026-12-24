@@ -33,6 +33,7 @@ local Milnik = require(script.Parent.Milnik)
 
 local Hud = {}
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
@@ -41,10 +42,10 @@ type StavLihne = { druh: string, zbyva: number, cas: number? } -- cas = celkova 
 
 type Stav = {
 	habitaty: { { id: number, element: string, uroven: number, puvodni: boolean?, o: number, x: number, z: number, zlato: number, prijem: number, strop: number } },
-	zahony: { { o: number, x: number, z: number, uroven: number? } },
-	arena: { o: number, x: number, z: number }?, -- arena na souboje (nil = nestoji, bez ni se nebojuje)
+	zahony: { { o: number, x: number, z: number, uroven: number?, stavi: Stavenist.Stavi? } }, -- stavi = pracuje na ni stavebnik
+	arena: { o: number, x: number, z: number, stavi: Stavenist.Stavi? }?, -- arena na souboje (nil = nestoji, bez ni se nebojuje)
 	arenaZdarma: boolean?, -- hrac ma arenu v zasobe a postavi ji za 0
-	chovna: { o: number, x: number, z: number }?, -- chovna na krizeni (nil = nestoji, bez ni se nekrizi)
+	chovna: { o: number, x: number, z: number, stavi: Stavenist.Stavi? }?, -- chovna na krizeni (nil = nestoji, bez ni se nekrizi)
 	chovnaZdarma: boolean?, -- hrac ma chovnu v zasobe a postavi ji za 0
 	ruiny: { [string]: { o: number, x: number, z: number, r: number? } }?, -- neobjevene ruiny areny a chovny (Stavby.RUINY)
 	krizeni: { a: number, b: number, zbyva: number, cas: number, druh: string? }?, -- co bezi v chovne; druh az u hotoveho vejce
@@ -761,7 +762,7 @@ local function postavitMenu(gui: Frame)
 		end
 		lista.odznak("Hrad", if hotovych > 0 then "Hnizdo" else nil, hotovych)
 		lista.odznak("Sbirka", if zbyvaKrizeni() == 0 then "Krizeni" elseif Mazlicci.novinka() then "Kniha" else nil)
-		lista.zamknout("Souboj", s.arena == nil)
+		lista.zamknout("Souboj", not Stavenist.slouzi(s.arena))
 		lista.zamknout("Farma", (s.zahonu or #s.zahony) == 0)
 		if radiDlazdici then
 			Odemceni.potrebuje(radiDlazdici)
@@ -1218,7 +1219,7 @@ function Hud.start()
 		for i = 1, math.min(s.zahonu or #s.zahony, #s.zahony, Plodiny.POCET_POLI) do
 			local pole = s.farma[i]
 			local farma = s.zahony[i]
-			if farma and (not pole or pole.plodina == "") then
+			if farma and Stavenist.slouzi(farma) and (not pole or pole.plodina == "") then
 				local uTeto = farma.o == stojim
 				if naFarme == nil or (uTeto and not tady) then
 					nej, naFarme, tady = Plodiny.SEZNAM[1], farma.o, uTeto
@@ -1388,7 +1389,7 @@ function Hud.start()
 		-- Arena stoji, mazlicek je junior a hrac jeste nebojoval: prvni souboj ma prednost pred sklizni a krmenim
 		-- (hrac za arenu prave zaplatil a ceka na ni). Mladsi mazlicek jde nejdriv pres farmu.
 		-- Kdyz ma hrac zlato na prvni usek mostu, prvni souboj pocka: rada ho nejdriv posle na rozcesti.
-		if s.patro == 0 and s.arena and nejvyssi >= Druhy.LEVEL_KRIZENI and not maNaPrvni then
+		if s.patro == 0 and Stavenist.slouzi(s.arena) and nejvyssi >= Druhy.LEVEL_KRIZENI and not maNaPrvni then
 			return Rady.BOJUJ, "Souboj"
 		end
 		-- Farma: sklidit a nakrmit jde hned
@@ -1412,7 +1413,7 @@ function Hud.start()
 			return Rady.most(ostrov.jmeno), "Most"
 		end
 		-- Dalsi souboj pribehu, kdyz na nej mazlicek nejspis staci
-		if s.arena then
+		if Stavenist.slouzi(s.arena) then
 			local zkouska, obrazekZkousky = RadyNovinek.zkouska(s :: any)
 			if zkouska then
 				return zkouska, obrazekZkousky
@@ -1421,7 +1422,7 @@ function Hud.start()
 		if s.patro == 0 then
 			-- Prvni souboj: bez areny se nebojuje. Arenu radime az juniorovi (nebo kdyz ji hrac ma v zasobe).
 			if s.arena then
-				if nejvyssi > 1 then
+				if nejvyssi > 1 and Stavenist.slouzi(s.arena) then
 					return Rady.BOJUJ, "Souboj"
 				end
 			elseif s.arenaZdarma then
@@ -1496,10 +1497,12 @@ function Hud.start()
 					local kRuine, obrazekRuiny = radaRuina(s, "chovna")
 					return kRuine or Rady.ruinaUklid(false), obrazekRuiny or "Krumpac"
 				end
-				if mam >= Boj.CENA_KRIZENI then
-					return Rady.KRIZ, "Krizeni"
+				if Stavenist.slouzi(s.chovna) then -- jinak na ni jeste pracuje stavebnik
+					if mam >= Boj.CENA_KRIZENI then
+						return Rady.KRIZ, "Krizeni"
+					end
+					return setrit(s, Boj.CENA_KRIZENI, Texty.CIL_KRIZENI)
 				end
-				return setrit(s, Boj.CENA_KRIZENI, Texty.CIL_KRIZENI)
 			end
 			-- Dokud hrac ma mlade, vede ho farma niz (vykrmit ho na juniora). Teprve potom dalsi useky mostu a pristav.
 			-- Stejne tak dokud se lihne vejce a hrac jeste nema dva dorostle: za par vterin bude mit mlade,
@@ -1543,7 +1546,8 @@ function Hud.start()
 		if s.zahonu == 0 then
 			return Rady.ZAHON, "Build"
 		end
-		if mam >= Plodiny.SEZNAM[1].cena then
+		local _, _, volnaFarma = RadyNovinek.farma(s :: any, os.clock() - stavPrijat) -- rozestavena farma se nepocita
+		if volnaFarma and mam >= Plodiny.SEZNAM[1].cena then
 			if lihneSe and mladat == 0 then
 				return radaSetby(s, "lihne") -- jidlo pro mlade, ktere se za chvili vylihne
 			end

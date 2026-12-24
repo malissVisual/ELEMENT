@@ -2,12 +2,14 @@
 -- Jemne pixely na prekazkach (zadani autora 24. 12.: "jeste vic pixelovatejsi, furt ve studs stylu").
 -- Prekazka ze serveru je z velkych kostek s vystupky. Zblizka ji klient oblepi malymi kostkami ve trech odstinech
 -- teze barvy: listi se rozcucha, kamen ma hrany a skvrny, kura prouzky, hlina hrudky. Dily jsou jen mistni, ukotvene
--- a bez kolizi, delaji se po nekolika prekazkach a z dalky zase zmizi, takze telefon nezatizi.
+-- a bez kolizi, delaji se po nekolika prekazkach a po davkach (client/Davky) a z dalky zase zmizi, takze telefon
+-- nezatizi.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Prekazky = require(ReplicatedStorage.Shared.Prekazky)
+local Davky = require(script.Parent.Parent.Davky)
 
 local Pixely = {}
 
@@ -68,10 +70,12 @@ local function namrizce(h: number, bunka: number): number
 	return (math.floor(h / bunka) + 0.5) * bunka
 end
 
-local function oblepit(model: Model): Folder
+-- Vrati nil, kdyz prekazka behem prace zmizela nebo se pohnula (uder): priste se zkusi znovu
+local function oblepit(model: Model, dech: () -> ()): Folder?
 	local slozka = Instance.new("Folder")
 	slozka.Name = "Pixels"
-	local misto = model:GetPivot().Position
+	local stala = model:GetPivot()
+	local misto = stala.Position
 	local nahoda = Random.new(math.floor(math.abs(misto.X) * 13 + math.abs(misto.Z) * 29))
 	local dily: { BasePart } = {}
 	local plocha = 0
@@ -87,6 +91,7 @@ local function oblepit(model: Model): Folder
 		local jeho = d.Size.X * d.Size.Y + d.Size.Z * d.Size.Y + d.Size.X * d.Size.Z
 		local pocet = math.clamp(math.floor(NA_PREKAZKU * jeho / math.max(plocha, 1)), 3, 34)
 		local listi = LISTI[d.Name] == true
+		dech()
 		for i = 1, pocet do
 			local s = (i - 1) % 5 + 1
 			local cf, sirka, vyska = stena(d, s)
@@ -116,6 +121,10 @@ local function oblepit(model: Model): Folder
 			end
 		end
 	end
+	if not model:IsDescendantOf(workspace) or model:GetPivot() ~= stala then
+		slozka:Destroy()
+		return nil
+	end
 	slozka.Parent = workspace
 	return slozka
 end
@@ -128,7 +137,7 @@ local function pryc(model: Model)
 	end
 end
 
-local function prehled()
+local function prehled(dech: () -> ())
 	local postava = Players.LocalPlayer.Character
 	if not postava then
 		return
@@ -160,7 +169,11 @@ local function prehled()
 		local m = blizko[i].model
 		-- Hned po uderu se prekazka trese (Controllers/Naradi), pixely pockaji, az se ustali
 		if not hotove[m] and m:FindFirstChild("Hlavni") then
-			hotove[m] = { slozka = oblepit(m), krok = m:GetAttribute("Krok"), meritko = m:GetScale() }
+			local krok, meritko = m:GetAttribute("Krok"), m:GetScale()
+			local slozka = oblepit(m, dech)
+			if slozka then
+				hotove[m] = { slozka = slozka, krok = krok, meritko = meritko }
+			end
 			novych += 1
 			if novych >= ZA_KROK then
 				break
@@ -176,7 +189,7 @@ function Pixely.start()
 		end
 	end)
 	while true do
-		prehled()
+		Davky.postavit(prehled)
 		task.wait(0.12)
 	end
 end

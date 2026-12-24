@@ -4,7 +4,9 @@ Zpět na [[Mozek]] · [[Deník]] · [[Testy]]
 
 Odstavce z části **Teď** v [[Mozek|Mozku]], doslova a od nejnovějšího. Popisují stav v den zápisu, dnes už nemusí platit. Nový odstavec sem přesuň nahoru, jakmile ho v Mozku nahradí novější verze.
 
-## Verze 0.42.0 a starší
+## Verze 0.43.0 a starší
+
+**24. 12. 2026 · 0.43.0 Brick by Brick (Claude)** · Podněty autora: vlastní styl celého UI včetně vyskakovacích výzev, pryč s duhou a kapkami, živější stavění, evoluce partáka, hradba kolem hradu, víc zarostlý ostrov a ruiny, které hráč po očištění sám dostaví. Všechno je v kódu a prošlo Play s jedním klientem na PC. Pravidla vzhledu drží [[Náš styl UI]]. Stav a důkazy: [[Deník]] 24. 12. 10:40, scénář [[Testy]] T66. **První další krok:** autor si zahraje nejnovější `builds/zivot/LocalTest-*.rbxl` a vybere nové živly z návrhu [[Nápady#Návrh · zhruba 10 živlů (N26)|N26]]. Potom T66 krok 14 (dva hráči) a T65 důl a bedny.
 
 **24. 12. 2026 · 0.42.0 Wild Farmland (Claude, rozpracované)** · Zadání autora N16 až N25: první vejce v hlíně hlídané slepicemi, věž v pravém rohu s bezpečným dvorem, příšery a meč, kopání úder a krok, úrovně překážek, bedny, hora s dolem, čitelné ikonky. Začátek hry prošel v Play robotem, příšery a důl ve hře ještě neběžely. Stav a důkazy: [[Deník]] 24. 12. 09:30. **První další krok:** projít [[Testy]] T65 v Play, opravit nálezy a commitnout.
 

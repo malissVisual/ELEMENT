@@ -390,7 +390,7 @@ local function povysit(p: Parta, pred: number, ted: number)
 		rychlost = NumberRange.new(6, 11), zivot = NumberRange.new(0.6, 1), rozptyl = 180, tiha = 12,
 	})
 	p.trik, p.trikOd = 3, ted
-	if p.hrac == ja then
+	if p.hrac == ja and not Evoluce.jeTise() then
 		Zvuky.hrat(if dorostl then "rust" else "level")
 	end
 end
@@ -1075,7 +1075,9 @@ function Partak.start()
 			Pohyb.naladit(if p.vozi then p.rameno.model else p.zem.model, "oblizne", 1, TRIK_TRVA)
 			if hrac == ja then
 				p.cekaXp += cislo
-				Zvuky.hrat("krmeni")
+				if not Evoluce.jeTise() then
+					Zvuky.hrat("krmeni") -- jinak ho hraje okno krmeni
+				end
 			end
 		elseif co == "trik" and hrac ~= ja then
 			trik(p, cislo)

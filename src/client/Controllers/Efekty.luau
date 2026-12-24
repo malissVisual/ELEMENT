@@ -17,7 +17,7 @@ local Styl = require(script.Parent.Parent.Styl)
 
 local hrac = Players.LocalPlayer
 
-type Habitat = { id: number, uroven: number, zlato: number, prijem: number?, strop: number? }
+type Habitat = { id: number, uroven: number, zlato: number, prijem: number?, strop: number?, stavi: { nova: boolean }? }
 type Stav = { habitaty: { Habitat } }
 
 local Efekty = {}
@@ -234,9 +234,11 @@ function Efekty.start()
 		end
 		for _, h in novy.habitaty do
 			local predtim = driv[h.id]
-			if predtim == nil or h.uroven > predtim.uroven then
+			-- Nova stavba je hotova, az kdyz stavebnik odejde (Shared.Stavenist)
+			local dostaveno = predtim ~= nil and predtim.stavi ~= nil and predtim.stavi.nova and h.stavi == nil
+			if (predtim == nil and h.stavi == nil) or (predtim ~= nil and h.uroven > predtim.uroven) or dostaveno then
 				habitatHotov(h.id, h.uroven)
-			else
+			elseif predtim then
 				local bylo = predtim.zlato
 				if predtim.prijem and predtim.strop then
 					bylo = math.max(bylo, math.min(predtim.strop, bylo + ubehlo * predtim.prijem))

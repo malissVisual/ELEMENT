@@ -1930,3 +1930,16 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Robot `tools/blackwake-test.luau`:** na 102129 první běh `failures=2` (nedoskočil z plošiny 10 na Blackwake a kvůli tomu chyběl i záběr kapitána), opakovaný běh ve stejném okně nedoběhl do 400 sekund a výsledek nedal. Počítač měl v tu chvíli jen asi 430 MB volné paměti. V čerstvě otevřeném 103135 `failures=0` na všech třech tratích. Příčinu prvního selhání jistě neznám. Po 103135 se změnily jen dva pruhy a nápověda „Hold to move“, robot na 103844 neběžel.
 - **Neověřeno:** dva hráči u stavění, proměny a dostavby, skutečný telefon, proměna ve výběhu, útěk před slepicemi v nové podobě okna, bubliny nad úrodou, důl a bedny z T65.
 - **První další krok:** autor si zahraje a vybere nové živly z návrhu [[Nápady#Návrh · zhruba 10 živlů (N26)|N26]]. Potom [[Testy#T66 Kostkové UI (0.43.0)|T66]] krok 14 se dvěma klienty.
+
+### The Builder Moves In 0.44.0 · 24. 12. 12:20 (Claude, workflow s osmi pomocníky)
+
+- **Podněty autora po hraní 0.43.0:** přílet se seká, UI stavění je staré, dílky nemají létat vzduchem, stavbu má stavět stavebník a má chvíli trvat i při vylepšení, při pokládání mazlíčka je kamera moc daleko, film líhnutí jen u nových druhů, hora víc na ostrově s něčím ke hraní a s vylepšením statistik, krmení házením, kde je vidět každá úroveň, a lepší atmosféra.
+- **Hráč uvidí:** plynulý přílet, stavebníka s lešením, rekonstrukci při vylepšení, výběr domova zblízka, horu na horní terase, v ní krystalové žíly, netopýra a Pet Training, okno Feeding a nové světlo pro ráno, den, západ a noc.
+- **Kontrola zdroje a sestavení:** `luau_check` 262 souborů bez nálezu, sestavení 120732 má 262 shodných skriptů.
+- **Play, 1 klient na PC, sestavení 115648:** přílet měl medián snímku 16,7 ms a nejdelší snímek 56,6 ms. Prošla stavba farmy a dojo, vylíhnutí známého druhu, krmení z úrovně 4 na 5, netopýr (+3 krystaly), nákup dvou stupňů tréninku, západ a noc. Na ukázkovém ostrově medián 16,6 ms.
+- **Play, 1 klient na PC, sestavení 120732:** celý začátek nového hráče od vejce po film s Cindrakem, vytěžení zlaté žíly (60 → 63), vylepšení vodního výběhu 2 → 3 až po `LEVEL 3!` (konec urychlený zkušebním příkazem) a proměna Bloomtaila na dospělého v okně krmení. V konzoli žádná chyba skriptů hry. Postavu jsem mezi místy přesouval příkazem, pěšky trasu nikdo neprošel.
+- **Opravené nálezy:** stavebník hlásil chybu `ZAxis`. Světla krystalů prosvítala skálou a hora vypadala jako sklo. Trénink mladého mazlíčka ukazoval útok 12 → 12, teď každý stupeň přidá aspoň 1. Kamera u výběru domova je blíž. Dojo v noci oslňovalo. Ikonka chovny na čtvrté úrovni překrývala meč.
+- **Slepice (`b799db7`):** po třetím klovnutí už hned nezačne nová honička. Do deníku zapsáno až teď, dnes v Play znovu nezkoušeno.
+- **Známé meze:** na úplně plném starém ostrově může velká budova zůstat ve skále a hráč ji musí přesunout sám. Vylepšení dokončené mimo hru zaplatí celou nepřítomnost podle nové úrovně. Zvuky moře, louky a jeskyně chybí, v repu nejsou vhodné soubory.
+- **Neověřeno:** dva hráči, telefon, starý profil, skutečné uložení na Roblox, nálada Blossomu a Frostu.
+- **První další krok:** autor si zahraje sestavení 120732. Potom [[Testy#T67 The Builder Moves In (0.44.0)|T67]] krok 13 se dvěma klienty.

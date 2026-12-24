@@ -14,6 +14,8 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Model = require(ReplicatedStorage.Shared.Dojo)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
+local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
+local Staveniste = require(ReplicatedStorage.Shared.Staveniste)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
@@ -21,39 +23,48 @@ local Tvorove = require(script.Parent.Tvorove)
 
 local Dojo = {}
 
+-- Dil v brane, ke kteremu si klient majitele prida vyzvu Train. Je tu az v hotovem doju: na stavenisti se neuci.
+local function dvere(model: Instance, misto: CFrame)
+	if model:FindFirstChild(Model.DVERE) then
+		return
+	end
+	local dil = Instance.new("Part")
+	dil.Name = Model.DVERE
+	dil.Size = Vector3.new(4, 4, 1)
+	dil.CFrame = misto * CFrame.new(0, 2.5, -Model.STRANA / 2 + 1.5) -- v brane: vyzva plati i uvnitr na zinence
+	dil.Transparency = 1
+	dil.Anchored = true
+	dil.CanCollide = false
+	dil.CanTouch = false
+	dil.CanQuery = false
+	dil.Parent = model
+end
+
 -- Model v obsahu ostrova. Stavi se znovu jen po stavbe nebo presunu (atribut Misto), stejne jako arena.
 local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local stare = ostrov.obsah:FindFirstChild(Model.JMENO)
 	local kde = data.dojo
 	local klic = if kde then `{kde.o}:{kde.x}:{kde.z}:{Stavby.otoceni(kde.r)}` else ""
-	if stare and stare:GetAttribute("Misto") == klic then
-		return
-	end
-	if stare then
+	local model: Instance? = if stare and stare:GetAttribute("Misto") == klic then stare else nil
+	if stare and not model then
 		stare:Destroy()
 	end
 	if not kde then
 		return
 	end
 	local misto = Stavby.svet(ostrov.povrch, kde.o, kde.x, kde.z, kde.r)
-	local model = Model.postavit(ostrov.obsah, misto)
-	model:SetAttribute("Misto", klic)
-	local dvere = Instance.new("Part")
-	dvere.Name = Model.DVERE
-	dvere.Size = Vector3.new(4, 4, 1)
-	dvere.CFrame = misto * CFrame.new(0, 2.5, -Model.STRANA / 2 + 1.5) -- v brane: vyzva plati i uvnitr na zinence
-	dvere.Transparency = 1
-	dvere.Anchored = true
-	dvere.CanCollide = false
-	dvere.CanTouch = false
-	dvere.CanQuery = false
-	dvere.Parent = model
+	local stoji: Instance = model or Model.postavit(ostrov.obsah, misto)
+	stoji:SetAttribute("Misto", klic)
+	Staveniste.oznacit(stoji, kde.stavi)
+	if Stavenist.slouzi(kde) then
+		dvere(stoji, misto)
+	end
 end
 
 local function uceni(hrac: Player, idTvora: unknown, idUtoku: unknown, vymenit: unknown)
 	local data = Tvorove.prijmout(hrac)
 	local utok = Utoky.kNauceni(idUtoku)
-	if not data or not data.dojo or not utok or typeof(idTvora) ~= "number" then
+	if not data or not Stavenist.slouzi(data.dojo) or not utok or typeof(idTvora) ~= "number" then
 		return
 	end
 	local tvor: Data.Tvor? = nil
@@ -122,6 +133,8 @@ function Dojo.zkusebne(hrac: Player)
 		else
 			warn("[Dojo] na ostrove neni volne misto")
 		end
+	elseif data.dojo.stavi then
+		data.dojo.stavi = nil -- zkouska doja na nic neceka
 	end
 	Data.pridatZlato(hrac, 5000)
 	Data.pridatGemy(hrac, 20)

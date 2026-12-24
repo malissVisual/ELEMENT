@@ -32,7 +32,7 @@ Styl.ZALOZKA = hex("C98A2C") -- vybrana zalozka
 Styl.AKCENT = {
 	Build = hex("E08A3C"), Farma = hex("5DAA3F"), Sbirka = hex("9A62D8"), Hrad = hex("4E86D8"), Obchod = hex("E0A52E"),
 	Souboj = hex("D9534F"), Passy = hex("D45F9E"), Dojo = hex("C9573F"), Krizeni = hex("E0679A"), Pristav = hex("2FA3B5"),
-	Plachty = hex("2F8FC4"), Kniha = hex("4F9FB8"), Fajfka = hex("3FA66A"),
+	Plachty = hex("2F8FC4"), Kniha = hex("4F9FB8"), Fajfka = hex("3FA66A"), bobule = hex("C8506E"),
 } :: { [string]: Color3 }
 Styl.VYPNUTA = hex("3A4558")
 Styl.CHYBI = hex("F0A0A0") -- cena, na kterou hrac nema

@@ -27,6 +27,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
+local Vitr = require(script.Parent.Vitr)
 
 local Drobnosti = {}
 
@@ -438,6 +439,7 @@ local function krok(dt: number)
 		prehled(koren.Position)
 	end
 	local ted = os.clock()
+	local casVetru = workspace:GetServerTimeNow() % 10000
 	for kus, z in zaznamy do
 		-- Mince po vybrani zmizi, parcela po koupi ztrati provaz, hrad se stavi znovu
 		if not kus:IsDescendantOf(workspace) then
@@ -454,6 +456,7 @@ local function krok(dt: number)
 			end
 		else
 			local vitr = 0.6 * math.sin(ted * 5.2 + z.faze) + 0.4 * math.sin(ted * 8.7 + z.faze * 1.9)
+			vitr *= 0.5 + 0.6 * Vitr.sila(z.osa.X, z.osa.Z, casVetru) -- vlaje podle stejneho poryvu jako trava a koruny
 			novy = z.osa * CFrame.Angles(0, z.rozkmit * vitr, 0)
 		end
 		local cile = z.cile

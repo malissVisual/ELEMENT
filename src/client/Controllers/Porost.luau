@@ -2,6 +2,7 @@
 -- Porost Farmlandu ve svete (pravidla Shared.Porost, stav a odmeny Systems/Porost).
 -- Trsy stavi klient jen na ostrove, u ktereho hrac prave je, nejvys 280 dilu v jedne slozce workspace.Overgrowth.
 -- S nicim nekoliduji a mys ani paprsek je nevidi. Co jeste roste, cte z atributu nosice v obsahu ostrova.
+-- Cely ostrov vyroste po davkach (client/Davky), at se obraz pri prichodu nezasekne.
 --
 -- Vyzva Cut visi na nejblizsim trsu koupene parcely. Ma vlastni klavesu C: E patri prekazkam, dverim a farmam,
 -- ktere stoji hned vedle, a Roblox z vyzev na stejne klavese ukaze jen jednu. Kdo kope prekazku, poseka
@@ -17,6 +18,7 @@ local Pravidla = require(ReplicatedStorage.Shared.Porost)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Davky = require(script.Parent.Parent.Davky)
 local Okna = require(script.Parent.Parent.Okna)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Stavba = require(script.Parent.Parent.Stavba)
@@ -155,7 +157,7 @@ local function uklidit()
 end
 
 -- Srovna trsy se stavem ze serveru. Posekany trs odleti jako listi, novy ostrov se postavi bez efektu.
-local function srovnat(m: Model, nosic: Instance)
+local function srovnat(m: Model, nosic: Instance, dech: () -> ())
 	local kam = slozka
 	if not kam then
 		return
@@ -176,6 +178,7 @@ local function srovnat(m: Model, nosic: Instance)
 					local model = postavit(misto, t.druh, t.otoceni)
 					model.Parent = kam
 					kusy[klic] = { model = model, misto = misto.Position, zona = zona, i = i }
+					dech()
 				end
 			elseif kus then
 				kusy[klic] = nil
@@ -292,7 +295,10 @@ function Porost.start()
 				slozka = nova
 				ostrov = m
 			end
-			srovnat(m, nosic)
+			local model, udaje = m, nosic
+			Davky.postavit(function(dech)
+				srovnat(model, udaje, dech)
+			end)
 		elseif slozka then
 			uklidit() -- majitel odesel
 		end

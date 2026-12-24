@@ -363,7 +363,8 @@ local function krok()
 		local r = koren(hrac)
 		local povrch = ostrov.povrch
 		local ja = if r then povrch:PointToObjectSpace(r.Position) else nil
-		local doma = ja ~= nil and Obrys.uvnitr(1, ja.X, ja.Z, -2) and ja.Y > -4 and ja.Y < 60
+		-- V jeskyni je hrac v bezpeci: prisery do hory nechodi (Prisery.volno) a jen by staly pred skalou
+		local doma = ja ~= nil and Obrys.uvnitr(1, ja.X, ja.Z, -2) and not Obrys.vJeskyni(ja.X, ja.Z) and ja.Y > -4 and ja.Y < 60
 		if ja and (ja - h.kde).Magnitude > 1 then
 			h.kde, h.hnulOd = ja, ted
 		end
