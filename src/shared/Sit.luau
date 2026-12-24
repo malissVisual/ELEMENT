@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local JMENA = {
 	"Novinky", -- klient -> server: "mam" | "videl"; server -> klient: (je co ukazat) update log (Systems/Novinky)
+	"Slepice", -- klient -> server: slepice hrace dohonily, prvni vejce se vraci do hliny (Systems/Start)
 	"Ukoly", -- klient -> server: ("stav" | "ukol" | "truhla" | "razitko", poradi ukolu); server -> klient: (zaznam nebo nil, udalost) (Systems/Ukoly)
 	"Zkouska", -- klient -> server, jen ve Studiu: zkusebni nabidka prototypu (Systems/Zkouska)
 	"Stav", -- server -> klient: aktualni stav hrace (lihen, tvorove, vydelek)
@@ -45,6 +46,8 @@ local JMENA = {
 	"Pozdravy", -- klient -> server: (id pozdravu ze Shared.Pozdravy); server -> klient: { akce = "pozdrav" | "placnuti", ... } (Systems/Pozdravy)
 	"Ozdoba", -- klient -> server: ("schovat", poradi) ozdobu do zasoby; server -> klient: seznam ozdob hrace, posila se pri zmene (Systems/Dekorace)
 	"Objeveno", -- server -> vsichni klienti: { majitel, ostrov, typ, misto } hrac odkryl ruinu a ta se probudila jako arena nebo chovna (Controllers/Objev)
+	"Prisery", -- klient -> server: ("sek", id) | ("okno", otevrene); server -> klient: { akce = "vlna" | "zasah" | "smrt" | "rana" | "zahojeno" | "omdlel", ... } (Systems/Prisery)
+	"Dul", -- server -> vsichni klienti: { akce = "otevreno" | "vybrano", majitel, misto, ... } (Systems/Dul)
 	"Rybareni", -- klient -> server: ("nahodil", id mista), "sekl", "vytahl" nebo "dost"; server -> klient: { akce = "hod" | "zaber" | "tah" | "brzy" | "utekla" | "ulovek", hrac, ... } (Systems/Rybareni)
 }
 

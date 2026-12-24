@@ -924,3 +924,16 @@ Místní sestavení, tlačítko **TEST**.
 3. **Farma:** karty **Plant** a **Upgrades**. Ze zamčených plodin je vidět jen nejbližší a její Unlock vede na Upgrades. Zelená cena znamená, že na ni máš.
 4. **Shop, Pets, Battle, Breed, Nests, Passes, úkoly, What's new:** žádné křiklavé podklady karet, úroveň je v tmavém štítku, vybraná karta má zlatý okraj.
 5. **Telefon:** simulovaný iPhone 16. Texty se nepřekrývají, zlato, jídlo a gemy jsou v okně, protože okno zakrývá počítadla.
+
+## T65 Wild Farmland (0.42.0)
+
+1. **Čistý profil:** kamera ukáže slepičí dvorek vlevo a věž v pravém rohu. Nahoře je „Find your first egg“.
+2. **Hromádky:** kopni, popojdi, kopni. Držení klávesy nestačí. Prázdná hromádka napíše „Just worms! Try another pile.“, vejce je ve druhé nebo třetí.
+3. **Honička:** kohout zakokrhá a hejno běží za hráčem. Ve dvoře u věže je „Safe!“. Třetí klovnutí vrátí vejce do hlíny, další pokus je pomalejší. Vejce donesené k vratům věže se uloží do hnízda.
+4. **Věž:** zezadu ke dveřím nevede cesta, dvůr má jeden vchod. Lucerny v noci nepřepalují.
+5. **Překážky:** úrovně 1 až 3 se liší velikostí i rudou, pod některými je bedna.
+6. **Příšery:** TEST → **Monster wave**. Hlína se třese, pak vylezou. Útok je F, levý klik, klepnutí nebo tlačítko s mečem. Parťák kouše sám. Zlato přijde po poslední ráně.
+7. **Bezpečí:** ve dvoře příšery čekají u vchodu a po 14 s se zahrabou. Při otevřeném okně a stavbě neútočí. Po třetí ráně se hráč probudí ve dvoře a o nic nepřijde.
+8. **Vlny samy:** první asi 75 s po prvním mazlíčkovi, jen když je hráč doma a hýbe se.
+9. **Hora:** TEST → **Crystal Mine**. Hora stojí vlevo vzadu naproti věži. Jeskyni otevře parcela 7, potom vozík dává zlato.
+10. **Starý profil:** stavby z pravého rohu se přesunou jinam a nic nezmizí. Telefon: tlačítko s mečem nepřekrývá skok ani dlaždice.

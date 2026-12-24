@@ -528,7 +528,7 @@ local function napisSceny(popis: string, uroven: number): ScreenGui
 	hvezdy.Position = UDim2.fromScale(0.5, 0.29)
 	Styl.rada(hvezdy, 6)
 	for i = 1, Utoky.NEJVIC_UROVEN do
-		Styl.znak(hvezdy, if i <= uroven then "Passy" else "HvezdaNe", 28, i)
+		Styl.znak(hvezdy, if i <= uroven then "Hvezda" else "HvezdaNe", 28, i)
 	end
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 	Styl.poskocit(t, 0.4)

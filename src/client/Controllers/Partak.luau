@@ -10,7 +10,6 @@
 --   schovany     pri souboji majitele, pri scenach s vlastni kamerou a dal nez DOHLED
 -- Dily nemaji kolize ani dotazy (StudsPets), takze neprekazi kamere, kliknuti ani vyzvam.
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -1050,18 +1049,6 @@ function Partak.start()
 		local p = party[ja]
 		if p then
 			zaradovat(p, 1.6)
-		end
-	end)
-
-	-- Ohnivy partak: vyzvu k uklidu staci drzet kratsi dobu (server ji overuje v Systems/Uklid)
-	local puvodni: { [ProximityPrompt]: number } = setmetatable({}, { __mode = "k" }) :: any
-	ProximityPromptService.PromptShown:Connect(function(vyzva: ProximityPrompt)
-		local prekazka = vyzva.Parent and vyzva.Parent.Parent
-		local kroku = prekazka and prekazka:GetAttribute("Kroku")
-		if vyzva.Name == "Work" and typeof(kroku) == "number" and kroku > 0 then
-			local doba = puvodni[vyzva] or vyzva.HoldDuration
-			puvodni[vyzva] = doba
-			vyzva.HoldDuration = doba - Pravidla.OHEN_SEKUND * Pravidla.sila(ja:GetAttribute("PartakDruh"), "Ohen") / kroku
 		end
 	end)
 

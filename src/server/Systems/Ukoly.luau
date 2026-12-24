@@ -85,7 +85,7 @@ local function jde(data: Data.DataHrace, p: Pravidla.Predloha): boolean
 		end
 		return false
 	elseif druh == "nest" then
-		return data.startHotov and data.nese == ""
+		return Config.PROTOTYP.SKALKY and data.startHotov and data.nese == ""
 	elseif druh == "win" then
 		-- Vyhra jen s mazlickem, ktery na dalsiho soupere dorostl (jinak by ukol zavrel cestu k truhle dne)
 		return data.arena ~= nil and data.patro < Boj.POCET_PATER and odLevelu(data, Boj.etapa(data.patro + 1).level) >= 1

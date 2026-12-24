@@ -99,14 +99,14 @@ function Ozdoby.lucerna(rodic: Instance, misto: CFrame)
 	svetlo.Anchored = true
 	svetlo.Size = Vector3.new(1.2, 1.2, 1.2)
 	svetlo.CFrame = misto * CFrame.new(0, 5.6, 0)
-	svetlo.Color = rgb(255, 215, 136)
+	svetlo.Color = rgb(232, 178, 92)
 	svetlo.Material = Enum.Material.Neon
 	svetlo.CastShadow = false
 	ozdoba(svetlo)
 	local zare = Instance.new("PointLight")
 	zare.Color = rgb(255, 214, 150)
 	zare.Range = 14
-	zare.Brightness = 0.9
+	zare.Brightness = 0.6
 	zare.Shadows = false
 	zare.Parent = svetlo
 	svetlo.Parent = rodic

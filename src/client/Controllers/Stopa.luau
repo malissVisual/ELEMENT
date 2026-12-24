@@ -80,7 +80,7 @@ local function najitCil(rada: Hud.RadaTed, ja: Vector3): Cil?
 
 	local citac = rada.citac
 	if citac == "nese" and s.startHotov == false then
-		zkusit("vejce", (povrch * CFrame.new(0, 0, Stavby.STOJANY_Z)).Position, 0, 9)
+		zkusit("vejce", (povrch * CFrame.new(Stavby.DVOREK.x, 0, Stavby.DVOREK.z)).Position, 4, 11)
 	elseif citac == "osazeno" or (citac == "jidlo" and rada.obrazek == "Farma") then
 		for i, farma in s.zahony do
 			local pole = s.farma[i]

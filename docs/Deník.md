@@ -1893,3 +1893,25 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Robot, dva klienti:** návštěvy 21 kontrol PASS (sestavení 084609). Tratě Blackwake, Lagoon a Kraken `failures=0` a část se dvěma hráči PASS (084953). Noční selhání tedy způsobilo Studio bez obrazu.
 - **Neověřeno:** skutečný telefon, zkouška s člověkem. Souboj jsem viděl jen na začátku (karty útoků jsou čitelné).
 - **První další krok:** autor si zahraje a řekne, které okno je pořád nepřehledné.
+
+### Wild Farmland, rozpracovaná 0.42.0 · 24. 12. 09:25 (Claude)
+
+**Nové v kódu:** první vejce zakopané na slepičím dvorku a honička se slepicemi, věž v pravém rohu s bezpečným dvorem, kopání úder a krok, úrovně překážek a bedny, hora s Crystal Mine, nové ikonky, příšery s mečem (`shared/Prisery.luau`, `Systems/Prisery.luau`, `Controllers/Prisery.luau`). Vejce na moři jsou vypnutá (`Config.PROTOTYP.SKALKY`), vodní svět je až po obou ostrovech.
+
+**Ověřeno v Play (starší sestavení LocalTest-091634, jeden klient na PC):** hra se spustí bez chyby skriptu, věž stojí vpravo, hora a ikonky jsou vidět, jedna hromádka šla vykopat.
+
+**Ověřeno jen zdrojem a výpočtem:** kontrola zdroje 224 souborů bez nálezů, sestavení `builds/zivot/LocalTest-092412.rbxl`. Mimo Studio došla příšera k hráči ve 21 z 21 pokusů, nejdéle za 14 s.
+
+**Neověřeno:** příšery ve hře, honička až do hnízda, bedny, důl, telefon a převod starého profilu. Studio měl v tu chvíli jiný asistent.
+
+**První další krok:** [[Testy]] T65 v nejnovějším `builds/zivot/LocalTest-*.rbxl`.
+
+### Wild Farmland, úpravy po prvním testu · 24. 12. 09:30 (Claude)
+
+**Připomínky z testu 091634:** větší vejce a méně šedých panelů u hnízd, zvýraznit místo pro stavbu, předem vysvětlit tři klovnutí, ztlumit věž a lampy. Všechno je v kódu. Lucerny se večer zesilovaly 2,4krát, teď 1,4krát. Hejno je pomalejší (13,4, výpad 19) a rozbíhá se po 2 s. Hora se přestěhovala vlevo dozadu naproti věži a důl otevírá parcela 7.
+
+**Ověřeno v Play (LocalTest-092653, nový profil, jeden klient na PC, robot):** hra naběhla bez chyby skriptu. Druhý úder bez kroku neplatí. Vejce z páté hromádky doneslo 16 studů za sekundu ke vratům za 5 s bez ztráty, vejce je v hnízdě a dvorek zmizel. Věž, dvůr a hora jsou na místě. Potom si autor hru převzal a postavil výběh a dvě farmy.
+
+**Neověřeno ve hře:** příšery a meč, zvýraznění místa pro stavbu, nové okno Nests, cedule s pravidly nad dvorkem (na snímku hned po příletu nebyla vidět), večerní světlo, vrácení vejce po třetím klovnutí a pomalejší další pokus, bedny, důl, telefon, starý profil.
+
+**První další krok:** [[Testy]] T65 kroky 3 (cedule), 4 a 6 až 10.

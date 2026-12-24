@@ -1547,6 +1547,7 @@ function Hud.start()
 			napoveda = if volneHnizdo() then Rady.NES_DONES else Rady.NES_PLNO
 		elseif #s.tvorove == 0 then
 			napoveda = if s.startHotov == false and not nese then Rady.VEZMI_VEJCE
+				elseif nese and s.startHotov == false then Rady.UTEC
 				elseif nese then (if volneHnizdo() then Rady.NES_DONES else Rady.NES_PLNO)
 				elseif #s.habitaty == 0 then Rady.habitat(zivelVejce(s))
 				elseif zbyva == nil then Rady.KUP_VEJCE

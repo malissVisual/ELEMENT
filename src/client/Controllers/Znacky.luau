@@ -1,6 +1,6 @@
 --!strict
 -- Kdyz hrac prijde k prekazce, vyskoci nad ni male naradi, kterym se odklizi (zadani autora 24. 12.: z dalky nic).
--- Rozdelana prekazka ma na zemi zlaty kruh na strane, ze ktere se pokracuje (atribut Misto, posila Systems/Uklid).
+-- Nad ni jsou zbyvajici udery. Po uderu je potreba popojit (Systems/Kopani), pripomene to kratky napis.
 -- Po kazdem kroku odletnou ulomky, porazeny strom spadne a po uklidu vyletnou hvezdicky. Vsechno je mistni.
 -- Na rozdelane prekazce zustavaji stopy prace: praskliny v kameni, zasek ve kmeni, vykopana hlina. Krystaly
 -- a kusy parcely, jejiz uklid prinese gem, se obcas zalesknou.
@@ -18,14 +18,13 @@ local Zony = require(ReplicatedStorage.Shared.Zony)
 
 local Znacky = {}
 
-local DOHLED = 60 -- na tuhle dalku se prekazky sleduji (hvezdicky po uklidu, kruh rozdelane prace)
+local DOHLED = 60 -- na tuhle dalku se prekazky sleduji (hvezdicky po uklidu, stopy rozdelane prace)
 local BLIZKO = 11 -- az takhle blizko se ukaze naradi, a jen nad jednou nejblizsi prekazkou
 local MERITKO = 0.42 -- naradi nad prekazkou je proti tomu v ruce male
 local PREHLED = 0.15 -- jak casto se prepocitaji prekazky v dohledu
 local CELY_PREHLED = 1 -- vsechny prekazky na serveru (az 1152) staci projit jednou za sekundu
 local SKOK = 25 -- po presunu o tolik studu se cely seznam projde hned
 local LESK = 36 -- na tuhle dalku se leskne prekazka s gemem
-local KRUH = 26 -- na tuhle dalku je videt kruh dalsi strany
 local ZLATA = Color3.fromRGB(255, 222, 77)
 
 type Znacka = {
@@ -35,7 +34,6 @@ type Znacka = {
 	zeme: Vector3, -- stred prekazky, odtud leti hvezdicky
 	zony: Instance?, -- slozka Zones ostrova: kdyz zmizi i ona, ostrov se uklizel cely a nikdo nic neodklidil
 	faze: number,
-	kruh: Part?, -- zlaty kruh na strane, ze ktere se pokracuje
 	krok: number,
 	stopy: Folder?, -- praskliny, zaseky a hlina kolem rozdelane prekazky
 	stopyCF: CFrame?, -- pro jakou polohu a velikost hlavniho dilu stopy plati (po kroku se zmensi nebo nakloni)
@@ -87,9 +85,6 @@ local function zrusit(dil: BasePart, z: Znacka)
 	if z.model then
 		z.model:Destroy()
 	end
-	if z.kruh then
-		z.kruh:Destroy()
-	end
 	if z.stopy then
 		z.stopy:Destroy()
 	end
@@ -124,7 +119,6 @@ local function pridat(dil: BasePart)
 		zeme = stred + Vector3.new(0, 2, 0),
 		zony = dil:FindFirstAncestor("Zones"),
 		faze = (stred.X * 0.37 + stred.Z * 0.53) % (2 * math.pi),
-		kruh = nil,
 		krok = (if prekazka then prekazka:GetAttribute("Krok") :: number? else nil) or 0,
 		stopy = nil,
 		stopyCF = nil,
@@ -300,49 +294,76 @@ local function srovnatLesk(dil: BasePart, z: Znacka, videt: boolean)
 	z.lesk = kotva
 end
 
--- Kruh na zemi a napis "Now this side!" tam, odkud se kope dal
-local function ukazatKruh(z: Znacka, kde: Vector3?)
-	local kruh = z.kruh
-	if not kde then
-		if kruh then
-			kruh:Destroy()
-			z.kruh = nil
+-- Zbyvajici udery nejblizsi prekazky (zluta = jeste, tmava = hotovo) a po uderu napis "Step, then hit!"
+local ukazatel: { gui: BillboardGui, napis: TextLabel, rada: Frame, body: { Frame }, klic: string }? = nil
+
+local function ukazatUdery(dil: BasePart?, z: Znacka?)
+	local prekazka = dil and dil.Parent
+	local kroku = prekazka and prekazka:GetAttribute("Kroku")
+	local u = ukazatel
+	if not dil or not z or typeof(kroku) ~= "number" then
+		if u then
+			u.gui.Enabled = false
 		end
 		return
 	end
-	if not kruh then
-		local novy = Instance.new("Part")
-		novy.Name = "NextSide"
-		novy.Shape = Enum.PartType.Cylinder
-		novy.Anchored = true
-		novy.CanCollide = false
-		novy.CanQuery = false
-		novy.CanTouch = false
-		novy.CastShadow = false
-		novy.Material = Enum.Material.Neon
-		novy.Color = ZLATA
+	if not u then
 		local gui = Instance.new("BillboardGui")
-		gui.Size = UDim2.fromOffset(170, 30)
-		gui.StudsOffsetWorldSpace = Vector3.new(0, 1.4, 0)
+		gui.Name = "HitsLeft"
+		gui.Size = UDim2.fromOffset(190, 46)
 		gui.AlwaysOnTop = true
 		gui.LightInfluence = 0
-		gui.MaxDistance = 60
+		gui.ResetOnSpawn = false
 		local napis = Instance.new("TextLabel")
 		napis.BackgroundTransparency = 1
-		napis.Size = UDim2.fromScale(1, 1)
+		napis.Size = UDim2.new(1, 0, 0, 24)
 		napis.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-		napis.TextSize = 18
+		napis.TextSize = 20
 		napis.TextColor3 = ZLATA
 		napis.TextStrokeColor3 = Color3.fromRGB(20, 32, 57)
 		napis.TextStrokeTransparency = 0
-		napis.Text = Texty.DRUHA_STRANA
+		napis.Text = Texty.KROK_STRANOU
 		napis.Parent = gui
-		gui.Parent = novy
-		novy.Parent = workspace
-		z.kruh = novy
-		kruh = novy
+		local rada = Instance.new("Frame")
+		rada.BackgroundTransparency = 1
+		rada.Position = UDim2.fromOffset(0, 28)
+		rada.Size = UDim2.new(1, 0, 0, 14)
+		rada.Parent = gui
+		local usporadani = Instance.new("UIListLayout")
+		usporadani.FillDirection = Enum.FillDirection.Horizontal
+		usporadani.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		usporadani.Padding = UDim.new(0, 4)
+		usporadani.Parent = rada
+		gui.Parent = hrac:WaitForChild("PlayerGui")
+		u = { gui = gui, napis = napis, rada = rada, body = {}, klic = "" }
+		ukazatel = u
 	end
-	(kruh :: Part).CFrame = CFrame.new(kde + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	assert(u)
+	u.gui.Enabled = true
+	u.gui.Adornee = dil
+	u.gui.StudsOffsetWorldSpace = Vector3.new(0, z.misto.Y - dil.Position.Y + 1.4, 0)
+	u.napis.Visible = dil:GetAttribute("Cekej") == true
+	local klic = `{kroku}|{z.krok}`
+	if klic ~= u.klic then
+		u.klic = klic
+		for i = 1, math.max(kroku, #u.body) do
+			local bod = u.body[i]
+			if not bod then
+				bod = Instance.new("Frame")
+				bod.Size = UDim2.fromOffset(18, 12)
+				bod.LayoutOrder = i
+				bod.BorderSizePixel = 0
+				local obrys = Instance.new("UIStroke")
+				obrys.Color = Color3.fromRGB(19, 26, 38)
+				obrys.Thickness = 2
+				obrys.Parent = bod
+				bod.Parent = u.rada
+				u.body[i] = bod
+			end
+			bod.Visible = i <= kroku
+			bod.BackgroundColor3 = if i <= kroku - z.krok then ZLATA else Color3.fromRGB(58, 69, 88)
+		end
+	end
 end
 
 local function stredPrekazky(dil: BasePart): Vector3
@@ -397,8 +418,6 @@ local function prehled()
 			hvezdicky(z.zeme, 12, Color3.fromRGB(214, 190, 150))
 			z.stopyV = nil
 		end
-		local kde = dil:GetAttribute("Misto")
-		ukazatKruh(z, if typeof(kde) == "Vector3" and d <= KRUH then kde else nil)
 		srovnatStopy(dil, z, d <= DOHLED)
 		srovnatLesk(dil, z, d <= LESK)
 		if d < nejD then
@@ -406,6 +425,7 @@ local function prehled()
 		end
 	end
 	nejblizsi = nej
+	ukazatUdery(nej, if nej then znacky[nej] else nil)
 end
 
 -- Naradi stoji nasadou dolu, hlavou nahoru, pomalu se toci a pohupuje
@@ -415,7 +435,7 @@ local NAKLON = CFrame.Angles(0, 0, math.rad(14))
 local function kreslit(dt: number)
 	local ted = os.clock()
 	for dil, z in znacky do
-		local cil = if dil == nejblizsi then 1 else 0
+		local cil = if dil == nejblizsi and dil:GetAttribute("Cekej") ~= true then 1 else 0
 		if cil == 1 and not z.model then
 			local nastroj = dil:GetAttribute("Nastroj")
 			if nastroj == "krumpac" or nastroj == "sekera" or nastroj == "lopata" then
@@ -442,13 +462,6 @@ local function kreslit(dt: number)
 			end
 			local vyska = math.sin(ted * 2.2 + z.faze) * 0.15
 			model:PivotTo(CFrame.new(z.misto + Vector3.new(0, vyska, 0)) * CFrame.Angles(0, ted * 1.6 + z.faze, 0) * NAKLON * NA_VYSKU)
-		end
-		local kruh = z.kruh
-		if kruh then
-			local puls = 0.5 + 0.5 * math.sin(ted * 5)
-			local prumer = 3.2 + puls * 0.5
-			kruh.Size = Vector3.new(0.16, prumer, prumer)
-			kruh.Transparency = 0.35 + puls * 0.25
 		end
 	end
 end

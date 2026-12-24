@@ -3,10 +3,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dvur = require(ReplicatedStorage.Shared.Dvur)
+local Hora = require(ReplicatedStorage.Shared.Hora)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
-local Zony = require(ReplicatedStorage.Shared.Zony)
 local Ozdoby = require(ReplicatedStorage.Shared.Ozdoby)
 local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Prijezd = require(ReplicatedStorage.Shared.Prijezd)
@@ -213,6 +214,8 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 
 	-- Kopec na konci ostrova (N3): dve terasy, schody v ceste a vrchol. Vysky urcuje Obrys.vyska.
 	Terasy.postavit(model, povrch, index)
+	-- Za okrajem travy vzadu stoji hora s jeskyni. Zavoru nebo dul do ni stavi Systems/Dul.
+	Hora.postavit(model, povrch, Texty.DUL.jmeno)
 
 	-- Spawn je zapusteny v trave (horni strana v urovni travy) a neviditelny.
 	-- Je otoceny celem ke stredu ostrova, takze hrac po objeveni vidi svuj ostrov.
@@ -289,32 +292,30 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 		strom(misto, nahoda:NextNumber(7, 10), dekorace, (i - 1) % 3 + 1)
 	end
 
-	-- Plot kolem ostrova (zadani autora 20. 12.) s brankou u mostu (uhel 0) a u clunu (uhel 180)
-	Ploty.obvod(dekorace, povrch, 1, Ploty.OSTROVY[1], { 0, 180 })
+	-- Plot kolem ostrova (zadani autora 20. 12.) s brankou u mostu (uhel 0), u clunu (uhel 180) a u jeskyne v hore
+	local branky = { 0, 180, Hora.UHEL }
+	Ploty.obvod(dekorace, povrch, 1, Ploty.OSTROVY[1], branky)
 
-	-- Dlazdena cesta od clunu k hradu a za hradem dal k mostu, lucerny podel ni a kvetiny u plotu
+	-- Vez stoji v pravem rohu za svym dvorem (Dvur), cesta od clunu vede kolem jeho vchodu rovnou k mostu
+	Dvur.postavit(dekorace, povrch)
 	local vzhled = Ozdoby.OSTROVY[1]
-	local predHradem = Config.HRAD.Z - Config.HRAD.PUL_HLOUBKY - 1
-	local zaHradem = Config.HRAD.Z + Config.HRAD.PUL_HLOUBKY + 1
-	Ozdoby.cesta(dekorace, povrch, -(O.SPAWN_OD_STREDU + 4), predHradem, vzhled)
-	-- Za hradem cesta stoupa po terasach: dlazba lezi na kazde rovine zvlast, mezi nimi jsou schody (Terasy)
-	local odkud, vyska = zaHradem, 0
+	-- Cesta stoupa po terasach: dlazba lezi na kazde rovine zvlast, mezi nimi jsou schody (Terasy)
+	local odkud, vyska = -(O.SPAWN_OD_STREDU + 4), 0
 	for _, t in Obrys.TERASY do
 		Ozdoby.cesta(dekorace, povrch * CFrame.new(0, vyska, 0), odkud, t.z, vzhled)
 		odkud, vyska = t.z + Obrys.SCHODY.delka, t.vyska
 	end
 	Ozdoby.cesta(dekorace, povrch * CFrame.new(0, vyska, 0), odkud, Obrys.VRCHOL.schody, vzhled) -- dal jsou schody na vrchol
 	Krajina.rozcesti(povrch, dekorace) -- basta s plosinou a rozcestnikem na vrcholu
-	-- Lucerny: prvni mezi hradem a ceduli prvni rady, dalsi nahore na stene vedle schodu kazde terasy
-	local rady = Zony.rady(1)
-	Ozdoby.lucerna(dekorace, povrch * CFrame.new(-3.6, 0, math.round((zaHradem - 1 + rady[1] - 4) / 2)))
+	-- Lucerny: prvni naproti vchodu do dvora, dalsi nahore na stene vedle schodu kazde terasy
+	Ozdoby.lucerna(dekorace, povrch * CFrame.new(4.6, 0, Config.HRAD.Z))
 	for i, t in Obrys.TERASY do
 		local lx, lz = (if i % 2 == 1 then 1 else -1) * (Obrys.SCHODY.pul + 1.6), t.z + 1.5
 		Ozdoby.lucerna(dekorace, povrch * CFrame.new(lx, Obrys.vyska(1, lx, lz), lz))
 	end
 	Ozdoby.kvetiny(dekorace, povrch, function(sx: number, sz: number): number
 		return Obrys.polomer(1, sx, sz)
-	end, { 0, 180 }, vzhled, index, function(x: number, z: number): number
+	end, branky, vzhled, index, function(x: number, z: number): number
 		return Obrys.vyska(1, x, z)
 	end)
 

@@ -171,7 +171,7 @@ local function listek(dil: BasePart): (string) -> ()
 		if #cast < 4 then
 			return
 		end
-		Obrazky.ikona(plocha, Pravidla.OBRAZKY[cast[1]] or "Passy", UDim2.fromOffset(90, 100), 100)
+		Obrazky.ikona(plocha, Pravidla.OBRAZKY[cast[1]] or "Hvezda", UDim2.fromOffset(90, 100), 100)
 		local t = Styl.text(plocha, "Count", 10, 168, 160, 50, 44, Styl.INK)
 		t.Text = `{cast[2]}/{cast[3]}`
 		if cast[4] == "1" then
@@ -379,7 +379,7 @@ function Ukoly.start()
 			k.ram.Visible = u ~= nil
 			if z and u then
 				local hotovo = u.ma >= u.cil
-				Obrazky.nastav(k.znak, Pravidla.OBRAZKY[u.druh] or "Passy")
+				Obrazky.nastav(k.znak, Pravidla.OBRAZKY[u.druh] or "Hvezda")
 				k.text.Text = Text.druhy[u.druh] or u.druh
 				k.pocet.Text = `{u.ma}/{u.cil}`
 				local podil = math.clamp(u.ma / u.cil, 0, 1)

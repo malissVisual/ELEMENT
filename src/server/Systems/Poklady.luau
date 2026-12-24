@@ -13,15 +13,13 @@ local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Data = require(script.Parent.Data)
+local Kopani = require(script.Parent.Kopani)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
 
 local Poklady = {}
 local rgb = Color3.fromRGB
 local nahoda = Random.new()
-local OD_STREDU = 4.2 -- kde se stoji pri dalsim kroku
-
-local zacatek: { [Player]: number } = {} -- odkdy hrac drzi vyzvu
 local plno: { [Player]: number } = {} -- kdy se pro X naposled nenaslo misto (hledani je drahe, chvili se neopakuje)
 local ZNOVU = 5
 
@@ -30,14 +28,6 @@ for _, id in Druhy.PORADI do
 	local druh = Druhy.najit(id)
 	if druh and not druh.cenaVejce then
 		table.insert(KRIZENCI, druh)
-	end
-end
-
-local function pustit(hrac: Player)
-	local postava = hrac.Character
-	if postava then
-		postava:SetAttribute("Nastroj", nil)
-		postava:SetAttribute("PraceCil", nil)
 	end
 end
 
@@ -62,30 +52,6 @@ local function otevrit(hrac: Player, data: Data.DataHrace, misto: CFrame)
 	Data.zmeneno(hrac)
 	Sit.zprava("Poklad"):FireAllClients({ akce = "truhla", majitel = hrac.UserId, misto = misto, zlato = zlato, gemy = gemy, vejce = vejce })
 	Tvorove.obnovit(hrac)
-end
-
--- Kde se kope dal: jina strana diry, kam se da dojit (nil = odkudkoli)
-local function dalsiStrana(model: Model, stred: Vector3, hrac: Player): Vector3?
-	local postava = hrac.Character
-	if not postava then
-		return nil
-	end
-	local od = postava:GetPivot().Position - stred
-	local paprsek = RaycastParams.new()
-	paprsek.FilterDescendantsInstances = { model, postava }
-	paprsek.RespectCanCollide = true
-	local telo = OverlapParams.new()
-	telo.FilterDescendantsInstances = { model, postava }
-	telo.RespectCanCollide = true
-	for _, posun in { 120, 150, 90, 180, 210, 240, 60 } do
-		local a = math.atan2(od.Z, od.X) + math.rad(posun)
-		local bod = stred + Vector3.new(math.cos(a), 0, math.sin(a)) * OD_STREDU
-		local zem = workspace:Raycast(bod + Vector3.new(0, 5, 0), Vector3.new(0, -8, 0), paprsek)
-		if zem and math.abs(zem.Position.Y - stred.Y) < 1.2 and #workspace:GetPartBoundsInBox(CFrame.new(zem.Position + Vector3.new(0, 3.2, 0)), Vector3.new(1.8, 4.6, 1.8), telo) == 0 then
-			return zem.Position
-		end
-	end
-	return nil
 end
 
 local function dil(rodic: Instance, jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3)
@@ -123,7 +89,8 @@ local function postavitX(ostrov: Ostrovy.Ostrov, m: CFrame, krokNaZacatku: numbe
 	model.Name = Pravidla.MODEL
 	model.WorldPivot = m
 	model:SetAttribute("Majitel", majitel.UserId)
-	model:SetAttribute("Krok", krokNaZacatku) -- kruh dalsi strany a odletujici hlina: Controllers/Znacky
+	model:SetAttribute("Krok", krokNaZacatku) -- zbyvajici udery a odletujici hlina: Controllers/Znacky
+	model:SetAttribute("Kroku", Pravidla.KROKU)
 	vzhled(model, m, krokNaZacatku)
 
 	-- Vysoky mekky sloup svetla a napis, at je X videt pres cely ostrov
@@ -161,7 +128,7 @@ local function postavitX(ostrov: Ostrovy.Ostrov, m: CFrame, krokNaZacatku: numbe
 	tabule.Parent = kotva
 	kotva.Parent = model
 
-	-- Stitek prekazky: Znacky u nej ukazou lopatu a kruh "Now this side!", vyzvy budov s nim pocitaji
+	-- Stitek prekazky: Znacky u nej ukazou lopatu a zbyvajici udery, vyzvy budov s nim pocitaji
 	local zasah = Instance.new("Part")
 	zasah.Name = "Hit"
 	zasah.Anchored, zasah.CanCollide, zasah.CanQuery, zasah.CanTouch = true, false, false, false
@@ -170,54 +137,36 @@ local function postavitX(ostrov: Ostrovy.Ostrov, m: CFrame, krokNaZacatku: numbe
 	zasah.CFrame = m * CFrame.new(0, 2, 0)
 	zasah:SetAttribute("Nastroj", "lopata")
 	zasah:AddTag(Prekazky.STITEK)
-	local vyzva = Instance.new("ProximityPrompt")
-	vyzva.Name = "Work"
-	vyzva.ActionText = Texty.PRACE.lopata
-	vyzva.ObjectText = Texty.krokPrace(Texty.POKLADY.truhla, krokNaZacatku + 1, Pravidla.KROKU)
-	vyzva.HoldDuration = Pravidla.DOBA
-	vyzva.MaxActivationDistance = 8
-	vyzva.RequiresLineOfSight = false
+	local vyzva = Kopani.vyzva(zasah, {
+		akce = Texty.PRACE.lopata,
+		predmet = Texty.POKLADY.truhla,
+		dosah = 8,
+		stred = m.Position,
+		nastroj = function(): string
+			return "lopata"
+		end,
+		smi = function(kdo: Player): boolean
+			return kdo == majitel
+		end,
+		uder = function(kdo: Player)
+			local data = Data.data(kdo)
+			if not data or not data.poklad.x or not model.Parent then
+				return
+			end
+			local krok = data.poklad.krok + 1
+			if krok >= Pravidla.KROKU then
+				otevrit(kdo, data, m)
+				return
+			end
+			data.poklad.krok = krok
+			Data.zmeneno(kdo)
+			vzhled(model, m, krok)
+			model:SetAttribute("Krok", krok)
+		end,
+	})
 	vyzva:SetAttribute("Majitel", majitel.UserId)
 	vyzva:AddTag("OwnerPrompt") -- hostovi se vyzva schova (Controllers/Naradi)
-	vyzva.Parent = zasah
 	zasah.Parent = model
-
-	vyzva.PromptButtonHoldBegan:Connect(function(kdo: Player)
-		local postava = kdo.Character
-		if kdo == majitel and postava then
-			zacatek[kdo] = os.clock()
-			postava:SetAttribute("PraceCil", m.Position)
-			postava:SetAttribute("Nastroj", "lopata")
-		end
-	end)
-	vyzva.PromptButtonHoldEnded:Connect(pustit)
-	vyzva.Triggered:Connect(function(kdo: Player)
-		local od = zacatek[kdo]
-		zacatek[kdo] = nil
-		pustit(kdo)
-		local data = Data.data(kdo)
-		local postava = kdo.Character
-		if kdo ~= majitel or not od or os.clock() - od < Pravidla.DOBA - 0.35 or not data or not data.poklad.x or not postava or not model.Parent then
-			return
-		end
-		if (postava:GetPivot().Position - zasah.Position).Magnitude > vyzva.MaxActivationDistance + 4 then
-			return
-		end
-		local krok = data.poklad.krok + 1
-		if krok >= Pravidla.KROKU then
-			otevrit(kdo, data, m)
-			return
-		end
-		data.poklad.krok = krok
-		Data.zmeneno(kdo)
-		vzhled(model, m, krok)
-		local kam = dalsiStrana(model, m.Position, kdo)
-		zasah.CFrame = CFrame.new((kam or m.Position) + Vector3.new(0, 2, 0))
-		zasah:SetAttribute("Misto", kam)
-		vyzva.MaxActivationDistance = if kam then 4.5 else 8
-		vyzva.ObjectText = Texty.krokPrace(Texty.POKLADY.truhla, krok + 1, Pravidla.KROKU)
-		model:SetAttribute("Krok", krok)
-	end)
 	model.Parent = ostrov.obsah
 end
 
@@ -323,7 +272,6 @@ function Poklady.start()
 	end
 	Tvorove.pridatStavitele(postavit)
 	game:GetService("Players").PlayerRemoving:Connect(function(hrac: Player)
-		zacatek[hrac] = nil
 		plno[hrac] = nil
 	end)
 end

@@ -1,7 +1,7 @@
 --!strict
 -- Prvni minuta hry (24. 12.): novy hrac ma hned videt, kam prijel a co ma delat.
 --   prilet  jednou za pripojeni, dokud nema prvni vejce: kamera (Sceny.film, asi 5 s) prileti od more,
---           ukaze ostrov, hnizdo na vezi a skonci za postavou u stojanu s vejci
+--           ukaze ostrov, hnizdo na vezi a slepici dvorek, kde je zakopane prvni vejce
 --   cil     kdyz hrac nese vejce (postava ma CarriedEgg) a veze je blizko: nad branou veze poskakuje
 --           velka zlata sipka, v brane stoji svetelny sloup a po zemi k ni bezi zlate sipky
 --   hotovo  prvni vejce lezi v hnizde: z veze vyslehne svetlo a hvezdicky
@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dvur = require(ReplicatedStorage.Shared.Dvur)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -25,7 +27,7 @@ local Prilet = {}
 local hrac = Players.LocalPlayer
 
 -- Prilet (sekundy)
-local LET = 3.7 -- kamera doletela ke stojanum
+local LET = 3.7 -- kamera doletela k dvorku
 local KONEC = 5.2
 local NAPIS_OSTROV = 0.5
 local NAPIS_CIL = 3.1
@@ -33,7 +35,9 @@ local POLE = 62
 local CEKANI = 25 -- kdyz se do te doby prilet nespusti (jina scena, stavba), uz neprijde
 
 -- Cil
-local BRANA_Z = Config.HRAD.Z - Config.HRAD.PUL_HLOUBKY -- predni hrana pruchodu vezi
+-- Vejce se nese vchodem do dvora (Shared.Dvur) a dvorem k vratum veze
+local VCHOD = Dvur.vchod()
+local VRATA = Vector3.new(Config.HRAD.X + Config.HRAD.PUL_HLOUBKY, 0, Config.HRAD.Z)
 local DOHLED = 170
 local SIPEK = 6 -- na zemi
 local ROZESTUP = 3.2
@@ -80,22 +84,22 @@ local function novacek(): boolean
 end
 
 local function prilet(povrch: CFrame)
-	local vejce = Stavby.STOJANY_Z
+	local dvorek = Stavby.DVOREK
 	local function bod(x: number, y: number, z: number): Vector3
 		return (povrch * CFrame.new(x, y, z)).Position
 	end
 	-- Od more obloukem az sikmo za zada postavy, ktera stoji u mola celem k vejcim
 	local body = {
-		bod(62, 44, -178),
-		bod(34, 33, -138),
-		bod(17, 27, -103),
-		bod(15, 10, vejce - 17), -- mimo vitaci branu, postava zadne vejce nezakryva
+		bod(46, 44, -178),
+		bod(30, 34, -130),
+		bod(22, 26, -74),
+		bod(dvorek.x - 9, 12, dvorek.z - 17), -- sikma nad slepicim dvorkem
 	}
 	local cile = {
 		bod(0, 6, 10),
 		bod(0, 14, -30),
-		bod(0, 19, Config.HRAD.Z), -- hnizdo na vezi
-		bod(0, 3, vejce + 1),
+		bod(Config.HRAD.X, 16, Config.HRAD.Z), -- hnizdo na vezi
+		bod(dvorek.x, 1, dvorek.z),
 	}
 	local napsano = 0
 	local f: Sceny.Film? = nil
@@ -116,7 +120,7 @@ local function prilet(povrch: CFrame)
 				Sceny.napsat(f, { velky = Texty.PRILET_CIL, barva = Sceny.ZLATA })
 			end
 			local u = Sceny.hladce(t / LET)
-			-- Na konci se jeste pomalu priblizuje k vejcim
+			-- Na konci se jeste pomalu priblizuje k dvorku
 			local bliz = math.clamp((t - LET) / (KONEC - LET), 0, 1) * 2.5
 			local kde, kam = Sceny.poCeste(body, u), Sceny.poCeste(cile, u)
 			return CFrame.lookAt(kde, kam) * CFrame.new(0, 0, -bliz), POLE
@@ -125,7 +129,7 @@ local function prilet(povrch: CFrame)
 	Sceny.zablesk(f, 1, 0.8, Styl.INK)
 end
 
--- Pocka, az postava stoji na ostrove a stojany jsou nactene
+-- Pocka, az postava stoji na ostrove a dvorek je nacteny
 local function cekatNaPrilet()
 	local konec: number? = nil
 	while true do
@@ -206,7 +210,7 @@ local function ukazatCil(povrch: CFrame)
 	sloup.Color = Sceny.ZLATA
 	sloup.Transparency = 0.72
 	sloup.Size = Vector3.new(5, 0.2, 5)
-	sloup.CFrame = povrch * CFrame.new(0, 0.4, Config.HRAD.Z)
+	sloup.CFrame = povrch * CFrame.new(VRATA + Vector3.new(-1, 0.4, 0))
 	local svetlo = Instance.new("PointLight")
 	svetlo.Color = Sceny.ZLATA
 	svetlo.Range = 14
@@ -227,14 +231,19 @@ local function krokCile(dt: number)
 		return
 	end
 	c.cas += dt
-	local naZemi = c.povrch * CFrame.new(0, 0, BRANA_Z - 2.5)
-	c.sipka:PivotTo(naZemi * CFrame.new(0, 8.6 + 0.8 * math.sin(c.cas * 4), 0) * CFrame.Angles(0, c.cas * 1.4, 0))
-	-- Cesta po zemi se kresli jen na rovine pred vezi (z terasy, z more ani zpoza veze by nesedela)
 	local mistne = c.povrch:PointToObjectSpace(ja.Position)
-	local od, kam = Vector3.new(mistne.X, 0.12, mistne.Z), Vector3.new(0, 0.12, BRANA_Z)
+	local uvnitr = Dvur.bezpeci(mistne)
+	local konec = if uvnitr then VRATA else VCHOD
+	c.sipka:PivotTo(c.povrch * CFrame.new(if uvnitr then VRATA + Vector3.new(2.5, 0, 0) else VCHOD) * CFrame.new(0, (if uvnitr then 8.6 else 10.5) + 0.8 * math.sin(c.cas * 4), 0) * CFrame.Angles(0, c.cas * 1.4, 0))
+	-- Cesta po zemi se kresli jen na rovine (z terasy ani z more by nesedela). Hrac vpravo za zidkou dvora
+	-- jde nejdriv na cestu k jeho rohu a teprve potom ke vchodu.
+	local od, kam = Vector3.new(mistne.X, 0.12, mistne.Z), konec + Vector3.new(0, 0.12, 0)
+	if not uvnitr and mistne.X < VCHOD.X + 1 then
+		kam = Vector3.new(VCHOD.X + 4, 0.12, (if mistne.Z > VCHOD.Z then Dvur.Z1 + 3 else Dvur.Z0 - 3))
+	end
 	local cesta = kam - od
 	local delka = cesta.Magnitude
-	local jde = mistne.Z < BRANA_Z - 2 and mistne.Z > -Config.OSTROV.SPAWN_OD_STREDU - 5 and mistne.Y > -1 and mistne.Y < 14 and delka < 40
+	local jde = delka > 1 and mistne.Z < Obrys.TERASY[1].z and mistne.Z > -Config.OSTROV.SPAWN_OD_STREDU - 5 and mistne.Y > -1 and mistne.Y < 14 and delka < 70
 	for i, s in c.sipky do
 		local kde = (i - 1) * ROZESTUP + (c.cas * BEH) % ROZESTUP + 2.2
 		local videt = jde and kde < delka
@@ -256,7 +265,7 @@ local function hlidatCil()
 	elseif not cil then
 		local povrch = povrchOstrova()
 		local ja = koren()
-		if povrch and ja and (ja.Position - (povrch * CFrame.new(0, 0, BRANA_Z)).Position).Magnitude < DOHLED then
+		if povrch and ja and (ja.Position - (povrch * CFrame.new(VRATA)).Position).Magnitude < DOHLED then
 			ukazatCil(povrch)
 		end
 	end
@@ -268,7 +277,7 @@ local function oslava()
 	if not povrch or not Sceny.jsemDoma() then
 		return
 	end
-	local vrch = (povrch * CFrame.new(0, 22, Config.HRAD.Z)).Position
+	local vrch = (povrch * CFrame.new(Config.HRAD.X, 22, Config.HRAD.Z)).Position
 	Zvuky.hrat("vyhra", 1.25)
 	Sceny.sloup(workspace, vrch - Vector3.new(0, 3, 0), 7, 46, Sceny.ZLATA, 1.1)
 	for i, barva in { Sceny.ZLATA, Styl.TYRKYS, Color3.fromRGB(255, 122, 168) } do

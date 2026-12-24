@@ -3,7 +3,7 @@
 -- a o neco vetsi). Ciste vypocty, pouziva je server pri stavbe ostrova i pravidla pro umisteni staveb.
 --
 -- Souradnice jsou mistni: stred ostrova je 0, +Z miri od stredu sveta (k mostu na dalsi ostrov),
--- -Z ke spawnu a k pristavu, +X doprava pri pohledu od spawnu.
+-- -Z ke spawnu a k pristavu. Hrac od spawnu hledi k +Z, takze +X ma vlevo a -X vpravo.
 local Obrys = {}
 
 -- Svet 2 (zadani autora 20. 12.: „o trochu vetsi ten Farmland a celkove islandy, at veci nejsou scvrknute"):

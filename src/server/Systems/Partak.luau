@@ -56,12 +56,12 @@ local function zvolit(hrac: Player, id: unknown)
 	end
 end
 
--- O kolik sekund kratsi smi byt jeden z `kroku` kroku uklidu (ohen)
-function Partak.uspora(hrac: Player, kroku: number): number
+-- Ohnivy partak obcas pomuze: uder naradim plati za dva
+function Partak.silnyUder(hrac: Player): boolean
 	if not Config.PROTOTYP.PARTAK then
-		return 0
+		return false
 	end
-	return Pravidla.OHEN_SEKUND * Pravidla.sila(hrac:GetAttribute("PartakDruh"), "Ohen") / kroku
+	return nahoda:NextNumber() < Pravidla.OHEN_UDER * Pravidla.sila(hrac:GetAttribute("PartakDruh"), "Ohen")
 end
 
 -- Odklizena prekazka: zemni partak obcas vyhrabe zlato. Vraci napis nad prekazku.

@@ -145,6 +145,7 @@ local lihen = 1 -- ze ktereho hnizda se prave vybira domov
 local umisteni: Umisteni? = nil
 local oznacena: { typ: string, id: number }? = nil
 local presazuji: number? = nil -- id mazlicka, kteremu hrac vybira jiny habitat
+local zvyrazneni: Model? = nil -- svitici ram a sipka nad mistem, kde stavba bude stat
 local duch: Part? = nil -- zeleny nebo cerveny podklad pod pokladanou stavbou
 -- Pruhledny nahled stavby v plne podobe. Za mistem na mrizce (nahledCil) dojizdi plynule (nahledJe).
 local nahledStavby: Model? = nil
@@ -543,6 +544,10 @@ local function najitMisto(s: Stav, u: Umisteni): (number?, number?)
 end
 
 local function zrusitDucha()
+	if zvyrazneni then
+		zvyrazneni:Destroy()
+		zvyrazneni = nil
+	end
 	if duch then
 		duch:Destroy()
 		duch = nil
@@ -656,6 +661,60 @@ local function postavitNahled(s: Stav, u: Umisteni, misto: CFrame, uroven: numbe
 	return model
 end
 
+-- Ram kolem podkladu a velka sipka shora (autor 24. 12.: po koupi zvyraznit misto pro stavbu).
+-- Dily: Edge_1 az 4 a Arrow_1 az 3, polohu a barvu jim kazdy snimek dava pohnoutZvyraznenim.
+local function postavitZvyrazneni(): Model
+	local m = Instance.new("Model")
+	m.Name = "BuildSpot"
+	local function dil(jmeno: string, velikost: Vector3)
+		local p = Instance.new("Part")
+		p.Name = jmeno
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material = Enum.Material.Neon
+		p.Size = velikost
+		p.Parent = m
+	end
+	for i = 1, 4 do
+		dil("Edge_" .. i, Vector3.one)
+	end
+	for i, sirka in { 1.4, 3.2, 5 } do
+		dil("Arrow_" .. i, Vector3.new(sirka, 0.9, sirka))
+	end
+	dil("Arrow_4", Vector3.new(1.6, 2.6, 1.6))
+	m.Parent = workspace
+	return m
+end
+
+local function pohnoutZvyraznenim()
+	local m, podklad = zvyrazneni, duch
+	if not m or not podklad then
+		return
+	end
+	local t = os.clock()
+	local puls = 0.5 + 0.5 * math.sin(t * 5)
+	local barva = podklad.Color:Lerp(Color3.new(1, 1, 1), 0.15 + 0.3 * puls)
+	local pul = podklad.Size.X / 2 + 0.5 + 0.3 * puls
+	local vyska = 1
+	if nahledStavby then
+		local cf, velikost = nahledStavby:GetBoundingBox()
+		vyska = math.max(1, cf.Position.Y + velikost.Y / 2 - podklad.Position.Y)
+	end
+	for _, d in m:GetChildren() do
+		if d:IsA("BasePart") then
+			local cislo = tonumber(string.sub(d.Name, -1)) or 1
+			d.Color = barva
+			if string.sub(d.Name, 1, 4) == "Edge" then
+				d.Size = Vector3.new(2 * pul + 0.5, 0.5, 0.5)
+				d.CFrame = podklad.CFrame * CFrame.Angles(0, cislo * math.pi / 2, 0) * CFrame.new(0, 0.2, pul)
+			else
+				d.Transparency = if tahnu then 1 else 0
+				local nad = vyska + 1.6 + 0.9 * math.abs(math.sin(t * 3))
+				d.CFrame = podklad.CFrame * CFrame.new(0, nad + (if cislo == 4 then 3.9 else (cislo - 1) * 0.9), 0)
+			end
+		end
+	end
+end
+
 local function ukazatDucha(s: Stav, u: Umisteni)
 	local zaklad = domov()
 	if not zaklad or not u.x or not u.z then
@@ -676,6 +735,9 @@ local function ukazatDucha(s: Stav, u: Umisteni)
 		novy.Parent = workspace
 		duch = novy
 		dil = novy
+		if not zvyrazneni then
+			zvyrazneni = postavitZvyrazneni()
+		end
 	end
 	local uroven = urovenUmisteni(s, u)
 	local strana = Stavby.strana(u.typ, uroven)
@@ -2544,6 +2606,7 @@ function Stavba.start(hlavni: ScreenGui)
 	hrac.CharacterRemoving:Connect(function()
 		if gui.Enabled then zavrit() end
 	end)
+	RunService.PreRender:Connect(pohnoutZvyraznenim)
 	RunService:BindToRenderStep("IslandCamera", Enum.RenderPriority.Camera.Value + 1, kamera)
 end
 

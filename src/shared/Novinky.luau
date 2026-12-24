@@ -6,6 +6,18 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.42.0",
+		nazev = "Wild Farmland",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Hnizdo", nazev = "Dig up your first egg", popis = "It is buried in the chicken yard. Grab it and run, the rooster is watching!" },
+			{ ikona = "Souboj", nazev = "Monsters attack!", popis = "They crawl out of the dirt. Fight with your sword and your buddy, or hide in the yard by your tower." },
+			{ ikona = "Hvezda", nazev = "A new way to dig", popis = "Hit, step, hit again. Rocks and trees come in three levels, and some hide a crate." },
+			{ ikona = "Gemy", nazev = "Crystal Mine", popis = "Farmland has its own mountain. Buy the plot next to it to open the cave." },
+			{ ikona = "Kniha", nazev = "Clearer icons", popis = "Redrawn so you can tell them apart at a glance." },
+		},
+	},
+	{
 		verze = "0.41.0",
 		nazev = "Easy on the Eyes",
 		den = "Dec 24",
@@ -85,7 +97,7 @@ local Novinky: { Vydani } = {
 		den = "Dec 24",
 		zmeny = {
 			{ ikona = "Hnizdo", nazev = "Hatching is a show", popis = "Shells fly, lights flash and every rarity has its own entrance." },
-			{ ikona = "Passy", nazev = "Sunsets and stars", popis = "Evenings with glowing lanterns and northern lights above Frost." },
+			{ ikona = "Hvezda", nazev = "Sunsets and stars", popis = "Evenings with glowing lanterns and northern lights above Frost." },
 			{ ikona = "Zeme", nazev = "Giant landmarks", popis = "A huge cherry tree, an ice mountain and islands floating in the sky." },
 			{ ikona = "Krizeni", nazev = "Love at the Den", popis = "Pick two pets, watch them meet and see which new kinds can hatch!" },
 			{ ikona = "Pristav", nazev = "Hunt crews", popis = "Finish the same Egg Hunt together and everybody earns gold!" },

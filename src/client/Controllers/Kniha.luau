@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Blackwake = require(ReplicatedStorage.Shared.Blackwake)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Texty = require(ReplicatedStorage.Shared.Texty)
@@ -460,6 +461,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	local hnizdoText = Styl.text(hnizdo, "Label", 68, 14, 64, 52, 17, INKOUST)
 	hnizdoText.TextWrapped = true
 	hnizdoText.Text = Texty.KNIHA_HNIZDO
+	hnizdo.Visible = Config.PROTOTYP.SKALKY
 
 	local mam = Styl.text(druhP, "Owned", 74, 272, 180, 24, 16, SEDY_INKOUST)
 	local predchozi = Styl.tlacitko(druhP, "Previous", 14, 266, 54, 40, Styl.MODRA, 24)

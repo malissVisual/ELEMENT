@@ -24,6 +24,7 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Budovy = require(script.Parent.Budovy)
 local Data = require(script.Parent.Data)
+local Kopani = require(script.Parent.Kopani)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Poklady = require(script.Parent.Poklady)
 local Partak = require(script.Parent.Partak)
@@ -36,55 +37,8 @@ local MIN_MEZI_KUSY = 0.25 -- sekund mezi dvema uklizenymi kusy jednoho hrace
 local REZERVA_DOSAHU = 4 -- postava se mezi kliknutim a zpravou muze kousek pohnout
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
 local DOSAH_VYZVY = 8 -- jak blizko ke stredu prekazky musi postava stat
--- Uklid po krocich (zadani autora 24. 12.: "kopu na jedne strane, pak musim prejit na druhou stranu").
--- Prvni krok se dela odkudkoli. Dalsi je vzdy na jine strane: `strany` = o kolik stupnu dal od mista, kde hrac
--- pracoval naposledy. doba = sekund drzeni na jeden krok.
-type Postup = { doba: number, strany: { number } }
-local POSTUPY: { [string]: Postup } = {
-	krumpac = { doba = 1.2, strany = { 180, 90 } }, -- z jedne strany, zezadu a nakonec z boku
-	sekera = { doba = 1.5, strany = { 180 } }, -- zasek a protejsi strana, pak strom spadne
-	lopata = { doba = 1, strany = { 120, 120 } }, -- tri mista kolem dokola
-}
-local OD_STREDU = 4.6 -- jak daleko od stredu prekazky lezi misto dalsiho kroku
-local DOSAH_KROKU = 4.5 -- k mistu dalsiho kroku musi hrac opravdu prejit
-
 local posledni: { [Player]: number } = {}
--- Kdo prave pracuje na ktere prekazce. Postava ma po tu dobu atributy Nastroj a PraceCil,
--- podle nich klient (Controllers/Naradi) vytahne naradi a hraje animaci. Jen vzhled.
-local pracuje: { [Player]: ProximityPrompt } = {}
--- Na cem a odkdy hrac naposledy zacal drzet. O dobe prace rozhoduje server. Zaznam zustava i po pusteni:
--- HoldEnded muze prijit pred Triggered, podle nej overime, ze drzel dost dlouho.
-local zacatek: { [Player]: { vyzva: ProximityPrompt, od: number } } = {}
-
-local function skoncitPraci(kdo: Player, vyzva: ProximityPrompt?)
-	if vyzva and pracuje[kdo] ~= vyzva then
-		return
-	end
-	pracuje[kdo] = nil
-	local postava = kdo.Character
-	if postava then
-		postava:SetAttribute("Nastroj", nil)
-		postava:SetAttribute("PraceCil", nil)
-	end
-end
-
-local function zacitPraci(kdo: Player, vyzva: ProximityPrompt, nastroj: string, misto: Vector3, doba: number)
-	local postava = kdo.Character
-	if postava then
-		pracuje[kdo] = vyzva
-		local zaznam = { vyzva = vyzva, od = os.clock() }
-		zacatek[kdo] = zaznam
-		-- Pojistka: kdyby pusteni vyzvy neprislo (odchod z dosahu, vypadek), naradi se samo schova
-		task.delay(doba + 1.5, function()
-			if zacatek[kdo] == zaznam and pracuje[kdo] == vyzva then
-				skoncitPraci(kdo, vyzva)
-			end
-		end)
-		postava:SetAttribute("PraceCil", misto)
-		postava:SetAttribute("Nastroj", nastroj)
-	end
-end
-
+local nahoda = Random.new()
 local function vyzva(rodic: Instance, akce: string, co: string, drzet: number, dosah: number): ProximityPrompt
 	local nova = Instance.new("ProximityPrompt")
 	nova.ActionText = akce
@@ -258,7 +212,7 @@ local function koupitUsek(hrac: Player, usek: number)
 end
 
 -- Uklid jednoho kusu na parcele `index`. Odmena i pomoc hosta jsou stejne. (Do N2 lezely kusy i na mostech.)
-local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, index: number, kus: number, model: Model)
+local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, index: number, kus: number, model: Model, bedna: boolean?)
 	local majitel = ostrov.vlastnik
 	local data = Data.data(majitel)
 	if not ostrov.platny or not data or not Data.data(kdo) then
@@ -289,7 +243,16 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, index: number, kus: 
 	Data.zmeneno(majitel)
 	Ukoly.pripsat(kdo, if kdo == majitel then "clear" else "help")
 	Partak.xp(kdo, Partak.XP.uklid, "uklid")
-	local odmena = Config.ZONY.ODMENA
+	local odmena = Config.ZONY.ODMENA[Prekazky.uroven(index, kus)]
+	local gem = false
+	if bedna then
+		local b = Config.ZONY.BEDNA
+		odmena += b.ZLATO + b.ZA_PARCELU * (index - 1)
+		gem = nahoda:NextNumber() < b.SANCE_GEMU
+		if gem then
+			Data.pridatGemy(kdo, 1)
+		end
+	end
 	Data.pridatZlato(kdo, odmena)
 	if kdo ~= majitel then
 		Data.pridatZlato(majitel, odmena)
@@ -300,6 +263,9 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, index: number, kus: 
 		if Zony.uklizenych(data.zony) % Config.ZONY.GEM_ZA == 0 then
 			Data.pridatGemy(majitel, Config.GEMY.ZA_ZONU) -- kazda treti uklizena parcela
 		end
+	end
+	if bedna then
+		zprava = Texty.bednaOtevrena(odmena, gem)
 	end
 	zprava = Partak.vykopat(kdo, zprava)
 	if zprava then
@@ -340,42 +306,6 @@ local function skacet(vec: Model, kdo: Player)
 	Debris:AddItem(kopie, 2)
 end
 
--- Misto dalsiho kroku: o `posun` stupnu dal kolem prekazky, nez kde hrac stoji. Kdyz tam nejde stat (plot, voda,
--- sraz, stavba nebo sousedni prekazka), zkusi se nejblizsi strana, kam se dojit da. nil = krok jde delat odkudkoli.
-local function dalsiMisto(vec: Model, stred: Vector3, kdo: Player, posun: number): Vector3?
-	local postava = kdo.Character
-	if not postava then
-		return nil
-	end
-	local od = postava:GetPivot().Position - stred
-	local uhel = math.atan2(od.Z, od.X)
-	local vynechat: { Instance } = { vec }
-	for _, hrac in Players:GetPlayers() do
-		if hrac.Character then
-			table.insert(vynechat, hrac.Character)
-		end
-	end
-	local paprsek = RaycastParams.new()
-	paprsek.FilterDescendantsInstances = vynechat
-	paprsek.RespectCanCollide = true
-	paprsek.IgnoreWater = false
-	local telo = OverlapParams.new()
-	telo.FilterDescendantsInstances = vynechat
-	telo.RespectCanCollide = true
-	for _, oprava in { 0, 30, -30, 60, -60, 85, -85 } do
-		local a = uhel + math.rad(posun + oprava)
-		local bod = stred + Vector3.new(math.cos(a), 0, math.sin(a)) * OD_STREDU
-		local zem = workspace:Raycast(bod + Vector3.new(0, 5, 0), Vector3.new(0, -8, 0), paprsek)
-		if zem and zem.Material ~= Enum.Material.Water and math.abs(zem.Position.Y - stred.Y) <= 1.2 then
-			local volno = workspace:GetPartBoundsInBox(CFrame.new(zem.Position + Vector3.new(0, 3.2, 0)), Vector3.new(1.8, 4.6, 1.8), telo)
-			if #volno == 0 then
-				return zem.Position
-			end
-		end
-	end
-	return nil
-end
-
 -- Potok tece k druhemu kusu potoka v teze parcele (kdyz tam je), at dva kusy tvori jeden tok.
 -- Zavisi jen na druzich kusu, ne na tom, jestli soused jeste lezi: potok vypada po kazdem postaveni stejne.
 local function sousedPotoka(povrch: CFrame, zona: number, kus: number, cisloOstrova: number): Vector3?
@@ -394,13 +324,14 @@ end
 -- aktivni = misto je koupene a kus jde odklidit: dostane vyzvu k praci.
 local function prekazka(rodic: Instance, ostrov: Ostrovy.Ostrov, index: number, kus: number, misto: CFrame, druh: number, biom: number, soused: Vector3?, aktivni: boolean)
 	local popis = Prekazky.popis(druh, biom)
-	local vec = Prekazky.postavit(rodic, misto, druh, biom, soused)
+	local uroven = Prekazky.uroven(index, kus)
+	local skryva = Prekazky.skryva(index, kus)
+	local vec = Prekazky.postavit(rodic, misto, druh, biom, soused, uroven, skryva)
 	vec.Name = "Junk_" .. kus
 	if not aktivni or not vec.PrimaryPart then
 		return
 	end
-	-- Neviditelny kvadr uprostred prekazky nese vyzvu: hrac k ni prijde a drzi E (na dotyku prst),
-	-- postava mezitim pracuje naradim. Uklid se zapocita az po dodrzeni.
+	-- Neviditelny kvadr uprostred prekazky nese vyzvu: hrac k ni prijde a klepne na E (na dotyku prstem)
 	local zasah = Instance.new("Part")
 	zasah.Name = "Hit"
 	zasah.Anchored = true
@@ -413,66 +344,67 @@ local function prekazka(rodic: Instance, ostrov: Ostrovy.Ostrov, index: number, 
 	zasah:SetAttribute("Nastroj", popis.nastroj)
 	zasah:AddTag(Prekazky.STITEK)
 	zasah.Parent = vec
-	local postup = POSTUPY[popis.nastroj]
-	local kroku = #postup.strany + 1
+	local nastroj: string = popis.nastroj
+	local kroku = Prekazky.UDERY[uroven]
 	local hotovo = 0
+	local uBedny = false -- prekazka je pryc a kope se zakopana bedna
 	local jePotok = Prekazky.potok(druh, biom)
+	local zaklad = vec:GetPivot()
 	vec:SetAttribute("Krok", 0)
 	vec:SetAttribute("Kroku", kroku)
-	local prace = vyzva(zasah, (Texty.PRACE :: { [string]: string })[popis.nastroj], popis.jmeno, postup.doba, DOSAH_VYZVY)
-	prace.Name = "Work"
-	prace.PromptButtonHoldBegan:Connect(function(kdo: Player)
-		zacitPraci(kdo, prace, popis.nastroj, misto.Position, postup.doba)
-	end)
-	prace.PromptButtonHoldEnded:Connect(function(kdo: Player)
-		skoncitPraci(kdo, prace)
-	end)
-	prace.Triggered:Connect(function(kdo: Player)
-		-- Klient hlasi dodrzeni sam, proto dobu prace overime tady
-		local drzel = zacatek[kdo]
-		zacatek[kdo] = nil
-		skoncitPraci(kdo, prace)
-		if not drzel or drzel.vyzva ~= prace or os.clock() - drzel.od < postup.doba - 0.35 - Partak.uspora(kdo, kroku) then
-			return
-		end
-		local postava = kdo.Character
-		if not postava or not vec.Parent or (postava:GetPivot().Position - zasah.Position).Magnitude > prace.MaxActivationDistance + REZERVA_DOSAHU then
-			return
-		end
-		if hotovo + 1 >= kroku then
-			if popis.nastroj == "sekera" then
-				skacet(vec, kdo)
+	local prace: ProximityPrompt
+	prace = Kopani.vyzva(zasah, {
+		akce = (Texty.PRACE :: { [string]: string })[popis.nastroj],
+		predmet = Texty.prekazka(popis.jmeno, uroven),
+		dosah = DOSAH_VYZVY,
+		stred = misto.Position,
+		nastroj = function(): string
+			return nastroj
+		end,
+		uder = function(kdo: Player)
+			hotovo += if Partak.silnyUder(kdo) then 2 else 1
+			if hotovo >= kroku then
+				if skryva and not uBedny then
+					-- Pod prekazkou je bedna: ostrov ji ma pripsanou jako soucast kusu, takze o ni hrac odchodem neprijde
+					if nastroj == "sekera" then
+						skacet(vec, kdo)
+					end
+					uBedny, hotovo, kroku, nastroj = true, 0, Prekazky.UDERY_BEDNY, "lopata"
+					Prekazky.odkrytBednu(vec, misto, 0)
+					zasah:SetAttribute("Nastroj", nastroj)
+					prace.ActionText = (Texty.PRACE :: { [string]: string })[nastroj]
+					prace.ObjectText = Texty.BEDNA
+					vec:SetAttribute("Kroku", kroku)
+					vec:SetAttribute("Krok", 0)
+					vec:SetAttribute("Bedna", true)
+					oznamit(misto.Position, Texty.BEDNA_NALEZENA)
+					return
+				end
+				if nastroj == "sekera" then
+					skacet(vec, kdo)
+				end
+				uklidit(kdo, ostrov, index, kus, vec, uBedny)
+				if vec.Parent then
+					hotovo = kroku - 1 -- server uklid neuznal (hrac je moc daleko), posledni uder jde zopakovat
+				else
+					Poklady.odklizeno(kdo, misto.Position) -- kus mapy k pokladu (prototyp)
+				end
+				return
 			end
-			uklidit(kdo, ostrov, index, kus, vec)
-			if not vec.Parent then Poklady.odklizeno(kdo, misto.Position) end -- kus mapy k pokladu (prototyp)
-			return
-		end
-		-- Mezikrok: prekazka se zmensi (strom se nakloni) a prace pokracuje na jine strane
-		hotovo += 1
-		vec:SetAttribute("Krok", hotovo)
-		if popis.nastroj == "sekera" then
-			local od = (misto.Position - postava:GetPivot().Position) * Vector3.new(1, 0, 1)
-			if od.Magnitude > 0.1 then
-				local osa = Vector3.yAxis:Cross(od.Unit)
-				vec:PivotTo(CFrame.new(misto.Position) * CFrame.fromAxisAngle(osa, math.rad(7)) * CFrame.new(-misto.Position) * vec:GetPivot())
+			-- Kazdy uder je videt: kamen a hlina se zmensi, strom se naklani, bedna vyleza z hliny
+			vec:SetAttribute("Krok", hotovo)
+			if uBedny then
+				Prekazky.odkrytBednu(vec, misto, hotovo)
+			elseif nastroj == "sekera" then
+				local postava = kdo.Character
+				local od = if postava then (misto.Position - postava:GetPivot().Position) * Vector3.new(1, 0, 1) else Vector3.zAxis
+				local osa = Vector3.yAxis:Cross(if od.Magnitude > 0.1 then od.Unit else Vector3.zAxis)
+				vec:PivotTo(CFrame.new(misto.Position) * CFrame.fromAxisAngle(osa, math.rad(5 + 2 * hotovo)) * CFrame.new(-misto.Position) * zaklad)
+			elseif not jePotok then
+				vec:ScaleTo(Prekazky.MERITKO[uroven] * (1 - 0.45 * hotovo / kroku))
 			end
-		elseif not jePotok then
-			vec:ScaleTo(1 - 0.42 * hotovo / kroku)
-		end
-		local kam = dalsiMisto(vec, misto.Position, kdo, postup.strany[hotovo])
-		zasah.Size = Vector3.new(2, 2, 2)
-		zasah.CFrame = CFrame.new((kam or misto.Position) + Vector3.new(0, 2.5, 0))
-		zasah:SetAttribute("Misto", kam) -- klient tam nakresli kruh na zemi
-		prace.MaxActivationDistance = if kam then DOSAH_KROKU else DOSAH_VYZVY
-		prace.ObjectText = Texty.krokPrace(popis.jmeno, hotovo + 1, kroku)
-	end)
-	prace.Destroying:Connect(function()
-		for kdo, jeho in pracuje do
-			if jeho == prace then
-				skoncitPraci(kdo, prace)
-			end
-		end
-	end)
+		end,
+	})
 end
 
 -- Cedule s cenou u parcely nebo useku mostu. kupovat = da se koupit hned: velky napis a vyzva,
@@ -728,8 +660,6 @@ function Uklid.start()
 	Sit.zprava("Zona").OnServerEvent:Connect(koupit)
 	Players.PlayerRemoving:Connect(function(hrac: Player)
 		posledni[hrac] = nil
-		pracuje[hrac] = nil
-		zacatek[hrac] = nil
 	end)
 	-- Kdo uz ma nactena data i ostrov, dostane neporadek hned
 	for _, hrac in Players:GetPlayers() do

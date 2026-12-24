@@ -32,13 +32,13 @@ export type Sluzby = {
 
 local HNIZD = 3
 local W, H = 732, 246 -- jeviste
-local KROK = 11 -- vzdalenost hnizd ve scene
+local KROK = 9 -- vzdalenost hnizd ve scene
+local VEJCE = 1.35 -- kolikrat je vejce v okne vetsi nez ve hnizde na vezi (autor 24. 12.: vetsi vejce)
 local DILY_HNIZDA: { [string]: boolean } = { NestBase = true, Hnizdo = true, Rim = true, Twig = true }
 local hex = Color3.fromHex
 
 type Karta = {
 	ram: Frame,
-	obtah: UIStroke,
 	jmeno: TextLabel,
 	pruh: Frame,
 	vypln: Frame,
@@ -76,23 +76,25 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	pohled.ZIndex = 2
 	-- Zed veze pres celou sirku
 	for i = -4, 4 do
-		Scenka.kvadr(pohled, "Wall", i * 4.4, -4.6, 2.6, 4.4, 6, 3, if i % 2 == 0 then hex("8791A6") else hex("7D879D"))
+		Scenka.kvadr(pohled, "Wall", i * 4.4, -4.9, 2.6, 4.4, 6, 3, if i % 2 == 0 then hex("C79A63") else hex("B98B56"))
 		if i % 2 == 0 then
-			Scenka.kvadr(pohled, "Merlon", i * 4.4, -1, 3, 2.6, 1.6, 1.6, hex("A0A9BC"))
+			Scenka.kvadr(pohled, "Merlon", i * 4.4, -1.5, 3, 2.6, 1.2, 1.6, hex("DDB57C"))
 		end
 	end
 
 	local karty: { Karta } = {}
 	local X = { 34, 268, 502 }
 	for n = 1, HNIZD do
-		local zare = Styl.ram(obloha, "Glow", X[n] + 98, 82, 130, 130, Styl.ZLATA, 65)
+		local zare = Styl.ram(obloha, "Glow", X[n] + 98, 88, 150, 150, Styl.ZLATA, 75)
 		zare.AnchorPoint = Vector2.new(0.5, 0.5)
 		zare.BackgroundTransparency = 1
-		local ram = Styl.ram(obloha, "Nest" .. n, X[n], 162, 196, 78, Styl.PANEL, 13)
+		local ram = Styl.ram(obloha, "Nest" .. n, X[n], 166, 196, 78, nil, 13) -- bez podkladu: jen jmeno a tlacitko
 		ram.ZIndex = 3
-		local obtah = Styl.obtah(ram, Styl.INK, 3)
-		local jmeno = Styl.text(ram, "Name", 8, 4, 180, 24, 18)
-		local pruh = Styl.ram(ram, "Progress", 12, 36, 172, 30, Styl.KARTA, 10)
+		local jmeno = Styl.text(ram, "Name", 8, 0, 180, 26, 20)
+		jmeno.TextStrokeColor3 = Styl.INK
+		jmeno.TextStrokeTransparency = 0
+		local pruh = Styl.ram(ram, "Progress", 12, 36, 172, 30, Styl.INK, 10)
+		Styl.obtah(pruh, Styl.INK, 2)
 		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 30, Styl.MODRA, 10)
 		local cas = Styl.text(pruh, "Time", 0, 2, 172, 26, 18)
 		cas.ZIndex = 2
@@ -102,7 +104,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		local zamek = Obrazky.ikona(obloha, "Zamek", UDim2.fromOffset(X[n] + 98, 92), 46)
 		zamek.ZIndex = 4
 		local k: Karta = {
-			ram = ram, obtah = obtah, jmeno = jmeno, pruh = pruh, vypln = vypln, cas = cas, akce = akce, zamek = zamek, zare = zare,
+			ram = ram, jmeno = jmeno, pruh = pruh, vypln = vypln, cas = cas, akce = akce, zamek = zamek, zare = zare,
 			model = nil, klic = "", vejce = nil, vychozi = CFrame.identity, rezim = "", druh = "", nejvic = 0, zmena = 0,
 		}
 		karty[n] = k
@@ -141,6 +143,9 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		model:PivotTo(CFrame.new((2 - n) * KROK, 0, 0))
 		for _, dil in model:GetDescendants() do
 			if string.sub(dil.Name, 1, 5) == "Vejce" and dil:IsA("PVInstance") and not k.vejce then
+				if dil:IsA("Model") then
+					dil:ScaleTo(dil:GetScale() * VEJCE)
+				end
 				k.vejce = dil
 				k.vychozi = dil:GetPivot()
 			end
@@ -158,7 +163,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	end
 
 	-- Rychlost hnizd
-	local rychlost = Styl.ram(panel, "Speed", 14, 312, 420, 76, Styl.VNITREK, 14)
+	local rychlost = Styl.ram(panel, "Speed", 14, 312, 420, 76, nil, 14)
 	local presypatko = Obrazky.ikona(rychlost, "Cas", UDim2.fromOffset(32, 38), 40)
 	local titul = Styl.text(rychlost, "Title", 62, 8, 170, 26, 19, nil, Enum.TextXAlignment.Left)
 	titul.Text = Texty.RYCHLA_HNIZDA
@@ -175,7 +180,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	end, 1)
 
 	-- Gemy: balicky za Robuxy, nebo rada kde je vzit
-	local vpravo = Styl.ram(panel, "GemPacks", 444, 312, 302, 76, Styl.VNITREK, 14)
+	local vpravo = Styl.ram(panel, "GemPacks", 444, 312, 302, 76, nil, 14)
 	local balicku = 0
 	for _, balicek in Config.GEMY.BALICKY do
 		if balicek.id ~= 0 then
@@ -226,7 +231,6 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 			local hotove = druh ~= nil and v ~= nil and v.zbyva <= 0
 			scena(n, k, if zamceno then "Z" elseif druh then druh.id else "P")
 			k.zamek.Visible = zamceno
-			k.obtah.Color = if hotove then Styl.ZLATA else Styl.INK
 			local ceka = druh ~= nil and not hotove
 			k.pruh.Visible = ceka
 			k.akce.t.Visible = not ceka
@@ -298,7 +302,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 			local v = sluzby.vejce(n)
 			local hotove = v ~= nil and v.zbyva <= 0 and k.vejce ~= nil
 			k.zare.BackgroundTransparency = if hotove then 0.55 + 0.2 * math.sin(t * 5) else 1
-			k.zare.Size = UDim2.fromOffset(130 + 14 * math.sin(t * 5), 130 + 14 * math.sin(t * 5))
+			k.zare.Size = UDim2.fromOffset(150 + 14 * math.sin(t * 5), 150 + 14 * math.sin(t * 5))
 			if k.zamek.Visible then
 				k.zamek.Rotation = math.sin(t * 2 + n) * 5
 			end

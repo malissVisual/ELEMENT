@@ -7,7 +7,7 @@ aliases: [Start, Dokončení hry]
 
 **Cíl v1** · Hráč s vlastní Roblox postavou buduje domov, vychová mazlíčka a potká na stejném moři další lidi. Společně vytvoří něco, co si každý odnese na svůj ostrov. I sám může bez Robuxů rozšířit souostroví, vychovat křížence, porazit bosse a po návratu najít svůj pokrok.
 
-[[Hra|Co tvoříme]] · [[Plán|Milníky]] · [[Testy|Jak to ověřit]] · [[Deník|Co se změnilo]] · [[Nápady|Po v1]] · [[Čísla|Po vydání]] · [[Galerie|Jak vypadá]]
+[[Hra|Co tvoříme]] · [[Plán|Milníky]] · [[Testy|Jak to ověřit]] · [[Deník|Co se změnilo]] · [[Nápady|Po v1]] · [[Čísla|Po vydání]] · [[Galerie|Jak vypadá]] · [[Mazlíčci v našem stylu|Noví mazlíčci]] · [[Vodní svět]]
 
 ## Společný svět podle zadání autora
 
@@ -30,6 +30,8 @@ aliases: [Start, Dokončení hry]
 | Ověření kvality | [[Zkouška s hráčem]] · Krátká zkouška bez vysvětlování, rozhodnutí o jedné úpravě a opakování. |
 
 ## Teď
+
+**24. 12. 2026 · 0.42.0 Wild Farmland (Claude, rozpracované)** · Zadání autora N16 až N25: první vejce v hlíně hlídané slepicemi, věž v pravém rohu s bezpečným dvorem, příšery a meč, kopání úder a krok, úrovně překážek, bedny, hora s dolem, čitelné ikonky. Začátek hry prošel v Play robotem, příšery a důl ve hře ještě neběžely. Stav a důkazy: [[Deník]] 24. 12. 09:30. **První další krok:** projít [[Testy]] T65 v Play, opravit nálezy a commitnout.
 
 **24. 12. 2026 · 0.41.0 Easy on the Eyes (Claude)** · Autor: v UI se špatně vyzná a bolí ho z něj oči. Nové: jedna tmavá barva tlačítek a oken (`client/Styl.luau`), zelená znamená „teď můžeš“ a zlatá „vybráno“, svět za oknem ztmavne, okno Farm má karty Plant a Upgrades. **Nové prvky UI stav jen z barev ve `Styl`, žádné další barvy tlačítek.** Stav a důkazy: [[Deník]] 24. 12. 08:54, scénář [[Testy]] T64. **První další krok:** ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl` a řekne, které okno je pořád nepřehledné. Potom odložená grafika světa (méně křiklavá tráva, jemnější ikony) a T63 kroky 1 až 4 na obrazovce.
 

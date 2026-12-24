@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dvur = require(ReplicatedStorage.Shared.Dvur)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Pocasi = require(ReplicatedStorage.Shared.Pocasi)
 local Skalky = require(ReplicatedStorage.Shared.Skalky)
@@ -234,7 +235,7 @@ local function poslatStav(hrac: Player)
 		mosty = data.mosty,
 		startHotov = data.startHotov,
 		nese = data.nese,
-		skalky = Skalky.zbyva(data.skalky, os.time()),
+		skalky = if Config.PROTOTYP.SKALKY then Skalky.zbyva(data.skalky, os.time()) else nil,
 		lihenStoji = data.lihenStoji,
 		zahonu = #data.zahony,
 		lihen = stavLihne(data.lihen),
@@ -475,7 +476,7 @@ local function obnovitOstrov(hrac: Player)
 	end
 	-- Vybehy nemenime pri kazde sklizni. Model prestavime jen po presunu,
 	-- vylihnuti nebo zvyseni levelu. Farma (Systems/Farma, podle podpisu) a lihen maji vlastni obnovu.
-	postavitHrad(hrac, data, ostrov.povrch * CFrame.new(0, 0, Config.HRAD.Z), ostrov.obsah)
+	postavitHrad(hrac, data, Dvur.hrad(ostrov.povrch), ostrov.obsah)
 	for i = 2, #Config.OSTROVY do
 		-- Krajina jen pro ostrovy, ktere hrac ma (nemusi jit popořadě); ostatni jsou nahled (Systems/Uklid)
 		local krajina = ostrov.rozsireni:FindFirstChild(Config.OSTROVY[i].jmeno)

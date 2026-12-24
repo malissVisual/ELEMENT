@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Dekorace = require(ReplicatedStorage.Shared.Dekorace)
+local Dul = require(ReplicatedStorage.Shared.Dul)
 local Lov = require(ReplicatedStorage.Shared.Lov)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
@@ -88,6 +89,7 @@ export type DataHrace = {
 	lovParta: number?, -- posledni lov, za ktery hraci zaplatila posadka (Systems/Parkour); nil = jeste zadny
 	partak: number, -- id mazlicka, ktery chodi s hracem (Systems/Partak), 0 = zadny
 	poklad: Poklady.Poklad, -- kusy mapy a zakopana truhla (Shared.Poklady)
+	dul: number?, -- os.time posledniho vybrani dolu v jeskyni (Shared.Dul), nil = jeste neni otevreny
 	skalky: { [string]: number }, -- hnizda na skalkach v mori (Shared.Skalky): zivel -> os.time, od kdy je hraci zase plne
 	lihenStoji: boolean, -- hrad lihne stoji od zacatku (od 0.28.0 vzdy true)
 	lihen: Lihen?,
@@ -572,6 +574,7 @@ local function opravit(ulozene: any): DataHrace
 			end
 		end
 		data.zony = Zony.nacist(ulozene.zony, ostrovu, zastaveno)
+		data.dul = Dul.nacist(ulozene.dul, data.zony, os.time())
 		-- Mosty: kdo ostrov uz ma, ma jeho most cely uklizeny (stary profil pole `mosty` nema).
 		-- A kdyby profil mel most cely uklizeny bez ostrova (ulozeni uprostred), ostrov dostane.
 		data.mosty = Mosty.nacist(ulozene.mosty, ostrovu)

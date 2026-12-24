@@ -50,7 +50,7 @@ local ZAPAD: Vzhled = {
 	dalka = rgb(236, 120, 110),
 	oslneni = 0.5,
 	nadech = rgb(255, 238, 222),
-	zare = 0.42,
+	zare = 0.32,
 	mraky = rgb(255, 190, 176),
 }
 -- Vecer je modry, ale porad je videt, kam hrac slape (svetlo z okoli zustava silne)
@@ -59,12 +59,12 @@ local VECER: Vzhled = {
 	venku = rgb(108, 120, 180),
 	slunce = rgb(176, 196, 255),
 	jas = 1.6,
-	expozice = 0.12,
+	expozice = 0,
 	opar = rgb(110, 128, 196),
 	dalka = rgb(66, 74, 140),
 	oslneni = 0,
 	nadech = rgb(236, 240, 255),
-	zare = 0.62,
+	zare = 0.34,
 	mraky = rgb(128, 140, 200),
 }
 

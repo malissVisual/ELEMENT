@@ -1,6 +1,6 @@
 --!strict
 -- Zakopane poklady (prototyp, autor 24. 12.): z odklizene prekazky obcas vypadne svitici kus mapy. Tri kusy
--- slozi mapu a na nekterem ostrove hrace se objevi X, kde hrac na tri kroky vykope truhlu.
+-- slozi mapu a na nekterem ostrove hrace se objevi X, kde hrac na ctyri udery vykope truhlu.
 -- Tady jsou cisla a vyber mista, o vsem rozhoduje server (Systems/Poklady). Vypinac: Config.PROTOTYP.POKLADY.
 local Druhy = require(script.Parent.Druhy)
 local Obrys = require(script.Parent.Obrys)
@@ -11,8 +11,7 @@ Poklady.KUSU = 3 -- kousku na jednu mapu
 Poklady.SANCE = 1 / 6
 Poklady.JISTE = 8 -- nejpozdeji kazda osma prekazka kus da
 Poklady.JISTE_PRVNI = 4 -- uplne prvni kus drive, at hrac poklady pozna
-Poklady.KROKU = 3
-Poklady.DOBA = 1 -- sekund drzeni na jeden krok
+Poklady.KROKU = 4 -- uderu lopatou
 Poklady.MINUT = 8 -- zlato = tolik minut vydelku mazlicku
 Poklady.ZLATO_OD, Poklady.ZLATO_DO = 150, 8000
 Poklady.GEMY_OD, Poklady.GEMY_DO = 2, 3

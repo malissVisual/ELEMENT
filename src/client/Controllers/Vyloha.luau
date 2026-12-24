@@ -334,7 +334,7 @@ end
 -- Jiskry z hvezdicek pres jeviste po nakupu
 local function jiskry(rodic: GuiObject, x: number, y: number)
 	for i = 1, 8 do
-		local f = Obrazky.ikona(rodic, "Passy", UDim2.fromOffset(x, y), 20)
+		local f = Obrazky.ikona(rodic, "Hvezda", UDim2.fromOffset(x, y), 20)
 		f.ZIndex = 6
 		local uhel = i / 8 * 2 * math.pi
 		TweenService:Create(f, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {

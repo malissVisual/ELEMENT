@@ -92,4 +92,9 @@ function Skalky.cas(sekund: number): string
 	return string.format("%d:%02d", s // 60, s % 60)
 end
 
+-- Vypnute skalky: zadna mista, takze se nestavi, nehlidaji a nikdo na ne neposila
+if not require(script.Parent.Config).PROTOTYP.SKALKY then
+	Skalky.MISTA = {}
+end
+
 return Skalky

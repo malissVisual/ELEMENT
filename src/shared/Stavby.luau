@@ -58,7 +58,8 @@ Stavby.ZAHON = 8 -- strana zahonu
 Stavby.ARENA = 22 -- strana areny (stejna jako Arena.STRANA, hlida Budovy.start)
 Stavby.CHOVNA = 20 -- strana chovny (stejna jako Chovna.STRANA, hlida Budovy.start)
 Stavby.DOJO = 16 -- strana doja (stejna jako Dojo.STRANA, hlida Systems/Dojo)
-Stavby.STOJANY_Z = -Config.OSTROV.SPAWN_OD_STREDU + 7 -- stojany s prvnimi vejci mezi spawnem a hradem
+-- Slepici dvorek s prvnim vejcem: na volnem travniku prvni parcely vlevo od cesty (mistni souradnice Farmlandu)
+Stavby.DVOREK = { x = 36, z = -18, polomer = 9 }
 Stavby.CESTA = 4 -- pul sirky cesty stredem ostrova (spawn, hrad, most), na ceste se nestavi
 Stavby.NEJVIC_UROVEN = #Config.HABITATY.KAPACITA
 Stavby.ELEMENTY = { "Ohen", "Voda", "Zeme", "Vzduch" } -- poradi v nabidce stavby
@@ -207,7 +208,7 @@ function Stavby.dvereNaRovine(o: number, x: number, z: number, s: number, otocen
 end
 
 function Stavby.uHradu(o: number, x: number, z: number, s: number): boolean
-	return o == 1 and math.abs(x) < Config.HRAD.PUL_SIRKY + s / 2 and math.abs(z - Config.HRAD.Z) < Config.HRAD.PUL_HLOUBKY + s / 2
+	return o == 1 and x - s / 2 < -Config.HRAD.OD_CESTY and z - s / 2 < Config.HRAD.KONEC
 end
 
 -- Pod kridly hradu nechame pruchod, pokud uz na miste stoji starsi stavba.
@@ -314,8 +315,9 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 			end
 		end
 	end
-	-- Dokud si novy hrac nevzal prvni vejce, stoji pred hradem stojany
-	if r.startHotov == false and o == 1 and math.abs(x) < 9 + pul and math.abs(z - Stavby.STOJANY_Z) < 4 + pul then
+	-- Dokud novy hrac nema prvni vejce ve vezi, je na travniku slepici dvorek
+	local dvorek = Stavby.DVOREK
+	if r.startHotov == false and o == 1 and math.abs(x - dvorek.x) < dvorek.polomer + pul and math.abs(z - dvorek.z) < dvorek.polomer + pul then
 		return false, "cesta"
 	end
 	for _, h in r.habitaty do
@@ -526,7 +528,7 @@ local function posuny(): { Posun }
 	return nove
 end
 
--- Po nacteni profilu: hrad se 20. 12. prestehoval na kraj ostrova. Stavba, ktera by ted stala v jeho pudorysu,
+-- Po nacteni profilu: hrad se 24. 12. prestehoval do praveho rohu ostrova. Stavba, ktera by ted stala v jeho pudorysu,
 -- se posune na nejblizsi misto, kde stat smi (nejdriv na volnou zem hrace, pak na jeho neuklizenou, nakonec na nekoupenou;
 -- zemi pod ni pak srovna uvolnitZony). Kdyz zadne misto neni, zustane a hrad ji necha pruchod.
 -- Stejne rozlozeni s uklizenymi zonami: `lze` v nem hlida jen breh, cestu, hrad a ostatni stavby.
@@ -582,6 +584,11 @@ function Stavby.vyhnoutHradu(r: Rozlozeni)
 	for i, m in r.zahony do
 		if Stavby.uHradu(m.o, m.x, m.z, Stavby.ZAHON) then
 			m.x, m.z = presunout(r, volne, "zahon", m.o, m.x, m.z, i, nil)
+		end
+	end
+	for typ, m in { arena = r.arena, chovna = r.chovna, dojo = r.dojo } :: { [string]: Misto } do
+		if Stavby.uHradu(m.o, m.x, m.z, Stavby.strana(typ)) then
+			m.x, m.z = presunout(r, volne, typ, m.o, m.x, m.z, 1, nil)
 		end
 	end
 end

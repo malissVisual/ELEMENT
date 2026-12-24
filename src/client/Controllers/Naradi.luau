@@ -1,9 +1,11 @@
 --!strict
 -- Naradi v ruce (zadani autora 20. 12.): kdyz hrac odklizi prekazku, postava vytahne krumpac, sekeru
 -- nebo lopatu a pracuje s ni. Jen vzhled na klientovi, pro vsechny postavy ve hre.
--- Server (Systems/Uklid) dava postave po dobu drzeni vyzvy atributy:
---   Nastroj  = "krumpac" | "sekera" | "lopata"
+-- Kazde stisknuti je jeden svih (zadani autora 24. 12.). Server (Systems/Kopani) da postave atributy:
+--   Nastroj  = "krumpac" | "sekera" | "lopata" | "mec" (na prisery, Systems/Prisery)
 --   PraceCil = Vector3, kde prekazka stoji
+--   Kop      = poradove cislo svihu; kdyz se zmeni, postava svihne
+-- Vlastni svih zacina hned po stisknuti, na server neceka. Vyzva se pak schova, dokud hrac neudela krok stranou.
 -- O uklidu a odmene rozhoduje server, tady se nic neposila.
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
@@ -70,10 +72,25 @@ local POHYBY: { [string]: Pohyb } = {
 		barva = Color3.fromRGB(120, 84, 54),
 		vyska = 0.5,
 	},
+	-- Mec: naprah pres rameno a siroky sek napric
+	mec = {
+		doba = 0.46,
+		uder = 0.45,
+		klice = {
+			{ t = 0, poza = { paze = 95, predklon = 0, otoceni = 25 } },
+			{ t = 0.22, poza = { paze = 140, predklon = -6, otoceni = 58 } },
+			{ t = 0.45, poza = { paze = 78, predklon = 16, otoceni = -48 } },
+			{ t = 0.7, poza = { paze = 72, predklon = 10, otoceni = -40 } },
+			{ t = 1, poza = { paze = 95, predklon = 0, otoceni = 25 } },
+		},
+		barva = Color3.fromRGB(230, 236, 245),
+		vyska = 1.5,
+	},
 }
 
-local NASTUP = 0.28 -- sekund, nez postava naradi vytahne a zaujme postoj
-local UKLID = 0.2 -- sekund, nez ho zase schova
+local NASTUP = 0.08 -- sekund, nez postava naradi vytahne a zaujme postoj
+local SVIH = 0.46 -- sekund na cely uder
+local UKLID = 0.3 -- sekund, nez naradi zase schova
 local ZAPESTI = CFrame.Angles(math.rad(-70), 0, 0) -- naklon naradi v ruce: pri uderu miri hlavou dolu pred postavu
 local ZVUK = "rbxassetid://12221976"
 local DOHLED = 160 -- z vetsi dalky ulomky ani zvuk nedelame
@@ -82,8 +99,8 @@ type Prace = {
 	nastroj: string,
 	model: Model,
 	zacatek: number,
-	konec: number?, -- os.clock(), kdy hrac prestal (naradi se jeste chvili schovava)
-	minulaFaze: number,
+	navazuje: boolean, -- naradi uz v ruce bylo, postoj se nenabiha znovu
+	udereno: boolean,
 	cil: Vector3,
 }
 
@@ -203,11 +220,14 @@ local function uder(p: Prace, pohyb: Pohyb)
 	if kamera and (kamera.CFrame.Position - kde).Magnitude > DOHLED then
 		return -- daleko od nas: usetrime dily i zvuk
 	end
-	for _ = 1, 5 do
+	local vec = prekazka(p.cil)
+	local hlavni = vec and vec:FindFirstChild("Hlavni")
+	local barva = if hlavni and hlavni:IsA("BasePart") then hlavni.Color else pohyb.barva
+	for i = 1, 9 do
 		local kousek = Instance.new("Part")
 		kousek.Name = "Chip"
 		kousek.Size = Vector3.one * nahoda:NextNumber(0.3, 0.6)
-		kousek.Color = pohyb.barva
+		kousek.Color = barva:Lerp(if i % 2 == 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), 0.14)
 		kousek.Material = Enum.Material.SmoothPlastic
 		kousek.CanCollide = false
 		kousek.CanQuery = false
@@ -238,7 +258,6 @@ local function uder(p: Prace, pohyb: Pohyb)
 	zvuk:Play()
 	Debris:AddItem(kotva, 1)
 	-- Otres jen u nas: model patri serveru a my ho hned vratime na misto
-	local vec = prekazka(p.cil)
 	if vec then
 		local puvodni = vec:GetPivot()
 		local krokPred = vec:GetAttribute("Krok")
@@ -269,6 +288,28 @@ local function schovat(postava: Model, p: Prace)
 	end
 end
 
+-- Novy svih. Bezi-li jeste minuly, naradi zustava v ruce a pohyb zacne znovu.
+local function svihnout(postava: Model, nastroj: string, cil: Vector3)
+	if not POHYBY[nastroj] then
+		return
+	end
+	local stara = prace[postava]
+	if stara and stara.nastroj ~= nastroj then
+		schovat(postava, stara)
+		stara = nil
+	end
+	local model: Model
+	if stara then
+		model = stara.model
+	else
+		model = Prekazky.naradi(nastroj :: any)
+		model.Parent = workspace -- mimo postavu: ukotvene dily do ni nepatri
+	end
+	prace[postava] = { nastroj = nastroj, model = model, zacatek = os.clock(), navazuje = stara ~= nil, udereno = false, cil = cil }
+end
+
+local videno: { [Model]: number } = {} -- posledni Kop ostatnich hracu
+
 -- Pred fyzikou: animace postavy uz klouby nastavila, my je pro tento snimek prepiseme pracovni pozou
 local function krok()
 	local ted = os.clock()
@@ -277,55 +318,44 @@ local function krok()
 		if not postava then
 			continue
 		end
-		local nastroj = postava:GetAttribute("Nastroj")
-		local cil = postava:GetAttribute("PraceCil")
-		local stara: Prace? = prace[postava]
-		local pohyb = if typeof(nastroj) == "string" then POHYBY[nastroj] else nil
-		if pohyb and typeof(nastroj) == "string" and typeof(cil) == "Vector3" then
-			if stara and (stara.nastroj ~= nastroj or stara.konec) then
-				schovat(postava, stara)
-				stara = nil
+		if hrac ~= Players.LocalPlayer then
+			local kop = postava:GetAttribute("Kop")
+			local cislo = if typeof(kop) == "number" then kop else 0
+			local minule = videno[postava]
+			videno[postava] = cislo
+			local nastroj, cil = postava:GetAttribute("Nastroj"), postava:GetAttribute("PraceCil")
+			if minule and minule ~= cislo and typeof(nastroj) == "string" and typeof(cil) == "Vector3" then
+				svihnout(postava, nastroj, cil)
 			end
-			if stara then
-				stara.cil = cil
-			else
-				local model = Prekazky.naradi(nastroj :: any)
-				model.Parent = workspace -- mimo postavu: ukotvene dily do ni nepatri
-				local nova: Prace = { nastroj = nastroj, model = model, zacatek = ted, minulaFaze = 0, cil = cil }
-				prace[postava] = nova
-				stara = nova
-			end
-		elseif stara and not stara.konec then
-			stara.konec = ted
 		end
-		if not stara then
+		local p = prace[postava]
+		if not p then
 			continue
 		end
-		local p: Prace = stara
 		local jeho = POHYBY[p.nastroj]
-		local konec = p.konec
-		if konec and ted - konec >= UKLID then
+		local vek = ted - p.zacatek
+		if vek >= SVIH + UKLID then
 			schovat(postava, p)
 			continue
 		end
-		local vek = ted - p.zacatek
-		local vaha = hladce(vek / NASTUP) * (if konec then 1 - hladce((ted - konec) / UKLID) else 1)
-		local faze = if vek < NASTUP then 0 else ((vek - NASTUP) / jeho.doba) % 1
+		local faze = math.min(1, vek / SVIH)
+		local vaha = (if p.navazuje then 1 else hladce(vek / NASTUP)) * (1 - hladce((vek - SVIH) / UKLID))
 		nastavit(postava, poza(jeho, faze), vaha)
-		if not konec and vek >= NASTUP and p.minulaFaze < jeho.uder and faze >= jeho.uder then
-			uder(p, jeho)
+		if not p.udereno and faze >= jeho.uder then
+			p.udereno = true
+			if p.nastroj ~= "mec" then -- zasah prisery ukazuje Controllers/Prisery
+				uder(p, jeho)
+			end
 		end
-		p.minulaFaze = faze
-		-- Vlastni postava se otoci celem k prekazce (ostatni otaci jejich klient)
-		if hrac == Players.LocalPlayer and not konec then
+		-- Vlastni postava se pri uderu otoci k prekazce (ostatni otaci jejich klient) a hned zase muze jit kam chce
+		if hrac == Players.LocalPlayer then
 			local koren = postava:FindFirstChild("HumanoidRootPart")
 			local clovek = postava:FindFirstChildOfClass("Humanoid")
 			if koren and koren:IsA("BasePart") and clovek then
-				clovek.AutoRotate = false
+				clovek.AutoRotate = vek > 0.3
 				local smer = Vector3.new(p.cil.X - koren.Position.X, 0, p.cil.Z - koren.Position.Z)
-				if smer.Magnitude > 0.5 then
-					local chci = CFrame.lookAt(koren.Position, koren.Position + smer)
-					koren.CFrame = koren.CFrame:Lerp(chci, 0.25)
+				if vek <= 0.3 and smer.Magnitude > 0.5 then
+					koren.CFrame = koren.CFrame:Lerp(CFrame.lookAt(koren.Position, koren.Position + smer), 0.35)
 				end
 			end
 		end
@@ -335,6 +365,11 @@ local function krok()
 		if not postava.Parent then
 			p.model:Destroy()
 			prace[postava] = nil
+		end
+	end
+	for postava in videno do
+		if not postava.Parent then
+			videno[postava] = nil
 		end
 	end
 end
@@ -373,6 +408,10 @@ local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDe
 local U_DVERI = 6
 local potlacene: { [ProximityPrompt]: boolean } = {}
 local drzena: ProximityPrompt? = nil
+-- Do ceho hrac prave kopl a odkud: vyzva se vrati, az popojde o Prekazky.KROK_STRANOU (server to overuje).
+-- Dil Hit ma zatim mistni atribut Cekej, podle nej Controllers/Znacky ukaze "Step, then hit!".
+local ceka: { [ProximityPrompt]: Vector3 } = {}
+local KOPANI_VODOROVNE = Vector3.new(1, 0, 1)
 
 -- Jak daleko jsou nejblizsi dvere vlastni budovy, jejichz vyzva je zapnuta a v dosahu (nil = zadne)
 local function dvereVDosahu(kde: Vector3): number?
@@ -406,6 +445,17 @@ local function prednostBudov()
 	local kde = if postava then postava:GetPivot().Position else nil
 	local dvere = if kde then dvereVDosahu(kde) else nil
 	local vypnout: { [ProximityPrompt]: boolean } = {}
+	for vyzva, odkud in ceka do
+		local dil = vyzva.Parent
+		if dil and kde and (kde * KOPANI_VODOROVNE - odkud).Magnitude < Prekazky.KROK_STRANOU then
+			vypnout[vyzva] = true
+		else
+			ceka[vyzva] = nil
+			if dil then
+				dil:SetAttribute("Cekej", nil)
+			end
+		end
+	end
 	if kde and dvere then
 		for _, dil in CollectionService:GetTagged(Prekazky.STITEK) do
 			local vyzva = dil:FindFirstChild("Work")
@@ -433,12 +483,29 @@ local function prednostBudov()
 	end
 end
 
+Naradi.svihnout = svihnout
+
 function Naradi.start()
 	ProximityPromptService.PromptShown:Connect(skrytCizi)
 	CollectionService:GetInstanceAddedSignal("OwnerPrompt"):Connect(skrytCizi)
 	for _, vyzva in CollectionService:GetTagged("OwnerPrompt") do
 		skrytCizi(vyzva)
 	end
+	ProximityPromptService.PromptTriggered:Connect(function(vyzva: ProximityPrompt)
+		local dil = vyzva.Parent
+		local postava = Players.LocalPlayer.Character
+		if vyzva.Name ~= "Work" or not dil or not dil:IsA("BasePart") or not postava then
+			return
+		end
+		local nastroj = dil:GetAttribute("Nastroj")
+		local model = dil.Parent
+		if typeof(nastroj) == "string" and model and model:IsA("Model") then
+			svihnout(postava, nastroj, model:GetPivot().Position)
+		end
+		ceka[vyzva] = postava:GetPivot().Position * KOPANI_VODOROVNE
+		dil:SetAttribute("Cekej", true)
+		task.defer(prednostBudov)
+	end)
 	ProximityPromptService.PromptButtonHoldBegan:Connect(function(vyzva: ProximityPrompt)
 		drzena = vyzva
 	end)
@@ -450,7 +517,7 @@ function Naradi.start()
 	task.spawn(function()
 		while true do
 			prednostBudov()
-			task.wait(0.2)
+			task.wait(if next(ceka) then 0.03 else 0.2)
 		end
 	end)
 	RunService.PreSimulation:Connect(krok)

@@ -7,7 +7,7 @@ local Druhy = require(script.Parent.Druhy)
 local Partak = {}
 
 -- Vyhoda podle zivlu; krizenec ma obe napul. Na parkouru zadna neplati.
-Partak.OHEN_SEKUND = 1 -- o kolik sekund celkem driv je prekazka odklizena
+Partak.OHEN_UDER = 0.35 -- sance, ze uder naradim plati za dva
 Partak.ZEME_SANCE = 0.2 -- sance, ze se pri uklidu najde zlato navic
 Partak.ZEME_ZLATO = 15
 Partak.VODA_PLAVANI = 0.4 -- o kolik rychleji hrac plave

@@ -358,10 +358,10 @@ local function hybat(z: Zaznam, ted: number, tvar: boolean, svit: boolean)
 	elseif druh == "lampa" then
 		local svetlo = z.svetlo
 		if svetlo and svit then
-			-- Vecer sviti lucerny silneji a dal (DenNoc.noc)
+			-- Vecer sviti lucerny o neco silneji a dal (DenNoc.noc). Autor 24. 12.: predtim prepalovaly
 			local noc = DenNoc.noc()
-			svetlo.Brightness = Svetla.vaha(svetlo) * z.jas * (1 + 1.4 * noc) * (1 + 0.14 * math.sin(svitCas * 1.9 + f) + 0.05 * math.sin(svitCas * 6.3 + f * 2))
-			local dosah = z.dosah * (1 + 0.8 * noc)
+			svetlo.Brightness = Svetla.vaha(svetlo) * z.jas * (1 + 0.4 * noc) * (1 + 0.14 * math.sin(svitCas * 1.9 + f) + 0.05 * math.sin(svitCas * 6.3 + f * 2))
+			local dosah = z.dosah * (1 + 0.35 * noc)
 			if math.abs(svetlo.Range - dosah) > 0.05 then
 				svetlo.Range = dosah
 			end

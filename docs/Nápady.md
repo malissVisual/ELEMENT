@@ -30,6 +30,16 @@ Co znamená stav: **čeká** = ještě se nezačalo · **dělá se** = někdo na
 | N13 | Jeden mazlíček chodí se mnou, něco přidává a víc expí. | Parťák s výhodou podle živlu a bonusovými XP za to, co spolu děláte. | prototyp hotový |
 | N14 | Víc útoků a místnost, kde se mazlíček naučí nový nebo si útok vylepší. | Training Dojo: asi 12 útoků s úrovněmi 1 až 3, dvě volná místa na útok, trénink na figuríně. | prototyp hotový |
 | N15 | (návrh Claude) Důvod k návratu a překvapení. | Denní úkoly na nástěnce, zakopané poklady z kopání, počasí celého světa. | prototyp hotový, čeká na tvoje slovo, co nechat |
+| N16 | Začátek je zmatený, když vejce leží na zemi. První vejce si mám na Farmlandu najít, je v hlíně a hlídají ho slepice a kohout. Musím jim utéct. | Za věží je slepičí dvorek s hromádkami hlíny, z některých vykukuje skořápka. Vykopeš vejce, kohout zakokrhá a slepice tě honí. V bezpečí jsi ve své věži. Po třech klovnutích vejce odnesou zpátky a zkusíš to znovu, pokaždé jsou o něco pomalejší. | dělá se (0.42.0) |
+| N17 | Stromy, keře, louže a kameny s úrovní 1, 2, 3. Víc jich, i u sebe. Jemnější pixely, pořád studs. | Úroveň je vidět na velikosti a barevné rudě, vyšší dá víc zlata. Na parcelách přibudou skupinky. Zblízka má každá překážka jemné kostičky. | dělá se (0.42.0) |
+| N18 | Něco schovat a dát bednu do hlíny. | Pod některými překážkami je zakopaná bedna, její roh vykukuje z hlíny. Odkopeš ji a dostaneš zlato, občas gem. | dělá se (0.42.0) |
+| N19 | Kopání: přijdu, kopnu, pohnu se a hned můžu kopnout znovu. Je jedno, kde stojím, jen nesmí stačit držet tlačítko. | Každé stisknutí je jeden úder. Další jde hned po kroku stranou. Nahrazuje N10. | dělá se (0.42.0) |
+| N20 | Na pixelových ikonkách nepoznám, co to je. | Nová sada: jeden velký předmět na ikonu, silný obrys, čitelné i malé. | dělá se (0.42.0) |
+| N21 | Farmland jako hora s jeskyní, vlastní biom a budova po odemknutí místa. | Z kopce bude hora, v ní důl Crystal Mine. Otevře se s koupí zadní parcely a sám pomalu těží. | dělá se (0.42.0) |
+| N22 | Noví mazlíčci v našem stylu, aby lidi hru poznali. | Každý mazlíček nese na zádech malý ostrov, který s ním roste. Celý návrh: [[Mazlíčci v našem stylu]]. | návrh v plánu |
+| N23 | Vodní a podvodní svět, až po obou ostrovech. Do té doby na vodu nesmím a nejsou tam žádná vejce. Potom tam budou speciální vejce na záchranném kruhu, budou se na mě dívat a nepotřebují výběh. | Celý návrh: [[Vodní svět]]. Vejce na moři jsou do té doby vypnutá. | v plánu, po Blossomu a Frostu |
+| N24 | Hrad dát na začátku ostrova do pravého rohu, aby se k němu zezadu nedalo přijít. U něj čtverec s ohrazením, kde jsem v bezpečí. | Věž stojí zády k břehu, za ní je skála. Před vraty je dvůr 20×20 se zídkou a jedním vchodem od cesty. Slepice ani příšery do něj nesmí. Stavby, které tam hráč měl, se samy posunou vedle. | dělá se (0.42.0) |
+| N25 | Základní příšery na Farmlandu, na které útočím. Ve dvoře jsem v bezpečí. | Blátivé příšerky vylézají z jeskyně, jdou po úrodě a po hráči. Praštíš je mečem, vypadne zlato. Partner pomáhá. Kdo dostane tři rány, probudí se ve dvoře a o nic nepřijde. | dělá se (0.42.0) |
 
 ## 🧰 Poznámky z testů (píšou agenti, číst nemusíš)
 

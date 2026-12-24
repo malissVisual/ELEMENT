@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.41.0",
+	VERZE = "0.42.0",
 
 	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
 	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
@@ -17,6 +17,8 @@ local Config = {
 		NAVSTEVY = true, -- okno s ostrovy hracu, srdce ostrova a uvitani hosta (Systems/Navstevy)
 		OZDOBY = true, -- ozdoby ostrova v Build (Shared.Dekorace, Systems/Dekorace)
 		POZDRAVY = true, -- kolo pozdravu a placnuti dvou hracu (Systems/Pozdravy)
+		PRISERY = true, -- prisery na Farmlandu, v dvore u veze je bezpecno (Shared.Dvur, Systems/Prisery)
+		SKALKY = false, -- vejce na skalkach v mori: autor 24. 12. je chce az s vodnim svetem (docs/Vodni svet)
 		RYBARENI = true, -- rybareni v pristavu a na mole u clunu doma (Shared.Ryby, Systems/Rybareni)
 	},
 
@@ -63,8 +65,9 @@ local Config = {
 		-- Parcely prvniho ostrova; zony dalsich ostrovu jsou v cene ostrova. Pracovni ceny, ceka na autora.
 		CENY = { 0, 50, 100, 150, 200, 250, 350, 450 },
 		GEM_ZA = 3, -- gem je za kazdou treti uklizenou parcelu (drive za kazdy ze tri pruhu)
-		KUSU = 6, -- kusu neporadku v jedne zone (nejvys 6, polohy jsou v Zony.kus)
-		ODMENA = 5, -- zlato za uklizeny kus. Pomocnik na navsteve i majitel dostanou kazdy tolik.
+		KUSU = 8, -- kusu neporadku v jedne zone (polohy jsou v Zony.kus; 7 a 8 lezi hned vedle jineho kusu)
+		ODMENA = { 5, 10, 20 }, -- zlato za uklizeny kus podle urovne. Pomocnik na navsteve i majitel dostanou kazdy tolik.
+		BEDNA = { ZLATO = 25, ZA_PARCELU = 5, SANCE_GEMU = 0.25 }, -- zakopana bedna: zlato, pridavek za kazdou dalsi parcelu a sance na gem
 		DOSAH = 18, -- z jake vzdalenosti jde kus uklidit (study)
 	},
 
@@ -81,10 +84,12 @@ local Config = {
 	-- Hrad lihne (zadani autora 19. 12.): stoji od zacatku a nahore ma capi hnizdo.
 	-- Dalsi hnizda a rychlejsi lihnuti se kupuji za gemy. Ceny jsou pracovni navrh.
 	HRAD = {
-		-- Hrad stoji na kraji ostrova u clunu jako brana (mistni z domovskeho ostrova). Od mista, kde se hrac
-		-- objevi (SPAWN_OD_STREDU), je 19 studu jako ve svete 1, kde byl na -34 a spawn na 53.
-		Z = -45,
-		PUL_SIRKY = 14, -- rezervovana plocha na Farmlandu, od stredu hradu
+		-- Vez stoji v pravem rohu ostrova zady k brehu, pred ni je bezpecny dvur (Shared.Dvur, 24. 12.)
+		X = -30, -- hrac od mola hledi k +Z, vpravo ma -X
+		Z = -42,
+		OD_CESTY = 5, -- roh veze: vpravo od cesty (x pod -OD_CESTY) a pred touhle hranici (z) se nestavi
+		KONEC = -27,
+		PUL_SIRKY = 14, -- pudorys veze od jejiho stredu
 		PUL_HLOUBKY = 6,
 		CENA_HNIZDA = { 10, 30 }, -- gemy za druhe a treti hnizdo (vic lihnuti naraz)
 		RYCHLOST = { -- vylepseni hnizd popořadě: cena v gemech a nasobek casu lihnuti

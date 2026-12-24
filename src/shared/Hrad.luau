@@ -34,7 +34,7 @@ local DREVO = Color3.fromRGB(104, 78, 58)
 local VETEV = Color3.fromRGB(104, 74, 52)
 local VETEV_SVETLA = Color3.fromRGB(150, 112, 74)
 local PRKNO = Color3.fromRGB(176, 118, 70)
-local TEPLO = Color3.fromRGB(255, 190, 96) -- svetlo za dvermi na balkon
+local TEPLO = Color3.fromRGB(214, 146, 70) -- svetlo za dvermi na balkon
 local KVETY = { Color3.fromRGB(255, 120, 150), Color3.fromRGB(255, 214, 90), Color3.fromRGB(255, 244, 236) }
 
 local function dil(model: Model, jmeno: string, povrch: CFrame, x: number, spodek: number, z: number, sx: number, vyska: number, sz: number, barva: Color3): Part
@@ -168,8 +168,8 @@ local function balkon(m: Model, povrch: CFrame)
 	ozdoba(m, "BalconyBar", povrch, 0, 14.4, -4.52, 1.8, 0.25, 0.28, DREVO)
 	local zare = Instance.new("PointLight")
 	zare.Color = TEPLO
-	zare.Range = 13
-	zare.Brightness = 0.9
+	zare.Range = 10
+	zare.Brightness = 0.4
 	zare.Shadows = false
 	zare.Parent = dvere
 	ozdoba(m, "Balcony", povrch, 0, 11.7, -5.7, 8.6, 0.5, 3.4, PRKNO)
@@ -210,13 +210,13 @@ local function vez(model: Model, povrch: CFrame, barva: Color3, pruchod: boolean
 		local tx = if pruchod then s * 3.6 else s * 4.5
 		ozdoba(model, "Torch", povrch, tx, 4.4, -5.25, 0.4, 1.6, 0.4, DREVO)
 		ozdoba(model, "TorchCup", povrch, tx, 6, -5.25, 0.7, 0.25, 0.7, KAMEN_TMAVY)
-		local plamen = ozdoba(model, "TorchFlame", povrch, tx, 6.25, -5.25, 0.6, 0.9, 0.6, Color3.fromRGB(255, 170, 70))
+		local plamen = ozdoba(model, "TorchFlame", povrch, tx, 6.25, -5.25, 0.6, 0.9, 0.6, Color3.fromRGB(232, 138, 52))
 		plamen.Material = Enum.Material.Neon
 		plamen.CastShadow = false
 		local zare = Instance.new("PointLight")
 		zare.Color = Color3.fromRGB(255, 190, 110)
-		zare.Range = 12
-		zare.Brightness = 1.1
+		zare.Range = 10
+		zare.Brightness = 0.5
 		zare.Shadows = false
 		zare.Parent = plamen
 	end

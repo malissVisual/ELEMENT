@@ -18,7 +18,35 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 - [ ] [[Testy#T2 Vejce|T2]] · Ochrana zlata, nákup vejce, volba domova a jeho přesun.
 - [ ] [[Testy#T3 Souostroví|T3]] · Další ostrovy přidají místo, mosty lze přejít, výdělek se nezmění.
 - [ ] [[Testy#T5 Návrat do hry|T5]] · Návrat, starý profil a oddělení hráčů.
-- [ ] Po rozhodnutí autora nahradit pracovní druhy originálními mazlíčky.
+- [ ] Po rozhodnutí autora nahradit pracovní druhy originálními mazlíčky. Návrh: [[Mazlíčci v našem stylu]].
+
+## Farmland podle zadání 24. 12. (0.42.0)
+
+- [ ] **Začátek** · První vejce je zakopané na slepičím dvorku, slepice s kohoutem hráče honí k věži (N16).
+- [ ] **Věž v rohu** · Bezpečný dvůr před vraty, zezadu skála (N24).
+- [ ] **Příšery** · Základní příšery z jeskyně, na které hráč útočí (N25).
+- [ ] **Překážky** · Úrovně 1 až 3, skupinky, jemné pixely, zakopané bedny (N17, N18).
+- [ ] **Kopání** · Úder, krok, další úder odkudkoli (N19).
+- [ ] **Ikonky** · Čitelné i v malé velikosti (N20).
+- [ ] **Hora s jeskyní** · Důl Crystal Mine po odemknutí zadní parcely (N21).
+
+## Vodní svět (až po Blossomu a Frostu)
+
+Návrh a pravidla: [[Vodní svět]] (N23).
+
+- [ ] Vejce na moři vypnutá, dokud svět nebude hotový.
+- [ ] Moře zavřené, dokud ho hráč neodemkne.
+- [ ] Hladina: vejce s očima na záchranných kruzích, mazlíčci bez výběhu.
+- [ ] Pod hladinou: jeskyně, korály a vrak.
+
+## Mazlíčci v našem stylu
+
+Každý mazlíček nese na zádech malý ostrov, který roste s jeho úrovní. Pravidla vzhledu, jména a anglické texty: [[Mazlíčci v našem stylu]].
+
+- [ ] Cindrake se třemi podobami ostrova, vedle dnešní podoby ve Studiu.
+- [ ] Zkouška siluety a velikosti na telefonu, potom rozhodnutí autora.
+- [ ] Puddlefin, Mossback a Zephyrl.
+- [ ] Nové druhy: Lanternook, Tidehorn, Petalope, Glimmole, Captain Clawdius.
 
 ## Společný svět a vlastní styl
 

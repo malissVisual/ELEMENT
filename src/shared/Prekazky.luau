@@ -10,7 +10,7 @@ local Studs = require(script.Parent.Studs)
 local Prekazky = {}
 local rgb = Color3.fromRGB
 
-export type Nastroj = "krumpac" | "sekera" | "lopata"
+export type Nastroj = "krumpac" | "sekera" | "lopata" | "mec"
 
 export type Druh = {
 	nastroj: Nastroj,
@@ -50,9 +50,58 @@ local function biom(ostrov: number?): number
 	return math.clamp(ostrov or 1, 1, #JMENA)
 end
 
+-- Kusy 7 a 8 jsou druzky: lezi hned vedle jineho kusu a maji stejne naradi (hromada kamenu, hajek stromu).
+-- Vraci kus, ke kteremu druzka patri, nebo nil u samostatneho kusu.
+function Prekazky.druzka(zona: number, kus: number): number?
+	if kus <= 6 then
+		return nil
+	end
+	for jiny = 1, 6 do
+		if (Prekazky.druh(zona, jiny) - 1) % #NASTROJE + 1 == kus - 6 then
+			return jiny
+		end
+	end
+	return 1
+end
+
 -- Ktery druh lezi na miste (zona, kus). V kazde zone se stridaji vsechny tri nastroje.
 function Prekazky.druh(zona: number, kus: number): number
+	local vedle = Prekazky.druzka(zona, kus)
+	if vedle then
+		return (Prekazky.druh(zona, vedle) + 2) % Prekazky.POCET + 1 -- stejne naradi, jiny vzhled
+	end
 	return (zona * 5 + kus * 7) % Prekazky.POCET + 1
+end
+
+-- Uroven prekazky 1 az 3 (zadani autora 24. 12.): vetsi, vic uderu a lepsi odmena. Zavisi jen na miste, takze
+-- se nikam neuklada. Prvni parcela ma skoro same jednicky, trojky pribyvaji dal od veze a na dalsich ostrovech.
+Prekazky.UDERY = { 2, 3, 5 }
+Prekazky.MERITKO = { 0.8, 1, 1.28 }
+Prekazky.KROK_STRANOU = 2.5 -- o kolik studu hrac popojde, nez smi kopnout znovu
+Prekazky.UDERY_BEDNY = 2
+
+function Prekazky.uroven(zona: number, kus: number): number
+	local parcela = (zona - 1) % 8 + 1
+	local ostrov = math.ceil(zona / 8)
+	if zona == 1 then
+		return if kus == 3 then 2 else 1
+	end
+	local daleko = math.min(1, (parcela - 1) / 7 * 0.7 + (ostrov - 1) * 0.35)
+	local los = ((zona * 31 + kus * 47) % 100) / 100
+	if los < 0.06 + 0.34 * daleko then
+		return 3
+	elseif los < 0.4 + 0.42 * daleko then
+		return 2
+	end
+	return 1
+end
+
+-- Je pod prekazkou zakopana bedna? Asi pod kazdou sestou, na prvni parcele urcite pod jednou.
+function Prekazky.skryva(zona: number, kus: number): boolean
+	if zona == 1 then
+		return kus == 2
+	end
+	return (zona * 13 + kus * 29) % 6 == 0 and not Prekazky.potok(Prekazky.druh(zona, kus), math.ceil(zona / 8))
 end
 
 -- Naradi a jmeno druhu. ostrov = poradi ostrova hrace (bez nej Farmland).
@@ -679,15 +728,108 @@ end
 -- Klient podle nej nad prekazkou toci naradi (Controllers/Znacky).
 Prekazky.STITEK = "Prekazka"
 
+-- Stitek celeho modelu prekazky: klient mu zblizka prida jemne pixely (Controllers/Pixely)
+Prekazky.STITEK_MODELU = "PixelJunk"
+
+-- Uroven je videt i bez napisu: v kameni je ruda, na stromech visi ovoce, v hline a krovi sviti mince.
+-- Dvojka je stribrna nebo cervena, trojka zlata.
+local STRIBRO, ZLATO, JABLKO = rgb(222, 232, 242), rgb(255, 204, 64), rgb(226, 62, 58)
+
+local function ozdobitUroven(model: Model, m: CFrame, uroven: number, nastroj: Nastroj, nahoda: Random)
+	if uroven < 2 then
+		return
+	end
+	local pocet = if uroven == 3 then 7 else 4
+	local koruny: { Part } = {}
+	for _, p in model:GetChildren() do
+		if p:IsA("Part") and (p.Name == "Crown" or p.Name == "Vine") and p.Size.X >= 2 then
+			table.insert(koruny, p)
+		end
+	end
+	local hlavni = model:FindFirstChild("Hlavni") :: Part
+	for i = 1, pocet do
+		local na = if #koruny > 0 then koruny[(i - 1) % #koruny + 1] else hlavni
+		local v = na.Size
+		local steny = CFrame.Angles(0, (i + nahoda:NextInteger(0, 1) * 2) * math.pi / 2, 0)
+		local napric = i % 2 == 1
+		local sirka, hloubka = if napric then v.Z else v.X, if napric then v.X else v.Z
+		-- Na mrizce po pul studu, at ruda sedi na vystupcich
+		local x = math.round(nahoda:NextNumber(-0.36, 0.36) * sirka * 2) / 2
+		local strana = 0.75 + (i % 3) * 0.25
+		if #koruny > 0 then
+			local cf = na.CFrame * steny * CFrame.new(x, -v.Y / 2 + 0.1, -hloubka / 2 + 0.1)
+			dil(model, "Fruit", cf, Vector3.one * strana, if uroven == 3 then ZLATO else JABLKO)
+		elseif nastroj == "lopata" then
+			local cf = na.CFrame * steny * CFrame.new(x, v.Y / 2 + 0.2, -hloubka / 2 + 0.7) * A(0.5, i, 0.3)
+			dil(model, "Coin", cf, Vector3.new(1, 0.3, 1), if uroven == 3 then ZLATO else STRIBRO)
+		else
+			local y = math.round(nahoda:NextNumber(-0.3, 0.36) * v.Y * 2) / 2
+			local cf = na.CFrame * steny * CFrame.new(x, y, -hloubka / 2)
+			dil(model, "Ore", cf, Vector3.new(strana, strana, 0.5), if uroven == 3 then ZLATO else STRIBRO)
+		end
+	end
+	if uroven == 3 then
+		svitici(model, "Glow", m * CFrame.new(-2.4, 0.5, -2.2) * A(0.4, 0.6, 0), Vector3.new(0.6, 1.2, 0.6), ZLATO)
+		svitici(model, "Glow", m * CFrame.new(2.5, 0.4, -1.8) * A(-0.3, 0.2, 0.3), Vector3.new(0.5, 0.9, 0.5), ZLATO)
+	end
+end
+
+-- Pivot modelu je misto na zemi (podle nej klient pozna, na ktere prekazce se pracuje)
+local function usadit(model: Model, misto: CFrame)
+	local hlavni = model:FindFirstChild("Hlavni") :: BasePart
+	hlavni.PivotOffset = hlavni.CFrame:ToObjectSpace(misto)
+	model.PrimaryPart = hlavni
+	-- Na dotyk tu nic neceka; kolizi si nechava jen hlavni cast prekazky (stoji hraci v ceste)
+	for _, cast in model:GetDescendants() do
+		if cast:IsA("BasePart") then
+			cast.CanTouch = false
+			if not cast.CanCollide then
+				cast.CanQuery = false -- koruna stromu nesmi zakryt klik na minci za ni
+			end
+		end
+	end
+end
+
+-- Drevena bedna s kovanim. m = stred dna.
+local function bedna(model: Model, m: CFrame, s: number)
+	dil(model, "Crate", m * CFrame.new(0, s * 0.42, 0), Vector3.new(s, s * 0.84, s), DREVO, true)
+	dil(model, "Lid", m * CFrame.new(0, s * 0.94, 0), Vector3.new(s * 1.1, s * 0.2, s * 1.1), REZ_DREVA)
+	for _, x in { -1, 1 } do
+		dil(model, "Band", m * CFrame.new(x * s * 0.36, s * 0.53, 0), Vector3.new(s * 0.14, s * 1.08, s * 1.16), KOV_TMAVY)
+	end
+	dil(model, "Lock", m * CFrame.new(0, s * 0.78, -s * 0.58), Vector3.new(s * 0.26, s * 0.3, s * 0.12), ZLATO)
+end
+
+-- Prekazka je pryc a pod ni se objevila zakopana bedna. Model zustava stejny (i s vyzvou v dilu Hit), meni se
+-- jen jeho dily. krok = kolikrat uz do ni hrac kopl: bedna je pokazde vic venku.
+function Prekazky.odkrytBednu(model: Model, misto: CFrame, krok: number)
+	model:ScaleTo(1)
+	for _, cast in model:GetChildren() do
+		if cast:IsA("BasePart") and cast.Name ~= "Hit" then
+			cast:Destroy()
+		end
+	end
+	dil(model, "Hlavni", misto * CFrame.new(0, 0.2, 0), Vector3.new(6, 0.4, 6), HLINA, true)
+	dil(model, "Hole", misto * CFrame.new(0, 0.32, 0), Vector3.new(4.4, 0.3, 4.4), rgb(70, 47, 32))
+	bedna(model, misto * CFrame.new(0, if krok > 0 then 0.3 else -1.1, 0) * A(0.16, 0.5, 0.12), 3)
+	for i = 0, 5 do
+		local h = 0.6 + (i % 3) * 0.4 + krok * 0.3
+		dil(model, "Dirt", misto * A(0, i * 1.05, 0) * CFrame.new(0, h / 2, 2.8), Vector3.new(1.6, h, 1.2), if i % 2 == 0 then HLINA_SVETLA else HLINA)
+	end
+	usadit(model, misto)
+end
+
 -- Model prekazky. misto = stred na povrchu travy, ostrov urcuje biom (vzhled). soused = misto druheho
 -- kusu potoka v teze parcele (jen u potoku, viz Prekazky.potok): koryto se k nemu natoci.
--- naMoste = kus lezi na mostovce (Shared.Mosty): okoli se drzi mezi zabradlim.
-function Prekazky.postavit(rodic: Instance, misto: CFrame, druh: number, ostrov: number, soused: Vector3?, naMoste: boolean?): Model
+-- uroven 1 az 3 meni velikost a ozdoby, skryva = z hliny vykukuje roh zakopane bedny.
+function Prekazky.postavit(rodic: Instance, misto: CFrame, druh: number, ostrov: number, soused: Vector3?, uroven: number?, skryva: boolean?): Model
 	local model = Instance.new("Model")
 	model.Name = "Junk"
 	local o = biom(ostrov)
 	local d = (druh - 1) % Prekazky.POCET + 1
-	if POTOKY[o][d] then
+	local u = math.clamp(uroven or 1, 1, 3)
+	local jePotok = POTOKY[o][d] == true
+	if jePotok then
 		local koryto = potok(model, misto, soused, o == 3, d == 12)
 		okoli(model, koryto, o, d, 2, PODEL, 7, 0.8)
 	else
@@ -701,25 +843,19 @@ function Prekazky.postavit(rodic: Instance, misto: CFrame, druh: number, ostrov:
 		local nahoda = Random.new(math.floor(math.abs(misto.X) * 7 + math.abs(misto.Z) * 13) + d)
 		drobnosti(model, misto, o, d, nahoda)
 		obmenit(model, misto, o, d, nahoda)
-		if naMoste then
-			okoli(model, misto, o, d, 3, NA_MOSTE, 6, 0.4)
-		else
-			okoli(model, misto, o, d, if o == 1 then 3 else 4, KOLEM, 7, 0.8)
+		ozdobitUroven(model, misto, u, DRUHY[o][d].nastroj, nahoda)
+		okoli(model, misto, o, d, if o == 1 then 3 else 4, KOLEM, 7, 0.8)
+		if skryva then
+			dil(model, "Dirt", misto * CFrame.new(2.7, 0.16, 2.6), Vector3.new(3, 0.32, 3), HLINA)
+			bedna(model, misto * CFrame.new(2.7, -0.5, 2.6) * A(0.5, 0.7, 0.35), 1.6)
 		end
 	end
-	-- Pivot modelu je misto na zemi (podle nej klient pozna, na ktere prekazce se pracuje)
-	local hlavni = model:FindFirstChild("Hlavni") :: BasePart
-	hlavni.PivotOffset = hlavni.CFrame:ToObjectSpace(misto)
-	model.PrimaryPart = hlavni
-	-- Na dotyk tu nic neceka; kolizi si nechava jen hlavni cast prekazky (stoji hraci v ceste)
-	for _, cast in model:GetDescendants() do
-		if cast:IsA("BasePart") then
-			cast.CanTouch = false
-			if not cast.CanCollide then
-				cast.CanQuery = false -- koruna stromu nesmi zakryt klik na minci za ni
-			end
-		end
+	usadit(model, misto)
+	if not jePotok then
+		model:ScaleTo(Prekazky.MERITKO[u])
 	end
+	model:SetAttribute("Uroven", u)
+	model:AddTag(Prekazky.STITEK_MODELU)
 	model.Parent = rodic
 	return model
 end
@@ -743,6 +879,16 @@ function Prekazky.naradi(nastroj: Nastroj): Model
 		p.Color = barva
 		p.Material = Enum.Material.SmoothPlastic
 		p.Parent = model
+	end
+	if nastroj == "mec" then -- na prisery (Controllers/Prisery): kratky jilec, siroka cepel
+		kus("Handle", CFrame.new(0, 0, 0.1), Vector3.new(0.34, 0.34, 1.3), DREVO)
+		kus("Pommel", CFrame.new(0, 0, 0.85), Vector3.new(0.55, 0.55, 0.35), rgb(245, 203, 98))
+		kus("Guard", CFrame.new(0, 0, -0.7), Vector3.new(0.45, 1.7, 0.4), rgb(245, 203, 98))
+		kus("Blade", CFrame.new(0, 0, -2.5), Vector3.new(0.24, 0.85, 3.3), KOV)
+		kus("Edge", CFrame.new(0, -0.45, -2.5), Vector3.new(0.12, 0.2, 3.3), rgb(214, 220, 230))
+		kus("Tip", CFrame.new(0, 0, -4.35), Vector3.new(0.2, 0.5, 0.5), rgb(214, 220, 230))
+		model.WorldPivot = CFrame.identity
+		return model
 	end
 	local nasada = if nastroj == "lopata" then 4.6 else 4
 	kus("Handle", CFrame.new(0, 0, -nasada / 2 + 0.7), Vector3.new(0.34, 0.34, nasada), DREVO)

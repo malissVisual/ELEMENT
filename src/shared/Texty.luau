@@ -28,7 +28,7 @@ local Texty = {
 	VYBEH = "Home",
 	ZDE = "Place",
 	STAVBA = "Tap + to build a free pet home. Select a home to move it.",
-	STAVBA_UKLID = "This land is messy. Go Back, walk to a rock or tree and hold E to clear it.",
+	STAVBA_UKLID = "This land is messy. Go Back, walk to a rock or tree, hit it with E, step and hit again.",
 	STAVBA_KOUPIT = "Buy more land, clear the junk, then build on it.",
 	ZONA_UKLIZENA = "Plot cleared! Open Build to place pet homes.",
 	ZNACKA_UKLIDU = "🧹",
@@ -90,7 +90,6 @@ local Texty = {
 	pomohl = function(jmeno: string, zlato: number): string
 		return `{jmeno} helped! +{zlato} gold each`
 	end,
-	VZIT_VEJCE = "Take",
 	-- Hnizda s vejci na skalkach v mori (Shared.Skalky)
 	SKALKA_VZIT = "Take egg",
 	skalkaHnizdo = function(element: string): string
@@ -111,11 +110,8 @@ local Texty = {
 	vejceDruhu = function(jmeno: string, element: string): string
 		return `{jmeno} egg · {element}`
 	end,
-	vejceNaStojanu = function(jmeno: string, element: string): string
-		return `{jmeno} egg\n{element}`
-	end,
-	RADA_VEZMI_VEJCE = "Welcome to Farmland! Walk up to an egg and take your first pet egg. It is free.",
-	RADA_NES_UKLID = "You are carrying your egg! Walk to a rock or tree and hold E to clear your land.",
+	RADA_VEZMI_VEJCE = "Welcome to Farmland! Your first pet egg is buried in the chicken yard. Dig it up!",
+	RADA_NES_UKLID = "You are carrying your egg! Walk to a rock or tree and hit it with E to clear your land.",
 	RADA_NES_LIHEN = "Land is clear! Open Build and build your tower. It is free.",
 	RADA_NES_DONES = "Carry your egg to the tower!",
 	RADA_NES_PLNO = "All tower nests are busy. Hatch an egg, then bring yours in.",
@@ -131,7 +127,7 @@ local Texty = {
 	RADA_LIHEN = "Now open Build and build your tower. It is free!",
 	RADA_ZAHON = "Your baby is hungry! Open Build and add a farm house to grow food.",
 	RADA_LIHNE_SE_ZAHON = "Your egg is hatching. Open Build and add your first farm house meanwhile!",
-	RADA_UKLID = "Tip: walk to a rock or tree and hold E. Your pickaxe, axe and shovel clear it for gold.",
+	RADA_UKLID = "Tip: walk to a rock or tree and press E. Step and hit again until it breaks. You get gold!",
 	UMISTENI = "Pick a home for your pet. Tap + to build one first.",
 	PRESUN = "Pick a free spot to move here. Tap the selected home to cancel.",
 	PLNO = "No free habitat spot. Open Build to add or upgrade one.",
@@ -371,7 +367,31 @@ local Texty = {
 	krokPrace = function(jmeno: string, krok: number, kroku: number): string
 		return `{jmeno}  {krok}/{kroku}`
 	end,
-	DRUHA_STRANA = "Now this side!",
+	-- Kopani: kazde stisknuti je jeden uder, dalsi jde po kroku stranou (Systems/Kopani, Controllers/Naradi)
+	KROK_STRANOU = "Step, then hit!",
+	prekazka = function(jmeno: string, uroven: number): string
+		return `{jmeno}  Lv {uroven}`
+	end,
+	BEDNA = "Buried crate",
+	BEDNA_NALEZENA = "You found a buried crate!",
+	bednaOtevrena = function(zlato: number, gem: boolean): string
+		return `Crate!  +{zlato} gold{if gem then "  +1 gem" else ""}`
+	end,
+	-- Slepici dvorek s prvnim vejcem (Systems/Start, Controllers/Slepice)
+	HROMADKA = "Dirt pile",
+	HROMADKA_NIC = "Just worms! Try another pile.",
+	KOHOUT = "COCK-A-DOODLE-DOO!",
+	kohoutUtec = function(klovnuti: number): string
+		return `Run to your tower! {klovnuti} pecks and it is gone!`
+	end,
+	DVOREK_NADPIS = "Chickens guard the egg!",
+	dvorekPravidla = function(klovnuti: number): string
+		return `Dig it up, then run to your tower. {klovnuti} pecks and they take it back.`
+	end,
+	SLEPICE_KLOV = "Peck!",
+	SLEPICE_VZALY = "They took the egg back!",
+	SLEPICE_ZNOVU = "Dig it up and run again.",
+	SLEPICE_BEZPECI = "Safe!",
 	PODRZ_STAVBU = "Hold to move",
 	BLACKWAKE = {
 		rule = "Stay dry. The captain is watching!",
@@ -744,7 +764,7 @@ function Texty.pisenHrace(jmeno: string): string
 end
 
 function Texty.navsteva(jmeno: string): string
-	return `You are visiting {jmeno}'s island. Hold E at a rock or tree to help clean up: you both earn gold!`
+	return `You are visiting {jmeno}'s island. Press E at a rock or tree to help clean up: you both earn gold!`
 end
 
 -- Navstevy (24. 12., client/OknoNavstevy a Controllers/Navstevy). Jmena jsou vzdy DisplayName.
@@ -1440,7 +1460,7 @@ Texty.OZDOBY = {
 -- Filmove sceny (24. 12., client/Sceny.film)
 Texty.STAVBA_HOTOVA = "New building!"
 Texty.PRILET_VITEJ = "Welcome to"
-Texty.PRILET_CIL = "Pick your first pet egg!"
+Texty.PRILET_CIL = "Find your first egg!"
 Texty.CIL_VEZ = "Bring your egg here!"
 
 -- Prvni minuty noveho hrace (24. 12.): karticka u tlacitka, ktere se prave ukazalo (Controllers/Odemykani),
@@ -1467,7 +1487,8 @@ Texty.MILNIK_KROKY_HOTOVO = "First steps done!"
 -- Kratke rady hlavni obrazovky (client/HudRada, 24. 12.). Prvni radek je nadpis, druhy upresneni a treti neni
 -- videt: jmeno citace v Hud (citace), ktery vzroste, kdyz hrac radu splni. "zlato:300" = splneno od 300 zlata.
 Texty.RADY = {
-	VEZMI_VEJCE = "Pick your first egg\nWalk up to one. It is free!\nnese",
+	VEZMI_VEJCE = "Find your first egg\nDig in the chicken yard!\nnese",
+	UTEC = "Run to your tower!\n3 pecks and they take it back!\nvajec",
 	NES_DONES = "Carry the egg home\nBring it to your tower.\nvajec",
 	NES_PLNO = "Your nests are full\nHatch an egg to make room.\nmazlicku",
 	KUP_VEJCE = "Buy an egg\nOpen the Shop.\nvajec",
@@ -1567,6 +1588,35 @@ Texty.RADY = {
 	end,
 	novyOstrov = function(cislo: number, jmeno: string): string
 		return `Welcome to {jmeno}!\n{if cislo == 2 then "Find the great cherry tree!" elseif cislo == 3 then "Find the frozen pond!" else "More room for habitats."}\n`
+	end,
+}
+
+-- Prisery na Farmlandu (Systems/Prisery, Controllers/Prisery)
+Texty.PRISERY = {
+	utok = "Attack",
+	vlna = function(pocet: number): string
+		return if pocet == 1 then "Something is digging up!" else "Monsters are digging up!"
+	end,
+	rada = "Hit them, or hide in your tower yard!",
+	omdlel = "You are safe in your yard.",
+	odmena = function(zlato: number, jidlo: number): string
+		return `+{zlato} gold` .. (if jidlo > 0 then ` and +{jidlo} food` else "")
+	end,
+}
+
+-- Crystal Mine v jeskyni na konci Farmlandu (Shared.Dul, Shared.Hora)
+Texty.DUL = {
+	jmeno = "Crystal Mine",
+	zavreno = "Closed! Buy this plot of land to open.",
+	vybrat = "Collect",
+	hotovo = function(davek: number, zasoba: number): string
+		return if davek >= zasoba then "Cart is full!" else `Ready: {davek}/{zasoba}`
+	end,
+	dalsi = function(sekund: number): string
+		return `Next gold in {math.floor(sekund / 60)}:{string.format("%02d", sekund % 60)}`
+	end,
+	odmena = function(zlato: number, gemy: number): string
+		return `+{zlato} gold` .. (if gemy > 0 then ` and +{gemy} {if gemy == 1 then "gem" else "gems"}!` else "")
 	end,
 }
 

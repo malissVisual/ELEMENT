@@ -6,86 +6,21 @@ local Pohyb = require(script.Parent.PohybMazlicka)
 local Druhy = require(Shared.Druhy)
 local Studs = require(Shared.Studs)
 local Vajicko = require(Shared.Vajicko)
+local Vzory = require(script.Parent.IkonyVzory)
 
 local Obrazky = {}
+-- Barvy znaku v IkonyVzory: vzdy svetly a tmavy ton teze barvy
 local barvy: {[string]: Color3} = {
-	["#"] = Color3.fromHex("142039"), w = Color3.fromHex("FFF9DF"), s = Color3.fromHex("99B6D7"),
-	k = Color3.fromHex("435783"), c = Color3.fromHex("7AF4FF"), b = Color3.fromHex("359AFF"),
-	r = Color3.fromHex("FF5961"), p = Color3.fromHex("B52956"), y = Color3.fromHex("FFDF4B"),
-	o = Color3.fromHex("F98928"), a = Color3.fromHex("9F4F2A"), l = Color3.fromHex("B4F455"),
-	g = Color3.fromHex("45BF64"), d = Color3.fromHex("167754"),
-	u = Color3.fromHex("B078FF"), v = Color3.fromHex("7A4AD0"), n = Color3.fromHex("3A475E"),
+	["#"] = Color3.fromHex("131A26"), w = Color3.fromHex("FFF9E6"), s = Color3.fromHex("A9C0DC"), k = Color3.fromHex("6F83AC"),
+	c = Color3.fromHex("7AF0FF"), b = Color3.fromHex("359AFF"), j = Color3.fromHex("2264C8"),
+	r = Color3.fromHex("FF5961"), p = Color3.fromHex("C23560"), y = Color3.fromHex("FFDF4B"), o = Color3.fromHex("FF9A2E"),
+	t = Color3.fromHex("E3A866"), a = Color3.fromHex("A55A30"),
+	l = Color3.fromHex("B4F455"), g = Color3.fromHex("45BF64"), d = Color3.fromHex("167754"),
+	u = Color3.fromHex("B983FF"), v = Color3.fromHex("7A4AD0"), n = Color3.fromHex("62718B"), m = Color3.fromHex("4A5870"),
 }
--- Mrizka 12 x 12. Tecka je pruhledna, lomitko zacina dalsi radek.
-local vzory: {[string]: string} = {
-	Build = "...####/..#wwww##/.#wwsswww#/..##kkssss#/...#y#sss##/..#yo##k#ss#/..#oa#..#ss#/.#yo#....##/#yoa#/#oa#/#aa#/.##",
-	Obchod = "..########/.#rrwwrrww#/.#rrwwrrww#/#rrrwwrrwww#/#rrrwwrrwww#/#pppssppsss#/.#yaaaayya#/.#y#bb#ya#/.#y#bb#ya#/.#y####yy#/.#ooooooo#/.#########",
-	Farma = ".......####/.####.#llg#/.#llg#llgg#/.#glgggg##/..###dg#/#....#g#..#/.##..#g#.##/...##aa##/.##ooaooa##/#oaoaaaaooa#/#aaaaaaaaaa#/..########",
-	Sbirka = "...##..##/..#ww##ww#/..#ww##ww#/.#.ss##ss.#/#ww##..##ww#/#ww#.##.#ww#/.ss#wwww#ss#/.##wwwwww##/.#wwwwwwww#/.#wwwsswww#/..#ss##ss#/...##..##",
-	Souboj = ".........###/........#ww#/.......#wcs#/......#wcs#/..##.#wcs#/..#y#wcs#/...#yss#/....#yy#/...#a#yy#/..#a#.##/.#y#/.##",
-	Passy = "....####/...#wyyw#/...#yyyy#/###yyyyyy###/#wyyywyyyyy#/.#ywwwyyyy#/..#yyyyyo#/..#yyyyyo#/.#yyyoooyo#/.#yoo##oyo#/.#o##..##o#/..#......#",
-	Krizeni = "/..###..###/.#rrr##rrr#/#rwwrrrrrrr#/#rwrrrrrrrp#/#rrrrrrrrrp#/.#rrrrrrrp#/..#rrrrrp#/...#rrrp#/....#rp#/.....##",
-	-- Stavby a most (20. 12.): brana se zkrizenymi meci, domek se srdcem, lavka s provazem nad vodou
-	Arena = "#s#.#ss#.#s#/#ss#ssss#ss#/#ssssssssss#/#s#kkkkkk#s#/#s#wkkkkw#s#/#s#kwkkwk#s#/#s#kkwwkk#s#/#s#kkwwkk#s#/#s#kykkyk#s#/#s#akkkka#s#/#k#kkkkkk#k#/############",
-	Chovna = ".....#/....#o#/...#ooo#/..#ooaoo#/.#ooaaaoo#/###########/.#wwwwwww#/.#wrrwrrw#/.#wrrrrrw#/.#wwrrrww#/.#wwwrwww#/.#########",
-	Most = "/##........##/#a#......#a#/#ay#....#ya#/#a#yy..yy#a#/#a#..yy..#a#/#a########a#/#oaoaoaoaoa#/#oaoaoaoaoa#/############/.cc.bcc.bcc/bbcbbbbcbbbb",
-	Hrad = ".....#rrr/.....#pp/....#b#/.#.#bcb#..#/#b##www#.#b#/#cb#wkw##bc#/#ww#wkw#www#/#skwwwwwsks#/#ssww##wwss#/#swssaassws#/#ssssaassss#/############",
-	Zlato = "....####/..##wyyy##/.#wwyyyyyo#/.#wyooooyo#/#wyooyyyooo#/#yyoywwyooo#/#yyoyyyyooo#/#yyoyyyyooo#/.#yoooooyo#/.#oyyyyyoa#/..##oooa##/....####",
-	Gemy = "...######/..#ccwwcc#/.#cwwccwwc#/#cwwccccwwc#/#bbbbwwbbbb#/.#bbccccbb#/.#kbccccbk#/..#kbccbk#/...#kbbk#/....#kk#/.....##",
-	bobule = "......###/..###.#lg#/.#llg#lg#/..#ggdg##/.##rr#rrr#/#rwwrr#rwr#/#rwrrr#rrrp#/#rrrrpp#rrp#/#rrrppp#pp#/.#pppp#p##/..####",
-	meloun = ".....##/....#rr#/...#rwr#/...#rrkr#/..#rkrrr#/.#rrrrrrr#/.#rrkrrkrr#/#rkrrrrrrrr#/#wwwwwwwwww#/.#llllllll#/..#gggggg#/...######",
-	dyne = "......##/.....#gg#/....#dg#/..##oaao##/.#oyyooyyo#/#oyoyyyoyoo#/#oyoyyyoyoo#/#oyoyyooyoo#/#oooyyooyoa#/.#aooooaoa#/..##aaa##/....###",
-	kukurice = "......##/.....#yy#/....#yoyy#/....#yyoy#/.##.#oyyy#/#ll##yyoy##/#lgl#oyy#lg#/.#lg#yy#lg#/..#lggg#gg#/...#dggg##/....#dd#/.....##",
-	hvezda = ".....##/....#uu#/....#uu#/.####uu####/.#uuwuuuuu#/..#uwuuuv#/...#uuuuv#/...#uuuuv#/..#uuvvuuv#/..#uv##vuv#/..##....##",
-	-- Vybava farmy (24. 12.): postrikovac, pytel s hlinou a klickem, strasak
-	Kropeni = "..c..c..c/c..c..c..c/.c..##..c/...#ss#/..######/..#wssk#/...#ss#/...#ss#/...#ss#/..#sskk#/.#kkkkkk#/.########",
-	Puda = "....##..##/...#ll##lg#/...#lgggg#/....#gg#/.....#g#/.##########/#oaaoaaaoao#/#aaoaaoaaaa#/#aoaaaaaoaa#/#aaaaoaaaaa#/.##########",
-	Strasak = "....####/...#oooo#/..########/...#kyyk#/...#yyyy#/.####rr####/#yyrrrrrryy#/.###rrrr###/...#rrrr#/....#aa#/....#aa#/....####",
-	Pristav = ".....#rrr/....##/....#w##/...#ww#r#/..#www#rr#/.#wwws#rrr#/.#sss#pppp#/.....#/#yyyyyyyyyy#/.#oaaaaaoo#/..#aaaaaa#/.ccbbccbbcc",
-	Domu = ".....##/....#rr#..##/...#rrrr##a#/..#rrwwrr#a#/.#rrwyywrr#/#rrwyyyywrr#/.##yybbww##/..#yyssww#/..#yaawww#/..#yaowww#/..#yaawss#/..########",
-	Plachty = ".#####/..#y#rr###/..#y#rrrwr##/..#y#rrwww#/..#y#rrrwr#/..#y#rrrrrr#/..#y###rrr##/..#y#..###/..#y#/..#y#/..#o#/..###",
-	Hnizdo = ".....##/....#ww#/...#wwws#/..#wwwwss#/..#wwwwss#/..#wwwsss#/#.#wwssss#.#/#yo#ssss#oy#/.#yoyooyoy#/.#aaooyoaa#/..#aaaaaa#/...######",
-	Zamek = "....####/...#wwww#/..#ws##ws#/..#ws..ss#/..#ss..ss#/.##########/.#wyyyyyyo#/.#yyy##yyo#/.#yyy##yyo#/.#yyyyyyyo#/.#ooooooo#/..#######",
-	Cas = ".##########/.#yyyyyyyo#/..#wwwwws#/..#cyyyys#/...#cyys#/....#ys#/....#yc#/...#cyws#/..#wwyyws#/..#yyyyys#/.#yooooooo#/.##########",
-	Ohen = ".....##/.....#r#/....#rr#/.#..#rrr#/.#r#rryr#./.#rrryyr#r#/#rrryywrrr#/#rryywwyrr#/#pryywwyrp#/.#pyyyyrp#/..#pooop#/...#####",
-	Voda = ".....##/....#cc#/....#cc#/...#cccb#/..#cwwcbb#/..#cwccbb#/.#bwcccbbk#/.#bcccbbbk#/.#bbbbbbkk#/..#bbbbkk#/...#kkk#/....###",
-	Zeme = "........###/.....###ll#/...##llllg#/..#lllllgg#/.#lllldggg#/.#llldgggg#/.#lldgggg#/..#dgggg#/.#d####/.#d#/..#",
-	-- Okno My Pets (20. 12.): otevrena kniha sbirky a zamerovac "najdi mazlicka"
-	Kniha = "/.####.####/#wwww#wwww#/#wssw#wkkw#/#wwww#wwww#/#wssw#wssw#/#wwww#wwww#/#wssw#wssw#/#wwww#wwww#/#bbbb#bbbb#/.####r####/.....#r#/......#",
-	-- Pruh pribehu v okne Battle: fajfka vyhrane etapy a koruna krale
-	Fajfka = "/..........##/.........#w#/........#ww#/.......#ww#/.##...#ww#/#w#..#ww#/#ww##ww#/.#wwww#/..#ww#/...##",
-	Koruna = "//.#...##...#/#y#.#yy#.#y#/#yy##yy##yy#/#yyyyyyyyyy#/#yyoyrryoyy#/#yyyyyyyyyy#/#oooooooooo#/.##########",
-	Najit = ".....##/.....##/...######/..#wwwwww#/..#w####w#/###w#rr#w###/###w#rr#w###/..#w####w#/..#wwwwww#/...######/.....##/.....##",
-	Vzduch = "//....####/...#wwww#/..#wwwwww##/.#wwwwwwwww#/#wwwwwwwwww#/#wccccccccc#/.#ssssssss#/..########",
-}
--- Utoky a Training Dojo (24. 12.)
-vzory.Lek = "....####/....#ll#/....#lg#/#####lg#####/#llllllllll#/#lggggggggd#/#####lg#####/....#lg#/....#gd#/....####"
-vzory.Stit = ".##########/#wwwwwwwwww#/#wbbbbccccw#/#wbbbbccccw#/#wbbbbccccw#/#wbbbbccccw#/#wbbbbccccw#/.#wbbbcccw#/..#wbbccw#/...#wbcw#/....#ww#/.....##"
-vzory.Meteor = ".........#o#/.......#oyo#/.....##oyo#/...##ooyo#/..#aaaoyo#/.#awaaaoo#/#awaaaaao#/#aaaakaaa#/#aakaaaaa#/#aaaaakaa#/.#aaaaaa#/..######"
-vzory.Kombo = "....##...##/...#w#..#w#/..#wc#.#wc#/..#wc#.#wc#/.#wc#.#wc#/.#wc#.#wc#/#wc#.#wc#/#wc#.#wc#/#c#..#c#/##...##"
-vzory.Omraceni = "......#####/.....#yyy#/....#yyy#/...#yyy#/..#yyyy###/.#yyyyyyy#/.####yyy#/....#yy#/...#yy#/...#y#/..#y#/..##"
-vzory.Posila = ".....##/....#oo#/...#oyyo#/..#oyyyyo#/.#oyyyyyyo#/#oooyyyyooo#/####oyyo####/...#oyyo#/...#oyyo#/...######/...#oyyo#/...######"
-vzory.Dojo = "############/#rrrrrrrrrr#/.##########/..#r#..#r#/.##########/.#pppppppp#/.##########/..#r#..#r#/..#r#..#r#/..#r#..#r#/..#r#..#r#/..###..###"
-vzory.Plamen = vzory.Ohen
--- Prani mazlicku (24. 12.): bota v behu a nota
-vzory.Beh = "/...###/..#rrr#/..#rrrr##/s.#rrwrr###/..#rrrwrrrr#/ss#rrrrrrrr#/..#wwwwwwww#/s.#ssssssss#/..##########"
-vzory.Tanec = "....########/....#uuuuuu#/....#u####u#/....#u#..#u#/....#u#..#u#/....#u#..#u#/.####u#.##u#/#uuuuu##uuu#/#uwuuu##uwu#/#uuuu#.#uuu#/.####...###"
--- Hlavni obrazovka (24. 12.): krumpac k rade o uklidu a sipka nad dlazdici, kterou rada chce otevrit
-vzory.Krumpac = "..######/.#wssssk##/..####assk#/......#oask#/.....#oa#sk#/....#oa#.#k#/...#oa#..#k#/..#oa#...##/.#oa#/#oa#/#a#/.#"
-vzory.Sipka = "...######/...#yyyy#/...#yyyy#/...#yyyy#/####yyyy####/#yyyyyyyyyy#/.#yyyyyyyy#/..#yyyyyy#/...#yyyy#/....#yy#/.....##"
--- Kolo pozdravu (24. 12.): mavajici ruka, hlasna trouba, postava na zemi, dve ruce pri placnuti
-vzory.Mavani = "....#.#.#/c..#w#w#w#/.c.#w#w#w#/c..#w#w#w#/.#.#wwwww#c/#w##wwwww#./#ww#wwwww#c/.#wwwwwww#/..#wwwwws#/...#wwwss#/...#rrrr#/...######"
-vzory.Jasot = "........##.y/......##o#/...###ooo#.y/####ooyoo#/#ww#oyyoo#yy/#ww#oyyoo#/#ww#ooooo#yy/####ooooo#/.#s###ooo#.y/.#s#..##o#/.#ss#...##.y/..##"
-vzory.Sednout = "...###/..#yyy#/..#yyy#/..#yyy#/...###/..#bbb#/..#bbbb#/..#bbb#b#/..#bbb#####/..#kkkkkkk#/..#kkkkk#ww#/...########"
-vzory.Petka = "..y...y...y/...y.....y/.##......##/#ww##..##cc#/#wwww##cccc#/.#wwww#cccc#/.#wwww#ccc#/..#www#ccc#/..#wws#ccb#/..#rr##.#b#/.#rrr#.#bbb#/.#####.#####"
--- Rybareni (24. 12.): ryba, ktera kouka doleva
-vzory.Ryba = "/...####/..#oooo#..##/.#yyyyyy##o#/#wyyoyyyyoo#/#kyyyoyyyoo#/#yyyoyyyyoo#/.#yyyyyy##o#/..#aaaa#..##/...####"
--- Hvezda urovne, kterou dum farmy jeste nema (stejny tvar jako Passy, jen seda)
-local seda = string.gsub(vzory.Passy, "[wyo]", "n")
-vzory.HvezdaNe = seda
--- Koruna zlate knihy, dokud sbirka neni cela
-local sedaKoruna = string.gsub(vzory.Koruna, "[yor]", "n")
-vzory.KorunaNe = sedaKoruna
+local N = 16 -- strana mrizky
+type Dilek = { barva: Color3, x: number, y: number, w: number, h: number }
+local hotove: {[string]: { Dilek }} = {}
 
 function Obrazky.misto(rodic: GuiObject, pozice: UDim2, velikost: number): Frame
 	local f = Instance.new("Frame")
@@ -99,40 +34,111 @@ function Obrazky.misto(rodic: GuiObject, pozice: UDim2, velikost: number): Frame
 	return f
 end
 
--- Spojime sousedni pixely do obdelniku, i pres vice radku.
+-- Rozlozi vzor na malo obdelniku. Kresli se po vrstvach: dole tmavy obrys pod celou siluetou, pak barvy od
+-- nejvetsi plochy. Obdelnik smi zajet pod barvu, ktera prijde az po nem, proto zalezi na poradi dilku.
+local function rozlozit(vzor: string): { Dilek }
+	local mapa: { string } = {} -- znak na (y - 1) * N + x
+	local plocha: {[string]: number} = {}
+	for y, radek in string.split(vzor, "\n") do
+		for x = 1, N do
+			local znak = string.sub(radek, x, x)
+			mapa[(y - 1) * N + x] = znak
+			if barvy[znak] then
+				plocha[znak] = (plocha[znak] or 0) + 1
+			end
+		end
+	end
+	plocha["#"] = N * N + 1 -- obrys je vzdy vespod
+	local poradi: { string } = {}
+	for znak in plocha do
+		table.insert(poradi, znak)
+	end
+	table.sort(poradi, function(a, b)
+		return if plocha[a] == plocha[b] then a < b else plocha[a] > plocha[b]
+	end)
+	local vrstva: {[string]: number} = {}
+	for i, znak in poradi do
+		vrstva[znak] = i
+	end
+
+	local dilky: { Dilek } = {}
+	for i, barva in poradi do
+		local pokryto: {[number]: boolean} = {}
+		local function jde(x1: number, x2: number, y1: number, y2: number): boolean
+			if x1 < 1 or y1 < 1 or x2 > N or y2 > N then
+				return false
+			end
+			for y = y1, y2 do
+				for x = x1, x2 do
+					if (vrstva[mapa[(y - 1) * N + x]] or 0) < i then
+						return false
+					end
+				end
+			end
+			return true
+		end
+		-- Pixel roste do obdelniku nejdriv jednim, potom druhym smerem. Vraci i pocet nove pokrytych pixelu.
+		local function rust(x: number, y: number, sirkaPrvni: boolean): (number, number, number, number, number)
+			local x1, x2, y1, y2 = x, x, y, y
+			for krok = 1, 2 do
+				if (krok == 1) == sirkaPrvni then
+					while jde(x1 - 1, x1 - 1, y1, y2) do x1 -= 1 end
+					while jde(x2 + 1, x2 + 1, y1, y2) do x2 += 1 end
+				else
+					while jde(x1, x2, y1 - 1, y1 - 1) do y1 -= 1 end
+					while jde(x1, x2, y2 + 1, y2 + 1) do y2 += 1 end
+				end
+			end
+			local novych = 0
+			for b = y1, y2 do
+				for a = x1, x2 do
+					local kde = (b - 1) * N + a
+					if mapa[kde] == barva and not pokryto[kde] then
+						novych += 1
+					end
+				end
+			end
+			return novych, x1, x2, y1, y2
+		end
+		for y = 1, N do
+			for x = 1, N do
+				local kde = (y - 1) * N + x
+				if mapa[kde] == barva and not pokryto[kde] then
+					local novych, x1, x2, y1, y2 = rust(x, y, true)
+					local novychB, a1, a2, b1, b2 = rust(x, y, false)
+					if novychB > novych then
+						x1, x2, y1, y2 = a1, a2, b1, b2
+					end
+					for b = y1, y2 do
+						for a = x1, x2 do
+							pokryto[(b - 1) * N + a] = true
+						end
+					end
+					table.insert(dilky, { barva = barvy[barva], x = x1 - 1, y = y1 - 1, w = x2 - x1 + 1, h = y2 - y1 + 1 })
+				end
+			end
+		end
+	end
+	return dilky
+end
+
 function Obrazky.nastav(f: Frame, klic: string)
 	if f:GetAttribute("Icon") == klic then return end
 	f:ClearAllChildren()
 	f:SetAttribute("Icon", klic)
-	local minule: {[string]: Frame} = {}
-	for y, radek in string.split(vzory[klic] or vzory.Zamek, "/") do
-		local ted: {[string]: Frame} = {}
-		local x = 1
-		while x <= #radek do
-			local znak = string.sub(radek, x, x)
-			local konec = x + 1
-			while string.sub(radek, konec, konec) == znak do
-				konec += 1
-			end
-			if znak ~= "." then
-				local id = `{znak}{x}-{konec}`
-				local dil = minule[id]
-				if dil then
-					dil.Size += UDim2.fromScale(0, 1/12)
-				else
-					dil = Instance.new("Frame")
-					dil.BorderSizePixel = 0
-					dil.BackgroundColor3 = barvy[znak]
-					dil.Position = UDim2.fromScale((x - 1)/12, (y - 1)/12)
-					dil.Size = UDim2.fromScale((konec - x)/12, 1/12)
-					dil.ZIndex = f.ZIndex
-					dil.Parent = f
-				end
-				ted[id] = dil
-			end
-			x = konec
-		end
-		minule = ted
+	local dilky = hotove[klic]
+	if not dilky then
+		dilky = rozlozit(Vzory[klic] or Vzory.Zamek)
+		hotove[klic] = dilky
+	end
+	for _, d in dilky do
+		local dil = Instance.new("Frame")
+		dil.BorderSizePixel = 0
+		dil.BackgroundColor3 = d.barva
+		dil.Position = UDim2.fromScale(d.x / N, d.y / N)
+		dil.Size = UDim2.fromScale(d.w / N, d.h / N)
+		dil.ZIndex = f.ZIndex -- stejny ZIndex, vrstvi se podle poradi vlozeni
+		dil.Parent = f
 	end
 end
 

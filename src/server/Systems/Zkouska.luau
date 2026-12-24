@@ -145,8 +145,10 @@ function Zkouska.start()
 			zavolat("Navstevy", hrac)
 		elseif co == "dojo" then
 			zavolat("Dojo", hrac)
-		elseif co == "hnizdo" then
-			zavolat("Skalky", hrac)
+		elseif co == "dul" then
+			zavolat("Dul", hrac)
+		elseif co == "prisery" then
+			zavolat("Prisery", hrac)
 		elseif co == "ryba" then
 			zavolat("Rybareni", hrac)
 		elseif co == "more" then

@@ -19,6 +19,7 @@
 local Config = require(script.Parent.Config)
 local Obrys = require(script.Parent.Obrys)
 local Pozemky = require(script.Parent.Pozemky)
+local Prekazky = require(script.Parent.Prekazky)
 
 local Zony = {}
 
@@ -204,7 +205,12 @@ end
 local RADY = { -5, 18, 41 } -- z, kde zacina druha, treti a ctvrta rada na domovskem ostrove
 local RADY_DALSI = { -12, 11, 34 } -- dalsi ostrovy jsou mensi a kulate
 local U_CESTY = 8 -- parcela zacina takhle daleko od stredu cesty
-local U_HRADU = 16 -- prvni rada az za kridly hradu
+-- Vpravo od mola (parcela 2) je v rohu vez s dvorem, parcela zacina az za nimi (Config.HRAD.KONEC).
+-- Startovni parcela 1 je vlevo. Prekazky ma na pevnych mistech ve dvou shlucich bliz k molu, travnik dal je volny.
+local START_KUSY = {
+	Vector2.new(16, -50), Vector2.new(29, -47), Vector2.new(42, -33), Vector2.new(22.5, -43.5),
+	Vector2.new(35.5, -40), Vector2.new(16, -43.5), Vector2.new(22.5, -50), Vector2.new(29, -40.5),
+}
 local OD_BREHU = 5 -- prekazky a stred parcely nesahaji az na okraj travy
 -- Stred prekazky je od okraje travy jeste o tolik dal (mereno ke stredu ostrova): prekazka je siroka
 -- az 8 studu a v pruhu u brehu stoji plot, stromy a jejich ozdoby. Drive jimi prekazky prochazely.
@@ -272,9 +278,9 @@ local function obdelnik(zona: number): Obdelnik
 	end
 	local ostrov = Zony.ostrov(zona)
 	local rada, strana = Zony.rada(zona)
-	local uvnitr = if rada == 0 then U_HRADU else U_CESTY
+	local uvnitr = U_CESTY
 	local r = rady(ostrov)
-	local z0 = if rada == 0 then -Obrys.NEJVETSI else r[rada]
+	local z0 = if zona == 2 then Config.HRAD.KONEC elseif rada == 0 then -Obrys.NEJVETSI else r[rada]
 	local z1 = r[rada + 1] or Obrys.NEJVETSI
 	while z0 < z1 and sirka(ostrov, strana, z0, OD_BREHU) < uvnitr + 10 do
 		z0 += 1
@@ -308,12 +314,12 @@ function Zony.stred(domov: CFrame, zona: number): CFrame
 	return Pozemky.stred(domov, ostrov) * CFrame.new(x, Obrys.vyska(ostrov, x, z), z)
 end
 
--- Kde stoji cedule parcely: u cesty a celem k ni, at k ni hrac dojde. U prvni rady az za hradem.
+-- Kde stoji cedule parcely: u cesty a celem k ni, at k ni hrac dojde. 
 function Zony.cedule(domov: CFrame, zona: number): CFrame
 	local o = obdelnik(zona)
 	local rada = Zony.rada(zona)
-	local x = o.strana * (if rada == 0 then 12 else U_CESTY - 1.2)
-	local z = if rada == 0 then rady(o.ostrov)[1] - 4 else (o.z0 + o.z1) / 2
+	local x = o.strana * (U_CESTY - 1.2)
+	local z = if rada == 0 and o.ostrov == 1 then rady(1)[1] - 12 else (o.z0 + o.z1) / 2
 	return Pozemky.stred(domov, o.ostrov) * CFrame.new(x, Obrys.vyska(o.ostrov, x, z), z) * CFrame.Angles(0, -o.strana * math.pi / 2, 0)
 end
 
@@ -327,10 +333,47 @@ local MISTA = {
 	Vector2.new(0.9, 0.7),
 }
 
-local TRAVNIK_Z = 3 -- startovni parcela: prekazky nejdal takhle za stredem hradu...
-local TRAVNIK_X = 52 -- ...nebo az takhle daleko od cesty, kam habitat kvuli brehu nedosahne (svet 1: 43)
 local ROZESTUP = 8 -- kusy v parcele maji byt aspon takhle daleko od sebe (kus zabira 6 studu)
+local VEDLE = 5.2 -- druzka lezi takhle blizko vedle sveho kusu
 local rozmisteni: { [number]: { Vector2 } } = {}
+
+-- Kusy 7 a 8: co nejbliz ke svemu kusu, ale do zadneho jineho nezasahuji a nelezi pres hranu terasy
+local function pridatDruzky(zona: number, o: Obdelnik, volna: { Vector2 }, mista: { Vector2 })
+	local function rovne(bod: Vector2): boolean
+		local y = Obrys.vyska(o.ostrov, o.strana * bod.X, bod.Y)
+		for _, d in { Vector2.new(3, 3), Vector2.new(-3, 3), Vector2.new(3, -3), Vector2.new(-3, -3) } do
+			if math.abs(Obrys.vyska(o.ostrov, o.strana * (bod.X + d.X), bod.Y + d.Y) - y) > 0.1 then
+				return false
+			end
+		end
+		return true
+	end
+	for kus = 7, Zony.KUSU do
+		local k = mista[Prekazky.druzka(zona, kus) or 1]
+		local rozestup = VEDLE
+		local nejlepsi: Vector2? = nil
+		while not nejlepsi and rozestup > 0 do
+			local nejbliz = math.huge
+			for _, bod in volna do
+				local daleko = (bod - k).Magnitude
+				if daleko < nejbliz and rovne(bod) then
+					local volno = true
+					for _, jiny in mista do
+						if (bod - jiny).Magnitude < rozestup then
+							volno = false
+							break
+						end
+					end
+					if volno then
+						nejlepsi, nejbliz = bod, daleko
+					end
+				end
+			end
+			rozestup -= 1
+		end
+		mista[kus] = nejlepsi or k
+	end
+end
 
 -- Mista vsech kusu parcely. Kazdy kus chce na sve misto z MISTA; kde je parcela uzka nebo melka,
 -- posune se na nejblizsi volne misto dost daleko od ostatnich. Pocita se jednou, vysledek je vzdy stejny.
@@ -342,16 +385,17 @@ local function mistaKusu(zona: number): { Vector2 }
 	local o = obdelnik(zona)
 	local okraj = if o.z1 - o.z0 < 16 then 2.5 else 4
 	local zOd, zDo = o.z0 + okraj, o.z1 - okraj
-	-- Startovni parcela: prekazky lezi jen vedle hradu a u brehu. Travnik za hradem je volny,
-	-- at novy hrac postavi prvni habitat a zahon hned (zadani autora 20. 12.).
-	local start = Zony.cena(zona) == 0
+	if zona == 1 then
+		rozmisteni[zona] = START_KUSY
+		return START_KUSY
+	end
 	local volna: { Vector2 } = {}
 	local z = zOd
 	while z <= zDo do
 		local vnejsi = sirka(o.ostrov, o.strana, z, OD_BREHU)
 		local x = o.uvnitr + okraj
 		while x <= vnejsi - 1 do
-			if (not start or z <= Config.HRAD.Z + TRAVNIK_Z or x >= TRAVNIK_X) and mimoStromy(o.ostrov, o.strana * x, z) then
+			if mimoStromy(o.ostrov, o.strana * x, z) then
 				table.insert(volna, Vector2.new(x, z))
 			end
 			x += 1.5
@@ -359,27 +403,7 @@ local function mistaKusu(zona: number): { Vector2 }
 		z += 1.5
 	end
 	local mista: { Vector2 } = {}
-	if start then
-		-- Mista je malo a ve dvou kouscich: prvni kus hned vedle hradu, kazdy dalsi co nejdal od predchozich
-		local uHradu = Vector2.new(o.uvnitr + okraj, Config.HRAD.Z)
-		for kus = 1, Zony.KUSU do
-			local nejlepsi, nejvic = uHradu, -math.huge
-			for _, bod in volna do
-				local odstup = if kus == 1 then -(bod - uHradu).Magnitude else math.huge
-				for _, jiny in mista do
-					odstup = math.min(odstup, (bod - jiny).Magnitude)
-				end
-				if odstup > nejvic then
-					nejvic = odstup
-					nejlepsi = bod
-				end
-			end
-			mista[kus] = nejlepsi
-		end
-		rozmisteni[zona] = mista
-		return mista
-	end
-	for kus = 1, Zony.KUSU do
+	for kus = 1, #MISTA do
 		local podil = MISTA[(kus - 1) % #MISTA + 1]
 		local cz = zOd + podil.Y * math.max(0, zDo - zOd)
 		local vnejsi = sirka(o.ostrov, o.strana, cz, OD_BREHU)
@@ -411,6 +435,7 @@ local function mistaKusu(zona: number): { Vector2 }
 		end
 		mista[kus] = nejlepsi
 	end
+	pridatDruzky(zona, o, volna, mista)
 	rozmisteni[zona] = mista
 	return mista
 end
