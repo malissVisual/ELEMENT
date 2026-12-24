@@ -364,7 +364,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 				end
 				local venku = i < kdo or (i == kdo and padl)
 				local bojuje = i == kdo and not padl
-				Obrazky.portret(znak.portret, b.druh, false, if not muj and strazceJmeno(z, i) then 3 else Druhy.faze(b.level))
+				Obrazky.portret(znak.portret, b.druh, false, if not muj and strazceJmeno(z, i) then math.max(3, Druhy.faze(b.level)) else Druhy.faze(b.level))
 				znak.krizek.Visible = venku
 				znak.f.BackgroundColor3 = if venku then Styl.INK elseif bojuje then Styl.VYBRANA else Styl.KARTA
 				znak.obtah.Color = if bojuje then Styl.ZLATA else Styl.INK
@@ -389,7 +389,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		local ja, souper = naKolbisti(z, true, true), naKolbisti(z, false, true)
 		local strazce = strazceJmeno(z, z.jeho)
 		Obrazky.portret(moje.portret, ja.druh, false, Druhy.faze(ja.level))
-		Obrazky.portret(jeho.portret, souper.druh, false, if strazce then 3 else Druhy.faze(souper.level))
+		Obrazky.portret(jeho.portret, souper.druh, false, if strazce then math.max(3, Druhy.faze(souper.level)) else Druhy.faze(souper.level))
 		moje.jmeno.Text = Texty.level(jmeno(z, true, true), ja.level)
 		jeho.jmeno.Text = Texty.level(jmeno(z, false, true), souper.level)
 		jeho.jmeno.TextColor3 = if strazce then Styl.ZLATA else hex("FFB3A8")
@@ -403,7 +403,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 	local function cedule(z: Zprava, muj: boolean, dalsi: boolean)
 		local b, kdo = naKolbisti(z, muj, true)
 		local strazce = if muj then nil else strazceJmeno(z, kdo)
-		Obrazky.portret(nastupPortret, b.druh, false, if strazce then 3 else Druhy.faze(b.level))
+		Obrazky.portret(nastupPortret, b.druh, false, if strazce then math.max(3, Druhy.faze(b.level)) else Druhy.faze(b.level))
 		nastupJmeno.Text = Texty.level(jmeno(z, muj, true), b.level)
 		nastupJmeno.TextColor3 = if strazce then Styl.ZLATA elseif muj then hex("9BF0B4") else hex("FFB3A8")
 		nastupPopis.Text = if dalsi then (if muj then Texty.TYM.mujNastup(#z.mujTym - kdo) else Texty.TYM.jehoNastup(#z.jehoTym - kdo))

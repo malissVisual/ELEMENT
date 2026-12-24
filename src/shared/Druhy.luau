@@ -102,7 +102,7 @@ function Druhy.zbyvaHodu(level: number, xp: number): number
 	return math.clamp(math.ceil((Druhy.xpNaDalsi(level) - xp) / Druhy.hod(level)), 1, Druhy.HODU)
 end
 
--- Faze rustu podle urovne: 1 mlade, 2 junior, 3 dospely (hranice v Config.TVOROVE.FAZE)
+-- Faze rustu podle urovne: 1 mlade, 2 junior, 3 dospely, 4 Max (hranice v Config.TVOROVE.FAZE)
 function Druhy.faze(level: number): number
 	local faze = 1
 	for i, od in Config.TVOROVE.FAZE do
@@ -113,7 +113,7 @@ function Druhy.faze(level: number): number
 	return faze
 end
 
--- Uroven, od ktere zacina dalsi faze. nil = mazlicek uz je dospely.
+-- Uroven, od ktere zacina dalsi faze. nil = mazlicek uz je na nejvyssi.
 function Druhy.dalsiFaze(level: number): number?
 	return Config.TVOROVE.FAZE[Druhy.faze(level) + 1]
 end
@@ -121,7 +121,7 @@ end
 -- Od ktere urovne se smi mazlicek krizit (junior)
 Druhy.LEVEL_KRIZENI = Config.TVOROVE.FAZE[2]
 
--- Podil cesty do dalsi faze (0 az 1) vcetne rozpracovane urovne. Dospely ma 1.
+-- Podil cesty do dalsi faze (0 az 1) vcetne rozpracovane urovne. Posledni faze ma 1.
 function Druhy.postupFaze(level: number, xp: number): number
 	local dalsi = Druhy.dalsiFaze(level)
 	if not dalsi then

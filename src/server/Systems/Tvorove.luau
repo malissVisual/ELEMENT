@@ -361,10 +361,15 @@ local function spocitatDily(model: Model)
 end
 
 -- Druh bez modelu dostane zalozni vzhled. Pocet sousedu nema vliv na velikost.
-local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance)
+-- `strana` vybehu: do starych malych vybehu (12 a 16 studu) je Max mensi, jinak by dva stali v sobe.
+local STRANA_MAX = 18 -- od tehle strany ma Max plnou velikost
+local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance, strana: number)
 	local model = Instance.new("Model")
 	model.Name = "Tvor_" .. tvor.id
 	local krok, faze = Tvorove.krokVzhledu(tvor.level)
+	if faze == StudsPets.NEJVYSSI then
+		krok *= math.min(1, strana / STRANA_MAX)
+	end
 	local s = 1.04 * krok / StudsPets.KROK[1] -- zalozni koule
 	local napis = Texty.stitekTvora(faze, druh.jmeno, tvor.level)
 	local zivel = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
@@ -467,8 +472,8 @@ local vybrat: (hrac: Player, habitat: unknown) -> ()
 -- Zlato, ktere zbylo po odstehovanych mazlicich, ma minci vzdy, at se k nemu hrac dostane i bez Collect.
 local MINUT_NA_MINCI = 2
 local MIN_ZLATA_NA_MINCI = 10
--- Nejvetsi dospely i se stitkem konci pod 6,3 studu, mince ma polomer 1,5
-local VYSKA_MINCE = 8
+-- Mince visi nad stitky: dospely konci pod 6 studu, podoba Max asi 10,5 (mince ma polomer 1,5)
+local VYSKA_MINCE, VYSKA_MINCE_MAX = 8, 12.6
 local function hromadka(zlato: number, prijem: number, uroven: number): number
 	if prijem <= 0 then
 		return if zlato >= 1 then 1 else 0
@@ -493,14 +498,21 @@ local function obnovitMince(hrac: Player, data: Data.DataHrace, ostrov: Ostrovy.
 		end
 		local prijem = podle[h.id] or 0
 		local minci = hromadka(h.zlato, prijem, h.uroven)
+		local vyska = VYSKA_MINCE
+		for _, tvor in data.tvorove do
+			if tvor.domov == h.id and Druhy.faze(tvor.level) == StudsPets.NEJVYSSI then
+				vyska = VYSKA_MINCE_MAX
+			end
+		end
 		local mince = slozka:FindFirstChild("Coin")
-		if mince and mince:GetAttribute("Hromadka") ~= minci then
+		if mince and (mince:GetAttribute("Hromadka") ~= minci or mince:GetAttribute("Vyska") ~= vyska) then
 			mince:Destroy()
 			mince = nil
 		end
 		if minci > 0 and not mince then
 			local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z, h.r)
-			local nova = Krajina.mince(slozka, misto * CFrame.new(0, VYSKA_MINCE, 0), minci)
+			local nova = Krajina.mince(slozka, misto * CFrame.new(0, vyska, 0), minci)
+			nova:SetAttribute("Vyska", vyska)
 			nova:SetAttribute("Hromadka", minci)
 			local id = h.id
 			local klik = Instance.new("ClickDetector")
@@ -576,7 +588,7 @@ local function obnovitOstrov(hrac: Player)
 						stary:Destroy()
 					end
 					if druh then
-						postavitTvora(tvor, druh, stara * CFrame.new(mista[i] or Vector3.zero), minuly)
+						postavitTvora(tvor, druh, stara * CFrame.new(mista[i] or Vector3.zero), minuly, Stavby.stranaHabitatu(h))
 					end
 				end
 				Staveniste.oznacit(minuly, h.stavi) -- zacatek rekonstrukce a konec stavby: model zustava
@@ -598,7 +610,7 @@ local function obnovitOstrov(hrac: Player)
 		for i, tvor in doma do
 			local druh = Druhy.najit(tvor.druh)
 			if druh and not (Config.PROTOTYP.PARTAK and tvor.id == data.partak) then
-				postavitTvora(tvor, druh, podlaha * CFrame.new(mista[i] or Vector3.zero), slozka)
+				postavitTvora(tvor, druh, podlaha * CFrame.new(mista[i] or Vector3.zero), slozka, Stavby.stranaHabitatu(h))
 			end
 		end
 		slozka.Parent = ostrov.obsah

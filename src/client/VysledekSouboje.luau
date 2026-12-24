@@ -274,7 +274,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		local souper = Boj.souper(dalsiPatro, if koruna > 0 then koruna else nil)
 		local etapa, druh = Boj.etapa(dalsiPatro), Druhy.najit(souper.druh)
 		local sampion = konecPribehu and korun >= Boj.KORUN
-		Obrazky.portret(dalsiPortret, souper.druh, false, if etapa.strazce then 3 else Druhy.faze(souper.level))
+		Obrazky.portret(dalsiPortret, souper.druh, false, if etapa.strazce then math.max(3, Druhy.faze(souper.level)) else Druhy.faze(souper.level))
 		dalsiNapis.Visible = not sampion
 		dalsiJmeno.Text = if sampion then T.sampion else etapa.jmeno or (if druh then druh.jmeno else "?")
 		dalsiJmeno.TextColor3 = if etapa.strazce then Styl.ZLATA else Styl.KREM
@@ -475,7 +475,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 			local strazce = Boj.etapa(k.patro).strazce and k.jeho == #k.jehoTym
 			titul.Text = if podil <= 0.35 then T.tesne else Texty.PROHRA
 			info.Text = T.prohra(podil)
-			Obrazky.portret(zbytekPortret, k.souper.druh, false, if strazce then 3 else Druhy.faze(k.souper.level))
+			Obrazky.portret(zbytekPortret, k.souper.druh, false, if strazce then math.max(3, Druhy.faze(k.souper.level)) else Druhy.faze(k.souper.level))
 			zbytekJmeno.Text = k.jmenoSoupere
 			local procent = math.max(1, math.floor(podil * 100 + 0.5))
 			zbytekText.Text = if #k.jehoTym > 1 then T.zbyvaTym(#k.jehoTym - k.jeho + 1, procent) else T.zbyva(procent)

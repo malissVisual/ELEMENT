@@ -39,7 +39,9 @@ local Zvuky = require(script.Parent.Zvuky)
 local Partak = {}
 
 local MERITKA = StudsPets.KROK_U_HRACE
-local BOKEM = { 1.8, 2.2, 3.1 } -- jak daleko vpravo od hrace jde podle faze: dospely by jinak postavu zakryl
+-- Jak daleko od hrace stoji pri hlazeni a pri ukazce (podle faze): Max ma hlavu az 3,8 studu pred stredem, ocas 5 za nim
+local HLAZENI, UKAZKA = { 2.3, 2.3, 2.3, 4.3 }, { 3.6, 3.6, 3.6, 6 }
+local BOKEM = { 1.8, 2.2, 3.1, 5.8 } -- jak daleko vpravo od hrace jde podle faze: dospely by jinak postavu zakryl
 local DOHLED = 120
 local VODOROVNE = Vector3.new(1, 0, 1)
 local TRIK_TRVA = 0.9
@@ -632,7 +634,7 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3, vidi: bo
 	if tuli and tuli.Parent and p.kresli then
 		local u = tuli:GetPivot().Position
 		local od = (p.pos - u) * VODOROVNE
-		cil = u + (if od.Magnitude > 0.1 then od.Unit else vpravo) * 2.3
+		cil = u + (if od.Magnitude > 0.1 then od.Unit else vpravo) * HLAZENI[Druhy.faze(p.level)]
 		p.kDruhemu = Vector3.new(u.X, p.pos.Y + 1.5, u.Z)
 	else
 		tuli = nil
@@ -646,7 +648,7 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3, vidi: bo
 	local vlastniCil = tuli ~= nil -- jde na sve misto, ne za hracem
 	local honi = false
 	if p.povel == "ukaz" and not p.vozi and p.kresli then
-		cil = kde + vpred * 3.6
+		cil = kde + vpred * UKAZKA[Druhy.faze(p.level)]
 		p.kDruhemu = Vector3.new(cil.X, nohy + 1.5, cil.Z) + vpred * 8
 		vlastniCil = true
 	elseif hra and not tuli and not p.vozi then

@@ -1,6 +1,17 @@
 --!strict
 -- Mazlicci z plastovych kostek. Mrizka v mistnich souradnicich, celo k -Z.
 -- Radek: nazev dilu, barva RGB, stred X, spodek Y, stred Z, sirka, vyska, hloubka.
+local PetiStavba = require(script.Parent.PetiStavba)
+local PetiBloomtail = require(script.Parent.PetiBloomtail)
+local PetiCindrake = require(script.Parent.PetiCindrake)
+local PetiDunerake = require(script.Parent.PetiDunerake)
+local PetiFrostnip = require(script.Parent.PetiFrostnip)
+local PetiMagmaw = require(script.Parent.PetiMagmaw)
+local PetiMossback = require(script.Parent.PetiMossback)
+local PetiPuddlefin = require(script.Parent.PetiPuddlefin)
+local PetiVapurr = require(script.Parent.PetiVapurr)
+local PetiVoltail = require(script.Parent.PetiVoltail)
+local PetiZephyrl = require(script.Parent.PetiZephyrl)
 local Studs = require(script.Parent.Studs)
 local StudsPets = {}
 local modely: { [string]: { { string | number } } } = {
@@ -573,12 +584,27 @@ local vzory: { [string]: Vzor } = {
 StudsPets.MLADE = 1
 StudsPets.JUNIOR = 2
 StudsPets.DOSPELY = 3
+StudsPets.NEJVYSSI = 4 -- uroven 10; zatim jen druhy z VLASTNI, ostatni v ni zustanou dospele
+
+-- Druhy, ktere maji pro kazdou fazi vlastni voxelovy model (Peti<Jmeno>.luau) misto tabulky
+local VLASTNI: { [string]: (faze: number) -> PetiStavba.Dily } = {
+	vzdusny = PetiZephyrl.dily,
+	priroda = PetiBloomtail.dily,
+	pisek = PetiDunerake.dily,
+	led = PetiFrostnip.dily,
+	vodni = PetiPuddlefin.dily,
+	para = PetiVapurr.dily,
+	zemni = PetiMossback.dily,
+	lava = PetiMagmaw.dily,
+	ohnivy = PetiCindrake.dily,
+	blesk = PetiVoltail.dily,
+}
 
 -- JEDINE misto s velikosti mazlicku: jeden dil mrizky ve studech podle faze.
-StudsPets.KROK = { 0.095, 0.16, 0.21 } -- ve vybehu, v hnizde a v arene (vyska asi 1,1 / 2,2 / 3,7 studu)
-StudsPets.KROK_U_HRACE = { 0.085, 0.13, 0.165 } -- partak: dospely sahne postave pod krk a nezakryje kameru
-StudsPets.KROK_V_BUDOVE = { 0.1, 0.15, 0.185 } -- rodice na dvorku chovny a mazlicek v doju: dva dospeli se tam musi vejit
-StudsPets.KROK_NA_RAMENI = { 0.07, 0.065, 0.055 }
+StudsPets.KROK = { 0.095, 0.16, 0.21, 0.44 } -- ve vybehu, v hnizde a v arene (vyska asi 1,4 / 2,5 / 4 / 8,5 studu; Max ma byt obr, autor 24. 12.)
+StudsPets.KROK_U_HRACE = { 0.085, 0.13, 0.165, 0.3 } -- partak: dospely sahne postave pod krk a nezakryje kameru
+StudsPets.KROK_V_BUDOVE = { 0.1, 0.15, 0.185, 0.24 } -- rodice na dvorku chovny a mazlicek v doju: dva dospeli se tam musi vejit
+StudsPets.KROK_NA_RAMENI = { 0.07, 0.065, 0.055, 0.05 }
 StudsPets.RUST_VE_FAZI = 0.03 -- uvnitr faze mazlicek roste jen mirne, skok je az mezi fazemi
 
 -- Velikost ve vybehu. urovniVeFazi = kolik urovni uz od zacatku faze ma.
@@ -1100,10 +1126,41 @@ local function dilyFaze(id: string, faze: number): { Dil }?
 	return dily
 end
 
--- faze: 1 mlade, 2 junior, 3 dospely. Bez udani junior, at stare volani stavi dosavadni model.
+-- Voxelova podoba z PetiStavba: hladke kostky, smi byt natocene
+local STRANY = { "TopSurface", "BottomSurface", "LeftSurface", "RightSurface", "FrontSurface", "BackSurface" }
+local vlastniDily: { [string]: PetiStavba.Dily } = {}
+local function postavitVlastni(model: Model, id: string, faze: number, podlaha: CFrame, krok: number)
+	local klic = id .. faze
+	local dily = vlastniDily[klic]
+	if not dily then
+		dily = VLASTNI[id](faze)
+		vlastniDily[klic] = dily
+	end
+	for _, d in dily do
+		local p = Instance.new("Part")
+		p.Name = d.jmeno
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.Size = Vector3.new(d.sx, d.sy, d.sz) * krok
+		p.CFrame = podlaha * CFrame.new(d.x * krok, d.y * krok, d.z * krok)
+			* CFrame.Angles(0, math.rad(d.ry), 0) * CFrame.Angles(math.rad(d.rx), 0, 0) * CFrame.Angles(0, 0, math.rad(d.rz))
+		p.Color = Color3.fromRGB(math.floor(d.rgb / 65536), math.floor(d.rgb / 256) % 256, d.rgb % 256)
+		p.Material = if d.sviti then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		for _, strana in STRANY do
+			(p :: any)[strana] = Enum.SurfaceType.Smooth
+		end
+		-- Stin jen od velkych kusu: drobna pera ho nezmeni a stoji vykon
+		p.CastShadow = not d.sviti and d.sx * d.sy * d.sz > 2
+		p.Parent = model
+	end
+end
+
+-- faze: 1 mlade, 2 junior, 3 dospely, 4 nejvyssi uroven (kdo ji nema, je dospely). Bez udani junior, at stare volani stavi dosavadni model.
 function StudsPets.create(id: string, podlaha: CFrame, krok: number, faze: number?): Model?
-	local ktera = math.clamp(math.floor(faze or StudsPets.JUNIOR), StudsPets.MLADE, StudsPets.DOSPELY)
-	local dily = dilyFaze(id, ktera)
+	local ktera = math.clamp(math.floor(faze or StudsPets.JUNIOR), StudsPets.MLADE, if VLASTNI[id] then StudsPets.NEJVYSSI else StudsPets.DOSPELY)
+	local dily = if VLASTNI[id] then {} else dilyFaze(id, ktera)
 	if not dily then return nil end
 	local model = Instance.new("Model")
 	model.Name = id
@@ -1111,6 +1168,9 @@ function StudsPets.create(id: string, podlaha: CFrame, krok: number, faze: numbe
 	model:SetAttribute("Druh", id)
 	model:SetAttribute("Krok", krok)
 	model:SetAttribute("Faze", ktera)
+	if VLASTNI[id] then
+		postavitVlastni(model, id, ktera, podlaha, krok)
+	end
 	for _, d in dily do
 		local barva = Color3.fromRGB(math.floor(d.rgb / 65536), math.floor(d.rgb / 256) % 256, d.rgb % 256)
 		local kde = podlaha * CFrame.new(d.x * krok, (d.y + d.sy / 2) * krok, d.z * krok)

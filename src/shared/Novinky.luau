@@ -10,7 +10,7 @@ local Novinky: { Vydani } = {
 		nazev = "Castle by the Sea",
 		den = "Dec 24",
 		zmeny = {
-			{ ikona = "Hvezda", nazev = "Evolution you can feel", popis = "Tiny babies, big juniors, huge adults. Every evolution is a real show now!" },
+			{ ikona = "Hvezda", nazev = "All-new pets, 4 forms", popis = "Baby, Junior, Adult and a giant glowing Max at level 10. Every evolution is a show!" },
 			{ ikona = "Souboj", nazev = "Bring a team of three", popis = "Pick up to 3 pets for the arena. When one falls, the next one jumps in." },
 			{ ikona = "Stit", nazev = "Your buddy fights with you", popis = "The pet at your side attacks monsters and makes your sword and hearts stronger." },
 			{ ikona = "Sbirka", nazev = "4 throws, 1 level", popis = "Every throw has a fixed price. Pets now grow from food only." },

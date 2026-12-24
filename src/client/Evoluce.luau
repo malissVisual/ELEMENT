@@ -1,5 +1,5 @@
 --!strict
--- Promena mazlicka do dalsi faze (Baby > Junior > Adult), nejsilnejsi chvile hry (autor 24. 12.: "udelej to
+-- Promena mazlicka do dalsi faze (Baby > Junior > Adult > Max), nejsilnejsi chvile hry (autor 24. 12.: "udelej to
 -- brutalni"). Casova osa je v client/EvoluceKostky (CAS), stejna ve svete i na jevisti okna krmeni:
 --   predzvest   obraz ztmavne, mazlicek se chveje, kostky kolem se zvedaji ze zeme
 --   nabijeni    slozi se kokon v barvach zivlu, energie se stahuje dovnitr, kamera se blizi, ton stoupa
@@ -585,7 +585,8 @@ export type PopisJeviste = {
 	level: number,
 	vyskaPred: number, -- jak velky je mazlicek na jevisti predtim a potom (studu)
 	vyskaPo: number,
-	kamera: CFrame, -- odkud se jeviste diva samo, tam se pohled na konci vrati
+	kamera: CFrame, -- odkud se jeviste diva samo na starou podobu
+	kameraPo: CFrame, -- a na novou: tam se pohled na konci vrati
 	pole: number,
 	vybuch: () -> (), -- nova podoba je poprve videt
 	dopad: () -> (), -- stoji na zemi, cas na jmeno a srovnani
@@ -655,7 +656,7 @@ function Evoluce.naJevisti(p: PopisJeviste): NaJevisti?
 			obraz.stin = if t < CAS.VYBUCH then stary.polomer else novy.polomer
 			if klid then
 				-- Kamera stoji. Od dospeleho jen kousek dal, at se pri letu vejde cely.
-				obraz.kamera = if faze >= 3 then p.kamera * CFrame.new(0, 0.5, 4.5) else p.kamera
+				obraz.kamera = if faze >= 3 then p.kameraPo * CFrame.new(0, 0.5, 4.5) else p.kameraPo
 				return false
 			end
 			local bod, vyskaObrazu, sklon, uhel = zaber(t, stary, novy, faze, plny, false)
@@ -670,7 +671,7 @@ function Evoluce.naJevisti(p: PopisJeviste): NaJevisti?
 					otres = math.max(otres, uder[2] * math.exp(-6 * (t - uder[1])))
 				end
 			end
-			obraz.kamera = p.kamera:Lerp(cil, u) * CFrame.new(otres * math.sin(t * 61), otres * math.sin(t * 73 + 1), 0)
+			obraz.kamera = (if t < CAS.VYBUCH then p.kamera else p.kameraPo):Lerp(cil, u) * CFrame.new(otres * math.sin(t * 61), otres * math.sin(t * 73 + 1), 0)
 			return false
 		end,
 		preskocit = function()

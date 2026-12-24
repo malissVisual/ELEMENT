@@ -180,7 +180,7 @@ end
 
 -- Kamera je u -Z, kde maji tvorove oblicej. Do ctverce se musi vejit
 -- vsech osm rohu obalky, vcetne ocasu a vysokych usi.
--- faze (jen u mazlicka): 1 mlade, 2 junior, 3 dospely. Bez udani junior.
+-- faze (jen u mazlicka): 1 mlade, 2 junior, 3 dospely, 4 Max. Bez udani junior.
 function Obrazky.portret(f: Frame, id: string, vejce: boolean, faze: number?)
 	local klic = if vejce then "egg_" .. id elseif faze and faze ~= StudsPets.JUNIOR then id .. "_" .. faze else id
 	if f:GetAttribute("Icon") == klic then return end

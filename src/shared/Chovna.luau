@@ -171,7 +171,7 @@ local MERITKO_VEJCE = 0.85
 -- Ukaze v chovne, co se v ni deje: rodice (id druhu) sedi na kamenech a divaji se na sebe,
 -- nad hnizdem se vznasi srdce. Kdyz je `vejce`, lezi v hnizde hotove vejce a sviti.
 -- Bez rodicu i vejce je dvorek prazdny. Stary stav se vzdy smaze; vraci model State.
--- `fazeA` a `fazeB` (1 az 3, Druhy.faze) urci podobu a velikost rodice; bez nich je to junior.
+-- `fazeA` a `fazeB` (1 az 4, Druhy.faze) urci podobu a velikost rodice; bez nich je to junior.
 function Chovna.obsadit(model: Model, rodicA: string?, rodicB: string?, vejce: Druhy.Druh?, fazeA: number?, fazeB: number?): Model
 	local stary = model:FindFirstChild("State")
 	if stary then

@@ -349,7 +349,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				m.f.Visible = druh ~= nil
 				if o and druh then
 					local strazce = etapa.strazce and i == #souperi
-					local faze = if strazce then 3 else Druhy.faze(o.level)
+					local faze = if strazce then math.max(3, Druhy.faze(o.level)) else Druhy.faze(o.level)
 					-- Karty soupere drzi u praveho kraje, poradi jde zleva
 					m.f.Position = UDim2.fromOffset(W - 84 - (#souperi - i) * 78, 147)
 					Obrazky.portret(m.portret, o.druh, false, faze)
@@ -557,7 +557,8 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			else Pohyb.nalada("klid", t + strana + i * 1.7)
 		local vypad = if rve >= 0 and rve < 0.85 then math.sin(rve / 0.85 * math.pi) * 0.9 else 0
 		local couvne = if krci >= 0.1 and krci < 0.75 then math.sin((krci - 0.1) / 0.65 * math.pi) * 0.5 else 0
-		local x = 5.2 + (i - 1) * 2.8 + (1 - u) * 9 - vypad + couvne
+		-- Mohutne podoby (kridla, ocasy) si drzi vetsi rozestup, at se tym neslije
+		local x = 5.2 + (i - 1) * math.clamp(h.polomer * 1.8, 2.8, 4.2) + (1 - u) * 9 - vypad + couvne
 		local skok = math.sin(math.clamp((t - od) / 0.5, 0, 1) * math.pi) * 1.2
 		Scenka.hrej(h, CFrame.new(strana * x, 0.1 + skok, (i - 1) * 2.4) * CFrame.Angles(0, strana * 0.85, 0), poza)
 	end

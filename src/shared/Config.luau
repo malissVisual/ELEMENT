@@ -42,9 +42,10 @@ local Config = {
 	TVOROVE = {
 		MAX_LEVEL = 10,
 		MAX_HODIN_OFFLINE = 8, -- dele nez tolik hodin se vydelek nehromadi
-		-- Faze rustu (zadani autora 20. 12.): od ktere urovne je mazlicek mlade, junior a dospely.
+		-- Faze rustu (zadani autora 20. 12.): od ktere urovne je mazlicek mlade, junior, dospely
+		-- a (zadani 24. 12.) nejvyssi podoba Max.
 		-- Fazi pocita Druhy.faze z urovne, do profilu se neuklada. Krizit se smi az od junioru.
-		FAZE = { 1, 4, 7 },
+		FAZE = { 1, 4, 7, 10 },
 	},
 
 	-- Kazdy dalsi ostrov pridava pouze dalsi pozemky.

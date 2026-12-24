@@ -31,11 +31,16 @@ local rgb = Color3.fromRGB
 local POLE = 33 -- zorne pole
 local OKO = Vector3.new(0, 7, -15.5)
 local KAMERA = CFrame.lookAt(OKO, Vector3.new(0, 1.6, -1.8))
+-- Podoba Max je dvakrat vyssi nez dospely: kamera stoji dal a hledi vys, at okno skoro vyplni
+local KAMERA_MAX = CFrame.lookAt(Vector3.new(0, 7.2, -22), Vector3.new(0, 4.2, 0))
+local function zaberFaze(faze: number): CFrame
+	return if faze >= 4 then KAMERA_MAX else KAMERA
+end
 local TANGENS = math.tan(math.rad(POLE / 2))
 -- Junior je na jevisti vzdy stejny, mlade a dospely podle skutecneho pomeru modelu. Meze: mlade musi jit pohladit,
 -- dospely se musi vejit pod horni okraj a pritom byt zretelne vetsi.
 local JUNIOR = 3.5
-local MEZE = { { 1.8, 2.6 }, { JUNIOR, JUNIOR }, { 4.9, 5.2 } }
+local MEZE = { { 1.8, 2.6 }, { JUNIOR, JUNIOR }, { 4.9, 5.2 }, { 8.4, 9 } }
 local BEDNA = Vector3.new(-2.5, 0, -5.2) -- vpravo v obraze, at bedna nezakryva mazlicka
 local VRCH_BEDNY = BEDNA + Vector3.new(0, 1.7, 0)
 local TIHA = 30
@@ -233,13 +238,13 @@ local function postavitTrofej(rodic: Instance): Model
 	return model
 end
 
--- Vysky tri fazi zmerene na modelech tak, jak stoji ve vybehu (StudsPets.krok)
+-- Vysky fazi zmerene na modelech tak, jak stoji ve vybehu (StudsPets.krok)
 local zmereno: { [string]: { number } } = {}
 local function zmerit(id: string): { number }
 	local hotove = zmereno[id]
 	if not hotove then
 		local merene: { number } = {}
-		for f = 1, 3 do
+		for f = 1, #MEZE do
 			local model = StudsPets.create(id, CFrame.identity, StudsPets.krok(f, 0), f)
 			if model then
 				local stred, rozmery = model:GetBoundingBox()
@@ -264,7 +269,8 @@ local KLID: { { any } } = { { "klid", 5 }, { "zvedavy", 2.4 }, { "klid", 4 }, { 
 
 function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): Scena
 	local pohled, kamera = Scenka.pohled(rodic, POLE)
-	kamera.CFrame = KAMERA
+	local zaber = KAMERA -- odkud se kamera diva na tuhle podobu
+	kamera.CFrame = zaber
 	pohled.BackgroundColor3 = rgb(12, 16, 28)
 	Styl.zaoblit(pohled, 14) -- ztmavene pozadi nesmi pretect pres rohy ramecku
 	local svetlo, stiny = pohled.LightColor, pohled.Ambient
@@ -372,21 +378,21 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 
 	-- Bod sveta sceny -> podil jeviste a zpatky
 	local function naObraz(w: Vector3): (number, number, number)
-		local m = KAMERA:PointToObjectSpace(w)
+		local m = zaber:PointToObjectSpace(w)
 		local dal = math.max(0.1, -m.Z) * TANGENS
 		return 0.5 + m.X / (dal * pomer) / 2, 0.5 - m.Y / dal / 2, 1 / (2 * dal)
 	end
 	local function paprsek(x: number, y: number): Vector3
-		return KAMERA:VectorToWorldSpace(Vector3.new((x * 2 - 1) * TANGENS * pomer, (1 - y * 2) * TANGENS, -1))
+		return zaber:VectorToWorldSpace(Vector3.new((x * 2 - 1) * TANGENS * pomer, (1 - y * 2) * TANGENS, -1))
 	end
 	local function naRovine(x: number, y: number, z: number): Vector3
 		local smer = paprsek(x, y)
-		local w = OKO + smer * ((z - OKO.Z) / math.max(smer.Z, 0.05))
+		local w = zaber.Position + smer * ((z - zaber.Position.Z) / math.max(smer.Z, 0.05))
 		return Vector3.new(math.clamp(w.X, -6.5, 6.5), math.clamp(w.Y, 0.45, 7), z)
 	end
 	local function naZemi(x: number, y: number): Vector3
 		local smer = paprsek(x, y)
-		local w = if smer.Y < -0.02 then OKO + smer * (-OKO.Y / smer.Y) else Vector3.new(0, 0, MEZ_ZA)
+		local w = if smer.Y < -0.02 then zaber.Position + smer * (-zaber.Position.Y / smer.Y) else Vector3.new(0, 0, MEZ_ZA)
 		return Vector3.new(math.clamp(w.X, -MEZ_X, MEZ_X), 0, math.clamp(w.Z, MEZ_PRED, MEZ_ZA))
 	end
 
@@ -441,6 +447,8 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			herec.model:Destroy()
 		end
 		vyska = vyskaFaze(druh.id, faze)
+		zaber = zaberFaze(faze)
+		kamera.CFrame = zaber
 		local novy = Scenka.tvor(pohled, druh.id, faze, vyska)
 		herec = novy
 		pos, uhel = Vector3.zero, 0
@@ -750,7 +758,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 		end
 
 		-- Oci sleduji sousto, prst, nebo hrace
-		local kam = prst or OKO
+		local kam = prst or zaber.Position
 		local nejbliz = math.huge
 		for _, k in kusy do
 			if k.stav ~= "zpet" then
@@ -1034,7 +1042,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			local nova = Evoluce.naJevisti({
 				rodic = pohled, druh = druh, pred = pred, level = level,
 				vyskaPred = vyskaFaze(druh.id, fazePred), vyskaPo = vyskaFaze(druh.id, faze),
-				kamera = KAMERA, pole = POLE,
+				kamera = zaber, kameraPo = zaberFaze(faze), pole = POLE,
 				vybuch = vybuch, dopad = dopad,
 			})
 			if not nova then
@@ -1080,7 +1088,6 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 				stin.Size = Vector3.new(p.obraz.stin * 1.5, 0.03, p.obraz.stin * 1.5)
 				if dohrano then
 					promena = nil
-					kamera.CFrame = KAMERA
 					local potom = poPromene
 					poPromene = nil
 					if potom then
@@ -1109,7 +1116,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			skokOd, velkyOd = -10, -10
 			-- Obraz jako na zacatku: kamera, svetlo, bedna i kostky
 			bliziSe = false
-			kamera.CFrame, kamera.FieldOfView = KAMERA, POLE
+			kamera.CFrame, kamera.FieldOfView = zaber, POLE
 			nastavitJeviste(0, 0)
 			oslavaBezi = false
 			for _, sada in { jiskry, kruh } do

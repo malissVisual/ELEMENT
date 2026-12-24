@@ -255,9 +255,10 @@ local function barvyDruhu(druh: Druhy.Druh): (Color3, Color3)
 	return prvni, Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]]
 end
 
--- Cely rust mazlicka od vylihnuti po dospelost, 0 az 1 (tri zastavky: Baby 0, Junior 0.5, Adult 1)
+-- Cely rust mazlicka od vylihnuti po nejvyssi podobu, 0 az 1 (zastavky Baby, Junior, Adult a Max po tretinach)
+local FAZI = #Config.TVOROVE.FAZE
 local function rust(tvor: Tvor): number
-	return math.clamp((Druhy.faze(tvor.level) - 1 + (if Druhy.dalsiFaze(tvor.level) then Druhy.postupFaze(tvor.level, tvor.xp) else 0)) / 2, 0, 1)
+	return math.clamp((Druhy.faze(tvor.level) - 1 + (if Druhy.dalsiFaze(tvor.level) then Druhy.postupFaze(tvor.level, tvor.xp) else 0)) / (FAZI - 1), 0, 1)
 end
 
 -- Kolik XP mazlicek dostal mezi dvema stavy (davka mohla prejit pres nekolik urovni)
@@ -408,8 +409,8 @@ local function postavit()
 	local draha = Styl.ram(detail, "Growth", 26, 44, 212, 12, Styl.INK, 6)
 	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 12, Styl.TYRKYS, 6)
 	local zastavky: { Frame } = {}
-	for i = 1, 3 do
-		local z = Styl.ram(draha, "Stop" .. i, (i - 1) * 106, 6, 22, 22, Styl.KARTA, 6)
+	for i = 1, FAZI do
+		local z = Styl.ram(draha, "Stop" .. i, (i - 1) * 212 / (FAZI - 1), 6, 22, 22, Styl.KARTA, 6)
 		z.AnchorPoint = Vector2.new(0.5, 0.5)
 		z.ZIndex = 2
 		Styl.obtah(z, Styl.INK, 2.5)

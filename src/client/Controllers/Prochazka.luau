@@ -345,20 +345,27 @@ function Prochazka.uplny(model: Model): boolean
 	return true
 end
 
+-- Max ma kridla a ocas az 5,4 studu od stredu. Kridla jsou nad plotem, na odstupy proto staci sirka tela s nohama,
+-- jinak by se dva do nejmensiho vybehu nevesli.
+local POLOMER_NEJVIC = 4.2
+local function polomerChuze(model: Model): number?
+	local p = model:GetAttribute("Polomer")
+	return if typeof(p) == "number" then math.min(p, POLOMER_NEJVIC) else nil
+end
+
 local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number, ted: number, clovek: Vector3?, sousede: { Model }, poradi: number, vidi: boolean)
 	local stav = chuze[model]
 	if not stav and not Prochazka.uplny(model) then
 		return -- zbytek modelu teprve prijde
 	end
 	-- Dospely ma siroka kridla a ocas: drzi se dal od plotu, at nim neprostrci
-	local sirka = model:GetAttribute("Polomer")
-	if typeof(sirka) == "number" then
+	local sirka = polomerChuze(model)
+	if sirka then
 		vybeh = math.max(vybeh - math.max(0, sirka - 1.7), 1)
 	end
 	if not stav or stav.podlaha ~= podlaha then
 		local mistne = podlaha:ToObjectSpace(model:GetPivot())
 		local _, otoceni = mistne:ToOrientation()
-		local polomer = model:GetAttribute("Polomer")
 		local novy: Chuze = {
 			x = math.clamp(mistne.X, -vybeh, vybeh),
 			z = math.clamp(mistne.Z, -vybeh, vybeh),
@@ -368,7 +375,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			ceka = ted + nahoda:NextNumber(0.3, 2.5),
 			krok = nahoda:NextNumber(0, 6),
 			podlaha = podlaha,
-			polomer = if typeof(polomer) == "number" then polomer else POLOMER,
+			polomer = polomerChuze(model) or POLOMER,
 			naposled = ted,
 			cinnost = nil,
 			pozorDo = 0,
