@@ -929,13 +929,13 @@ Místní sestavení, tlačítko **TEST**.
 
 ## T65 Wild Farmland (0.42.0)
 
-1. **Čistý profil:** kamera ukáže slepičí dvorek vlevo a věž v pravém rohu. Nahoře je „Find your first egg“.
+1. **Čistý profil:** kamera ukáže slepičí dvorek vlevo a věž v pravém rohu. V panelu vlevo je úkol „Find your first egg“.
 2. **Hromádky:** kopni, popojdi, kopni. Držení klávesy nestačí. Prázdná hromádka napíše „Just worms! Try another pile.“, vejce je ve druhé nebo třetí.
-3. **Honička:** kohout zakokrhá a hejno běží za hráčem. Ve dvoře u věže je „Safe!“. Třetí klovnutí vrátí vejce do hlíny, další pokus je pomalejší. Vejce donesené k vratům věže se uloží do hnízda.
+3. **Honička:** kohout zakokrhá a hejno běží za hráčem. Ve dvoře u věže je `Safe! They gave up.` a slepice to vzdají. Třetí klovnutí vrátí vejce do hlíny, další pokus je pomalejší. Vejce donesené k vratům věže se uloží do hnízda.
 4. **Věž:** zezadu ke dveřím nevede cesta, dvůr má jeden vchod. Lucerny v noci nepřepalují.
 5. **Překážky:** úrovně 1 až 3 se liší velikostí i rudou, pod některými je bedna.
 6. **Příšery:** TEST → **Monster wave**. Hlína se třese, pak vylezou. Útok je F, levý klik, klepnutí nebo tlačítko s mečem. Parťák kouše sám. Zlato přijde po poslední ráně.
-7. **Bezpečí:** ve dvoře příšery čekají u vchodu a po 14 s se zahrabou. Při otevřeném okně a stavbě neútočí. Po třetí ráně se hráč probudí ve dvoře a o nic nepřijde.
+7. **Bezpečí:** ve dvoře příšery honičku hned vzdají a zahrabou se (`Safe! They gave up.`). Při otevřeném okně a stavbě neútočí, jen čekají, a po 14 s se zahrabou. Po třetí ráně se hráč probudí ve dvoře a o nic nepřijde.
 8. **Vlny samy:** první asi 75 s po prvním mazlíčkovi, jen když je hráč doma a hýbe se.
 9. **Hora:** TEST → **Crystal Mine**. Hora stojí vlevo vzadu naproti věži. Jeskyni otevře parcela 7, potom vozík dává zlato.
 10. **Starý profil:** stavby z pravého rohu se přesunou jinam a nic nezmizí. Telefon: tlačítko s mečem nepřekrývá skok ani dlaždice.
@@ -1001,3 +1001,69 @@ Nahrazuje starší kroky s kulatými tlačítky stavby, s výběrem domova shora
 16. [ ] **Návrat do hry:** rozestavěná budova se za nepřítomnosti dostaví, krystaly, žíly a trénink zůstanou.
 17. [ ] **Blossom a Frost:** vlastní nálada, pyl a ledový prach.
 18. [ ] **Drobnosti:** přeskočení příletu klepnutím i mezerníkem, tlačítko **Map** s prodejem parcel, šipky mezi více výběhy, proměna Baby → Junior v okně krmení.
+
+## T68 Castle by the Sea (0.44.1)
+
+Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostřed nahoře, s krmením po dávkách a s bojem jednoho mazlíčka v aréně. Kroky jsou zatím neodškrtnuté, výsledky patří sem a do [[Deník|Deníku]]. Příprava: kroky 2, 3, 8 a 9 na nové hře, ostatní po TEST → **Full sample island**. Nabídka TEST je jen ve Studiu.
+
+**Svět**
+
+1. [ ] **Kamenná hradba:** obejdi věž zezadu podél břehu. Místo bílého plotu tam stojí kamenná hradba s vežičkami, k moři nižší než u věže. Navazuje na boční zdi i na plot, nikde není díra, kterou by šlo projít nebo prokouknout.
+2. [ ] **Rozkopaná hromada:** postav se mezi dvě hromady nebo překážky a jednou udeř. Popojdi, kam tě pošle `Step, then hit!`, a kopej dál. Výzva zůstane na té rozkopané, dokud ji nedokopeš, teprve potom se nabídne sousední. Když od rozkopané odejdeš z dosahu, nabídne se zase nejbližší.
+3. [ ] **Bezpečný dvůr:** vykopej první vejce a vběhni do dvora u věže. Ukáže se `Safe! They gave up.` a slepice jdou domů. Potom TEST → **Monster wave**, nech se honit a vběhni do dvora: stejná hláška a všechny příšery se hned zahrabou, žádná nečeká u vchodu.
+
+**Hlavní obrazovka**
+
+4. [ ] **TEST zlato:** TEST → **+10k gold, food, gems**. Počitadlo zlata hned stoupne o 10 000, jídlo o 5 000 a gemy o 50. Není potřeba nic otevírat ani čekat.
+5. [ ] **Úkoly vlevo:** dlaždice se svitkem pod zlatem má červené číslo s počtem úkolů.
+   - [ ] Nový úkol se sám vysune jako `New quest!` a po chvíli se schová. Uprostřed nahoře už žádná nápověda není.
+   - [ ] Klepnutí na dlaždici i klávesa **Q** otevře a zavře seznam `Quests`, nejvýš čtyři řádky. Denní úkoly v něm nejsou, mají vlastní nástěnku vpravo.
+   - [ ] Klepni na druhý řádek (`Tap a quest to follow it`). Přesune se nahoru se zlatým okrajem a šipky na zemi vedou k němu.
+   - [ ] Splň sledovaný úkol: `Quest done!`, přeškrtnutý název, `Done!`, zelená fajfka a konfety. Oslava proběhne jednou a potom přijde další úkol.
+6. [ ] **Klávesy:** na klávesnici mají štítek jen vybraná tlačítka.
+   - [ ] **B** otevře stavění, **P** otevře a zavře mazlíčky, **Q** úkoly. Při psaní do chatu nedělají nic.
+   - [ ] Při pokládání stavby **R** otočí, **Enter** potvrdí a **Q** zruší. Úkoly se přitom neotevřou.
+   - [ ] U příšer **F** útočí, štítek je na tlačítku `Attack`.
+   - [ ] Po přepnutí na dotyk (simulovaný telefon) všechny štítky zmizí, po návratu ke klávesnici se vrátí.
+
+**Stavění a zeleň**
+
+7. [ ] **Mezera mezi stavbami:** táhni novou stavbu těsně k jiné.
+   - [ ] Náhled sám uskočí na nejbližší volné místo, nejvýš o 3 study. Mezi stavbami zůstane aspoň 1 stud, u staré ruiny aspoň 2, ploty ani zdi se neprolínají.
+   - [ ] Kde blízko volné místo není a chybí jen mezera, je náhled červený s hláškou `Too close to another building. Leave a small gap.` Hlouběji v jiné stavbě píše `Something already stands here.`, na ruině `Old ruins stand here. Clear and rebuild them first.`
+   - [ ] Stavby, které stály těsně vedle sebe už dřív, zůstanou na místě a jdou otočit i vylepšit jako předtím.
+8. [ ] **Keře pod stavbou:** při pokládání přejeď náhledem přes zarostlé místo. Keře a tráva pod ním zmizí a za ním se vrací. Po zrušení (**Q**) jsou všechny zpátky, po postavení pod budovou žádný netrčí.
+9. [ ] **Drobnější zeleň:** stromy, keře a kameny jsou z menších kostek ve více odstínech, koruny jsou zakulacené a nic nevisí ve vzduchu.
+   - [ ] Slabé zařízení: v nabídce Robloxu dej ručně grafiku na 1 a začni novou hru, ať je ostrov celý zarostlý. V konzoli klienta spočítej díly: `local n = 0 for _, d in workspace.Overgrowth:GetDescendants() do if d:IsA("BasePart") then n += 1 end end print(n)`. Smí jich být nejvýš 280.
+   - [ ] Totéž na nejvyšší grafice: zapiš počet a FPS. Trsy jsou na stejných místech a sekání **C** funguje na obou.
+
+**Mazlíčci**
+
+10. [ ] **Krmení na 4 hody:** Pets → mazlíček → `Feed`.
+    - [ ] Vpravo jsou čtyři dílky a `Throw 1 of 4`. Na tlačítku `Throw` je cena hodu, na úrovni 1 je to `-5`, na úrovni 2 `-20`. Každý hod odečte přesně ji a vyplní jeden dílek.
+    - [ ] Čtvrtý hod vždy zvedne úroveň. Projdi aspoň dvě celé úrovně klepáním a jednu držením. Držení hranici úrovně nepřeskočí, další hod přijde až po `LEVEL N!`.
+    - [ ] Vyházej jídlo, až na celý hod nestačí. Vpravo stojí `Need N food`, na jevišti `N more food for a throw. Harvest your farm!` a N souhlasí s tím, co do ceny hodu chybí. Nic se neodečte.
+    - [ ] Tlačítko se změní na `Go to Farm` a otevře okno farmy. Bez jediné farmy je to `Build a farm` a otevře stavění.
+11. [ ] **Mazlíček u hráče:** vezmi mazlíčka s sebou a pusť TEST → **Monster wave**.
+    - [ ] Než ho vezmeš, je u něj napsáno, k čemu na mapě je. Hráč to pochopí bez vysvětlování.
+    - [ ] Mazlíček sám útočí na příšery v okolí. S ním má rána mečem vyšší číslo než bez něj a starší mazlíček přidá i srdce. Když ho pošleš domů, výhody zmizí.
+    - [ ] Chození, hlazení, přání, úklid ani boj nepřidají žádné XP. Zapiš XP před a po pěti minutách, změní ho jen jídlo.
+    - [ ] TEST → **Pet makes a wish**, opakuj, dokud neuvidíš všechny druhy. Nikde není `Run with me!`, z každého přání je jasné, co udělat, a jde splnit. O svačinu si mazlíček neřekne, když na ni není jídlo.
+12. [ ] **Tým v aréně:** sestav tým a začni souboj.
+    - [ ] Do týmu jdou nejvýš tři různí mazlíčci a hráč určí jejich pořadí. Výběr vydrží zavření okna i návrat do hry.
+    - [ ] Bojuje vždy jen jeden. Když padne, nastoupí další v pořadí a soupeři zůstanou životy, na kterých byl. Prohra přijde až po pádu posledního.
+    - [ ] Silný mazlíček může vyhrát celý souboj sám, ostatní nenastoupí. Odměna přijde jednou.
+    - [ ] S jediným mazlíčkem jde souboj normálně začít i dohrát, hra nečeká na tři.
+    - [ ] Tým a mazlíček u hráče se neovlivňují: kdo padl v aréně, na mapě dál chodí a pomáhá.
+
+**Uložení, dva hráči a telefon**
+
+13. [ ] **Starý profil:** na testovací hře načti kopii profilu uloženého ve verzi 0.44.0 nebo starší. Před načtením a po něm zapiš a porovnej:
+    - [ ] zlato, jídlo a gemy (zlato smí být vyšší jen o výdělek za nepřítomnost),
+    - [ ] každého mazlíčka: druh, úroveň, XP a trénink,
+    - [ ] stavby: počet, úroveň, místo a otočení, i ty těsně vedle sebe,
+    - [ ] postup v příběhu, koruny, krystaly a mazlíčka, který chodí s hráčem.
+    - [ ] Profil bez týmu dostane použitelný tým a může hned do arény. Mazlíček s rozdělaným XP o nic nepřijde, do nejbližší úrovně mu stačí nejvýš 4 hody a poslední může být levnější. Druhé načtení už nic nezmění.
+14. [ ] **Dva hráči:** druhý hráč vidí hradbu, cizího mazlíčka i jeho útoky na příšery. Každý má vlastní úkoly, tým i keře pod svým náhledem. Dva souboje týmů naráz se nepletou a odchod jednoho hráče uprostřed boje druhému nic nepokazí.
+15. [ ] **Telefon:** simulovaný iPhone 16 na šířku, potom skutečný telefon. Projdi panel úkolů, krmení, kartu mazlíčka, výběr týmu, střídání v aréně a srdce nad tlačítkem útoku. Texty se vejdou, nic se nepřekrývá, tlačítka mají aspoň 44 × 44 px a otevřený seznam úkolů nezakrývá joystick ani skok.
+16. [ ] **Konzole:** po celém průchodu žádná nová chyba skriptu hry.
