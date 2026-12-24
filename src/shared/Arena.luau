@@ -19,7 +19,7 @@ Arena.BOJOVNIK = {
 	CFrame.new(3.2, 0.37, 0) * CFrame.Angles(0, math.pi / 2, 0),
 	CFrame.new(-3.2, 0.37, 0) * CFrame.Angles(0, -math.pi / 2, 0),
 }
--- Podoby jsou ruzne velke (mlade 1,4 studu, boss skoro 5). Arena.postavitBojovnika proto kazdou posune po jeji
+-- Podoby jsou ruzne velke (mlade asi 1 stud, kral pres 5). Arena.postavitBojovnika proto kazdou posune po jeji
 -- ose tak, aby mela nos NOS od stredu: mali stoji bliz u sebe, velci si nelezou do tela.
 Arena.NOS = 1.5
 Arena.NEJDAL = 6.3 -- dal od stredu podoba nestoji, za ni uz je kamenny stupen pro divaky

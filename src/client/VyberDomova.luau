@@ -53,10 +53,6 @@ local SIRKA, VYSKA = 648, 80 -- lista dole (body navrhu)
 local TECEK = 6 -- vic habitatu ukaze cislo
 local KLAVESY = "HomePicker"
 
--- Velikost mazlicka ve vybehu podle urovne: stejna cisla ma Tvorove.krokVzhledu na serveru
-local MERITKA_VZHLEDU = { 0.12, 0.16, 0.2 }
-local RUST_VE_FAZI = 0.03
-
 type Okno = {
 	lista: Frame,
 	mera: UIScale,
@@ -126,9 +122,10 @@ local function mistoNaPodlaze(m: Moznost): Vector3
 	return (m.misto * CFrame.new(m.spot.X, PODLAHA, m.spot.Z)).Position
 end
 
+-- Velikost jako ve vybehu (na serveru Tvorove.krokVzhledu)
 local function krokVzhledu(level: number): (number, number)
 	local faze = Druhy.faze(level)
-	return MERITKA_VZHLEDU[faze] * (1 + (level - Config.TVOROVE.FAZE[faze]) * RUST_VE_FAZI), faze
+	return StudsPets.krok(faze, level - Config.TVOROVE.FAZE[faze]), faze
 end
 
 local function jenNaPohled(dil: BasePart)

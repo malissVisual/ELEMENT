@@ -405,56 +405,94 @@ local modely: { [string]: { { string | number } } } = {
 	},
 }
 
--- Dily, ktere ma navic jen dospely (faze 3): rohy, hrbetni hreben, druhy ocas, kvet. Stejna mrizka jako
--- modely. Jmeno urcuje, s cim se dil hybe (client/PohybMazlicka): Horn, Crest, Petal a Fang s hlavou,
--- Tail s ocasem, Spine, Shell, Leaf a Flame stoji s telem.
+-- Dily, ktere ma navic jen dospely (faze 3): rohy, plamen, ploutev, strom na krunyri, parohy, druhy ocas.
+-- Stejna mrizka jako modely. Jmeno urcuje, s cim se dil hybe (client/PohybMazlicka): Horn, Crest, Petal a Fang
+-- s hlavou, Tail s ocasem, Wing s kridlem, Spine, Shell, Leaf, Ruff a Flame stoji s telem. Flame a Bolt sviti.
 local dospeli: { [string]: { { string | number } } } = {
 	["ohnivy"] = {
-		{"Horn", 0xFFF1CF, -2.2, 11.07, -1.44, 0.9, 1.9, 0.9},
-		{"Horn", 0xFFFEF3, -2.2, 12.97, -1.2, 0.6, 1.1, 0.6},
-		{"Horn", 0xFFF1CF, 2.2, 11.07, -1.44, 0.9, 1.9, 0.9},
-		{"Horn", 0xFFFEF3, 2.2, 12.97, -1.2, 0.6, 1.1, 0.6},
-		{"Spine", 0xEA3825, 0, 7.15, 3.1, 1, 1.3, 1.2},
-		{"Spine", 0xFF7131, 0, 7.15, 4.7, 1, 0.9, 1},
-		{"Tail", 0xFFE066, 0, 7.88, 9.5, 1, 1.2, 1},
+		{"Horn", 0xFFF1CF, -2.2, 11.07, -1.44, 1.1, 2.1, 1.1},
+		{"Horn", 0xFFFEF3, -2.2, 13.17, -1.1, 0.7, 1.5, 0.7},
+		{"Horn", 0xFFF1CF, 2.2, 11.07, -1.44, 1.1, 2.1, 1.1},
+		{"Horn", 0xFFFEF3, 2.2, 13.17, -1.1, 0.7, 1.5, 0.7},
+		{"Spine", 0xEA3825, 0, 7.15, 2.9, 1.5, 1.7, 1.7},
+		{"Flame", 0xFFB733, 0, 8.85, 3.1, 0.9, 1.3, 1},
+		{"Spine", 0xFF7131, 0, 7.15, 4.8, 1.3, 1.2, 1.3},
+		{"Flame", 0xFFE066, 0, 8.35, 4.9, 0.7, 0.9, 0.7},
+		{"Tail", 0xFF7131, -1.05, 5.4, 9.5, 0.8, 1.5, 1.2},
+		{"Tail", 0xFF7131, 1.05, 5.4, 9.5, 0.8, 1.5, 1.2},
+		{"Tail", 0xFFE066, 0, 7.88, 9.5, 1, 1.5, 1},
+		{"Wing", 0xFFB733, -7.95, 8.4, 3.9, 0.8, 3, 1.4},
+		{"Wing", 0xFFB733, 7.95, 8.4, 3.9, 0.8, 3, 1.4},
 	},
 	["vodni"] = {
-		{"Spine", 0x377BCD, 0, 7.15, 3.4, 0.9, 2.2, 2.4},
-		{"Spine", 0x58ECD5, 0, 9.35, 3.9, 0.7, 1.1, 1.3},
-		{"Crest", 0x58ECD5, 0, 11.07, -1.3, 1, 1.5, 2.4},
+		{"Spine", 0x377BCD, 0, 7.15, 3.2, 0.9, 3.4, 3.6},
+		{"Spine", 0x46B6F1, 0, 10.55, 3.9, 0.75, 2.2, 2.4},
+		{"Spine", 0x58ECD5, 0, 12.75, 4.5, 0.6, 1.5, 1.3},
+		{"Crest", 0x46B6F1, 0, 11.07, -1.3, 1.1, 1.4, 3},
+		{"Crest", 0x58ECD5, 0, 12.47, -0.6, 0.9, 1, 1.8},
+		{"Wing", 0x46B6F1, -5.1, 2.5, 1.3, 1.2, 2.2, 3},
+		{"Wing", 0x58ECD5, -6.1, 3, 2.2, 0.9, 1.8, 2},
+		{"Wing", 0x46B6F1, 5.1, 2.5, 1.3, 1.2, 2.2, 3},
+		{"Wing", 0x58ECD5, 6.1, 3, 2.2, 0.9, 1.8, 2},
 	},
 	["zemni"] = {
 		{"Horn", 0x518E47, 0, 9.01, -3.74, 1.6, 1.1, 1.6},
 		{"Horn", 0x98DE57, 0, 10.11, -3.74, 0.9, 0.7, 0.9},
-		{"Leaf", 0xFF85A0, 0, 10.25, 5.1, 1.5, 1, 1.5},
-		{"Leaf", 0xFFE066, 0, 11.25, 5.1, 0.8, 0.5, 0.8},
-		{"Shell", 0x98DE57, 0, 7.2, 6.75, 3.1, 1.97, 1.85},
+		-- Na krunyri vyrostl strom
+		{"Leaf", 0x865334, 0, 10.25, 3, 1.3, 2.7, 1.3},
+		{"Leaf", 0x3F8F34, 0, 12.8, 3, 5.4, 1.5, 4.8},
+		{"Leaf", 0x6EC13D, 0, 14.3, 3, 3.8, 1.3, 3.4},
+		{"Leaf", 0xA0E748, 0, 15.6, 3, 1.9, 0.8, 1.7},
+		{"Leaf", 0xFF85A0, 1.7, 13.7, 0.75, 0.9, 0.9, 0.7},
+		{"Leaf", 0xFF85A0, -1.9, 13.2, 0.7, 0.8, 0.8, 0.7},
+		{"Shell", 0xEFB765, -4.3, 5.9, -0.9, 1.5, 1.5, 1.6},
+		{"Shell", 0xEFB765, 4.3, 5.9, -0.9, 1.5, 1.5, 1.6},
+		{"Shell", 0xEFB765, -4.3, 5.9, 6.6, 1.5, 1.5, 1.6},
+		{"Shell", 0xEFB765, 4.3, 5.9, 6.6, 1.5, 1.5, 1.6},
 	},
 	["vzdusny"] = {
 		{"Tail", 0x729ADF, 0, 3.2, 6.2, 3.2, 1.2, 2.6},
-		{"Tail", 0xFFFEF3, -1.5, 3.5, 8.3, 1.2, 0.9, 2.2},
-		{"Tail", 0xFFFEF3, 1.5, 3.5, 8.3, 1.2, 0.9, 2.2},
-		{"Tail", 0x5269C5, 0, 3.7, 8.7, 1.2, 0.9, 2.6},
-		{"Crest", 0x84CDEF, 0, 12.19, -0.4, 1.4, 1.2, 2},
+		{"Tail", 0xFFFEF3, -1.7, 3.5, 8.3, 1.3, 0.9, 2.6},
+		{"Tail", 0xFFFEF3, 1.7, 3.5, 8.3, 1.3, 0.9, 2.6},
+		{"Tail", 0x5269C5, 0, 3.7, 8.9, 1.4, 0.9, 3.4},
+		{"Crest", 0x84CDEF, 0, 12.19, -0.4, 1.5, 1.5, 2.2},
+		{"Crest", 0x5269C5, 0, 13.69, 0.3, 0.9, 1.1, 1.2},
+		{"Ruff", 0xFFFEF3, -2.7, 4.7, -2.7, 2, 1.7, 1.5},
+		{"Ruff", 0xFFFEF3, 2.7, 4.7, -2.7, 2, 1.7, 1.5},
+		{"Wing", 0xFFFEF3, -7.9, 8.2, 4, 0.9, 3.2, 1.5},
+		{"Wing", 0xFFFEF3, 7.9, 8.2, 4, 0.9, 3.2, 1.5},
 	},
 	["para"] = {
 		{"Tail", 0x895DD2, 2.15, 2.44, 6.21, 3.1, 2.82, 3.31},
 		{"Tail", 0xAE8FE9, 4.34, 3.53, 7.1, 2.37, 4.4, 2.29},
 		{"Tail", 0xF4CCF5, 4.43, 7.3, 7.06, 3.43, 2.8, 3.17},
 		{"Tail", 0xFFFEF3, 4.95, 10.1, 7.06, 2.38, 1.23, 2.2},
+		{"Crest", 0xFCD7F7, 0, 11.07, -1, 2.3, 1.2, 2.2},
+		{"Crest", 0xFFFEF3, 0.4, 12.27, -0.8, 1.3, 0.9, 1.3},
+		{"Ruff", 0xFFFEF3, 0, 4.4, -3.3, 3.4, 1.7, 1.2},
+		{"Spine", 0xFCD7F7, 0, 7.15, 3.5, 2.6, 1.1, 2.4},
 	},
 	["lava"] = {
-		{"Shell", 0x463345, -5, 6.4, 2.53, 1.2, 1.2, 1.8},
-		{"Shell", 0xFF5E13, -5.8, 6.7, 2.53, 0.7, 0.7, 1},
-		{"Shell", 0x463345, 5, 6.4, 2.53, 1.2, 1.2, 1.8},
-		{"Shell", 0xFF5E13, 5.8, 6.7, 2.53, 0.7, 0.7, 1},
-		{"Flame", 0xFFE066, -0.6, 12.65, 2.4, 0.9, 1, 0.9},
+		{"Horn", 0x463345, -2.7, 8.4, -2.4, 1.6, 2, 1.6},
+		{"Horn", 0xFFB733, -3, 10.4, -2.4, 1, 1.6, 1},
+		{"Horn", 0x463345, 2.7, 8.4, -2.4, 1.6, 2, 1.6},
+		{"Horn", 0xFFB733, 3, 10.4, -2.4, 1, 1.6, 1},
+		{"Shell", 0x463345, -4.6, 7.4, 2.53, 1.8, 1.6, 2},
+		{"Flame", 0xFF8A1C, -4.9, 9, 2.53, 1, 1.1, 1.1},
+		{"Shell", 0x463345, 4.6, 7.4, 2.53, 1.8, 1.6, 2},
+		{"Flame", 0xFF8A1C, 4.9, 9, 2.53, 1, 1.1, 1.1},
+		{"Flame", 0xFFE066, -0.7, 12.65, 2.3, 0.9, 1.2, 0.9},
+		{"Flame", 0xFFE066, 0.3, 14.19, 2.85, 0.8, 1, 0.8},
 	},
 	["blesk"] = {
-		{"Tail", 0x433378, 0, 2.6, 6.2, 1.6, 1.6, 1.8},
-		{"Tail", 0xFFCF43, 0.8, 3.6, 7.6, 1.5, 1.5, 1.6},
-		{"Tail", 0xFFCF43, -0.4, 4.9, 8.5, 1.8, 1.2, 1.4},
-		{"Tail", 0xFFEB5A, -1.2, 5.9, 8.9, 1.3, 1.9, 1.2},
+		{"Tail", 0x433378, 0, 2.6, 6.2, 1.8, 1.8, 1.8},
+		{"Tail", 0xFFCF43, 0.8, 3.8, 7.6, 1.8, 1.7, 1.8},
+		{"Tail", 0xFFCF43, -0.5, 5.3, 8.5, 2.4, 1.3, 1.6},
+		{"Tail", 0xFFEB5A, -1.4, 6.4, 8.9, 1.5, 2.4, 1.4},
+		{"Bolt", 0xFFEB5A, -0.9, 14.74, -1.4, 0.8, 1.2, 1.2},
+		{"Spine", 0xFCA620, 0.3, 7.15, 3.2, 1.3, 1.7, 1.5},
+		{"Spine", 0xFFEB5A, -0.3, 8.7, 3.5, 1.7, 0.8, 1.2},
+		{"Spine", 0xFCA620, 0, 7.15, 4.9, 1.1, 1.1, 1.1},
 	},
 	["priroda"] = {
 		{"Petal", 0xFFD34D, -2.08, 9.5, -5.19, 1.42, 1.39, 0.83},
@@ -464,33 +502,95 @@ local dospeli: { [string]: { { string | number } } } = {
 		{"Pollen", 0xF96086, -3.23, 9.5, -5.5, 1.33, 1.48, 0.8},
 		{"Tail", 0xF96086, 0, 6.4, 5.9, 2.6, 2.2, 1},
 		{"Tail", 0xFFB733, 0, 7, 6.5, 1.1, 1, 0.4},
+		-- Kvetouci parohy
+		{"Horn", 0x8A5A38, -3.95, 9.4, -0.9, 0.9, 4, 0.9},
+		{"Horn", 0x8A5A38, -5.1, 11.6, -0.9, 1.6, 0.8, 0.8},
+		{"Horn", 0xA87246, -5.6, 12.2, -0.9, 0.7, 2.3, 0.7},
+		{"Petal", 0xFF85A0, -5.6, 14.4, -0.9, 1.2, 0.8, 1.2},
+		{"Horn", 0x8A5A38, 3.95, 9.4, -0.9, 0.9, 4, 0.9},
+		{"Horn", 0x8A5A38, 5.1, 11.6, -0.9, 1.6, 0.8, 0.8},
+		{"Horn", 0xA87246, 5.6, 12.2, -0.9, 0.7, 2.3, 0.7},
+		{"Petal", 0xFF85A0, 5.6, 14.4, -0.9, 1.2, 0.8, 1.2},
 	},
 	["led"] = {
-		{"Spine", 0x8EDBFF, 0, 7.15, 2.7, 1.2, 2.2, 1.4},
-		{"Spine", 0x55B6F4, 0, 7.15, 4.3, 1, 1.4, 1.2},
-		{"Fang", 0xFFFEF3, -1.2, 2.3, -6.5, 0.5, 1, 0.5},
-		{"Fang", 0xFFFEF3, 1.2, 2.3, -6.5, 0.5, 1, 0.5},
+		{"Spine", 0x8EDBFF, 0, 7.15, 2.7, 1.5, 3.6, 1.5},
+		{"Spine", 0x55B6F4, 0, 7.15, 4.4, 1.3, 2.3, 1.3},
+		{"Spine", 0x55B6F4, -2.1, 6.9, 3.1, 1.2, 2.2, 1.3},
+		{"Spine", 0x55B6F4, 2.1, 6.9, 3.1, 1.2, 2.2, 1.3},
+		{"Fang", 0xFFFEF3, -1.25, 1.6, -6.5, 0.65, 1.7, 0.6},
+		{"Fang", 0xFFFEF3, 1.25, 1.6, -6.5, 0.65, 1.7, 0.6},
+		{"Crystal", 0xD1FAFF, 0, 12.25, -2.16, 0.7, 1.1, 0.9},
+		{"Wing", 0xD1FAFF, -6.8, 1.6, -2.6, 0.9, 1, 2.2},
+		{"Wing", 0xD1FAFF, 6.8, 1.6, -2.6, 0.9, 1, 2.2},
 	},
 	["pisek"] = {
-		{"Spine", 0x8D4833, 0, 7.15, 3, 1, 1.5, 1.4},
-		{"Spine", 0xAC5229, 0, 7.15, 4.6, 1, 1, 1.2},
-		{"Horn", 0x7CCBDD, 0, 10.56, -1.44, 1.1, 1.2, 1.1},
+		{"Spine", 0x8D4833, 0, 7.15, 2.9, 1.6, 2, 1.6},
+		{"Spine", 0xFFE29C, 0, 9.15, 3.1, 0.9, 0.9, 1},
+		{"Spine", 0xAC5229, 0, 7.15, 4.7, 1.3, 1.3, 1.3},
+		{"Horn", 0x7CCBDD, 0, 10.56, -1.44, 1.3, 1.6, 1.3},
+		{"Horn", 0xB9EEF6, 0, 12.16, -1.44, 0.7, 0.8, 0.7},
+		-- Zlaty obojek s tyrkysem
+		{"Ruff", 0xF2B632, 0, 4.6, -3.2, 5.4, 0.9, 0.9},
+		{"Ruff", 0x7CCBDD, 0, 3.9, -3.5, 1.2, 1.3, 0.8},
 	},
 }
 
--- Tri faze rustu (zadani autora 20. 12.): 1 mlade, 2 junior (model z tabulky beze zmeny), 3 dospely.
--- Mlade ma mensi telo pod stejne velkou hlavou, vetsi oci, kratsi usi a ocas a z ozdob jen pahyly.
--- Dospely ma vetsi telo, kridla, hreben a znak zivlu a k tomu dily z tabulky dospeli.
--- Celkovou velikost (krok) urcuje ten, kdo model stavi.
+-- Cupynka mladete na temeni: prvni nabeh zivlu, ze ktereho pozdeji vyroste hreben, rohy nebo strom.
+-- Radek: barva, stred X, spodek Y nad temenem, stred Z od stredu temene, sirka, vyska, hloubka.
+local cupynky: { [string]: { { number } } } = {
+	ohnivy = { { 0xEA3825, 0, 0, 0, 1.7, 1.2, 1.6 }, { 0xFFB733, 0.15, 1.2, 0, 0.95, 1.1, 0.95 } },
+	vodni = { { 0x46B6F1, 0, 0, 0, 1.3, 1.1, 1.6 }, { 0x89FFF1, 0, 1.1, 0.35, 0.85, 0.8, 0.9 } },
+	zemni = { { 0x518E47, 0, 0, 0, 0.6, 1.2, 0.6 }, { 0x98DE57, -0.95, 1.1, 0, 1.6, 0.5, 1.1 }, { 0xA0E748, 0.95, 1.15, 0, 1.6, 0.5, 1.1 } },
+	vzdusny = { { 0xFFFEF3, 0, 0, 0, 1.4, 1, 1.7 }, { 0x84CDEF, 0.2, 1, 0.4, 0.9, 0.9, 1 } },
+	para = { { 0xFCD7F7, -0.2, 0, 0, 2, 0.95, 1.6 }, { 0xFFFEF3, 0.35, 0.95, 0, 1.2, 0.8, 1.1 } },
+	lava = { { 0x463345, 0, 0, 0, 2, 0.8, 1.7 }, { 0xFFB733, 0, 0.8, 0, 1, 1.1, 1 } },
+	blesk = { { 0xFF8A17, 0.35, 0, 0, 1, 0.95, 1.1 }, { 0xFF8A17, 0, 0.95, 0, 1.8, 0.55, 1.1 }, { 0xFFB733, -0.45, 1.5, 0, 0.9, 0.95, 1.1 } },
+	priroda = { { 0x6EC13D, 0, 0, 0, 0.6, 0.8, 0.6 }, { 0xF96086, 0, 0.8, 0, 1.5, 0.9, 1.5 }, { 0xFFB733, 0, 1.7, 0, 0.7, 0.35, 0.7 } },
+	led = { { 0x8EDBFF, 0, 0, 0, 0.95, 1.8, 1 }, { 0x55B6F4, -0.9, 0, 0, 0.8, 1.05, 0.9 }, { 0x55B6F4, 0.9, 0, 0, 0.8, 1.05, 0.9 } },
+	pisek = { { 0xBD652D, 0, 0, 0, 1.6, 0.8, 1.6 }, { 0xFFE29C, 0.25, 0.8, 0, 0.95, 0.8, 0.95 } },
+}
+
+-- Vzor na hrbete a bocich. pruhy = pasy pres hrbet, skvrny = ctverecky na bocich a na hrbete.
+-- na = dil, na kterem vzor je (jmeno a kolikaty v tabulce), u obou krunyru je trup schovany.
+type Vzor = { jak: string, rgb: number, na: string }
+local vzory: { [string]: Vzor } = {
+	ohnivy = { jak = "pruhy", rgb = 0xC63826, na = "Body" },
+	vodni = { jak = "skvrny", rgb = 0x449FED, na = "Body" },
+	zemni = { jak = "skvrny", rgb = 0x3E9A62, na = "Shell" },
+	vzdusny = { jak = "skvrny", rgb = 0xD9F3FF, na = "Body" },
+	para = { jak = "skvrny", rgb = 0xC9A5F5, na = "Body" },
+	lava = { jak = "skvrny", rgb = 0xFF8A1C, na = "Shell" },
+	blesk = { jak = "pruhy", rgb = 0xFFCF43, na = "Body" },
+	priroda = { jak = "skvrny", rgb = 0xB3F25A, na = "Body" },
+	led = { jak = "skvrny", rgb = 0xE8FBFF, na = "Body" },
+	pisek = { jak = "pruhy", rgb = 0xAC5229, na = "Body" },
+}
+
+-- Tri faze rustu (autor 24. 12.: baby malicke a roztomile, junior o dost vetsi, dospely jeste o vic).
+-- 1 mlade: velka hlava a oci nizko na tvari, baculate telicko, kratke nozky, pahyly kridel, cupynka
+-- 2 junior: model z tabulky a k nemu drobne detaily
+-- 3 dospely: vysoke silne nohy, mohutna hrud, zvednuta mensi hlava, prisne oboci a znaky zivlu z tabulky dospeli
 StudsPets.MLADE = 1
 StudsPets.JUNIOR = 2
 StudsPets.DOSPELY = 3
+
+-- JEDINE misto s velikosti mazlicku: jeden dil mrizky ve studech podle faze.
+StudsPets.KROK = { 0.095, 0.16, 0.21 } -- ve vybehu, v hnizde a v arene (vyska asi 1,1 / 2,2 / 3,7 studu)
+StudsPets.KROK_U_HRACE = { 0.085, 0.13, 0.165 } -- partak: dospely sahne postave pod krk a nezakryje kameru
+StudsPets.KROK_V_BUDOVE = { 0.1, 0.15, 0.185 } -- rodice na dvorku chovny a mazlicek v doju: dva dospeli se tam musi vejit
+StudsPets.KROK_NA_RAMENI = { 0.07, 0.065, 0.055 }
+StudsPets.RUST_VE_FAZI = 0.03 -- uvnitr faze mazlicek roste jen mirne, skok je az mezi fazemi
+
+-- Velikost ve vybehu. urovniVeFazi = kolik urovni uz od zacatku faze ma.
+function StudsPets.krok(faze: number, urovniVeFazi: number): number
+	return StudsPets.KROK[faze] * (1 + urovniVeFazi * StudsPets.RUST_VE_FAZI)
+end
 
 type Dil = { jmeno: string, rgb: number, x: number, y: number, z: number, sx: number, sy: number, sz: number }
 
 -- Dily, ktere patri k hlave. Vsechno ostatni je telo (meni velikost s telem).
 local HLAVA: { [string]: boolean } = {
-	Head = true, Crown = true, Eye = true, Iris = true, Shine = true, Blush = true, Smile = true,
+	Head = true, Crown = true, Stud = true, Eye = true, Iris = true, Shine = true, Blush = true, Smile = true,
 	Snout = true, Nose = true, Mark = true, Mask = true, Beak = true, Fang = true, Whisker = true,
 	Brow = true, Ear = true, Crest = true, Petal = true, Pollen = true, Bolt = true, Crystal = true, Horn = true,
 }
@@ -499,10 +599,29 @@ local BEZ_U_MLADETE: { [string]: boolean } = {
 	Crest = true, Mark = true, Crystal = true, Flame = true, Bolt = true, Fang = true,
 	Brow = true, Petal = true, Pollen = true, Ruff = true,
 }
--- Parove ozdoby: mlade z nich ma na kazde strane jen zmenseny prvni dil (pahyl)
-local PAHYLY = { "Wing", "Claw", "Leaf" }
-local TELO_MLADETE = 0.8
-local TELO_DOSPELEHO = 1.08
+local SVITI: { [string]: boolean } = { Flame = true, Bolt = true, Glow = true }
+
+-- Nejvic dilu modelu podle faze. Detaily se pridavaji od nejdulezitejsich a na hranici prestanou.
+local NEJVIC_DILU = { 50, 65, 80 }
+
+-- Jak faze meni postavu z tabulky. Trup se meri od sve spodni predni hrany, hlava od sveho spodku.
+type Postava = {
+	trup: Vector3, -- kolikrat sirsi, vyssi a delsi
+	spodek: number, -- jak vysoko je bricho (jen kdo ma tlapky)
+	predek: number, -- kde trup vpredu zacina
+	tlapky: Vector3,
+	hlava: number, -- velikost hlavy
+	hlavaY: { number }, -- spodek hlavy = [1] + [2] * puvodni
+	hlavaZ: { number },
+}
+local MALA: Postava = {
+	trup = Vector3.new(0.86, 0.62, 0.68), spodek = 0.75, predek = -1.9, tlapky = Vector3.new(0.88, 0.55, 0.72),
+	hlava = 1, hlavaY = { 0.7, 0.52 }, hlavaZ = { -0.62, 0.6 },
+}
+local VELKA: Postava = {
+	trup = Vector3.new(1.2, 1.12, 1.12), spodek = 2.5, predek = -3, tlapky = Vector3.new(1.32, 1.42, 1.2),
+	hlava = 0.95, hlavaY = { 0.6, 1.5 }, hlavaZ = { -1, 1 },
+}
 
 local function nacist(radky: { { string | number } }): { Dil }
 	local dily: { Dil } = {}
@@ -514,6 +633,26 @@ local function nacist(radky: { { string | number } }): { Dil }
 		})
 	end
 	return dily
+end
+
+local function prvni(dily: { Dil }, jmeno: string): Dil?
+	for _, d in dily do
+		if d.jmeno == jmeno then
+			return d
+		end
+	end
+	return nil
+end
+
+-- Odstin barvy: k > 0 svetlejsi, k < 0 tmavsi (0 az 1)
+local function odstin(rgb: number, k: number): number
+	local kam = if k > 0 then 255 else 0
+	local vysledek = 0
+	for _, rad in { 65536, 256, 1 } do
+		local slozka = math.floor(rgb / rad) % 256
+		vysledek += math.floor(slozka + (kam - slozka) * math.abs(k) + 0.5) * rad
+	end
+	return vysledek
 end
 
 -- Zmeni velikost dilu kolem kotvy (y dilu je jeho spodek, kotva je bod v prostoru)
@@ -528,20 +667,20 @@ local function zvetsit(d: Dil, ax: number, ay: number, az: number, fx: number, f
 end
 
 -- Parova ozdoba: kazda strana roste od sveho prvniho dilu (vnitrni spodni hrana, u usi stred spodku).
--- jenPrvni = ostatni dily strany zmizi.
-local function poStranach(dily: { Dil }, jmeno: string, f: number, jenPrvni: boolean)
+-- nejvic = kolik dilu na kazde strane zustane.
+local function poStranach(dily: { Dil }, jmeno: string, f: number, nejvic: number?)
 	for _, strana in { -1, 1 } do
 		local ax, ay, az = 0, 0, 0
-		local mam = false
+		local mam = 0
 		local i = 1
 		while i <= #dily do
 			local d = dily[i]
 			if d.jmeno == jmeno and d.x * strana > 0 then
-				if not mam then
-					mam = true
+				mam += 1
+				if mam == 1 then
 					ax = if jmeno == "Ear" then d.x else d.x - strana * d.sx / 2
 					ay, az = d.y, d.z
-				elseif jenPrvni then
+				elseif nejvic and mam > nejvic then
 					table.remove(dily, i)
 					continue
 				end
@@ -577,66 +716,357 @@ local function celek(dily: { Dil }, jmeno: string, kotva: string, fx: number, fy
 	end
 end
 
--- Telo zmeni velikost kolem bodu na zemi pod hlavou, hlava se posune za nim.
-local function telo(dily: { Dil }, f: number)
-	local hlavaY, hlavaZ = 0, 0
-	for _, d in dily do
-		if d.jmeno == "Head" then
-			hlavaY, hlavaZ = d.y, d.z
-			break
-		end
-	end
-	for _, d in dily do
-		if HLAVA[d.jmeno] then
-			d.y += hlavaY * (f - 1)
-		else
-			zvetsit(d, 0, 0, hlavaZ, f, f, f)
+-- Oko a s nim duhovka a odlesk: velikost a posun
+local function oci(dily: { Dil }, fx: number, fy: number, odStredu: number, dolu: number)
+	for _, oko in dily do
+		if oko.jmeno == "Eye" then
+			local ox, oy = oko.x, oko.y + oko.sy / 2
+			for _, d in dily do
+				if (d == oko or d.jmeno == "Iris" or d.jmeno == "Shine") and d.x * ox > 0 then
+					zvetsit(d, ox, oy, d.z, fx, fy, 1)
+					d.x += ox * (odStredu - 1)
+					d.y -= dolu
+				end
+			end
 		end
 	end
 end
 
-local function mlade(dily: { Dil })
+-- Cumak s cenichem a pusou jako celek kolem stredu cumaku na tvari
+local function cumak(dily: { Dil }, f: number, dopredu: number, dolu: number)
+	local c = prvni(dily, "Snout")
+	if not c then
+		return
+	end
+	local stredY, tvar = c.y + c.sy / 2, c.z + c.sz / 2
+	for _, d in dily do
+		if d.jmeno == "Snout" or d.jmeno == "Nose" or d.jmeno == "Smile" then
+			zvetsit(d, 0, stredY, tvar, f, f, dopredu)
+			d.y -= dolu
+		end
+	end
+end
+
+local function postavit(dily: { Dil }, p: Postava)
+	local trup, hlava = prvni(dily, "Body") :: Dil, prvni(dily, "Head") :: Dil
+	local spodek, predek = trup.y, trup.z - trup.sz / 2
+	-- Bez tlapek (Frostnip) lezi bricho na zemi; dospely se misto dlouhych nohou vztyci
+	local tlapky = prvni(dily, "Paw") ~= nil
+	local naVysku = if tlapky or p == MALA then p.trup.Y else p.trup.Y * 1.25
+	local novySpodek = if tlapky then p.spodek else spodek * naVysku
+	local hy, hz = hlava.y, hlava.z
+	local posunY = p.hlavaY[1] + p.hlavaY[2] * hy - hy + (if tlapky or p == MALA then 0 else 1.7)
+	local posunZ = p.hlavaZ[1] + p.hlavaZ[2] * hz - hz
+	local function naTrupu(z: number): number
+		return p.predek + (z - predek) * p.trup.Z
+	end
+	for _, d in dily do
+		if HLAVA[d.jmeno] then
+			zvetsit(d, 0, hy, hz, p.hlava, p.hlava, p.hlava)
+			d.y += posunY
+			d.z += posunZ
+		elseif d.jmeno == "Paw" or d.jmeno == "Toe" then
+			d.x *= p.trup.X
+			if d.jmeno == "Toe" then
+				d.z = naTrupu(d.z + 1.65) - 1.65 * p.tlapky.Z -- prsty drzi pred svou tlapkou
+			else
+				d.z = naTrupu(d.z)
+			end
+			d.sx *= p.tlapky.X
+			d.sy *= p.tlapky.Y
+			d.sz *= p.tlapky.Z
+		else
+			-- Siroky krunyr mladete se zuzi vic, at neprecniva pres hlavu
+			local fx = p.trup.X * (if p == MALA and d.sx > 8 then 0.86 else 1)
+			local stredY = novySpodek + (d.y + d.sy / 2 - spodek) * naVysku
+			d.x *= fx
+			d.z = naTrupu(d.z)
+			d.sx *= fx
+			d.sy *= naVysku
+			d.sz *= p.trup.Z
+			d.y = stredY - d.sy / 2
+		end
+	end
+end
+
+local function mlade(dily: { Dil }, id: string)
 	for i = #dily, 1, -1 do
 		if BEZ_U_MLADETE[dily[i].jmeno] then
 			table.remove(dily, i)
 		end
 	end
-	for _, jmeno in PAHYLY do
-		poStranach(dily, jmeno, 0.65, true)
-	end
-	poStranach(dily, "Ear", 0.7, false)
-	celek(dily, "Tail", "koren", 0.7, 0.7, 0.7)
-	-- Vetsi oci: duhovka a odlesk se drzi sveho oka
-	for _, oko in dily do
-		if oko.jmeno == "Eye" then
-			local ox, oy = oko.x, oko.y + oko.sy / 2
-			for _, d in dily do
-				if (d.jmeno == "Eye" or d.jmeno == "Iris" or d.jmeno == "Shine") and d.x * ox > 0 and (d == oko or d.jmeno ~= "Eye") then
-					zvetsit(d, ox, oy, d.z, 1.2, 1.2, 1)
-				end
-			end
+	poStranach(dily, "Wing", 0.55, 2)
+	poStranach(dily, "Claw", 0.6)
+	poStranach(dily, "Leaf", 0.6)
+	poStranach(dily, "Ear", 0.62)
+	celek(dily, "Tail", "koren", 0.6, 0.6, 0.6)
+	celek(dily, "Whisker", "stred", 0.9, 0.9, 1)
+	oci(dily, 1.32, 1.3, 1.07, 0.45)
+	cumak(dily, 0.74, 0.8, 0.35)
+	for _, d in dily do
+		if d.jmeno == "Blush" then
+			d.x *= 1.07
+			d.y -= 0.85
+		elseif d.jmeno == "Wing" and d.y > 2 then
+			d.z += 1.6 -- pahyl vykukuje za velkou hlavou
 		end
 	end
-	telo(dily, TELO_MLADETE)
+	postavit(dily, MALA)
+	local temeno = prvni(dily, "Crown") :: Dil
+	for _, c in cupynky[id] or {} do
+		table.insert(dily, {
+			jmeno = "Tuft", rgb = c[1], x = c[2], y = temeno.y + temeno.sy + c[3], z = temeno.z + c[4],
+			sx = c[5], sy = c[6], sz = c[7],
+		})
+	end
 end
 
 local function dospely(dily: { Dil }, id: string)
 	for _, d in nacist(dospeli[id] or {}) do
 		table.insert(dily, d)
 	end
-	poStranach(dily, "Wing", 1.2, false)
-	poStranach(dily, "Claw", 1.2, false)
-	poStranach(dily, "Leaf", 1.25, false)
-	poStranach(dily, "Ruff", 1.25, false)
-	poStranach(dily, "Ear", 1.1, false)
-	celek(dily, "Tail", "koren", 1.15, 1.15, 1.15)
+	poStranach(dily, "Wing", 1.35)
+	poStranach(dily, "Claw", 1.3)
+	poStranach(dily, "Ruff", 1.35)
+	poStranach(dily, "Ear", 1.18)
+	if id ~= "zemni" then
+		poStranach(dily, "Leaf", 1.45)
+	end
+	celek(dily, "Tail", "koren", 1.2, 1.2, 1.2)
+	if id == "lava" then
+		-- Ze skorapky vyrostla sopka
+		for _, d in dily do
+			if d.jmeno == "Shell" or d.jmeno == "Flame" then
+				zvetsit(d, 0, 6.23, 2.53, 1.08, 1.2, 1.08)
+			end
+		end
+	end
 	-- Hreben a krystaly rostou hlavne do vysky, at se vejdou mezi vystupky na hlave
 	celek(dily, "Crest", "spodek", 1, 1.35, 1.3)
-	celek(dily, "Crystal", "spodek", 1.15, 1.4, 1)
-	celek(dily, "Bolt", "spodek", 1.3, 1.3, 1.3)
-	celek(dily, "Flame", "spodek", 1.2, 1.3, 1.2)
+	celek(dily, "Crystal", "spodek", 1.15, 1.6, 1)
+	celek(dily, "Bolt", "spodek", 1.3, 1.35, 1.3)
 	celek(dily, "Mark", "stred", 1.25, 1.25, 1)
-	telo(dily, TELO_DOSPELEHO)
+	oci(dily, 1, 0.86, 1, 0)
+	cumak(dily, 1.12, 1.45, 0)
+	celek(dily, "Beak", "stred", 1.3, 1.3, 1.25)
+	postavit(dily, VELKA)
+	-- Mohutna hrud: vystupuje pred nohy
+	local hrud = prvni(dily, "Chest") :: Dil
+	hrud.sx *= 1.12
+	hrud.sz = 1.5
+	hrud.z -= 0.35
+end
+
+-- Drobne dily, ktere si model odvodi sam ze svych velkych dilu a barev. Poradi je podle dulezitosti:
+-- na hranici NEJVIC_DILU zbytek vypadne.
+local function detaily(dily: { Dil }, id: string, faze: number)
+	local mladeti, dospelemu = faze == StudsPets.MLADE, faze == StudsPets.DOSPELY
+	local trup, hlava = prvni(dily, "Body") :: Dil, prvni(dily, "Head") :: Dil
+	local zaklad = table.clone(dily)
+	local tvar = hlava.z - hlava.sz / 2 -- rovina obliceje
+	local davka: { Dil } = {}
+	local function pridat(jmeno: string, rgb: number, x: number, y: number, z: number, sx: number, sy: number, sz: number)
+		table.insert(davka, { jmeno = jmeno, rgb = rgb, x = x, y = y, z = z, sx = sx, sy = sy, sz = sz })
+	end
+	-- Davka se prida cela, nebo vubec: pul paru drapku nebo jedna nozdra by vypadaly jako chyba
+	local function hotovo()
+		if #dily + #davka <= NEJVIC_DILU[faze] then
+			table.move(davka, 1, #davka, #dily + 1, dily)
+		end
+		davka = {}
+	end
+	-- Pas kolem dilu (kouzek vystoupi na bocich i nahore): jeden kvadr misto tri plosek
+	local function pas(jmeno: string, rgb: number, d: Dil, z: number, sirka: number, odspodu: number, ven: number)
+		pridat(jmeno, rgb, d.x, d.y + d.sy * odspodu, z, d.sx + 2 * ven, d.sy * (1 - odspodu) + ven, sirka)
+	end
+
+	if mladeti then
+		-- Baculate tvare a brisko: sirsi a nizsi kvadr pres hlavu a pres telo
+		pridat("Cheek", hlava.rgb, 0, hlava.y + 0.55, hlava.z - 0.7, hlava.sx + 0.9, 2.5, hlava.sz - 2.9)
+		pridat("Belly", trup.rgb, 0, trup.y + 0.45, trup.z + 0.25, trup.sx + 0.9, trup.sy * 0.62, trup.sz * 0.8)
+	end
+	hotovo()
+	-- Druhy maly odlesk v oku
+	for _, d in zaklad do
+		if d.jmeno == "Eye" then
+			pridat("Shine", 0xFFFEF3, d.x + d.sx * 0.24, d.y + d.sy * 0.36, d.z - 0.24, d.sx * 0.24, d.sy * 0.17, 0.14)
+		end
+	end
+	hotovo()
+	-- Oboci: mlade zadne, junior rovne, dospely prisne (vnitrni konec niz)
+	local maOboci = prvni(zaklad, "Brow") ~= nil
+	local barvaOboci = odstin(hlava.rgb, -0.45)
+	for _, d in zaklad do
+		if d.jmeno == "Eye" and not mladeti then
+			local s = if d.x > 0 then 1 else -1
+			local vrch = d.y + d.sy
+			if dospelemu then
+				if not maOboci then
+					pridat("Brow", barvaOboci, d.x + s * 0.4, vrch - 0.05, tvar - 0.22, 1.5, 0.55, 0.7)
+				end
+				pridat("Brow", if maOboci then 0x5269C5 else barvaOboci, d.x - s * 0.5, vrch - 0.5, tvar - 0.26, 1.1, 0.55, 0.76)
+			elseif not maOboci then
+				pridat("Brow", barvaOboci, d.x + s * 0.1, vrch + 0.16, tvar - 0.1, 1.5, 0.34, 0.36)
+			end
+		end
+	end
+	hotovo()
+
+	-- Vzor na hrbete a bocich
+	local vzor = vzory[id]
+	local plocha = prvni(zaklad, vzor.na) :: Dil
+	local zada = hlava.z + hlava.sz / 2 -- za hlavou je hrbet videt
+	local konec = plocha.z + plocha.sz / 2
+	local volno = konec - math.max(zada, plocha.z - plocha.sz / 2)
+	local jmenoVzoru = if id == "lava" and dospelemu then "Glow" else "Stripe"
+	if vzor.jak == "pruhy" then
+		local kolik = if mladeti then 2 else 3
+		for i = 1, kolik do
+			local z = konec - volno * (i - 0.5) / kolik
+			pas(jmenoVzoru, vzor.rgb, plocha, z, volno / kolik * 0.52, 0.3 + 0.12 * (i % 2), 0.14)
+		end
+	else
+		local v = if mladeti then 0.85 elseif dospelemu then 1.5 else 1.15
+		for _, s in { -1, 1 } do
+			local x = s * (plocha.x + plocha.sx / 2)
+			pridat(jmenoVzoru, vzor.rgb, x, plocha.y + plocha.sy * 0.52, konec - volno * 0.3, 0.3, v, v)
+			pridat(jmenoVzoru, odstin(vzor.rgb, -0.12), x, plocha.y + plocha.sy * 0.22, konec - volno * 0.3 - v * 1.25, 0.26, v * 0.75, v * 0.75)
+		end
+		if vzor.na == "Body" then
+			local vrch = plocha.y + plocha.sy
+			pridat(jmenoVzoru, vzor.rgb, plocha.sx * 0.24, vrch - 0.1, konec - volno * 0.35, v, 0.24, v)
+			pridat(jmenoVzoru, odstin(vzor.rgb, -0.12), -plocha.sx * 0.22, vrch - 0.1, konec - volno * 0.68, v * 0.8, 0.22, v * 0.8)
+		else
+			-- Krunyr je videt i zezadu
+			pridat(jmenoVzoru, vzor.rgb, -plocha.sx * 0.2, plocha.y + plocha.sy * 0.4, konec, v, v, 0.3)
+			pridat(jmenoVzoru, odstin(vzor.rgb, -0.12), plocha.sx * 0.24, plocha.y + plocha.sy * 0.2, konec, v * 0.8, v * 0.8, 0.26)
+		end
+	end
+	hotovo()
+
+	-- Drapky na prednich tlapkach
+	if not mladeti then
+		local kolik = if dospelemu then 3 else 2
+		for _, d in zaklad do
+			if d.jmeno == "Toe" then
+				for i = 1, kolik do
+					local x = d.x + (i - (kolik + 1) / 2) * d.sx / kolik
+					pridat("Toe", 0xFFF6DC, x, 0.06, d.z - d.sz / 2 - 0.08, d.sx / kolik * 0.5, d.sy * 0.5, 0.5)
+				end
+			end
+		end
+	end
+	hotovo()
+
+	-- Ocas: tmavy krouzek a svetla spicka
+	local ocasy: { Dil } = {}
+	for _, d in zaklad do
+		if d.jmeno == "Tail" then
+			table.insert(ocasy, d)
+		end
+	end
+	for i, d in ocasy do
+		if i == 1 or (dospelemu and i <= 3) then
+			pas("Tail", odstin(d.rgb, if i % 2 == 1 then -0.22 else 0.28), d, d.z + d.sz * 0.12, d.sz * 0.24, -0.04, 0.13)
+		end
+	end
+	hotovo()
+
+	-- Chlupy nebo supiny na hrudi
+	local hrud = prvni(zaklad, "Chest")
+	if hrud and not mladeti then
+		local pred = hrud.z - hrud.sz / 2
+		pridat("Chest", odstin(hrud.rgb, -0.14), 0, hrud.y + hrud.sy * 0.18, pred, hrud.sx * 0.62, hrud.sy * 0.16, 0.24)
+		pridat("Chest", odstin(hrud.rgb, -0.14), 0, hrud.y + hrud.sy * 0.5, pred, hrud.sx * 0.78, hrud.sy * 0.16, 0.24)
+	end
+
+	hotovo()
+
+	-- Hriva na tyle: hrac se na mazlicka diva hlavne zezadu
+	local usi = prvni(zaklad, "Ear")
+	local barvaHrivy = if usi then usi.rgb else odstin(hlava.rgb, -0.3)
+	if not mladeti then
+		pridat("Nape", barvaHrivy, 0, hlava.y + hlava.sy * 0.3, zada, hlava.sx * 0.26, hlava.sy * 0.66, if dospelemu then 1.1 else 0.5)
+		if dospelemu then
+			pridat("Nape", odstin(barvaHrivy, 0.18), 0, hlava.y + hlava.sy * 0.12, zada, hlava.sx * 0.5, hlava.sy * 0.42, 0.7)
+		end
+		hotovo()
+		-- Licni chlupy
+		for _, s in { -1, 1 } do
+			local ven = if dospelemu then 0.85 else 0.4
+			pridat("Cheek", odstin(hlava.rgb, 0.16), s * (hlava.sx / 2 + ven / 2 - 0.1), hlava.y + 0.7, hlava.z - 1.2, ven, hlava.sy * (if dospelemu then 0.4 else 0.28), 1.7)
+		end
+		hotovo()
+	end
+
+	-- Svetle ponozky nad tlapkami
+	for _, d in zaklad do
+		if d.jmeno == "Paw" then
+			pridat("Paw", odstin(d.rgb, 0.2), d.x, d.sy * 0.4, d.z, d.sx + 0.24, d.sy * 0.17, d.sz + 0.24)
+		end
+	end
+	hotovo()
+	-- Pero nebo blana na kridlech
+	for _, d in zaklad do
+		if (d.jmeno == "Wing" or d.jmeno == "Claw") and d.sy > 1.5 and not mladeti then
+			local s = if d.x > 0 then 1 else -1
+			pridat(d.jmeno, odstin(d.rgb, if d.rgb > 0xE00000 then -0.16 else 0.2), d.x + s * d.sx * 0.3, d.y + d.sy * 0.2, d.z, d.sx * 0.5, d.sy * 0.5, d.sz + 0.26)
+		end
+	end
+	hotovo()
+	-- Nozdry u tech, kdo nemaji cumak ani zobak
+	if not mladeti and not prvni(zaklad, "Snout") and not prvni(zaklad, "Beak") then
+		local usta = prvni(zaklad, "Smile") :: Dil
+		for _, s in { -1, 1 } do
+			pridat("Nose", odstin(hlava.rgb, -0.5), s * 0.42, usta.y + 1.5, tvar, 0.34, 0.3, 0.2)
+		end
+		hotovo()
+	end
+end
+
+-- Dve plochy ve stejne rovine by blikaly: pozdejsi dil se na te strane o kousek zvetsi
+local ROVINA, ODLEPIT = 0.045, 0.08
+local function rozlepit(dily: { Dil })
+	type Kvadr = { od: { number }, po: { number } }
+	local kvadry: { Kvadr } = {}
+	for i, d in dily do
+		kvadry[i] = {
+			od = { d.x - d.sx / 2, d.y, d.z - d.sz / 2 },
+			po = { d.x + d.sx / 2, d.y + d.sy, d.z + d.sz / 2 },
+		}
+	end
+	local function prekryv(a: Kvadr, b: Kvadr, osa: number): boolean
+		return math.min(a.po[osa], b.po[osa]) - math.max(a.od[osa], b.od[osa]) > 0.02
+	end
+	for _ = 1, 4 do
+		local zmena = false
+		for i = 2, #kvadry do
+			local a = kvadry[i]
+			for j = 1, i - 1 do
+				local b = kvadry[j]
+				for osa = 1, 3 do
+					if prekryv(a, b, osa % 3 + 1) and prekryv(a, b, (osa + 1) % 3 + 1) then
+						if math.abs(a.po[osa] - b.po[osa]) < ROVINA then
+							a.po[osa] = b.po[osa] + ODLEPIT
+							zmena = true
+						end
+						if math.abs(a.od[osa] - b.od[osa]) < ROVINA and not (osa == 2 and a.od[2] < 0.02) then
+							a.od[osa] = b.od[osa] - ODLEPIT
+							zmena = true
+						end
+					end
+				end
+			end
+		end
+		if not zmena then
+			break
+		end
+	end
+	for i, d in dily do
+		local k = kvadry[i]
+		d.x, d.y, d.z = (k.od[1] + k.po[1]) / 2, math.max(k.od[2], 0), (k.od[3] + k.po[3]) / 2
+		d.sx, d.sy, d.sz = k.po[1] - k.od[1], k.po[2] - d.y, k.po[3] - k.od[3]
+	end
 end
 
 local hotove: { [string]: { Dil } } = {}
@@ -652,11 +1082,20 @@ local function dilyFaze(id: string, faze: number): { Dil }?
 		return ulozene
 	end
 	local dily = nacist(radky)
+	-- I pod jednim studem jsou na hlave videt skutecne vystupky.
+	local temeno = prvni(dily, "Crown") :: Dil
+	for _, x in { -2, 2 } do
+		for _, dz in { -1.55, 1.55 } do
+			table.insert(dily, { jmeno = "Stud", rgb = temeno.rgb, x = x, y = temeno.y + temeno.sy, z = temeno.z + dz, sx = 1.25, sy = 0.45, sz = 1.25 })
+		end
+	end
 	if faze == StudsPets.MLADE then
-		mlade(dily)
+		mlade(dily, id)
 	elseif faze == StudsPets.DOSPELY then
 		dospely(dily, id)
 	end
+	detaily(dily, id, faze)
+	rozlepit(dily)
 	hotove[klic] = dily
 	return dily
 end
@@ -672,26 +1111,17 @@ function StudsPets.create(id: string, podlaha: CFrame, krok: number, faze: numbe
 	model:SetAttribute("Druh", id)
 	model:SetAttribute("Krok", krok)
 	model:SetAttribute("Faze", ktera)
-	local function kostka(jmeno: string, barva: Color3, x: number, y: number, z: number, sx: number, sy: number, sz: number)
-		local kde = podlaha * CFrame.new(x * krok, (y + sy / 2) * krok, z * krok)
-		local p = Studs.dil(model, jmeno, kde, Vector3.new(sx, sy, sz) * krok, barva)
+	for _, d in dily do
+		local barva = Color3.fromRGB(math.floor(d.rgb / 65536), math.floor(d.rgb / 256) % 256, d.rgb % 256)
+		local kde = podlaha * CFrame.new(d.x * krok, (d.y + d.sy / 2) * krok, d.z * krok)
+		local p = Studs.dil(model, d.jmeno, kde, Vector3.new(d.sx, d.sy, d.sz) * krok, barva)
+		local drobny = math.min(d.sx, d.sy, d.sz) < 1
 		p.CanCollide = false
 		p.CanTouch = false
 		p.CanQuery = false
-		p.CastShadow = math.min(sx, sy, sz) >= 1
-		if math.min(sx, sy, sz) < 1 then Studs.povrch(p, true) end
-	end
-	for _, d in dily do
-		local barva = Color3.fromRGB(math.floor(d.rgb / 65536), math.floor(d.rgb / 256) % 256, d.rgb % 256)
-		kostka(d.jmeno, barva, d.x, d.y, d.z, d.sx, d.sy, d.sz)
-		-- I pod jednim studem jsou na hlave videt skutecne vystupky.
-		if d.jmeno == "Crown" then
-			for _, x in { -2, 2 } do
-				for _, dz in { -1.55, 1.55 } do
-					kostka("Stud", barva, d.x + x, d.y + d.sy, d.z + dz, 1.25, 0.45, 1.25)
-				end
-			end
-		end
+		p.CastShadow = not drobny
+		if drobny then Studs.povrch(p, true) end
+		if ktera == StudsPets.DOSPELY and SVITI[d.jmeno] then p.Material = Enum.Material.Neon end
 	end
 	model.WorldPivot = podlaha
 	return model

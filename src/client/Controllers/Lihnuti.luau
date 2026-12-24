@@ -70,8 +70,8 @@ local PRED_HNIZDEM = 8 -- bliz by kamera vjela do okraje velkeho hnizda
 local SKLON = math.tan(math.rad(13)) -- kamera se diva mirne shora
 local STREPY = 0.7 -- jak dlouho leti skorapka (zmizi driv, nez si hrac zacne cist jmeno)
 
-local KROK_MLADETE = 0.12 -- stejny krok jako mlade na urovni 1 ve vybehu (Systems/Tvorove)
-local VELKE = 2 -- kolikrat je mlade v hnizde vetsi, at je z dalky videt; za letu se zmensi na skutecnou velikost
+local KROK_MLADETE = StudsPets.KROK[StudsPets.MLADE] -- jako mlade na urovni 1 ve vybehu
+local VELKE = 2.5 -- kolikrat je mlade v hnizde vetsi, at je z dalky videt; za letu se zmensi na skutecnou velikost
 local TIHA = 58
 local NAD_HNIZDEM = 1.5 -- o kolik nad dnem hnizda mlade poskakuje: okraj misky by mu jinak zakryl nohy
 -- Kamera za letu mladete (T47): od pohledu na hnizdo by se jen otocila za mladetem a velke hnizdo na

@@ -19,10 +19,9 @@ for line in src.splitlines():
                     current.append(('Stud',color,dx,y+h,z+dz,1.25,.45,1.25))
 names = dict(re.findall(r'id = "(\w+)", jmeno = "(\w+)"', (root/'src/shared/Druhy.luau').read_text(encoding='utf-8')))
 assert set(pets)==set(names)
-source=(root/'src/server/Systems/Tvorove.luau').read_text(encoding='utf-8')
 # The table holds the junior model (phase 2). Baby and adult are derived in StudsPets.luau.
-scale=float(re.search(r'MERITKA_VZHLEDU = \{ [\d.]+, ([\d.]+),',source)[1])
-growth=float(re.search(r'RUST_VE_FAZI = ([\d.]+)',source)[1])
+scale=float(re.search(r'StudsPets\.KROK = \{ [\d.]+, ([\d.]+),',src)[1])
+growth=float(re.search(r'RUST_VE_FAZI = ([\d.]+)',src)[1])
 for id,parts in pets.items():
     # Check that every detail touches the body through a chain of blocks.
     connected={next(i for i,row in enumerate(parts) if row[0]=='Body')}

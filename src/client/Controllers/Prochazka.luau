@@ -350,6 +350,11 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	if not stav and not Prochazka.uplny(model) then
 		return -- zbytek modelu teprve prijde
 	end
+	-- Dospely ma siroka kridla a ocas: drzi se dal od plotu, at nim neprostrci
+	local sirka = model:GetAttribute("Polomer")
+	if typeof(sirka) == "number" then
+		vybeh = math.max(vybeh - math.max(0, sirka - 1.7), 1)
+	end
 	if not stav or stav.podlaha ~= podlaha then
 		local mistne = podlaha:ToObjectSpace(model:GetPivot())
 		local _, otoceni = mistne:ToOrientation()

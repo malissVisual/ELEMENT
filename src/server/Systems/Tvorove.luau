@@ -341,17 +341,11 @@ local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color
 	tabule.Parent = rodic
 end
 
--- Jeden dil mrizky ve studech podle faze (Druhy.faze): mlade je ke kolenum petistudove postavy
--- (asi 1,1 az 1,6 studu), junior k pasu (2 az 2,6), dospely k hrudi (2,7 az 3,6).
-local MERITKA_VZHLEDU = { 0.12, 0.16, 0.2 }
--- Uvnitr faze mazlicek roste jen mirne, skok je az mezi fazemi
-local RUST_VE_FAZI = 0.03
-
 -- Krok mrizky a faze podoby mazlicka na dane urovni: stejna velikost jako ve vybehu.
 -- Pouziva ji i arena (Systems/Souboje), at bojovnik vypada jako mazlicek, ktereho hrac zna.
 function Tvorove.krokVzhledu(level: number): (number, number)
 	local faze = Druhy.faze(level)
-	return MERITKA_VZHLEDU[faze] * (1 + (level - Config.TVOROVE.FAZE[faze]) * RUST_VE_FAZI), faze
+	return StudsPets.krok(faze, level - Config.TVOROVE.FAZE[faze]), faze
 end
 
 -- Pocet dilu modelu do atributu Dilu: klient podle nej pozna, ze model dorazil cely (prenos ho nekdy
@@ -370,16 +364,15 @@ end
 local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, rodic: Instance)
 	local model = Instance.new("Model")
 	model.Name = "Tvor_" .. tvor.id
-	local faze = Druhy.faze(tvor.level)
-	local velikost = 1 + (tvor.level - Config.TVOROVE.FAZE[faze]) * RUST_VE_FAZI
-	local s = 1.04 * (0.7 + faze * 0.3) * velikost
+	local krok, faze = Tvorove.krokVzhledu(tvor.level)
+	local s = 1.04 * krok / StudsPets.KROK[1] -- zalozni koule
 	local napis = Texty.stitekTvora(faze, druh.jmeno, tvor.level)
 	local zivel = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
 	-- Podle techto udaju klient pozna vymeneny model (Controllers/Efekty)
 	model:SetAttribute("Level", tvor.level)
 	model:SetAttribute("Faze", faze)
 
-	local vzhled = StudsPets.create(druh.id, misto, MERITKA_VZHLEDU[faze] * velikost, faze)
+	local vzhled = StudsPets.create(druh.id, misto, krok, faze)
 	local hlavaVzhledu = vzhled and vzhled:FindFirstChild("Head")
 	if vzhled and hlavaVzhledu and hlavaVzhledu:IsA("BasePart") then
 		vzhled.Name = "Vzhled"
@@ -455,6 +448,18 @@ local function postavitHrad(hrac: Player, data: Data.DataHrace, povrch: CFrame, 
 	end
 end
 
+-- Kde mazlicci ve vybehu zacinaji. Dva dospeli vedle sebe by si v malem vybehu zajeli kridly do sebe,
+-- proto stoji sikmo: jeden bliz k brance, druhy dal.
+local function mistaDoma(pocet: number, h: Stavby.Habitat): { Vector3 }
+	local mista = Stavby.mistaTvoru(pocet, h)
+	if pocet == 2 then
+		local posun = Vector3.new(0, 0, 0.5 * Stavby.vybeh(h))
+		mista[1] -= posun
+		mista[2] += posun
+	end
+	return mista
+end
+
 local vybrat: (hrac: Player, habitat: unknown) -> ()
 
 -- Kolik minci ukazat nad habitatem (0 = zadnou). Mince se objevi, jakmile se vyplati vybrat: po dvou
@@ -462,6 +467,8 @@ local vybrat: (hrac: Player, habitat: unknown) -> ()
 -- Zlato, ktere zbylo po odstehovanych mazlicich, ma minci vzdy, at se k nemu hrac dostane i bez Collect.
 local MINUT_NA_MINCI = 2
 local MIN_ZLATA_NA_MINCI = 10
+-- Nejvetsi dospely i se stitkem konci pod 6,3 studu, mince ma polomer 1,5
+local VYSKA_MINCE = 8
 local function hromadka(zlato: number, prijem: number, uroven: number): number
 	if prijem <= 0 then
 		return if zlato >= 1 then 1 else 0
@@ -493,7 +500,7 @@ local function obnovitMince(hrac: Player, data: Data.DataHrace, ostrov: Ostrovy.
 		end
 		if minci > 0 and not mince then
 			local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z, h.r)
-			local nova = Krajina.mince(slozka, misto * CFrame.new(0, 6, 0), minci)
+			local nova = Krajina.mince(slozka, misto * CFrame.new(0, VYSKA_MINCE, 0), minci)
 			nova:SetAttribute("Hromadka", minci)
 			local id = h.id
 			local klik = Instance.new("ClickDetector")
@@ -554,7 +561,7 @@ local function obnovitOstrov(hrac: Player)
 		if minuly then
 			local stara = minuly:GetAttribute("Podlaha")
 			if minuly:GetAttribute("Podpis") == podpis and typeof(stara) == "CFrame" then
-				local mista = Stavby.mistaTvoru(#doma, h)
+				local mista = mistaDoma(#doma, h)
 				for i, tvor in doma do
 					local stary = minuly:FindFirstChild("Tvor_" .. tvor.id)
 					if Config.PROTOTYP.PARTAK and tvor.id == data.partak then
@@ -584,7 +591,7 @@ local function obnovitOstrov(hrac: Player)
 		Staveniste.oznacit(slozka, h.stavi)
 		local misto = Stavby.svet(ostrov.povrch, h.o, h.x, h.z, h.r)
 		local podlaha = Krajina.habitat(slozka, misto, h, Texty.habitat(Druhy.JMENA_ELEMENTU[h.element :: Druhy.Element], #doma, Stavby.kapacita(h.uroven)))
-		local mista = Stavby.mistaTvoru(#doma, h)
+		local mista = mistaDoma(#doma, h)
 		-- Podle techto udaju klient mazlicky vodi po vybehu (Controllers/Prochazka)
 		slozka:SetAttribute("Podlaha", podlaha)
 		slozka:SetAttribute("Vybeh", Stavby.vybeh(h))

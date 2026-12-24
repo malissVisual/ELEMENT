@@ -524,8 +524,6 @@ end
 -- Scena: mazlicek zkusi novy utok na panakovi
 ---------------------------------------------------------------------------------------------------
 
-local MERITKO = { 0.13, 0.16, 0.19 }
-
 local function napisSceny(popis: string, uroven: number): ScreenGui
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "DojoScene"
@@ -572,7 +570,7 @@ local function zahratScenu(tvor: Tvor, u: Utoky.Utok, uroven: number, co: string
 	local misto = model:GetPivot()
 	local faze = Druhy.faze(tvor.level)
 	local stoji = misto * Budova.MAZLICEK
-	local mazlicek = StudsPets.create(tvor.druh, stoji, MERITKO[faze] or 0.16, faze)
+	local mazlicek = StudsPets.create(tvor.druh, stoji, StudsPets.KROK_V_BUDOVE[faze], faze)
 	if not mazlicek then
 		return
 	end

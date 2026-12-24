@@ -38,8 +38,8 @@ local Zvuky = require(script.Parent.Zvuky)
 
 local Partak = {}
 
-local MERITKA = { 0.12, 0.14, 0.15 } -- mlade ke kolenum, dospely k pasu
-local MERITKO_RAMENO = 0.07
+local MERITKA = StudsPets.KROK_U_HRACE
+local BOKEM = { 1.8, 2.2, 3.1 } -- jak daleko vpravo od hrace jde podle faze: dospely by jinak postavu zakryl
 local DOHLED = 120
 local VODOROVNE = Vector3.new(1, 0, 1)
 local TRIK_TRVA = 0.9
@@ -268,7 +268,7 @@ local function obnovit(hrac: Player)
 	local faze = Druhy.faze(level)
 	local napis = if hrac == ja then Pravidla.stitek(popis.jmeno, level) else `{hrac.DisplayName}'s {popis.jmeno}`
 	local zem = podoba(popis.id, MERITKA[faze], faze, napis, hrac == ja)
-	local rameno = podoba(popis.id, MERITKO_RAMENO, faze, napis, hrac == ja)
+	local rameno = podoba(popis.id, StudsPets.KROK_NA_RAMENI[faze], faze, napis, hrac == ja)
 	if zem and rameno then
 		local novy: Parta = {
 			hrac = hrac, podpis = podpis, zem = zem, rameno = rameno, videt = false, kresli = false,
@@ -626,7 +626,7 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3, vidi: bo
 	end
 
 	-- Misto za hracem; kdyz je za nim zed, zustane pred ni
-	local cil = kde - vpred * 3.4 + vpravo * 1.8
+	local cil = kde - vpred * 3.4 + vpravo * BOKEM[Druhy.faze(p.level)]
 	-- Hladi ho nekdo? Prijde az k nemu a zustane u nej
 	local tuli = if ted < p.tuliDo and not p.vozi then p.tuli else nil
 	if tuli and tuli.Parent and p.kresli then

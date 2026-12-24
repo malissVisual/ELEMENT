@@ -7,6 +7,7 @@ type Kostka = { dil: BasePart, zaklad: CFrame, velikost: Vector3, skupina: strin
 export type Kostra = {
 	tvor: Model, roste: boolean,
 	model: Model, dily: { Kostka }, krk: CFrame, krok: number,
+	kloubOcasu: CFrame, kloubPravy: CFrame, kloubLevy: CFrame,
 	faze: number, rytmus: number, mrknout: number, zavrene: boolean,
 	dalsi: number, vPohybu: number, daleko: boolean,
 	-- Vyrazy ve svete (Pohyb.zij): figurka vznikne, az kdyz je mazlicek poprve blizko
@@ -14,6 +15,44 @@ export type Kostra = {
 	nalada: string, naladaOd: number, minula: string, minulaOd: number, zmena: number,
 	pohledX: number, pohledY: number,
 }
+
+-- S cim se dil hybe. Co tu neni (oci, usi, rohy, hriva, cupynka...), patri k hlave.
+local TELO: { [string]: boolean } = {
+	Body = true, Chest = true, Belly = true, Ruff = true, Shell = true, Leaf = true, Flame = true, Spine = true, Stripe = true, Glow = true,
+}
+local function skupinaDilu(jmeno: string, misto: CFrame): string
+	if TELO[jmeno] then
+		return "telo"
+	elseif jmeno == "Tail" then
+		return "ocas"
+	elseif jmeno == "Wing" or jmeno == "Claw" then
+		return if misto.X < 0 then "leve" else "prave"
+	elseif jmeno == "Paw" or jmeno == "Toe" then
+		return if misto.X * misto.Z > 0 then "krokA" else "krokB"
+	end
+	return "hlava"
+end
+
+-- Klouby jsou zadane v mrizce juniora. Mlade ma telicko male a nizke, dospely velke a vysoke, proto se bod
+-- prepocte podle skutecneho trupu. Druhy vysledek = kolikrat je trup delsi nez u juniora.
+local function naTrupu(model: Model, s: number): ((x: number, y: number, z: number) -> CFrame, number)
+	local trup: BasePart? = nil
+	for _, dil in model:GetChildren() do
+		-- Nektere druhy maji dilu Body vic (krunyr, bricho), trup je nejvyssi
+		if dil:IsA("BasePart") and dil.Name == "Body" and (not trup or dil.Size.Y > trup.Size.Y) then
+			trup = dil
+		end
+	end
+	if not trup then
+		return function(x, y, z)
+			return CFrame.new(x * s, y * s, z * s)
+		end, 1
+	end
+	local stred, k = model:GetPivot():ToObjectSpace(trup.CFrame).Position, trup.Size / Vector3.new(7, 5.6, 8.1)
+	return function(x, y, z)
+		return CFrame.new(x * k.X, stred.Y + (y - 4.35) * k.Y, stred.Z + (z - 1.45) * k.Z)
+	end, k.Z / s
+end
 
 function Pohyb.priprav(tvor: Model): Kostra?
 	local model = tvor:FindFirstChild("Vzhled")
@@ -26,23 +65,14 @@ function Pohyb.priprav(tvor: Model): Kostra?
 	local dily: { Kostka } = {}
 	for _, dil in model:GetChildren() do
 		if not dil:IsA("BasePart") then continue end
-		local j = dil.Name
 		local poloha = zaklad:ToObjectSpace(dil.CFrame)
-		local skupina = "hlava"
-		if j == "Body" or j == "Chest" or j == "Ruff" or j == "Shell" or j == "Leaf" or j == "Flame" or j == "Spine" then
-			-- Stoji s telem. Zapamatujeme si je jen kvuli nafouknuti pri rustu.
-			skupina = "telo"
-		elseif j == "Tail" then
-			skupina = "ocas"
-		elseif j == "Wing" or j == "Claw" then
-			skupina = if poloha.X < 0 then "leve" else "prave"
-		elseif j == "Paw" or j == "Toe" then
-			skupina = if poloha.X * poloha.Z > 0 then "krokA" else "krokB"
-		end
-		table.insert(dily, { dil = dil, zaklad = poloha, velikost = dil.Size, skupina = skupina })
+		-- Skupina "telo" stoji, pamatujeme si ji jen kvuli nafouknuti pri rustu
+		table.insert(dily, { dil = dil, zaklad = poloha, velikost = dil.Size, skupina = skupinaDilu(dil.Name, poloha) })
 	end
 	local druh = model:GetAttribute("Druh")
+	local kloub = naTrupu(model, krok)
 	return {
+		kloubOcasu = kloub(0, 3, 4.7), kloubPravy = kloub(3.2, 4, 1), kloubLevy = kloub(-3.2, 4, 1),
 		hlava = hlava, figurka = nil, bezFigurky = false, vyraz = false,
 		nalada = "", naladaOd = 0, minula = "", minulaOd = 0, zmena = 0, pohledX = 0, pohledY = 0,
 		tvor = tvor, roste = false,
@@ -109,14 +139,13 @@ function Pohyb.kresli(k: Kostra, cas: number, fazeKroku: number, jde: boolean, v
 	local zdvih = math.sin(fazeKroku) * pohyb
 	local posun = math.cos(fazeKroku) * pohyb * 1.12 * s
 	local mavnuti = 0.058 * dech + 0.19 * zdvih
-	local rameno = CFrame.new(3.2 * s, 4 * s, 1 * s)
 	local postoj: { [string]: CFrame } = {
 		telo = CFrame.identity,
 		hlava = CFrame.new(0, (0.18 * dech + 0.26 * math.abs(zdvih)) * s, 0)
 			* otoc(k.krk, CFrame.Angles(0.035 * dech, 0.115 * naklon, 0.053 * naklon)),
-		ocas = otoc(CFrame.new(0, 3 * s, 4.7 * s), CFrame.Angles(0.06 * dech, 0.21 * math.sin(t + 0.45) + 0.1 * zdvih, 0)),
-		prave = otoc(rameno, CFrame.Angles(0, 0, mavnuti)),
-		leve = otoc(CFrame.new(-3.2 * s, 4 * s, s), CFrame.Angles(0, 0, -mavnuti)),
+		ocas = otoc(k.kloubOcasu, CFrame.Angles(0.06 * dech, 0.21 * math.sin(t + 0.45) + 0.1 * zdvih, 0)),
+		prave = otoc(k.kloubPravy, CFrame.Angles(0, 0, mavnuti)),
+		leve = otoc(k.kloubLevy, CFrame.Angles(0, 0, -mavnuti)),
 		krokA = CFrame.new(0, math.max(0, zdvih) * 0.82 * s, posun),
 		krokB = CFrame.new(0, math.max(0, -zdvih) * 0.82 * s, -posun),
 	}
@@ -175,6 +204,7 @@ export type Figurka = {
 	oci: string,
 	-- O kolik se smi telo sklonit, nez se dotkne zeme (dilky mrizky a stupne)
 	lehnuti: number, kles: number, sedani: number, predklon: number,
+	kyvadlo: CFrame, predek: CFrame, kloubOcasu: CFrame, kloubPravy: CFrame, kloubLevy: CFrame, -- body, kolem kterych se casti otaceji
 }
 
 local function novyDil(model: Model, jmeno: string, zaklad: CFrame, velikost: Vector3, barva: Color3): Kostka
@@ -207,10 +237,19 @@ function Pohyb.figurka(model: Model): Figurka?
 	s *= mera
 	local koren = model:GetPivot()
 	local krk = koren:ToObjectSpace(hlava.CFrame) * CFrame.new(0, -2 * s, 1.6 * s)
-	local f: Figurka = { model = model, krok = s, mera = mera, krk = krk, dily = {}, nohy = {}, usta = {}, oblouky = {}, zobak = nil, oci = "", lehnuti = 0, kles = 0, sedani = 0, predklon = 0 }
+	local kloub, delkaTrupu = naTrupu(model, s)
+	local f: Figurka = { model = model, krok = s, mera = mera, krk = krk, dily = {}, nohy = {}, usta = {}, oblouky = {}, zobak = nil, oci = "", lehnuti = 0, kles = 0, sedani = 0, predklon = 0,
+		kyvadlo = kloub(0, 1.2, 4.4), predek = kloub(0, 1.6, -2), kloubOcasu = kloub(0, 3, 4.7), kloubPravy = kloub(3.2, 4, 1), kloubLevy = kloub(-3.2, 4, 1) }
+	local kycle, zadniKycle = kloub(0, 0, -1.6).Z, kloub(0, 0, 3.8).Z
+	local vrchTlapky = 0
+	for _, dil in model:GetChildren() do
+		if dil:IsA("BasePart") and dil.Name == "Paw" then
+			vrchTlapky = math.max(vrchTlapky, koren:ToObjectSpace(dil.CFrame).Y + dil.Size.Y / 2)
+		end
+	end
 	local usmev: Kostka? = nil
 	local oci: { Kostka } = {}
-	local spodekTela, spodekHlavy = 1.6 * s, 4 * s
+	local spodekTela, spodekHlavy = math.huge, 4 * s
 	for _, dil in model:GetChildren() do
 		if not dil:IsA("BasePart") then
 			continue
@@ -222,7 +261,7 @@ function Pohyb.figurka(model: Model): Figurka?
 		end
 		local misto = koren:ToObjectSpace(dil.CFrame)
 		if j == "Paw" or j == "Toe" then
-			table.insert(f.nohy, { dil = dil, zaklad = misto, pant = CFrame.new(misto.X, 2.4 * s, if misto.Z < 0 then -1.6 * s else 3.8 * s), predni = misto.Z < 0, prava = misto.X > 0 })
+			table.insert(f.nohy, { dil = dil, zaklad = misto, pant = CFrame.new(misto.X, 0.92 * vrchTlapky, if misto.Z < 0 then kycle else zadniKycle), predni = misto.Z < 0, prava = misto.X > 0 })
 			continue
 		end
 		if j == "Body" then
@@ -230,15 +269,7 @@ function Pohyb.figurka(model: Model): Figurka?
 		elseif j == "Head" then
 			spodekHlavy = misto.Y - dil.Size.Y / 2
 		end
-		local skupina = "hlava"
-		if j == "Body" or j == "Chest" or j == "Ruff" or j == "Shell" or j == "Leaf" or j == "Flame" or j == "Spine" then
-			skupina = "telo"
-		elseif j == "Tail" then
-			skupina = "ocas"
-		elseif j == "Wing" or j == "Claw" then
-			skupina = if misto.X < 0 then "leve" else "prave"
-		end
-		local k: Kostka = { dil = dil, zaklad = misto, velikost = dil.Size, skupina = skupina }
+		local k: Kostka = { dil = dil, zaklad = misto, velikost = dil.Size, skupina = skupinaDilu(j, misto) }
 		table.insert(f.dily, k)
 		if j == "Smile" and math.abs(misto.X) < 0.2 * s then
 			usmev = k
@@ -248,11 +279,14 @@ function Pohyb.figurka(model: Model): Figurka?
 			f.zobak = k
 		end
 	end
+	if spodekTela == math.huge then
+		spodekTela = 1.6 * s
+	end
 	local volno, podHlavou = math.max(0, spodekTela / s - 0.1), math.max(0, spodekHlavy / s)
 	f.lehnuti = volno
 	f.kles = math.clamp(podHlavou - volno - 0.5, 0, 1.7)
-	f.sedani = math.deg(math.asin(math.clamp(volno / 7.4, 0, 0.24))) + 7
-	f.predklon = math.deg(math.asin(math.clamp(math.min(volno / 7.2, podHlavou / 9.8), 0, 0.24)))
+	f.sedani = math.deg(math.asin(math.clamp(volno / (7.4 * delkaTrupu), 0, 0.24))) + 7
+	f.predklon = math.deg(math.asin(math.clamp(math.min(volno / 7.2, podHlavou / 9.8) / delkaTrupu, 0, 0.24)))
 	local barvaOka = if oci[1] then oci[1].dil.Color else Color3.new(0.13, 0.1, 0.2)
 	if usmev then
 		-- Uzky usmev je na cumaku (tam je pusa mensi), siroky primo na hlave
@@ -284,12 +318,12 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 	local sed, lezi = p.sed or 0, p.lezi or 0
 	-- Vzepreni: telo se otaci kolem zadnich nohou, ty zustanou na zemi. Zaporne = predklon az k zemi.
 	local sklon = math.max(p.telo or 0, -f.predklon)
-	local vzepreni = otoc(CFrame.new(0, 1.2 * s, 4.4 * s), CFrame.Angles(math.rad(sklon), 0, 0))
+	local vzepreni = otoc(f.kyvadlo, CFrame.Angles(math.rad(sklon), 0, 0))
 	local telo = vzepreni
 	if sed ~= 0 or lezi ~= 0 or p.zdvih then
 		-- Pri sedu jde zadek k zemi a predek jeste kousek nahoru
 		telo = CFrame.new(0, ((p.zdvih or 0) - lezi * f.lehnuti + 0.9 * sed) * s, 0) * vzepreni
-			* otoc(CFrame.new(0, 1.6 * s, -2 * s), CFrame.Angles(math.rad(f.sedani * sed), 0, 0))
+			* otoc(f.predek, CFrame.Angles(math.rad(f.sedani * sed), 0, 0))
 	end
 	-- Predni tlapky jdou s telem jen pri vzepreni, jinak zustanou na zemi a vysunou se dopredu
 	local predni = if sklon >= 0 then vzepreni else CFrame.identity
@@ -303,9 +337,9 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 		telo = telo,
 		hlava = telo * CFrame.new(0, -lezi * f.kles * s, 0)
 			* otoc(f.krk, CFrame.Angles(math.rad(h.X - 0.6 * f.sedani * sed), math.rad(h.Y), math.rad(h.Z))),
-		ocas = telo * otoc(CFrame.new(0, 3 * s, 4.7 * s), CFrame.Angles(0, ocas, 0)),
-		prave = telo * otoc(CFrame.new(3.2 * s, 4 * s, s), CFrame.Angles(0, 0, kridla)),
-		leve = telo * otoc(CFrame.new(-3.2 * s, 4 * s, s), CFrame.Angles(0, 0, -kridla)),
+		ocas = telo * otoc(f.kloubOcasu, CFrame.Angles(0, ocas, 0)),
+		prave = telo * otoc(f.kloubPravy, CFrame.Angles(0, 0, kridla)),
+		leve = telo * otoc(f.kloubLevy, CFrame.Angles(0, 0, -kridla)),
 	}
 	local function polozit(dil: BasePart, zaklad: CFrame)
 		dil.CFrame = koren * (if m == 1 then zaklad else zaklad.Rotation + zaklad.Position * m)
