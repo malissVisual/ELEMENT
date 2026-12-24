@@ -287,11 +287,11 @@ function Zivot.start()
 			if l then
 				l.Enabled = noc > 0.15
 				l.Color = z.dil.Color
-				l.Brightness = 1.1 * noc
+				l.Brightness = 0.5 * noc
 			end
 		end
 		for _, l in lucerny do
-			l.Range, l.Brightness = 14 + 10 * noc, 0.9 + 0.9 * noc
+			l.Range, l.Brightness = 14 + 8 * noc, 0.9 + 0.1 * noc
 		end
 	end
 

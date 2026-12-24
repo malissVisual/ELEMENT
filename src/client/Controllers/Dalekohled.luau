@@ -143,7 +143,7 @@ local function zacit()
 	local gui, napis = maska()
 	gui.Parent = plocha
 	local skryt: { ScreenGui } = {}
-	for _, jmeno in { "Hud", "EggHunt" } do
+	for _, jmeno in { "Hud", "EggHunt", "BlackwakeHUD" } do
 		local vrstva = plocha:FindFirstChild(jmeno)
 		if vrstva and vrstva:IsA("ScreenGui") and vrstva.Enabled then
 			vrstva.Enabled = false

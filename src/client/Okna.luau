@@ -133,6 +133,9 @@ function Okna.zavrit()
 	prepnout(nil)
 end
 
+-- Hrac odplul do pristavu nebo domu: okno z minuleho mista nezustane viset
+Players.LocalPlayer:GetAttributeChangedSignal("VPristavu"):Connect(Okna.zavrit)
+
 -- Postavi prazdne okno: panel s nadpisem a krizkem. klic = obrazek nadpisu (Obrazky.vzory).
 function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string, barva: Color3, sirkaTitulu: number): Okno
 	local gui = Instance.new("ScreenGui")
