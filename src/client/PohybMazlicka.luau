@@ -12,6 +12,7 @@ export type Kostra = {
 	faze: number, rytmus: number, mrknout: number, zavrene: boolean,
 	dalsi: number, vPohybu: number, daleko: boolean,
 	-- Vyrazy ve svete (Pohyb.zij): figurka vznikne, az kdyz je mazlicek poprve blizko
+	hladky: boolean, -- model z Blenderu: ma vicka a presne klouby
 	hlava: BasePart, figurka: any, bezFigurky: boolean, vyraz: boolean,
 	nalada: string, naladaOd: number, minula: string, minulaOd: number, zmena: number,
 	pohledX: number, pohledY: number,
@@ -57,6 +58,32 @@ local function naTrupu(model: Model, s: number): ((x: number, y: number, z: numb
 	end, k.Z / s
 end
 
+-- Hladky model ma u kazdeho dilu zapsany presny kloub, u modelu z kostek se odhaduje podle trupu
+local function kloubDilu(model: Model, jmeno: string, strana: number?): CFrame?
+	for _, dil in model:GetChildren() do
+		local bod = if dil.Name == jmeno then dil:GetAttribute("Kloub") else nil
+		if typeof(bod) == "Vector3" and (not strana or bod.X * strana > 0) then
+			return CFrame.new(bod * model:GetScale())
+		end
+	end
+	return nil
+end
+local function kloubKridla(model: Model, strana: number): CFrame?
+	return kloubDilu(model, "Wing", strana) or kloubDilu(model, "Claw", strana)
+end
+
+-- Hladky mazlicek zavira oci vickem, z kostek je splosti
+local function vicka(dily: { Kostka }, zavrit: boolean)
+	for _, k in dily do
+		local j = k.dil.Name
+		if j == "Lid" then
+			k.dil.Transparency = if zavrit then 0 else 1
+		elseif j == "Eye" or j == "Shine" then
+			k.dil.Transparency = if zavrit then 1 else 0
+		end
+	end
+end
+
 -- Obr na nejvyssi urovni je videt pres cely ostrov, proto zije i dal od kamery (jen se hybe ridceji)
 local DOHLED, DOHLED_OBRA = 46, 90
 local function perioda(vzdalenost: number): number
@@ -70,7 +97,7 @@ function Pohyb.priprav(tvor: Model): Kostra?
 	local krok = model:GetAttribute("Krok")
 	if not hlava or not hlava:IsA("BasePart") or typeof(krok) ~= "number" then return nil end
 	local zaklad = model:GetPivot()
-	local krk = zaklad:ToObjectSpace(hlava.CFrame) * CFrame.new(0, -2 * krok, 1.6 * krok)
+	local krk = kloubDilu(model, "Head") or zaklad:ToObjectSpace(hlava.CFrame) * CFrame.new(0, -2 * krok, 1.6 * krok)
 	local dily: { Kostka } = {}
 	for _, dil in model:GetChildren() do
 		if not dil:IsA("BasePart") then continue end
@@ -81,7 +108,9 @@ function Pohyb.priprav(tvor: Model): Kostra?
 	local druh = model:GetAttribute("Druh")
 	local kloub = naTrupu(model, krok)
 	return {
-		kloubOcasu = kloub(0, 3, 4.7), kloubPravy = kloub(3.2, 4, 1), kloubLevy = kloub(-3.2, 4, 1),
+		kloubOcasu = kloubDilu(model, "Tail") or kloub(0, 3, 4.7),
+		kloubPravy = kloubKridla(model, 1) or kloub(3.2, 4, 1), kloubLevy = kloubKridla(model, -1) or kloub(-3.2, 4, 1),
+		hladky = model:GetAttribute("Hladky") == true,
 		dohled = if model:GetAttribute("Faze") == 4 then DOHLED_OBRA else DOHLED,
 		hlava = hlava, figurka = nil, bezFigurky = false, vyraz = false,
 		nalada = "", naladaOd = 0, minula = "", minulaOd = 0, zmena = 0, pohledX = 0, pohledY = 0,
@@ -162,10 +191,11 @@ function Pohyb.kresli(k: Kostra, cas: number, fazeKroku: number, jde: boolean, v
 	if cas > k.mrknout + 0.14 then k.mrknout = cas + nahoda:NextNumber(2.4, 5.7) end
 	local mrka = uvnitr and cas >= k.mrknout
 	local zaklad = k.model:GetPivot()
+	if k.hladky and mrka ~= k.zavrene then vicka(k.dily, mrka) end
 	for _, cast in k.dily do
 		local dil = cast.dil
 		if not dil.Parent then continue end
-		if mrka ~= k.zavrene or meni then
+		if not k.hladky and (mrka ~= k.zavrene or meni) then
 			if dil.Name == "Eye" then
 				dil.Size = (if mrka then cast.velikost * Vector3.new(1, 0.16, 1) else cast.velikost) * meritko
 			elseif dil.Name == "Iris" or dil.Name == "Shine" then
@@ -173,7 +203,7 @@ function Pohyb.kresli(k: Kostra, cas: number, fazeKroku: number, jde: boolean, v
 			end
 		end
 		if meni then
-			if dil.Name ~= "Eye" then
+			if k.hladky or dil.Name ~= "Eye" then
 				dil.Size = cast.velikost * meritko
 			end
 			local misto = cast.zaklad
@@ -213,6 +243,7 @@ type Noha = { dil: BasePart, zaklad: CFrame, pant: CFrame, predni: boolean, prav
 export type Figurka = {
 	model: Model, krok: number, mera: number, krk: CFrame,
 	dily: { Kostka }, nohy: { Noha }, usta: { Kostka }, oblouky: { Kostka }, zobak: Kostka?,
+	hladky: boolean, usmev: BasePart?, -- hladky model otevre celist (Beak) a usmev pritom schova
 	dvounohy: boolean, kmit: number, -- jak daleko kmitaji nohy pri chuzi (dlouhe mene)
 	mavnuti: number, -- kridla zvednuta do V se pri mavnuti otviraji do stran, ne pres hlavu
 	oci: string,
@@ -250,10 +281,11 @@ function Pohyb.figurka(model: Model): Figurka?
 	local mera = model:GetScale()
 	s *= mera
 	local koren = model:GetPivot()
-	local krk = koren:ToObjectSpace(hlava.CFrame) * CFrame.new(0, -2 * s, 1.6 * s)
+	local krk = kloubDilu(model, "Head") or koren:ToObjectSpace(hlava.CFrame) * CFrame.new(0, -2 * s, 1.6 * s)
+	local hladky = model:GetAttribute("Hladky") == true
 	local kloub, delkaTrupu = naTrupu(model, s)
-	local f: Figurka = { model = model, krok = s, mera = mera, krk = krk, dily = {}, nohy = {}, usta = {}, oblouky = {}, zobak = nil, dvounohy = false, kmit = 1, mavnuti = 1, oci = "", lehnuti = 0, kles = 0, sedani = 0, predklon = 0,
-		kyvadlo = kloub(0, 1.2, 4.4), predek = kloub(0, 1.6, -2), kloubOcasu = kloub(0, 3, 4.7), kloubPravy = kloub(3.2, 4, 1), kloubLevy = kloub(-3.2, 4, 1) }
+	local f: Figurka = { model = model, krok = s, mera = mera, krk = krk, dily = {}, nohy = {}, usta = {}, oblouky = {}, zobak = nil, hladky = hladky, usmev = nil, dvounohy = false, kmit = 1, mavnuti = 1, oci = "", lehnuti = 0, kles = 0, sedani = 0, predklon = 0,
+		kyvadlo = kloub(0, 1.2, 4.4), predek = kloub(0, 1.6, -2), kloubOcasu = kloubDilu(model, "Tail") or kloub(0, 3, 4.7), kloubPravy = kloubKridla(model, 1) or kloub(3.2, 4, 1), kloubLevy = kloubKridla(model, -1) or kloub(-3.2, 4, 1) }
 	local kycle, zadniKycle = kloub(0, 0, -1.6).Z, kloub(0, 0, 3.8).Z
 	local vrchTlapky = 0
 	for _, dil in model:GetChildren() do
@@ -275,8 +307,9 @@ function Pohyb.figurka(model: Model): Figurka?
 			continue
 		end
 		local misto = koren:ToObjectSpace(dil.CFrame)
+		local kycel = dil:GetAttribute("Kloub")
 		if j == "Paw" or j == "Toe" then
-			table.insert(f.nohy, { dil = dil, zaklad = misto, pant = CFrame.new(misto.X, 0.92 * vrchTlapky, if misto.Z < 0 then kycle else zadniKycle), predni = misto.Z < 0, prava = misto.X > 0 })
+			table.insert(f.nohy, { dil = dil, zaklad = misto, pant = if typeof(kycel) == "Vector3" then CFrame.new(kycel * mera) else CFrame.new(misto.X, 0.92 * vrchTlapky, if misto.Z < 0 then kycle else zadniKycle), predni = misto.Z < 0, prava = misto.X > 0 })
 			continue
 		elseif j == "Noha" then
 			f.dvounohy = true
@@ -284,7 +317,7 @@ function Pohyb.figurka(model: Model): Figurka?
 			table.insert(f.nohy, { dil = dil, zaklad = misto, pant = CFrame.identity, predni = false, prava = misto.X > 0 })
 			continue
 		end
-		if j == "Wing" and model:GetAttribute("Faze") == 4 and misto.Y > koren:ToObjectSpace(hlava.CFrame).Y then
+		if j == "Wing" and model:GetAttribute("Faze") == 4 and misto.Y + (if hladky then dil.Size.Y / 2 else 0) > koren:ToObjectSpace(hlava.CFrame).Y then
 			f.mavnuti = -0.6
 		end
 		if j == "Body" then
@@ -321,7 +354,8 @@ function Pohyb.figurka(model: Model): Figurka?
 	end
 	if f.dvounohy then
 		for _, n in f.nohy do
-			n.pant = CFrame.new(n.zaklad.X, 0.92 * vrchNohy, 0)
+			local kycel = n.dil:GetAttribute("Kloub")
+			n.pant = if typeof(kycel) == "Vector3" then CFrame.new(kycel * mera) else CFrame.new(n.zaklad.X, 0.92 * vrchNohy, 0)
 		end
 		f.kmit = math.clamp(3.4 * s / vrchNohy, 0.45, 1)
 	end
@@ -333,6 +367,10 @@ function Pohyb.figurka(model: Model): Figurka?
 	f.kles = math.clamp(podHlavou - volno - 0.5, 0, 1.7)
 	f.sedani = math.deg(math.asin(math.clamp(volno / (7.4 * delkaTrupu), 0, 0.24))) + 7
 	f.predklon = math.deg(math.asin(math.clamp(math.min(volno / 7.2, podHlavou / 9.8) / delkaTrupu, 0, 0.24)))
+	if hladky then
+		f.usmev = if usmev then usmev.dil else nil
+		return f -- pusu i vicka uz ma v modelu
+	end
 	local barvaOka = if oci[1] then oci[1].dil.Color else Color3.new(0.13, 0.1, 0.2)
 	if usmev then
 		-- Uzky usmev je na cumaku (tam je pusa mensi), siroky primo na hlave
@@ -414,9 +452,10 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 	local oci = p.oci or ""
 	local zmena = oci ~= f.oci
 	f.oci = oci
+	if zmena and f.hladky then vicka(f.dily, oci ~= "") end
 	for _, k in f.dily do
 		local dil = k.dil
-		if zmena then
+		if zmena and not f.hladky then
 			if dil.Name == "Eye" then
 				dil.Size = k.velikost * m * (if oci == "mrk" then Vector3.new(1, 0.16, 1) else Vector3.one)
 				dil.Transparency = if oci == "stesti" then 1 else 0
@@ -448,6 +487,10 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 		k.dil.Transparency = if pusa > 0.05 then 0 else 1
 		k.dil.Size = Vector3.new(v.X, math.max(v.Y * pusa, 0.02), v.Z) * m
 		polozit(k.dil, postoj.hlava * k.zaklad * CFrame.new(0, v.Y * (1 - pusa) * 0.5, 0))
+	end
+	local usmev = f.usmev
+	if usmev then
+		usmev.Transparency = if pusa > 0.05 then 1 else 0
 	end
 	local zobak = f.zobak
 	if zobak then
@@ -672,6 +715,7 @@ function Pohyb.zij(k: Kostra, cas: number, fazeKroku: number, jde: boolean, vzda
 	if not k.vyraz then
 		k.vyraz = true
 		k.zavrene = false
+		if k.hladky then vicka(k.dily, false) end
 		for _, cast in k.dily do
 			if cast.dil.Name == "Eye" then
 				cast.dil.Size = cast.velikost

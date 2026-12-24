@@ -411,6 +411,7 @@ function STAVITELE.socha(s: Stavitel)
 			if p:IsA("BasePart") then
 				p.Color = zkamenet(p.Color, podoba.zlata)
 				p.Material = Enum.Material.Plastic
+				if p:IsA("MeshPart") then p.TextureID = "" end -- kamen nema malovane barvy
 			end
 		end
 		tvor:SetAttribute("Druh", nil) -- neni to zivy mazlicek

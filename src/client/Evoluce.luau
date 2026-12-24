@@ -120,13 +120,13 @@ end
 -- Spolecne pro svet i jeviste: tela obou podob, kostky a zvuky podle casu
 ---------------------------------------------------------------------------------------------------
 
-type Odstin = { dil: BasePart, barva: Color3, material: Enum.Material }
+type Odstin = { dil: BasePart, barva: Color3, material: Enum.Material, textura: string }
 
 local function odstiny(model: Model): { Odstin }
 	local seznam: { Odstin } = {}
 	for _, dil in model:GetChildren() do
 		if dil:IsA("BasePart") then
-			table.insert(seznam, { dil = dil, barva = dil.Color, material = dil.Material })
+			table.insert(seznam, { dil = dil, barva = dil.Color, material = dil.Material, textura = if dil:IsA("MeshPart") then dil.TextureID else "" })
 		end
 	end
 	return seznam
@@ -137,6 +137,12 @@ local function rozsvitit(seznam: { Odstin }, sila: number)
 	for _, o in seznam do
 		o.dil.Color = o.barva:Lerp(BILA, sila)
 		o.dil.Material = if sila > 0.55 then Enum.Material.Neon else o.material
+		if o.textura ~= "" then
+			-- Textura by svetlo prekryla: pri rozzareni zustane jen barva dilu
+			local textura = if sila > 0.2 then "" else o.textura
+			local sit = o.dil :: MeshPart
+			if sit.TextureID ~= textura then sit.TextureID = textura end
+		end
 	end
 end
 

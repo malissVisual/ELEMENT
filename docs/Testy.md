@@ -1151,3 +1151,17 @@ Zaškrtnuté kroky prošly v Play 24. 12. s jedním hráčem a zkušebním profi
 6. [x] **Simulovaný iPhone 16:** hlavní obrazovka, Pets, Battle, Farm, Shop a Passes. Křížek má 44 px.
 7. [ ] **Dojo, Pet Training, Islands a Sails** otevřené ve hře s obsahem (zatím jen rozložení).
 8. [ ] **Skutečný telefon.**
+
+## T71 Hladcí mazlíčci (stále 0.44.1)
+
+Zaškrtnuté kroky prošly v Play 24. 12. s jedním hráčem na PC a zkušebním profilem.
+
+1. [x] **Vzhled:** všech deset druhů ve čtyřech podobách je hladkých, stojí čelem dopředu a každá podoba vypadá jinak.
+2. [x] **Výběh a parťák:** mazlíček mrká, chodí a Max se vejde do výběhu.
+3. [x] **Krmení a proměna:** Voltail po čtyřech hodech vyroste z Adult na Max.
+4. [x] **Líhnutí:** mládě vyskočí z vejce a ukáže se jméno.
+5. [x] **Souboj:** tři soupeři za sebou, po výhře je vidět celá hlava Maxe.
+6. [x] **Socha:** nejlepší mazlíček ve zlatě.
+7. [x] **Kniha:** neobjevený druh je jen tmavý stín.
+8. [x] **Korunka strážců** sedí na hlavě (Old Thornback v Play, ostatní tři jen návrh polohy v Edit).
+9. [ ] **Skutečný telefon** s plným ostrovem a dva hráči.

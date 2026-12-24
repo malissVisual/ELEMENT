@@ -1157,6 +1157,30 @@ local function postavitVlastni(model: Model, id: string, faze: number, podlaha: 
 	end
 end
 
+-- Hladke modely z Blenderu (PetiModely/<druh>.model.json, sklada je tools/peti_modely.py). Koho tam jeste
+-- neni, ten zustava z kostek. Dil nese Stred a Kloub ve studech od podlahy pri velikosti Krok sve faze.
+local MODELY = script.Parent:FindFirstChild("PetiModely")
+local function hladkyVzor(id: string, faze: number): Instance?
+	local druh = MODELY and MODELY:FindFirstChild(id)
+	return druh and druh:FindFirstChild(tostring(faze))
+end
+local function postavitHladky(model: Model, vzor: Instance, podlaha: CFrame, krok: number)
+	local mera = krok / (vzor:GetAttribute("Krok") :: number)
+	for _, d in vzor:GetChildren() do
+		local p = d:Clone() :: BasePart
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.Size *= mera
+		p.CFrame = podlaha * CFrame.new((d:GetAttribute("Stred") :: Vector3) * mera) * CFrame.Angles(0, math.pi, 0) -- Roblox pri nahrani otoci sit celem dozadu
+		p:SetAttribute("Kloub", (d:GetAttribute("Kloub") :: Vector3) * mera)
+		p:SetAttribute("Stred", nil)
+		p.Parent = model
+	end
+	model:SetAttribute("Hladky", true)
+end
+
 -- faze: 1 mlade, 2 junior, 3 dospely, 4 nejvyssi uroven (kdo ji nema, je dospely). Bez udani junior, at stare volani stavi dosavadni model.
 function StudsPets.create(id: string, podlaha: CFrame, krok: number, faze: number?): Model?
 	local ktera = math.clamp(math.floor(faze or StudsPets.JUNIOR), StudsPets.MLADE, if VLASTNI[id] then StudsPets.NEJVYSSI else StudsPets.DOSPELY)
@@ -1168,7 +1192,10 @@ function StudsPets.create(id: string, podlaha: CFrame, krok: number, faze: numbe
 	model:SetAttribute("Druh", id)
 	model:SetAttribute("Krok", krok)
 	model:SetAttribute("Faze", ktera)
-	if VLASTNI[id] then
+	local vzor = hladkyVzor(id, ktera)
+	if vzor then
+		postavitHladky(model, vzor, podlaha, krok)
+	elseif VLASTNI[id] then
 		postavitVlastni(model, id, ktera, podlaha, krok)
 	end
 	for _, d in dily do

@@ -2012,3 +2012,14 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Opravené nálezy nezávislé kontroly:** hlavička knihy zůstala na starém místě, růžová hláška v Breed splývala s pruhem, zamčené dlaždice měly jasné výstupky.
 - **Neověřeno:** Dojo, Pet Training, Islands a Sails s obsahem, skutečný telefon.
 - **První další krok:** ukázat autorovi hladkého Cindrakea z Blenderu.
+
+### Hladcí mazlíčci ve hře, stále 0.44.1 · 24. 12. 20:10 (Claude)
+
+- **Přání autora:** předělat mazlíčky v Blenderu, ať nejsou kostičkovaní, a každá evoluce ať vypadá jinak. Nahrání všech deseti schválil.
+- **Hráč uvidí:** hladké mazlíčky ve čtyřech různých podobách všude ve hře. Mrkají, při krmení otevřou tlamu a na úrovni 10 vyroste obr.
+- **Nahráno:** 40 modelů, 701 dílů, všechny schválené Robloxem.
+- **Kontrola zdroje a sestavení:** `luau_check` 281 souborů bez nálezu, sestavení 200433.
+- **Play, 1 klient na PC, zkušební profil:** [[Testy#T71 Hladcí mazlíčci (stále 0.44.1)|T71]] kroky 1 až 8. Se sedmi mazlíčky 60 snímků za sekundu, sítě 20 MB, 385 tisíc trojúhelníků v záběru. V konzoli žádná chyba skriptů hry.
+- **Opravené nálezy:** neobjevený druh byl v knize vidět barevně, jídlo letělo mimo tlamu, korunka strážce se vznášela nad ušima, kamera po výhře uřízla Maxovi hlavu.
+- **Neověřeno:** skutečný telefon, plný ostrov mazlíčků, dva klienti, korunky zbylých tří strážců v souboji.
+- **První další krok:** tři dungeony podle [[STAV]].

@@ -6,7 +6,7 @@ Začni ve [[STAV]]. Ostatní otevři, jen když je potřebuješ.
 - [[STAV]]: co je hotové, co zbývá, rozhodnutí, známé chyby a další krok.
 - [Plán 0.44.1](superpowers/plans/2026-12-24-castle-by-the-sea.md): úkoly verze 0.44.1 a jak je ověřit, všechny jsou v kódu.
 - [[Mozek]]: mapa kódu (která oblast je v kterém souboru) a priority; „Teď“ končí u 0.44.0.
-- [[Testy]]: scénáře T1 až T70 pro zkoušení v Play. Dlouhé, hledej podle čísla scénáře.
+- [[Testy]]: scénáře T1 až T71 pro zkoušení v Play. Dlouhé, hledej podle čísla scénáře.
 - [[Deník]]: co se kdy změnilo a čím je to doložené. Velmi dlouhý, hledej v něm nebo čti jen konec.
 - [[Plán]]: milníky, práce na živlech a ochrana starých profilů.
 - [[Nápady]]: fronta podnětů N1 až N38, hlavně návrh nových živlů N26, který čeká na autora.

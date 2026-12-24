@@ -1,12 +1,12 @@
 # Stav
 
-**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Sestavení k hraní: `builds/zivot/LocalTest-184708.rbxl`. Rozcestník: [[INDEX]].
+**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Sestavení k hraní: `builds/zivot/LocalTest-200433.rbxl`. Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.
 - Krmení na 4 hody s filmem proměny, svačiny ze Snack Standu, méně přání, důl dává gemy.
 - Mazlíček u hráče bojuje na mapě, v aréně tým tří proti třem.
-- Všech deset druhů má nové modely ve čtyřech podobách. Max na úrovni 10 je obr.
+- Všech deset druhů má hladké modely z Blenderu ve čtyřech různých podobách, nahrané na Roblox a schválené. Max na úrovni 10 je obr.
 - První farma stojí na ostrově od začátku zarostlá, hráč ji vyseká (šest trsů) a pak je jeho.
 - Farma s úrovní viditelně roste (pole, domek, plot, brána, vybavení). Než ji stavitel dostaví, je zavřená. Ostatní budovy ve stavbě také nevydělávají.
 - Hrad je jedna stavba v hradbě ostrova, bez vlastního plotu. Slepice se volně pasou, vejce hlídá jen kohout. Kope se dál na místě.
@@ -34,13 +34,12 @@
 - **O cenách, odměnách a výsledku boje rozhoduje server.**
 
 - **Dungeony (autor schválil 24. 12.):** tři po deseti patrech: aréna na Farmlandu, zřícenina na Blossom a na Frost. Další se otevře s ostrovem. Boss na 10. patře dá vejce, trofej a klíč, král pustí jen se třemi klíči. Po prohře jde bojovat hned. Staré profily si nechají poražené bosse. Vzhled okna: tmavý návrh souboje z Canvy (https://canva.link/339x5s1tr025tac).
-- **Hladké modely:** autor nechce kostičkované. Nové se dělají v Blenderu, nahrání na Roblox až po jeho souhlasu.
+- **Hladké modely:** autor nechce kostičkované. Nové se dělají v Blenderu (`tools/blender`), nahrání na Roblox až po jeho souhlasu. Když šablona druhu v `src/shared/PetiModely` chybí, hra postaví starý model z kostek.
 
 ## Známé chyby
 - Žádná známá chyba hráče nezastaví. Zbývá drobnost: Max v nejmenším výběhu občas přesáhne plot nejvýš o 0,8 studu.
 - Samovolná sklizeň z 20. 12. se nikdy nezopakovala a příčina není doložená. Nejspíš to byl klik, kterým se hráč vrátil do okna hry. Takový klik teď nesklidí, v Play to ale ověřené není.
 
 ## Další krok
-1. Hladcí mazlíčci z Blenderu: vzor Cindrake (`tools/blender`, obrázky v `builds/modely/cindrake`) ukázat autorovi, po schválení zbylých devět a převod do hry.
-2. Postavit tři dungeony podle Rozhodnutí.
-3. [[Testy]] T68 kroky 14 a 15, T69 kroky 13 až 16, T70 kroky 7 a 8.
+1. Postavit tři dungeony podle Rozhodnutí.
+2. [[Testy]] T68 kroky 14 a 15, T69 kroky 13 až 16, T70 kroky 7 a 8, T71 krok 9.

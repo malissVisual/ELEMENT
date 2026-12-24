@@ -402,6 +402,8 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			local prvni = f.usta[1]
 			if prvni then
 				return prvni.dil.Position
+			elseif f.usmev then
+				return f.usmev.Position
 			elseif f.zobak then
 				return f.zobak.dil.Position
 			end

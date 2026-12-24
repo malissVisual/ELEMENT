@@ -417,6 +417,9 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 				for _, dil in h.model:GetDescendants() do
 					if dil:IsA("BasePart") then
 						dil.Color = STIN
+						if dil:IsA("MeshPart") then
+							dil.TextureID = "" -- hladky mazlicek ma barvy v texture, ta by neobjeveny druh prozradila
+						end
 					end
 				end
 			end

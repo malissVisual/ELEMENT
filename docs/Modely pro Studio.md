@@ -1,6 +1,13 @@
 # Modely pro Studio · Element Isles
 
-## Aktuální 3D mazlíčci ve stylu studs
+## Hladcí mazlíčci z Blenderu (od 24. 12. 2026)
+
+1. Tvar druhu je v `tools/blender/peti_<druh>.py`, společné tvary v `mazlici.py` a `pomoc_*.py`. Spuštění: `blender --background --factory-startup -t 6 --python tools/blender/peti_X.py`. Výstup jde do `builds/modely/<druh>`.
+2. Po souhlasu autora se modely nahrají na Roblox. ID a velikosti dílů jsou v `tools/blender/nahrane.json`.
+3. `py -3 -I tools/peti_modely.py` z nich složí šablony `src/shared/PetiModely/*.model.json`.
+4. Hra je staví v `StudsPets.create`. Roblox při nahrání otočí síť čelem dozadu, proto je tam půlobrat.
+
+## Starší mazlíčci ve stylu studs (záloha, když šablona chybí)
 
 Od 0.30.0 používá hra modely z `src/shared/StudsPets.luau`. Otevři [StudsShowcase.rbxl](../builds/Element-Isles-0.30.0-20261220-032418/StudsShowcase.rbxl) ve Studiu a spusť Play. Ve čtyřech domovech je jedenáct mazlíčků včetně Cindraka na úrovni 1 i 10. Postup se neukládá. Ukázku obnoví `python tools/studio_test.py cesta/k/rojo.exe --pets`.
 

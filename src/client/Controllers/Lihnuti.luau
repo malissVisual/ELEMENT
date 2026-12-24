@@ -450,10 +450,16 @@ local function rozbit(s: Scena)
 		-- Na hlave mu zustane kousek skorapky
 		local hlava = mlade:FindFirstChild("Head")
 		local temeno = mlade:FindFirstChild("Crown")
-		if hlava and hlava:IsA("BasePart") and temeno and temeno:IsA("BasePart") then
+		local hladky = mlade:GetAttribute("Hladky") == true
+		if hlava and hlava:IsA("BasePart") and (hladky or (temeno and temeno:IsA("BasePart"))) then
 			local prvni = Druhy.BARVY_ELEMENTU[s.druh.elementy[1]]
-			local vrch = hlava.CFrame:PointToObjectSpace(temeno.Position) + Vector3.new(0, temeno.Size.Y / 2, 0)
-			local a, h = temeno.Size.X, KROK_MLADETE
+			-- Hladka hlava ma v sobe i usi a chocholku: temeno lebky odhadne podle jeji hloubky
+			local vrch, a = Vector3.new(0, math.min(0.88 * hlava.Size.Z - hlava.Size.Y / 2, hlava.Size.Y / 2), 0), 0.6 * hlava.Size.Z
+			if not hladky then
+				local t = temeno :: BasePart
+				vrch, a = hlava.CFrame:PointToObjectSpace(t.Position) + Vector3.new(0, t.Size.Y / 2, 0), t.Size.X
+			end
+			local h = KROK_MLADETE
 			for _, d in {
 				{ Vector3.new(a * 0.84, h * 1.3, a * 0.6), vrch + Vector3.new(0, h * 0.65, 0), prvni:Lerp(BILA, 0.25) },
 				{ Vector3.new(a * 0.6, h * 1.3, a * 0.8), vrch + Vector3.new(0, h * 0.7, 0), prvni:Lerp(BILA, 0.25) },

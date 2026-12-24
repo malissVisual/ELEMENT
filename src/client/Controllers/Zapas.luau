@@ -266,7 +266,11 @@ local function kompozice(nohy: Vector3, smer: Vector3, vyska: number, sirka: num
 end
 
 -- Podoba Max je dvakrat vyssi nez dospely: od ni kamera poodstoupi, at ma hlavu pod horni listou
-local function dalkaZblizka(b: Bojovnik, bezne: number): number
+-- vpredu = o kolik je jeji hlava blize kamere nez nohy, od kterych se vzdalenost meri
+local function dalkaZblizka(b: Bojovnik, bezne: number, vpredu: number): number
+	if b.vyska > Arena.VYSKA_MAX then
+		return math.min(vpredu + b.vyska, Arena.POHLED_MAX + vpredu * 0.6)
+	end
 	return math.clamp(b.vyska * 1.65, bezne, Arena.POHLED_NEJDAL)
 end
 
@@ -296,11 +300,11 @@ local function zaber(s: Souboj): (CFrame, number)
 	if s.zaber == "detail" then
 		-- Do tvare: trochu ze strany od brany, at zustane videt arena
 		local smer = (b.zaklad.LookVector * 0.8 + kBrane * 0.75).Unit
-		return kompozice(b.zaklad.Position, smer, b.vyska + 0.9, b.polomer * 2 + 1.4, 46, dalkaZblizka(b, 8), math.rad(7))
+		return kompozice(b.zaklad.Position, smer, b.vyska + 0.9, b.polomer * 2 + 1.4, 46, dalkaZblizka(b, 8, b.nos), math.rad(7))
 	elseif s.zaber == "dopad" then
 		local smer = (kBrane + b.zaklad.LookVector * 0.3).Unit
 		local nohy = b.zaklad.Position + b.zaklad.LookVector * 1.1
-		return kompozice(nohy, smer, b.vyska + 1.2, b.nos * 2 + 3.4, 50, dalkaZblizka(b, 8.5), math.rad(8))
+		return kompozice(nohy, smer, b.vyska + 1.2, b.nos * 2 + 3.4, 50, dalkaZblizka(b, 8.5, 0), math.rad(8))
 	end
 	local nahore, doStran = 0, 0
 	for _, kdo in { s.ja, s.souper } do

@@ -177,7 +177,7 @@ function Arena.postavit(rodic: Instance, misto: CFrame): Model
 	return model
 end
 
--- Zlata korunka s rubinem nad hlavou bosse (6 dilu). Stoji na nejvyssim dilu podoby nad hlavou.
+-- Zlata korunka s rubinem na hlave bosse (6 dilu). U modelu z kostek stoji na nejvyssim dilu nad hlavou.
 local function korunka(tvor: Model)
 	local hlava = tvor:FindFirstChild("Head")
 	if not hlava or not hlava:IsA("BasePart") then
@@ -191,7 +191,22 @@ local function korunka(tvor: Model)
 		end
 	end
 	local s = math.max(hlava.Size.X, hlava.Size.Z) * 0.62
-	local stred = tvor:GetPivot().Rotation + Vector3.new(hlava.Position.X, vrch, hlava.Position.Z)
+	local otoceni = tvor:GetPivot().Rotation
+	local stred = otoceni + Vector3.new(hlava.Position.X, vrch, hlava.Position.Z)
+	if tvor:GetAttribute("Hladky") == true then
+		-- Hladka hlava ma v sobe i usi a rohy: lebka se pozna podle oci, korunka sedi hned za nimi
+		local oci: { BasePart } = {}
+		for _, d in tvor:GetChildren() do
+			if d.Name == "Eye" and d:IsA("BasePart") then
+				table.insert(oci, d)
+			end
+		end
+		if #oci == 2 then
+			local mezi = (oci[1].Position - oci[2].Position).Magnitude
+			s = mezi * 1.25
+			stred = otoceni + ((oci[1].Position + oci[2].Position) / 2 + Vector3.new(0, oci[1].Size.Y * 0.75, 0) - otoceni.LookVector * mezi * 0.45)
+		end
+	end
 	local function kus(jmeno: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, barva: Color3): Part
 		local p = Studs.dil(tvor, jmeno, stred * CFrame.new(x * s, (y + sy / 2) * s, z * s), Vector3.new(sx, sy, sz) * s, barva)
 		p.CanCollide = false
