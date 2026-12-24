@@ -7,7 +7,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local EvoluceKostky = require(script.Parent.EvoluceKostky)
-local Obrazky = require(script.Parent.Obrazky)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
 

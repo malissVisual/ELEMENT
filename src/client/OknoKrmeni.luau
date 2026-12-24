@@ -304,6 +304,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 	local videnyLevel = 0 -- posledni potvrzena uroven
 	local videnyDruh = ""
 	local promenuje = false
+	local poPromene = 0 -- do kdy klepnuti patri jeste preskakovani promeny, ne hazeni
 	local odhaleni: Frame? = nil -- jmeno nove faze a srovnani po promene
 	local poradiCedule = 0
 	local radaDo = 0
@@ -454,6 +455,7 @@ local function postavit(): (Okna.Okno, Ovladani)
 				ukazatOdhaleni(druh, pred)
 			end, function()
 				promenuje = false
+				poPromene = os.clock() + 0.6
 				schovatOdhaleni()
 				videnyLevel = ukazLevel
 				novyStav() -- behem promeny mohla prijit dalsi uroven
@@ -637,12 +639,15 @@ local function postavit(): (Okna.Okno, Ovladani)
 	end
 	-- Klepnuti hodi jedno sousto, drzeni hazi dal. Klik po drzeni uz nic nepridava.
 	local drzelTlacitko = false
+	local stiskZPromeny = false -- stisk zacal behem promeny: smi ji jen preskocit, nikdy hodit jidlo
 	local stiskTlacitka: { vstup: InputObject }? = nil
 	o.prst(hodit.t, function()
 		if drzelTlacitko then
 			drzelTlacitko = false
 		elseif promenuje then
 			jeviste.preskocit()
+		elseif stiskZPromeny or os.clock() < poPromene then
+			stiskZPromeny = false
 		elseif bezJidla then
 			naFarmu()
 		else
@@ -659,10 +664,11 @@ local function postavit(): (Okna.Okno, Ovladani)
 			return -- tentyz stisk ohlasilo tlacitko i jeho plocha pro prst
 		end
 		drzelTlacitko = false
+		stiskZPromeny = promenuje or os.clock() < poPromene
 		local novy = { vstup = vstup }
 		stiskTlacitka = novy
 		task.delay(PODRZENI, function()
-			if stiskTlacitka == novy and o.jeOtevrene() and not bezJidla and hodit.t.Active then
+			if stiskTlacitka == novy and o.jeOtevrene() and not bezJidla and not promenuje and os.clock() >= poPromene and hodit.t.Active then
 				drzelTlacitko = true
 				zacitDrzet()
 			end
@@ -693,6 +699,8 @@ local function postavit(): (Okna.Okno, Ovladani)
 			return
 		elseif promenuje then
 			jeviste.preskocit()
+			return
+		elseif os.clock() < poPromene then
 			return
 		end
 		local x, y = misto(vstup)

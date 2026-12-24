@@ -654,7 +654,9 @@ function Evoluce.naJevisti(p: PopisJeviste): NaJevisti?
 			obraz.nabito = math.clamp((t - CAS.NABITI) / 0.9, 0, 1)
 			obraz.stin = if t < CAS.VYBUCH then stary.polomer else novy.polomer
 			if klid then
-				return false -- kamera stoji
+				-- Kamera stoji. Od dospeleho jen kousek dal, at se pri letu vejde cely.
+				obraz.kamera = if faze >= 3 then p.kamera * CFrame.new(0, 0.5, 4.5) else p.kamera
+				return false
 			end
 			local bod, vyskaObrazu, sklon, uhel = zaber(t, stary, novy, faze, plny, false)
 			local dal = vyskaObrazu / (2 * math.tan(math.rad(p.pole / 2)))

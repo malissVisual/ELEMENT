@@ -52,9 +52,9 @@ local nahoda = Random.new()
 type Podoby = { model: Model?, souboj: Souboj, konec: string }
 local podoby: { [Player]: Podoby } = {}
 -- Souper je o neco vetsi nez stejne stary mazlicek hrace a s kazdym patrem roste, boss je obr
--- Souper zkousky roste s etapou nejvys na 1,165 (etapa 11): strazce a kral musi byt vzdy vetsi nez zkouska pred nimi
-local SOUPER_ZA_PATRO = 0.015
-local MERITKO_STRAZCE = 1.1
+-- Souper zkousky roste s etapou nejvys na 1,055 (etapa 11): strazce a kral musi byt vzdy vetsi nez zkouska pred nimi
+local SOUPER_ZA_PATRO = 0.005
+local MERITKO_STRAZCE = 1.14
 local MERITKO_KRALE = 1.18
 local GEMY_ZA_STRAZCE = 3
 local GEMY_MISTO_VEJCE = 5 -- kdyz vejce strazce neni kam dat (plna hnizda i naruc)
