@@ -1044,7 +1044,7 @@ Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostř
 **Svačiny a přání:** nahrazuje starší kroky, kde svačina bylo běžné krmení.
 
 - [x] Snack Stand u mola naproti věži (Play 24. 12., 1 hráč na PC): `Buy snack` odečte cenu z výzvy, šestou svačinu stánek odmítne a nic neodečte.
-- [x] Mazlíček s přáním `Snack?` má přednost před bližším sousedem. **F** ubere jednu svačinu, přidá zlato a jídlo, XP se nezmění. Bez svačiny ukáže `Buy it at the Snack Stand!` a nic se neubere.
+- [x] Mazlíček s přáním `Snack?` má přednost před bližším sousedem. **F** ubere jednu svačinu, přidá zlato a jídlo (XP nedává podle kódu, v Play neměřeno). Bez svačiny ukáže `Buy it at the Snack Stand!` a nic se neubere.
 - [ ] Hraj 15 minut bez nabídky TEST: přání přijdou nejvýš tři. Host svačinu na cizím ostrově nekoupí.
 
 **Mazlíčci**
