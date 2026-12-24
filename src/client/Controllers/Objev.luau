@@ -16,6 +16,7 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Prochazka = require(script.Parent.Prochazka)
 
 local Objev = {}
 
@@ -116,6 +117,7 @@ local function postavitNapis(s: Scena)
 			tiha = 16,
 		})
 	end
+	Prochazka.oslava(s.misto.Position, 45, 1.8)
 	-- Prach a kamínky od zeme: stavba se prave zveda z ruiny
 	Sceny.castice(JMENO_CASTIC, (s.misto * CFrame.new(0, 1, 0)).Position, {
 		barva = Color3.fromRGB(226, 214, 190),

@@ -5,6 +5,7 @@
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Texty = require(game:GetService("ReplicatedStorage").Shared.Texty)
@@ -101,6 +102,46 @@ function Sceny.castice(jmeno: string, misto: Vector3, c: Castice)
 	zdroj.Rate = 0
 	zdroj.Parent = dil
 	zdroj:Emit(c.pocet)
+end
+
+-- Spici mazlicek: "z" vyleti sikmo nahoru, roste a zmizi
+function Sceny.zzz(misto: Vector3, velikost: number)
+	local dil = Sceny.kotva(workspace, "SleepText", misto, 1.9)
+	local tabule = Instance.new("BillboardGui")
+	tabule.Size = UDim2.fromScale(velikost * 0.5, velikost * 0.5)
+	tabule.MaxDistance = 60
+	tabule.Parent = dil
+	local napis = Instance.new("TextLabel")
+	napis.Size = UDim2.fromScale(1, 1)
+	napis.BackgroundTransparency = 1
+	napis.FontFace = Sceny.FONT
+	napis.TextScaled = true
+	napis.Text = "z"
+	napis.TextColor3 = Color3.fromRGB(206, 226, 255)
+	napis.TextStrokeColor3 = Sceny.TMAVA
+	napis.TextStrokeTransparency = 0.2
+	napis.Parent = tabule
+	TweenService:Create(tabule, TweenInfo.new(1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+		Size = UDim2.fromScale(velikost, velikost),
+		StudsOffset = Vector3.new(0.9, 1.7, 0) * velikost,
+	}):Play()
+	TweenService:Create(napis, TweenInfo.new(1.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+end
+
+-- Svetelny sloup od zeme: vyslehne a zuzi se do ztracena
+function Sceny.sloup(rodic: Instance, misto: Vector3, sirka: number, vyska: number, barva: Color3, doba: number)
+	local dil = Sceny.kotva(rodic, "Beam", misto, doba + 0.1)
+	dil.Shape = Enum.PartType.Cylinder
+	dil.CastShadow = false
+	dil.Material = Enum.Material.Neon
+	dil.Color = barva
+	dil.Transparency = 0.45
+	dil.Size = Vector3.new(vyska, sirka, sirka)
+	dil.CFrame = CFrame.new(misto + Vector3.new(0, vyska / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	TweenService:Create(dil, TweenInfo.new(doba, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(vyska, sirka * 0.12, sirka * 0.12),
+		Transparency = 1,
+	}):Play()
 end
 
 -- Kamera zpatky k postave (jen kdyz ji scena drzi)

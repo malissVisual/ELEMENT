@@ -1,7 +1,8 @@
 --!strict
 -- Svetlo a obloha (zadani autora 20. 12.: hra potrebuje vizualni stranku).
 -- Teple odpoledni slunce, lehky opar nad morem, mraky a jemne dobarveni obrazu.
--- Nastavuje se jednou pri startu serveru, klientum se to posle samo.
+-- Nastavuje se jednou pri startu serveru, klientum se to posle samo. Zapad slunce a vecer z techto hodnot
+-- odvozuje klient (Controllers/DenNoc), efekty pozna podle jmen Bloom a Grading.
 local Lighting = game:GetService("Lighting")
 
 local Nebe = {}
@@ -33,6 +34,7 @@ function Nebe.init()
 
 	-- Zari jen opravdu svitici dily (lucerny, krystaly, mince)
 	local zare = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
+	zare.Name = "Bloom"
 	zare.Intensity = 0.3
 	zare.Size = 22
 	zare.Threshold = 1.7
@@ -40,6 +42,7 @@ function Nebe.init()
 
 	-- Sytejsi barvy plastu a o chlup vic kontrastu
 	local barvy = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
+	barvy.Name = "Grading"
 	barvy.Saturation = 0.14
 	barvy.Contrast = 0.07
 	barvy.Brightness = 0.01

@@ -9,6 +9,7 @@ local Course = require(ReplicatedStorage.Shared.Blackwake)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Lov = require(ReplicatedStorage.Shared.Lov)
 local Molo = require(ReplicatedStorage.Shared.Molo)
+local Poklady = require(ReplicatedStorage.Shared.Poklady)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Track = require(script.Parent.Parent.BlackwakeTrack)
@@ -130,7 +131,34 @@ local function showList()
 	for i = 1, 5 do
 		local f = finishers[i]
 		local row = list:FindFirstChild("Place" .. i) :: TextLabel
-		row.Text = if f then `{i}. {f.name}  {Lov.time(f.time)}` elseif i == 1 then Text.nobody else ""
+		-- Prvni volny radek pod jmeny vysvetluje spolecnou odmenu
+		row.Text = if f then `{i}. {f.name}  {Lov.time(f.time)}` elseif i == 1 then Text.nobody elseif i == math.max(2, #finishers + 1) then Texty.POSADKA.tabule else ""
+	end
+end
+
+-- Dalsi clen posadky. `finishers` ma kazdeho hrace v jednom lovu jen jednou, takze se odmena neopakuje
+-- ani po dalsim behu, ani po odchodu a navratu. Kdo uz odesel, nedostane nic.
+local function crew(newcomer: Player)
+	local count = #finishers
+	if count < 2 then return end
+	local member: {[number]: boolean} = {}
+	for _, f in finishers do member[f.id] = true end
+	for _, player in Players:GetPlayers() do
+		local data = if member[player.UserId] then Data.data(player) else nil
+		local mates = if player == newcomer then math.min(count - 1, Lov.CREW_MATES) elseif count - 1 <= Lov.CREW_MATES then 1 else 0
+		local message: {[string]: any} = {kdo = newcomer.DisplayName, clenu = count}
+		if data and mates > 0 then
+			local each = math.clamp(math.floor(Poklady.prijem(data.tvorove) * Lov.CREW_MINUTES / 10) * 10, Lov.CREW_MIN, Lov.CREW_MAX)
+			message.zlato = each * mates
+			Data.pridatZlato(player, each * mates)
+			if count == Lov.CREW_GEM or (player == newcomer and count > Lov.CREW_GEM) then
+				message.gemy = 1
+				Data.pridatGemy(player, 1)
+			end
+			Data.zmeneno(player)
+			Tvorove.obnovit(player)
+		end
+		Sit.zprava("Posadka"):FireClient(player, message)
 	end
 end
 
@@ -148,7 +176,14 @@ local function finish(player: Player, run: Run, time: number)
 		if f.id == player.UserId then mine = f end
 	end
 	if not mine then
+		if RunService:IsStudio() and typeof(workspace:GetAttribute("LovParta")) == "number" then
+			-- Jen pro zkousky s jednim hracem: workspace:SetAttribute("LovParta", 2) = tolik kamaradu uz dobehlo
+			for i = #finishers + 1, math.min(workspace:GetAttribute("LovParta") :: number, 7) do
+				table.insert(finishers, {id = -i, name = "Mate " .. i, time = 60 + i})
+			end
+		end
 		table.insert(finishers, {id = player.UserId, name = name, time = time})
+		crew(player)
 	elseif time < mine.time then
 		mine.time = time
 	end
@@ -191,13 +226,18 @@ local function claim(player: Player, run: Run, root: BasePart, now: number)
 	end
 	local reward = assert(Druhy.najit(run.course.egg))
 	if not Tvorove.datVejce(player, data, reward, true) then
-		if not run.full then event:FireClient(player, "full") end
-		run.full = true
-		return
+		if not data.startHotov or data.nese ~= "" then
+			if not run.full then event:FireClient(player, "full") end
+			run.full = true
+			return
+		end
+		-- Plna hnizda: vejce do naruce jako po strazci (Systems/Souboje). Do veze ho polozi Systems/Start, az bude misto.
+		data.nese = reward.id
+		Sit.zprava("Posadka"):FireClient(player, {vejce = reward.id})
 	end
 	data.lov = run.hunt
 	-- Po cele dobe u vejce stala ziva postava na cilove plosine.
-	-- Vyhra uz neni rozbehnuty pokus. Nikdy nemazeme stare vejce ani data.nese.
+	-- Vyhra uz neni rozbehnuty pokus. Nikdy neprepiseme stare vejce v hnizde ani v naruci.
 	clear(player)
 	saved[player] = nil
 	dock(player, run.character, root, run.course)

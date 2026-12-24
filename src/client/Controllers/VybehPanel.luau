@@ -7,9 +7,11 @@
 -- na vylepseni vybehu v Build. O jidle a urovni rozhoduje server (zprava Nakrmit), tady se jen ukazuje stav.
 -- Mince nad vybehem ma vlastni ClickDetector (Systems/Tvorove) a plochu pro prst (Controllers/Sber):
 -- ten je v modelu Coin hloubeji nez nas ve slozce vybehu, takze klik na minci dal vybira zlato.
+-- 24. 12. (navrh ve Figme "Habitat panel"): mazlicci v radcich ziji, po nakrmeni se raduji a vyleti nad nimi XP.
 -- Modul nevyzaduje Hud (Hud pres Controllers/Mazlicci vyzaduje jeho).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -21,26 +23,26 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Klik = require(script.Parent.Parent.Klik)
 local Okna = require(script.Parent.Parent.Okna)
+local Pohyb = require(script.Parent.Parent.PohybMazlicka)
+local Scenka = require(script.Parent.Parent.Scenka)
 local Stavba = require(script.Parent.Parent.Stavba)
+local Styl = require(script.Parent.Parent.Styl)
 local Krmeni = require(script.Parent.Krmeni)
 local Vyloha = require(script.Parent.Vyloha)
 
 local VybehPanel = {}
 
 local hrac = Players.LocalPlayer
-local rgb = Color3.fromRGB
-local FONT = Font.fromEnum(Enum.Font.FredokaOne)
-local TMAVA = rgb(21, 36, 61)
-local KARTA = rgb(39, 62, 92)
-local ZELENA = rgb(36, 173, 105)
-local VYPNUTA = rgb(110, 116, 130)
-local ZLATA = rgb(255, 200, 40)
-local SEDY_TEXT = rgb(170, 178, 200)
+local ZELENA = Styl.ZELENA
+local ZLATA = Styl.ZLATA
+local SEDY_TEXT = Styl.TLUMENA
 
 local SIRKA = 372 -- sirka panelu v bodech navrhu (meritko jako Hud: 790 x 500)
 local PRST = 44 -- nejmensi vyska tlacitka Feed a krizku ve skutecnych pixelech
 local NAHORE = 62 -- panel zacina pod horni radou pocitadel a tlacitkem Harbor (body navrhu)
 local NAHORE_VLEVO = 190 -- vlevo je pod pocitadly jeste Collect, prijem za minutu a stitek milniku; kdyz se panel vejde, zacne az pod nimi
+local KRMIT_SIRKA = 124 -- tlacitko Feed
+local RADOST = 1.5 -- jak dlouho se mazlicek po nakrmeni raduje (sekundy)
 local DLAZDICE = 84 -- dolni pas s dlazdicemi oken (body navrhu)
 
 -- Horni okraj panelu. volno = kolik bodu zbyva pod panelem, kdyz stoji uplne nahore (po dolni okraj plochy).
@@ -73,16 +75,26 @@ type Stav = { habitaty: { Habitat }, tvorove: { Tvor }, jidlo: number }
 
 type Radek = {
 	ram: Frame,
+	obtah: UIStroke,
 	portret: Frame,
+	pohled: ViewportFrame,
+	kamera: Camera,
+	herec: Scenka.Herec?,
+	klic: string, -- druh a faze mazlicka ve scence
 	jmeno: TextLabel,
 	popis: TextLabel,
+	prijem: Frame,
+	prijemText: TextLabel,
+	pruh: Frame,
 	vypln: Frame,
 	cisla: TextLabel,
-	krmit: TextButton,
+	krmit: Styl.Tlacitko,
 	max: TextLabel,
 	tvor: number, -- id mazlicka, ktereho radek ukazuje (0 = zadneho)
 	podil: number, -- naposled ukazany podil pruhu
 	uroven: number,
+	xp: number,
+	radostOd: number, -- os.clock(), kdy ho hrac naposled nakrmil
 }
 
 local stav: Stav? = nil
@@ -94,35 +106,6 @@ local drzenyVstup: InputObject? = nil
 local hlaska = 0 -- os.clock(), do kdy paticka rika "malo jidla"
 local prekreslit: (() -> ())? = nil
 local zvyrazneni: Highlight? = nil
-
-local function napis(rodic: Instance, velikost: number, zarovnani: Enum.TextXAlignment?): TextLabel
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.FontFace = FONT
-	t.TextSize = velikost
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.TextXAlignment = zarovnani or Enum.TextXAlignment.Center
-	t.Text = ""
-	t.Parent = rodic
-	return t
-end
-
-local function zaoblit(prvek: GuiObject, polomer: number)
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0, polomer)
-	roh.Parent = prvek
-end
-
-local function sCarkami(cislo: number): string
-	local vysledek = tostring(math.floor(cislo))
-	while true do
-		local novy, pocet = vysledek:gsub("^(%d+)(%d%d%d)", "%1,%2")
-		vysledek = novy
-		if pocet == 0 then
-			return vysledek
-		end
-	end
-end
 
 local function slozkaVybehu(id: number): Instance?
 	local ostrovy = workspace:FindFirstChild("Ostrovy")
@@ -240,67 +223,35 @@ local function postavit(): ScreenGui
 	local meritko = Instance.new("UIScale")
 	meritko.Parent = plocha
 
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.BackgroundColor3 = TMAVA
+	local panel = Styl.ram(plocha, "Panel", 0, 0, SIRKA, 200, Styl.PANEL, 18)
 	panel.Active = true -- klepnuti na panel nema projit do sveta
-	panel.Parent = plocha
-	zaoblit(panel, 16)
-	local okraj = Instance.new("UIStroke")
-	okraj.Thickness = 3
-	okraj.Color = KARTA
-	okraj.Parent = panel
+	Styl.okraj(panel, 200, 4)
+	Styl.obtah(panel, Styl.INK, 4)
 
-	local znak = Obrazky.misto(panel, UDim2.fromOffset(28, 28), 34)
+	local titul = Styl.ram(panel, "TitleTile", 8, 7, 200, 44, Styl.KARTA, 12)
+	Styl.okraj(titul, 44, 4)
+	Styl.obtah(titul, Styl.INK, 2.5)
+	local znak = Obrazky.misto(titul, UDim2.new(0, 24, 0.5, -2), 32)
 	znak.Name = "Element"
-	local nadpis = napis(panel, 22, Enum.TextXAlignment.Left)
-	nadpis.Name = "Title"
-	Obrazky.limit(nadpis, 22)
-	local jidloZnak = Obrazky.ikona(panel, "bobule", UDim2.fromOffset(0, 0), 24)
-	jidloZnak.Name = "FoodIcon"
-	local jidlo = napis(panel, 19, Enum.TextXAlignment.Left)
-	jidlo.Name = "Food"
-	jidlo.TextColor3 = rgb(255, 190, 205)
-	Obrazky.limit(jidlo, 19)
-	local zavrit = Instance.new("TextButton")
-	zavrit.Name = "Close"
-	zavrit.BackgroundColor3 = rgb(230, 80, 80)
-	zavrit.FontFace = FONT
-	zavrit.TextSize = 22
-	zavrit.TextColor3 = Color3.new(1, 1, 1)
-	zavrit.Text = Texty.ZAVRIT
-	zavrit.Parent = panel
-	zaoblit(zavrit, 12)
-	zavrit.Activated:Connect(VybehPanel.zavrit)
+	local nadpis = Styl.text(titul, "Title", 46, 0, 150, 40, 21, nil, Enum.TextXAlignment.Left)
+	nadpis.TextStrokeColor3 = Styl.INK
+	nadpis.TextStrokeTransparency = 0.35
+	local jidloCip = Styl.ram(panel, "FoodChip", 0, 7, 86, 44, Styl.VNITREK, 12)
+	Obrazky.ikona(jidloCip, "bobule", UDim2.new(0, 18, 0.5, 0), 24).Name = "FoodIcon"
+	local jidlo = Styl.text(jidloCip, "Food", 33, 0, 48, 40, 18, nil, Enum.TextXAlignment.Left)
+	local zavrit = Styl.tlacitko(panel, "Close", 0, 7, 48, 48, Styl.CERVENA, 20)
+	zavrit.napis.Text = Texty.ZAVRIT
+	zavrit.t.Activated:Connect(VybehPanel.zavrit)
 
-	local seznam = Instance.new("Frame")
-	seznam.Name = "Pets"
-	seznam.BackgroundTransparency = 1
-	seznam.Parent = panel
-
-	local prazdno = napis(seznam, 17)
-	prazdno.Name = "Empty"
-	prazdno.Size = UDim2.new(1, -16, 0, 60)
-	prazdno.Position = UDim2.fromOffset(8, 6)
+	local seznam = Styl.ram(panel, "Pets", 0, 0, 100, 100)
+	local prazdno = Styl.text(seznam, "Empty", 8, 6, SIRKA - 32, 60, 17, SEDY_TEXT)
 	prazdno.TextWrapped = true
-	prazdno.TextColor3 = SEDY_TEXT
 	prazdno.Text = Texty.PANEL_PRAZDNY
 
-	local mist = napis(panel, 16, Enum.TextXAlignment.Left)
-	mist.Name = "Spots"
-	mist.TextColor3 = SEDY_TEXT
-	Obrazky.limit(mist, 16)
-	local vylepsit = Instance.new("TextButton")
-	vylepsit.Name = "Upgrade"
-	vylepsit.BackgroundColor3 = rgb(28, 178, 181)
-	vylepsit.FontFace = FONT
-	vylepsit.TextSize = 17
-	vylepsit.TextColor3 = Color3.new(1, 1, 1)
-	vylepsit.Text = Texty.PANEL_VYLEPSIT
-	vylepsit.Parent = panel
-	zaoblit(vylepsit, 10)
-	Obrazky.vedle(vylepsit, "Build", 24)
-	vylepsit.Activated:Connect(function()
+	local mist = Styl.text(panel, "Spots", 0, 0, 100, 36, 16, SEDY_TEXT, Enum.TextXAlignment.Left)
+	local vylepsit = Styl.tlacitko(panel, "Upgrade", 0, 0, 178, 44, Color3.fromRGB(28, 160, 170), 15, "Build", 24)
+	vylepsit.napis.Text = Texty.PANEL_VYLEPSIT
+	vylepsit.t.Activated:Connect(function()
 		local id = otevreny
 		if not id then
 			return
@@ -309,83 +260,69 @@ local function postavit(): ScreenGui
 		Stavba.otevrit(false)
 		Stavba.klikStavba("habitat", id) -- v Build rovnou oznaci tenhle vybeh a ukaze jeho kartu
 	end)
-	local maximum = napis(panel, 17, Enum.TextXAlignment.Right)
-	maximum.Name = "MaxLevel"
-	maximum.TextColor3 = ZLATA
+	local maximum = Styl.text(panel, "MaxLevel", 0, 0, 166, 36, 17, ZLATA, Enum.TextXAlignment.Right)
 	maximum.Text = Texty.HABITAT_MAX
 
+	-- Tlacitku se meni vyska podle telefonu, obsah s obrazkem a napisem ji musi nasledovat
+	local function velikost(b: Styl.Tlacitko, w: number, h: number)
+		b.t.Size = UDim2.fromOffset(w, h)
+		b.obsah.Size = UDim2.fromOffset(w, h - 4)
+		b.napis.Size = UDim2.fromOffset(0, h - 4)
+	end
+
 	local function novyRadek(poradi: number): Radek
-		local ram = Instance.new("Frame")
-		ram.Name = "Pet" .. poradi
-		ram.BackgroundColor3 = KARTA
-		ram.Parent = seznam
-		zaoblit(ram, 12)
-		local portret = Obrazky.misto(ram, UDim2.new(0, 31, 0.5, 0), 52)
-		local jmeno = napis(ram, 18, Enum.TextXAlignment.Left)
-		jmeno.Name = "Name"
-		-- Sloupec s textem je 62 az 213 bodu, vpravo od nej stoji Feed. Nahore jmeno s fazi pres celou sirku
-		-- (na telefonu by se vedle urovne zmensilo k necitelnosti), pod nim pruh s cisly a vedle nej uroven.
-		jmeno.Position = UDim2.fromOffset(62, 5)
-		jmeno.Size = UDim2.fromOffset(151, 22)
-		Obrazky.limit(jmeno, 18)
-		local popis = napis(ram, 15, Enum.TextXAlignment.Right)
-		popis.Name = "Level"
+		local ram = Styl.ram(seznam, "Pet" .. poradi, 0, 0, 100, 60, Styl.KARTA, 13)
+		Styl.okraj(ram, 60, 4)
+		local obtah = Styl.obtah(ram, Styl.INK, 2.5)
+		-- Zivy mazlicek pred pozadim sveho zivlu, pres dolni roh ma stitek s urovni
+		local portret = Styl.ram(ram, "Portrait", 5, 4, 50, 50, nil, 10)
+		portret.BackgroundTransparency = 0
+		local pohled, kamera = Scenka.pohled(portret, 24)
+		local popis = Styl.text(portret, "Level", 0, 0, 42, 18, 15, ZLATA)
 		popis.AnchorPoint = Vector2.new(0, 1)
-		popis.Position = UDim2.new(0, 175, 1, -7)
-		popis.Size = UDim2.fromOffset(38, 18)
-		popis.TextColor3 = ZLATA
-		Obrazky.limit(popis, 15)
-		local pruh = Instance.new("Frame")
-		pruh.Name = "Bar"
+		popis.Position = UDim2.new(0, -2, 1, 3)
+		popis.BackgroundTransparency = 0
+		popis.BackgroundColor3 = Styl.INK
+		popis.ZIndex = 3
+		Styl.zaoblit(popis, 6)
+		local jmeno = Styl.text(ram, "Name", 0, 4, 100, 22, 18, nil, Enum.TextXAlignment.Left)
+		-- Vydelek se vejde jen do vyssiho radku (PC)
+		local prijem = Styl.ram(ram, "Income", 0, 27, 120, 18)
+		Styl.rada(prijem, 4, Enum.HorizontalAlignment.Left)
+		Styl.znak(prijem, "Zlato", 17, 1)
+		local prijemText = Styl.volnyText(prijem, "Value", 18, 15, SEDY_TEXT, 2)
+		local pruh = Styl.ram(ram, "Bar", 0, 0, 100, 20, Styl.INK, 8)
 		pruh.AnchorPoint = Vector2.new(0, 1)
-		pruh.Position = UDim2.new(0, 62, 1, -7)
-		pruh.Size = UDim2.fromOffset(109, 20)
-		pruh.BackgroundColor3 = TMAVA
-		pruh.BorderSizePixel = 0
-		pruh.Parent = ram
-		zaoblit(pruh, 7)
-		local vypln = Instance.new("Frame")
-		vypln.Name = "Fill"
+		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 20, ZELENA, 8)
 		vypln.Size = UDim2.fromScale(0, 1)
-		vypln.BackgroundColor3 = ZELENA
-		vypln.BorderSizePixel = 0
-		vypln.Parent = pruh
-		zaoblit(vypln, 7)
-		local cisla = napis(pruh, 17)
-		cisla.Name = "XP"
+		local cisla = Styl.text(pruh, "XP", 0, 0, 100, 20, 15)
 		cisla.Size = UDim2.fromScale(1, 1)
 		cisla.ZIndex = 2
 		cisla.TextStrokeTransparency = 0.4
-		cisla.TextStrokeColor3 = TMAVA
-		local krmit = Instance.new("TextButton")
-		krmit.Name = "Feed"
-		krmit.AnchorPoint = Vector2.new(1, 0.5)
-		krmit.Position = UDim2.new(1, -7, 0.5, 0)
-		krmit.BackgroundColor3 = ZELENA
-		krmit.FontFace = FONT
-		krmit.TextSize = 19
-		krmit.TextColor3 = Color3.new(1, 1, 1)
-		krmit.Text = ""
-		krmit.Parent = ram
-		zaoblit(krmit, 12)
-		Obrazky.vedle(krmit, "bobule", 24)
-		local max = napis(ram, 17)
-		max.Name = "Max"
+		cisla.TextStrokeColor3 = Styl.INK
+		local krmit = Styl.tlacitko(ram, "Feed", 0, 0, KRMIT_SIRKA, 48, ZELENA, 18, "bobule", 24)
+		krmit.t.AnchorPoint = Vector2.new(1, 0.5)
+		krmit.t.Position = UDim2.new(1, -7, 0.5, -2)
+		local max = Styl.text(ram, "Max", 0, 0, KRMIT_SIRKA, 40, 20, ZLATA)
 		max.AnchorPoint = Vector2.new(1, 0.5)
-		max.Position = UDim2.new(1, -7, 0.5, 0)
-		max.TextColor3 = ZLATA
+		max.Position = UDim2.new(1, -7, 0.5, -2)
 		max.Text = Texty.MAX
 		max.Visible = false
-		local r: Radek = { ram = ram, portret = portret, jmeno = jmeno, popis = popis, vypln = vypln, cisla = cisla, krmit = krmit, max = max, tvor = 0, podil = 0, uroven = 0 }
+		local r: Radek = {
+			ram = ram, obtah = obtah, portret = portret, pohled = pohled, kamera = kamera, herec = nil, klic = "", jmeno = jmeno, popis = popis,
+			prijem = prijem, prijemText = prijemText, pruh = pruh, vypln = vypln, cisla = cisla, krmit = krmit, max = max,
+			tvor = 0, podil = 0, uroven = 0, xp = 0, radostOd = 0,
+		}
 		-- Stisk mysi nebo prstu: krmi hned a drzenim dal. Ovladac a klavesnice jdou pres Activated.
-		krmit.InputBegan:Connect(function(vstup: InputObject)
+		krmit.t.InputBegan:Connect(function(vstup: InputObject)
 			if vstup.UserInputType == Enum.UserInputType.MouseButton1 or vstup.UserInputType == Enum.UserInputType.Touch then
 				if r.tvor ~= 0 then
+					Styl.poskocit(krmit.t, 0.9)
 					zacitDrzet(r.tvor, vstup)
 				end
 			end
 		end)
-		krmit.Activated:Connect(function(vstup: InputObject)
+		krmit.t.Activated:Connect(function(vstup: InputObject)
 			local typ = if vstup then vstup.UserInputType else nil
 			if typ ~= Enum.UserInputType.MouseButton1 and typ ~= Enum.UserInputType.Touch and r.tvor ~= 0 then
 				nakrmit(r.tvor)
@@ -394,6 +331,57 @@ local function postavit(): ScreenGui
 		return r
 	end
 
+	-- Mazlicek ve scence radku. Kamera ho ma celeho, i kdyz pri radosti vyskoci.
+	local function obsadit(r: Radek, druh: string, faze: number)
+		local klic = `{druh}:{faze}`
+		if klic == r.klic then
+			return
+		end
+		r.klic = klic
+		if r.herec then
+			r.herec.model:Destroy()
+		end
+		local herec = Scenka.tvor(r.pohled, druh, faze, 3)
+		r.herec = herec
+		if herec then
+			local dalka = math.max(1.85, herec.polomer * 1.05) / math.tan(math.rad(12)) + herec.polomer
+			local kam = Vector3.new(0, 1.55, 0)
+			r.kamera.CFrame = CFrame.lookAt(kam + Vector3.new(-0.28, 0.2, -1).Unit * dalka, kam)
+		end
+		local d = Druhy.najit(druh)
+		local barva = if d then Druhy.BARVY_ELEMENTU[d.elementy[1]] else Styl.MODRA
+		Scenka.prechod(r.portret, barva:Lerp(Color3.new(1, 1, 1), 0.3), barva:Lerp(Styl.INK, 0.4))
+	end
+
+	-- Mazlicci v otevrenem panelu dychaji a rozhlizeji se, nakrmeny se raduje (30krat za sekundu)
+	local odKresleni = 0
+	RunService.RenderStepped:Connect(function(dt: number)
+		if not otevreny then
+			return
+		end
+		odKresleni += dt
+		if odKresleni < 1 / 31 then
+			return
+		end
+		odKresleni = 0
+		local ted = os.clock()
+		for i, r in radky do
+			local herec = r.herec
+			if not herec or not r.ram.Visible then
+				continue
+			end
+			local od = ted - r.radostOd
+			local raduje = od < RADOST
+			r.obtah.Color = if raduje then ZLATA else Styl.INK
+			if raduje then
+				Scenka.hrej(herec, CFrame.new(0, 0.35 * math.abs(math.sin(od * 7)), 0), Pohyb.nalada("radost", od))
+			else
+				local poza, skok, otoceni = Pohyb.predstaveni(ted + i * 3.7)
+				Scenka.hrej(herec, CFrame.new(0, skok * 2, 0) * CFrame.Angles(0, otoceni, 0), poza)
+			end
+		end
+	end)
+
 	prekreslit = function()
 		local s = stav
 		local id = otevreny
@@ -401,14 +389,14 @@ local function postavit(): ScreenGui
 		if not s or not id or not h then
 			return
 		end
-		local velikost = g.AbsoluteSize
-		local pomer = math.clamp(math.min(velikost.X / 790, velikost.Y / 500), 0.25, 1)
+		local obrazovka = g.AbsoluteSize
+		local pomer = math.clamp(math.min(obrazovka.X / 790, obrazovka.Y / 500), 0.25, 1)
 		meritko.Scale = pomer
-		plocha.Size = UDim2.fromOffset(velikost.X / pomer, velikost.Y / pomer)
+		plocha.Size = UDim2.fromOffset(obrazovka.X / pomer, obrazovka.Y / pomer)
 		-- Feed a krizek maji i na zmensenem telefonu aspon PRST skutecnych pixelu
 		local prst = math.clamp(math.ceil(PRST / pomer), 48, 72)
 		-- Na nizke obrazovce (telefon nalezato ma 500 bodu navrhu na vysku) jsou radky tesneji, at se vejdou ctyri
-		local vyskaRadku = prst + (if velikost.Y / pomer < 560 then 8 else 12)
+		local vyskaRadku = prst + (if obrazovka.Y / pomer < 560 then 8 elseif obrazovka.Y / pomer < 680 then 12 else 34)
 		local hlava = prst + 10
 		-- Kdyz by se panel pod horni radu (pocitadla, Harbor) nevesel, radky se nejdriv stahnou k sobe
 		local obyvatel = 0
@@ -421,23 +409,24 @@ local function postavit(): ScreenGui
 		local jdeVylepsit = Stavby.cenaVylepseni(h.uroven) ~= nil
 		local patka = if jdeVylepsit and pomer < 0.999 then prst else 36
 		if obyvatel > 0 then
-			local naRadky = velikost.Y / pomer - NAHORE - 6 - hlava - patka - 12
+			local naRadky = obrazovka.Y / pomer - NAHORE - 6 - hlava - patka - 12
 			vyskaRadku = math.clamp(math.floor(naRadky / obyvatel), prst + 6, vyskaRadku)
 		end
 
 		local zivel = Druhy.JMENA_ELEMENTU[h.element :: Druhy.Element] or h.element
 		Obrazky.nastav(znak, h.element)
-		znak.Position = UDim2.fromOffset(28, hlava / 2)
 		nadpis.Text = (string.gsub(Texty.habitatZivlu(zivel), " ", PEVNA))
-		nadpis.Position = UDim2.fromOffset(50, 4)
-		nadpis.Size = UDim2.new(1, -50 - prst - 104, 0, hlava - 8)
-		zavrit.Size = UDim2.fromOffset(prst, prst)
-		zavrit.Position = UDim2.new(1, -prst - 5, 0, 5)
-		jidloZnak.Position = UDim2.new(1, -prst - 86, 0, hlava / 2)
-		jidlo.Position = UDim2.new(1, -prst - 72, 0, 4)
-		jidlo.Size = UDim2.fromOffset(62, hlava - 8)
-		jidlo.Text = sCarkami(s.jidlo)
-		okraj.Color = Druhy.BARVY_ELEMENTU[h.element :: Druhy.Element] or KARTA
+		local sirkaTitulu = SIRKA - prst - 86 - 32
+		titul.Size = UDim2.fromOffset(sirkaTitulu, prst)
+		titul.BackgroundColor3 = (Druhy.BARVY_ELEMENTU[h.element :: Druhy.Element] or Styl.MODRA):Lerp(Styl.INK, 0.12)
+		nadpis.Size = UDim2.fromOffset(sirkaTitulu - 54, prst - 4)
+		jidloCip.Position = UDim2.fromOffset(sirkaTitulu + 16, 7)
+		jidloCip.Size = UDim2.fromOffset(86, prst)
+		jidlo.Size = UDim2.fromOffset(48, prst)
+		jidlo.Text = Styl.kratce(s.jidlo)
+		jidlo.TextColor3 = if s.jidlo > 0 then Styl.KREM else Styl.CHYBI
+		velikost(zavrit, prst, prst)
+		zavrit.t.Position = UDim2.fromOffset(SIRKA - prst - 8, 7)
 
 		local moji: { Tvor } = {}
 		for _, tvor in s.tvorove do
@@ -458,13 +447,31 @@ local function postavit(): ScreenGui
 			local faze = Druhy.faze(tvor.level)
 			local naMaximu = tvor.level >= Config.TVOROVE.MAX_LEVEL
 			local novyTvor = r.tvor ~= tvor.id
+			local povysil = not novyTvor and tvor.level > r.uroven
+			local pribylo = if novyTvor or povysil then 0 else tvor.xp - r.xp
 			r.tvor = tvor.id
+			r.xp = tvor.xp
 			r.ram.Visible = true
 			r.ram.Position = UDim2.fromOffset(0, (i - 1) * vyskaRadku)
-			r.ram.Size = UDim2.new(1, 0, 0, vyskaRadku - 6)
+			local vyska = vyskaRadku - 6
+			r.ram.Size = UDim2.new(1, 0, 0, vyska)
 			r.ram:SetAttribute("Tvor", tvor.id)
-			Obrazky.portret(r.portret, tvor.druh, false, faze)
+			-- Ctverec s mazlickem podle vysky radku, vedle nej sloupec se jmenem a pruhem, vpravo Feed
+			local ctverec = math.min(vyska - 12, 66)
+			r.portret.Position = UDim2.fromOffset(6, (vyska - 4 - ctverec) / 2)
+			r.portret.Size = UDim2.fromOffset(ctverec, ctverec)
+			obsadit(r, tvor.druh, faze)
+			local zleva = ctverec + 15
+			local sloupec = SIRKA - 16 - zleva - KRMIT_SIRKA - 14
+			local nizky = vyska < 58 -- jmeno a pruh se do nizkeho radku vejdou jen tesne pod sebe
+			r.jmeno.Position = UDim2.fromOffset(zleva, if nizky then 1 elseif vyska >= 74 then 5 else 4)
+			r.jmeno.Size = UDim2.fromOffset(sloupec, if nizky then 20 else 22)
 			r.jmeno.Text = `{Texty.FAZE[faze] or ""} {if druh then druh.jmeno else tvor.druh}`
+			r.prijem.Visible = vyska >= 74
+			r.prijem.Position = UDim2.fromOffset(zleva, 27)
+			r.prijemText.Text = if druh then Texty.petsZaMinutu(tostring(Druhy.prijem(druh, tvor.level))) else ""
+			r.pruh.Position = UDim2.new(0, zleva, 1, if nizky then -7 else -9)
+			r.pruh.Size = UDim2.fromOffset(sloupec, if nizky then 18 else 20)
 			r.popis.Text = Texty.panelUroven(tvor.level)
 			local treba = Druhy.xpNaDalsi(tvor.level)
 			local podil = if naMaximu then 1 else math.clamp(tvor.xp / treba, 0, 1)
@@ -478,15 +485,21 @@ local function postavit(): ScreenGui
 			end
 			r.podil = podil
 			r.uroven = tvor.level
-			r.krmit.Visible = not naMaximu
+			if povysil or pribylo > 0 then
+				r.radostOd = os.clock()
+				Styl.vyletet(r.ram, zleva + sloupec / 2, 16, if povysil then `{Texty.panelUroven(tvor.level)}!` else Texty.petsZiskXp(pribylo), if povysil then ZLATA else Styl.TYRKYS)
+				if povysil then
+					Styl.poskocit(r.portret, 1.3)
+				end
+			end
+			r.krmit.t.Visible = not naMaximu
 			r.max.Visible = naMaximu
-			r.krmit.Size = UDim2.fromOffset(130, prst)
-			r.max.Size = UDim2.fromOffset(130, prst)
+			velikost(r.krmit, KRMIT_SIRKA, prst)
 			if not naMaximu then
 				local muze = s.jidlo > 0
-				r.krmit.Text = (string.gsub(Texty.nakrmit(if muze then math.min(s.jidlo, davka(tvor)) else davka(tvor)), " ", PEVNA))
-				r.krmit.BackgroundColor3 = if muze then ZELENA else VYPNUTA
-				r.krmit:SetAttribute("Davka", davka(tvor))
+				r.krmit.napis.Text = Texty.nakrmit(if muze then math.min(s.jidlo, davka(tvor)) else davka(tvor))
+				r.krmit.t.BackgroundColor3 = if muze then ZELENA else Styl.VYPNUTA
+				r.krmit.t:SetAttribute("Davka", davka(tvor))
 			end
 		end
 		for i = #moji + 1, #radky do
@@ -495,23 +508,22 @@ local function postavit(): ScreenGui
 		end
 		prazdno.Visible = #moji == 0
 		local vyskaSeznamu = if #moji == 0 then 72 else #moji * vyskaRadku
-		seznam.Position = UDim2.fromOffset(8, hlava + 4)
+		seznam.Position = UDim2.fromOffset(8, hlava + 6)
 		seznam.Size = UDim2.new(1, -16, 0, vyskaSeznamu)
 
 		-- Paticka: obsazenost a odkaz na vylepseni (karta vybehu je v Build)
-		local dole = hlava + 4 + vyskaSeznamu
+		local dole = hlava + 6 + vyskaSeznamu
 		local kapacita = Stavby.kapacita(h.uroven)
 		local maloJidla = os.clock() < hlaska
 		mist.Position = UDim2.fromOffset(12, dole)
-		mist.Size = UDim2.new(1, -24 - 178, 0, patka)
+		mist.Size = UDim2.fromOffset(SIRKA - 24 - 186, patka)
 		mist.Text = if maloJidla then Texty.PANEL_MALO_JIDLA else Texty.panelMist(#moji, kapacita)
-		mist.TextColor3 = if maloJidla then rgb(255, 150, 150) else SEDY_TEXT
-		vylepsit.Visible = jdeVylepsit
+		mist.TextColor3 = if maloJidla then Styl.CHYBI else SEDY_TEXT
+		vylepsit.t.Visible = jdeVylepsit
 		maximum.Visible = not jdeVylepsit
-		vylepsit.Position = UDim2.new(1, -178, 0, dole)
-		vylepsit.Size = UDim2.fromOffset(170, patka)
-		maximum.Position = UDim2.new(1, -178, 0, dole)
-		maximum.Size = UDim2.fromOffset(166, 36)
+		vylepsit.t.Position = UDim2.fromOffset(SIRKA - 186, dole)
+		velikost(vylepsit, 178, patka)
+		maximum.Position = UDim2.fromOffset(SIRKA - 178, dole)
 		panel.Size = UDim2.fromOffset(SIRKA, dole + patka + 8)
 		panel:SetAttribute("Habitat", id)
 		panel:SetAttribute("Prst", math.floor(prst * pomer + 0.5))
@@ -581,6 +593,13 @@ function VybehPanel.otevrit(id: number)
 	end
 	if prekreslit then
 		prekreslit()
+	end
+	if zmena then
+		for i, r in radky do
+			if r.ram.Visible then
+				Styl.poskocit(r.portret, 0.5, i * 0.05)
+			end
+		end
 	end
 	g:SetAttribute("Umistit", (g:GetAttribute("Umistit") :: number) + 1)
 	g.Enabled = true

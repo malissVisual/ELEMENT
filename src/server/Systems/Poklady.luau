@@ -22,6 +22,8 @@ local nahoda = Random.new()
 local OD_STREDU = 4.2 -- kde se stoji pri dalsim kroku
 
 local zacatek: { [Player]: number } = {} -- odkdy hrac drzi vyzvu
+local plno: { [Player]: number } = {} -- kdy se pro X naposled nenaslo misto (hledani je drahe, chvili se neopakuje)
+local ZNOVU = 5
 
 local KRIZENCI: { Druhy.Druh } = {}
 for _, id in Druhy.PORADI do
@@ -226,12 +228,19 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	if p.x and p.z and p.o and not Poklady.plati(data, p.o, p.x, p.z) then
 		p.o, p.x, p.z = Pravidla.misto(data :: any, nahoda)
 		p.krok = 0
-	elseif not p.x and p.kusy >= Pravidla.KUSU then
+		if not p.x then
+			p.kusy = Pravidla.KUSU -- jinam se X neveslo: hrac dostane mapu zpatky a X se vrati, az bude misto
+			plno[ostrov.vlastnik] = os.clock()
+		end
+		Data.zmeneno(ostrov.vlastnik)
+	elseif not p.x and p.kusy >= Pravidla.KUSU and os.clock() - (plno[ostrov.vlastnik] or -ZNOVU) >= ZNOVU then
 		local o, x, z = Pravidla.misto(data :: any, nahoda)
 		if o then
 			p.o, p.x, p.z, p.krok, p.kusy = o, x, z, 0, 0
 			Data.zmeneno(ostrov.vlastnik)
 			Sit.zprava("Poklad"):FireClient(ostrov.vlastnik, { akce = "mapa", ostrov = Config.OSTROVY[o].jmeno })
+		else
+			plno[ostrov.vlastnik] = os.clock()
 		end
 	end
 	local podpis = if p.x then `{p.o},{p.x},{p.z}` else ""
@@ -301,6 +310,7 @@ function Poklady.start()
 	Tvorove.pridatStavitele(postavit)
 	game:GetService("Players").PlayerRemoving:Connect(function(hrac: Player)
 		zacatek[hrac] = nil
+		plno[hrac] = nil
 	end)
 end
 

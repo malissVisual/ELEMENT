@@ -1802,3 +1802,13 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Simulovaný iPhone 16 na šířku** · Shop, Battle a Nests se vejdou a křížek zavírá. Okno Passes jsem na telefonu neotevřel.
 - **Neověřeno** · Skutečný telefon, ukládání na testovacím účtu, růst parťáka na další úroveň. Poslední posun názvu útoku níž je po kontrole zdroje a sestavení, bez snímku.
 - **První další krok** · Autor si zahraje a vybere, co zůstane, potom zpevnění.
+
+### 24. 12. 2026 03:35 · Claude a pět pomocných relací · 0.35.0 Sunset Isles (noční smyčka, kolo 1)
+
+- **Hráč uvidí:** okno Breed jako živé jeviště (`client/OknoKrizeni.luau`, starý vzhled z `Hud.luau` zmizel), líhnutí podle vzácnosti, parťáka, který běží, skáče a usne, večer se západem a polární září (`Controllers/DenNoc`, `Polarka`), pobřeží s pěnou (`Pobrezi`), létající ostrovy, obří třešeň a ledovou horu, karty Build s 3D stavbou (`client/KartaStavby.luau`), živější panel výběhu, knihu a Captain's Board, společnou odměnu za Egg Hunt (`Controllers/Posadka`, `Lov.CREW_*`).
+- **Opravy pravidel:** denní úkoly se neztratí při změně dne a nedají nesplnitelný úkol, mapa k pokladu se vrátí, když se X nikam nevejde, vejce z lovu jde při plných hnízdech do náruče. Upravené útoky a životy krále v odvetě (`Utoky.luau`, `Boj.luau`).
+- **Oprava při zkoušce:** polární záře nebyla vidět (paprsek s jedním dílkem), odměna u truhly přetékala z karty (oprava po zkoušce už vidět nebyla).
+- **Ověřeno v Play na PC, 1 klient:** celé křížení od výběru po vyzvednutí, večer, západ, návrat oblohy po počasí, karty Build včetně pokládání, úkoly s vyzvednutím dne, kniha, panel výběhu, líhnutí Epic s výběrem domova, spící parťák, dorůstání Junior → Adult (jen proužek, ne zblízka), posádka tří (+620 zlata a 1 gem; dva členové byli dosazení atributem `LovParta`). Robot `blackwake-test` prošel Blackwake Run a zkouška se dvěma klienty dala PASS.
+- **Simulovaný iPhone 16:** Build a panel výběhu se vejdou, plochy mají aspoň 44 px.
+- **Neověřeno:** skutečný telefon, uložení na testovacím účtu, ruina v okně Breed, posádka se dvěma skutečnými hráči, vejce z lovu do náruče, líhnutí Rare a Uncommon.
+- **První další krok:** kolo 2 (souboj, slavnější dorůstání, farma, kniha, přístav).

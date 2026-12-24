@@ -16,6 +16,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 
+local DenNoc = require(script.Parent.DenNoc)
+
 local Pohyby = {}
 
 local hrac = Players.LocalPlayer
@@ -53,6 +55,7 @@ type Zaznam = {
 	barva: Color3,
 	svetlo: PointLight?,
 	jas: number,
+	dosah: number,
 	faze: number,
 	prehled: number, -- cislo prehledu, ve kterem byl dil naposled vybran
 }
@@ -170,6 +173,7 @@ local function vratit(z: Zaznam)
 		local svetlo = z.svetlo
 		if svetlo and svetlo.Parent == z.dil then
 			svetlo.Brightness = z.jas
+			svetlo.Range = z.dosah
 		end
 		return
 	end
@@ -250,6 +254,7 @@ local function prehled(kde: Vector3)
 				barva = dil.Color,
 				svetlo = svetlo,
 				jas = if svetlo then svetlo.Brightness else 0,
+				dosah = if svetlo then svetlo.Range else 0,
 				faze = k.faze,
 				prehled = cisloPrehledu,
 			}
@@ -319,7 +324,10 @@ local function hybat(z: Zaznam, ted: number)
 	elseif druh == "lampa" then
 		local svetlo = z.svetlo
 		if svetlo then
-			svetlo.Brightness = z.jas * (1 + 0.14 * math.sin(ted * 1.9 + f) + 0.05 * math.sin(ted * 6.3 + f * 2))
+			-- Vecer sviti lucerny silneji a dal (DenNoc.noc)
+			local noc = DenNoc.noc()
+			svetlo.Brightness = z.jas * (1 + 1.4 * noc) * (1 + 0.14 * math.sin(ted * 1.9 + f) + 0.05 * math.sin(ted * 6.3 + f * 2))
+			svetlo.Range = z.dosah * (1 + 0.8 * noc)
 		end
 	end
 end

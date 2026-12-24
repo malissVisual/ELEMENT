@@ -20,6 +20,7 @@ local JMENA = {
 	"Poklad", -- server -> klient: { akce = "kus" | "mapa" | "truhla", ... } zakopane poklady (Controllers/Poklady)
 	"Hvezda", -- server -> hrac: { id, misto, zlato, gemy, kolik } sebral spadlou hvezdu (Controllers/PocasiSveta)
 	"Blackwake", -- pouze server -> hrac: postup, pohyb kapitana, chyteni a vysledek
+	"Posadka", -- server -> klient: { kdo, clenu, zlato?, gemy? } dalsi hrac dobehl tentyz Egg Hunt; zlato ma jen clen posadky (Controllers/Posadka)
 	"Plachta", -- klient -> server: ("vzor" | "cil", klic melodie) vzor na vlajce a pristi cil
 	"Habitat", -- klient -> server: (id habitatu) vylepsit habitat o uroven
 	"Farma", -- klient -> server: (poradi farmy, nil | "domek" | "kropeni" | "puda" | "strasak") vylepsit domek o uroven nebo koupit dalsi stupen vybavy

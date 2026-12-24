@@ -33,6 +33,9 @@ local ZLATA = Color3.fromRGB(255, 214, 90)
 local DREVO = Color3.fromRGB(104, 78, 58)
 local VETEV = Color3.fromRGB(104, 74, 52)
 local VETEV_SVETLA = Color3.fromRGB(150, 112, 74)
+local PRKNO = Color3.fromRGB(176, 118, 70)
+local TEPLO = Color3.fromRGB(255, 190, 96) -- svetlo za dvermi na balkon
+local KVETY = { Color3.fromRGB(255, 120, 150), Color3.fromRGB(255, 214, 90), Color3.fromRGB(255, 244, 236) }
 
 local function dil(model: Model, jmeno: string, povrch: CFrame, x: number, spodek: number, z: number, sx: number, vyska: number, sz: number, barva: Color3): Part
 	return Studs.dil(model, jmeno, povrch * CFrame.new(x, spodek + vyska / 2, z), Vector3.new(sx, vyska, sz), barva)
@@ -152,6 +155,41 @@ local HNIZDA = {
 	{ misto = CFrame.new(9.5, 9.4, -1), pul = 1.5, velke = false, meritko = 1.1, zvetseni = 2 },
 }
 
+-- Balkon nad branou (24. 12.: prvni, co novy hrac u mola vidi, ma vypadat obydlene). Osvetlene dvere,
+-- drevena ohradka, truhliky s kvety a kvetouci brectan na cele veze. Lezi nad prujezdem, jen na pohled.
+local function balkon(m: Model, povrch: CFrame)
+	ozdoba(m, "BalconyFrame", povrch, 0, 12.2, -4.32, 2.8, 5.2, 0.3, DREVO)
+	local dvere = ozdoba(m, "BalconyDoor", povrch, 0, 12.2, -4.42, 1.8, 4.5, 0.3, TEPLO)
+	dvere.Material = Enum.Material.Neon
+	dvere.CastShadow = false
+	ozdoba(m, "BalconyBar", povrch, 0, 12.2, -4.52, 0.25, 4.5, 0.3, DREVO)
+	ozdoba(m, "BalconyBar", povrch, 0, 14.4, -4.52, 1.8, 0.25, 0.28, DREVO)
+	local zare = Instance.new("PointLight")
+	zare.Color = TEPLO
+	zare.Range = 13
+	zare.Brightness = 0.9
+	zare.Shadows = false
+	zare.Parent = dvere
+	ozdoba(m, "Balcony", povrch, 0, 11.7, -5.7, 8.6, 0.5, 3.4, PRKNO)
+	ozdoba(m, "BalconyRail", povrch, 0, 13.7, -7.2, 8.6, 0.35, 0.45, PRKNO)
+	for _, s in { -1, 1 } do
+		-- Sikme vzpery pod podlahou, sloupky, bocni zabradli a truhlik s kvety
+		Studs.dil(m, "BalconyBrace", povrch * CFrame.new(s * 3.5, 10.7, -5.9) * CFrame.Angles(math.rad(45), 0, 0), Vector3.new(0.6, 0.6, 2.6), DREVO).CanCollide = false
+		ozdoba(m, "BalconyPost", povrch, s * 4, 12.2, -7.2, 0.6, 2.1, 0.6, DREVO)
+		ozdoba(m, "BalconyPost", povrch, s * 1.4, 12.2, -7.2, 0.4, 1.5, 0.4, DREVO)
+		ozdoba(m, "BalconyRail", povrch, s * 4.05, 13.7, -5.6, 0.4, 0.35, 2.7, PRKNO)
+		ozdoba(m, "FlowerBox", povrch, s * 2.7, 12.5, -7.62, 2.3, 0.8, 0.6, VETEV)
+		ozdoba(m, "BoxLeaves", povrch, s * 2.7, 13.3, -7.66, 2.1, 0.4, 0.7, MECH_SVETLY)
+		for i, x in { -0.75, 0, 0.75 } do
+			ozdoba(m, "BoxBloom", povrch, s * 2.7 + x, 13.55 + (i % 2) * 0.2, -7.8, 0.6, 0.55, 0.6, KVETY[(i + (if s > 0 then 1 else 0)) % #KVETY + 1])
+		end
+	end
+	-- Kvety v brectanu: { x, y }
+	for i, k in { { 3.2, 18.6 }, { 4, 17.5 }, { 3.5, 16.9 }, { 4.4, 15.6 } } do
+		ozdoba(m, "IvyBloom", povrch, k[1], k[2], -4.52, 0.55, 0.55, 0.22, KVETY[i % #KVETY + 1])
+	end
+end
+
 -- Hlavni vez pres cestu. Prujezd je 6 studu siroky, u kraju 7,4 a uprostred 9 studu vysoky.
 -- pruchod = pod vezi stoji starsi stavba hrace: spodek veze se zuzi na dva pilire u cesty.
 local function vez(model: Model, povrch: CFrame, barva: Color3, pruchod: boolean)
@@ -205,7 +243,7 @@ local function vez(model: Model, povrch: CFrame, barva: Color3, pruchod: boolean
 	-- Vlajka na zadnim levem rohu vlaje ven z veze, at nezasahuje do hnizda
 	vlajka(model, povrch, -5.65, 22.4, 5.15, -1, barva)
 	-- Strilny do vsech ctyr stran
-	strilna(model, povrch, 0, 14.4, -4.3)
+	balkon(model, povrch) -- vpredu misto strilny
 	strilna(model, povrch * CFrame.Angles(0, math.pi, 0), 0, 14.4, -4.3)
 	for _, s in { -1, 1 } do
 		strilna(model, povrch * CFrame.Angles(0, s * math.pi / 2, 0), 0, 15.4, -4.8)
@@ -224,12 +262,11 @@ local function vez(model: Model, povrch: CFrame, barva: Color3, pruchod: boolean
 		-- hrace na ceste (|x| <= 3) a porost uprostred ji zakryval ctvrtinu obrazu (T47).
 		{ -4.1, 11.9, 4.36, 1.3, 3.2, 0.2, MECH },
 		{ -4.86, 14.4, 1.2, 0.22, 3.1, 2, BRECTAN },
-		{ -3, 11.9, -4.7, 2.4, 0.2, 0.7, MECH_SVETLY },
 		{ 4.9, 11.9, 2, 0.7, 0.2, 3, MECH },
 		{ -5.9, 21, 3.4, 0.5, 0.2, 2, MECH },
 		{ -4.86, 16.9, -2.2, 0.22, 2.6, 1.6, MECH_SVETLY },
 		{ 4.1, 17, 4.36, 1.3, 2.5, 0.2, BRECTAN },
-		{ 2.4, 12.2, -4.33, 1.6, 0.8, 0.2, KAMEN_TMAVY },
+		{ 2.6, 14.4, -4.33, 1.4, 0.8, 0.2, KAMEN_TMAVY },
 		{ -1.4, 18.2, -4.33, 1.4, 0.7, 0.2, KAMEN_SVETLY },
 		{ -4, 15.6, 4.33, 1.4, 0.8, 0.2, KAMEN_TMAVY },
 	}

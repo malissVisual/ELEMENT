@@ -109,16 +109,17 @@ end
 
 -- Odveta krale (T42): po prvni vyhre nad kralem ho hrac muze vyzvat znovu. Kazda poprve vyhrana odveta
 -- da korunu (data.kral, 0 az Boj.KORUN) a pristi kral ma vic zivotu. Mazlicci konci na levelu 10, proto
--- zivoty rostou jen malo. Simulace 20 000 souboju na dvojici, hrac voli lepsi utok, krizenci na levelu 10:
--- korunu 1 az 5 vyhraje nejlepsi z nich asi v 63, 57, 44, 28 a 19 % pokusu (kral bez korun 64 az 68 %).
--- Nejlip jdou Bloomtail a Dunerake, Frostnip do treti koruny; zakladni druhy krale neporazi.
+-- zivoty rostou jen malo. Od 24. 12. pocitaji s utoky z Training Dojo: s puvodnimi (1,33 az 1,55) vyhral krizenec
+-- se dvema utoky urovne 3 i patou korunu skoro vzdy. Ted (prepis do Pythonu, 200 souboju na dvojici) dava bezna
+-- dvojice utoku urovne 3 u pate koruny asi 3 az 35 % (Magmaw 70 %), dobre zvolena 60 az 100 %. Bez dojo
+-- (PROTOTYP.UTOKY = false) by posledni koruny skoro nesly: pak vratit 1,33 1,36 1,39 1,45 1,55.
 export type Odveta = { zivoty: number, zlato: number, gemy: number }
 local ODVETY: { Odveta } = {
 	{ zivoty = 1.33, zlato = 1600, gemy = 2 },
-	{ zivoty = 1.36, zlato = 1700, gemy = 2 },
-	{ zivoty = 1.39, zlato = 1800, gemy = 3 },
-	{ zivoty = 1.45, zlato = 2000, gemy = 3 },
-	{ zivoty = 1.55, zlato = 2500, gemy = 5 },
+	{ zivoty = 1.4, zlato = 1700, gemy = 2 },
+	{ zivoty = 1.5, zlato = 1800, gemy = 3 },
+	{ zivoty = 1.62, zlato = 2000, gemy = 3 },
+	{ zivoty = 1.78, zlato = 2500, gemy = 5 },
 }
 Boj.KORUN = #ODVETY
 

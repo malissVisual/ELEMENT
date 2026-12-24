@@ -39,6 +39,17 @@ local function prijem(data: Data.DataHrace): number
 	return celkem
 end
 
+-- Kolik mazlicku ma aspon tento level
+local function odLevelu(data: Data.DataHrace, level: number): number
+	local pocet = 0
+	for _, tvor in data.tvorove do
+		if tvor.level >= level then
+			pocet += 1
+		end
+	end
+	return pocet
+end
+
 -- Zvladne hrac dnes tento ukol s tim, co ma?
 local function jde(data: Data.DataHrace, p: Pravidla.Predloha): boolean
 	local druh = p.druh
@@ -74,9 +85,10 @@ local function jde(data: Data.DataHrace, p: Pravidla.Predloha): boolean
 	elseif druh == "nest" then
 		return data.startHotov and data.nese == ""
 	elseif druh == "win" then
-		return data.arena ~= nil and data.patro < Boj.POCET_PATER
+		-- Vyhra jen s mazlickem, ktery na dalsiho soupere dorostl (jinak by ukol zavrel cestu k truhle dne)
+		return data.arena ~= nil and data.patro < Boj.POCET_PATER and odLevelu(data, Boj.etapa(data.patro + 1).level) >= 1
 	elseif druh == "breed" then
-		return data.chovna ~= nil and #data.tvorove >= 2
+		return data.chovna ~= nil and odLevelu(data, Druhy.LEVEL_KRIZENI) >= 2
 	elseif druh == "hunt" then
 		return Config.PROTOTYP.LOV
 	end
@@ -148,9 +160,16 @@ function Ukoly.pripsat(hrac: Player, druh: string, kolik: number?)
 	end
 	local ok, chyba = pcall(function()
 		local data = Data.data(hrac)
-		local z = if data then dnes(hrac, data) else nil
+		if not data then
+			return
+		end
+		local z, novy = dnes(hrac, data)
 		if not z then
 			return
+		end
+		if novy then
+			-- Novy den (nebo prvni mazlicek) prisel driv, nez si ho vsimla smycka: bez teto zpravy by o ukolech hrac nevedel
+			poslat(hrac, z, { typ = "den" })
 		end
 		for i, u in z.seznam do
 			-- Dobehnuty Egg Hunt splni i ukol u ostatnich hracu: na prazdnem serveru neni koho navstivit
@@ -183,9 +202,9 @@ local function vzit(hrac: Player, co: unknown, index: unknown)
 	if not data then
 		return
 	end
-	local z = dnes(hrac, data)
-	if not z or co == "stav" then
-		poslat(hrac, z)
+	local z, novy = dnes(hrac, data)
+	if not z or novy or co == "stav" then
+		poslat(hrac, z, if novy then { typ = "den" } else nil) -- s novym dnem uz klik patril ke vcerejsim ukolum
 		return
 	end
 	local odmena: Pravidla.Odmena
@@ -265,7 +284,15 @@ local function postavit(_data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	CollectionService:AddTag(model, Pravidla.STITEK)
 	model.Parent = ostrov.obsah
 	local data = Data.data(ostrov.vlastnik)
-	doNastenky(ostrov.vlastnik, if data then (dnes(ostrov.vlastnik, data)) else nil)
+	local z, novy = nil :: Pravidla.Zaznam?, false
+	if data then
+		z, novy = dnes(ostrov.vlastnik, data)
+	end
+	if novy then
+		poslat(ostrov.vlastnik, z, { typ = "den" })
+	else
+		doNastenky(ostrov.vlastnik, z)
+	end
 end
 
 function Ukoly.start()
@@ -275,6 +302,11 @@ function Ukoly.start()
 	Tvorove = (require :: any)(script.Parent.Tvorove)
 	Tvorove.pridatStavitele(postavit)
 	Sit.zprava("Ukoly").OnServerEvent:Connect(vzit)
+	-- Klient se pta hned po startu. Kdyz profil jeste nebyl nacteny, odpoved mu prijde odtud.
+	Data.poNacteni(function(hrac: Player, data: Data.DataHrace)
+		local z, novy = dnes(hrac, data)
+		poslat(hrac, z, if novy then { typ = "den" } else nil)
+	end)
 	for _, hrac in Players:GetPlayers() do
 		Tvorove.obnovit(hrac) -- ostrov postaveny driv, nez se nastenka prihlasila
 	end

@@ -2,6 +2,8 @@
 -- Kulisy na mori (zadani autora 20. 12.: vizualni stranka). More mezi ostrovy bylo prazdne, tak na
 -- nem stoji tri skalnate ostruvky s majakem, dve kotvici plachetnice, boje podel tras clunu a skaly.
 -- Stavi se jednou pri startu serveru, bez cekani. O nicem nerozhoduje: nic se tu nekupuje ani nesbira.
+-- Od 24. 12. visi nad obzorem devet letajicich ostrovu s vodopadem: od mola je kazdy hrac vidi po obou
+-- stranach veze (asi 38 stupnu vlevo a vpravo), takze svet ma hloubku i nahore.
 -- Polohy se pocitaji z Rozlozeni, takze lezi mimo ostrovy, mosty, pristav i trasy clunu.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -43,6 +45,9 @@ local SKALY: { Misto } = {
 	{ mezi = 8, kruh = 1, od = 118 },
 	{ mezi = 9, kruh = 1, od = 110 },
 }
+-- Letajici ostrovy: stred v rovine mezi dvema hraci, daleko za ostrovy Blossom a Frost
+local LETAJICI_OD = 269 -- za kruhem domovskych ostrovu
+local LETAJICI_VYSKA = { 96, 116, 104 }
 -- Boje u trasy clunu z pristavu na kazdy domovsky ostrov: od = vzdalenost od stredu sveta,
 -- stranou = o kolik lezi vedle trasy (zaporne vlevo pri pohledu z ostrova, tam je cervena)
 local BOJE = {
@@ -65,6 +70,13 @@ local DREVO = rgb(130, 77, 52)
 local FOSNY = rgb(196, 134, 70)
 local PLACHTA = rgb(246, 232, 198)
 local ZARE = rgb(255, 215, 136)
+local TRAVA = rgb(104, 196, 84)
+local HLINA = rgb(150, 104, 70)
+local HLINA_TMAVA = rgb(116, 80, 60)
+local SNIH = rgb(240, 250, 255)
+local VODOPAD = rgb(150, 226, 255)
+local PENA = rgb(236, 250, 255)
+local RUZOVA = rgb(255, 150, 200)
 
 -- Stred kulisy na hladine, predkem (-Z) ke stredu sveta
 local function poloha(m: Misto): CFrame
@@ -170,6 +182,60 @@ local function boje(rodic: Instance, m: CFrame, barva: Color3)
 	svetlo(rodic, "BuoyLight", m, 0, 0, 1.6, 2.8, 1.2, 0)
 end
 
+-- Barvy korun letajicich ostrovu (druh 1 = les, 2 = tresne, 3 = snih s krystaly)
+local LISTI = {
+	{ rgb(70, 160, 66), rgb(112, 198, 84) },
+	{ rgb(249, 146, 176), rgb(255, 196, 216) },
+	{ rgb(44, 128, 124), rgb(240, 250, 255) },
+}
+local NEBE = 1.5 -- meritko letajicich ostrovu (rozmery nize jsou pred zvetsenim)
+
+-- Dil letajiciho ostrova: vysky y0 a y1 jsou od jeho travy (y nad hladinou)
+local function vNebi(rodic: Instance, jmeno: string, m: CFrame, y: number, x: number, z: number, y0: number, y1: number, sx: number, sz: number, barva: Color3, neon: boolean): Part
+	local p = kvadr(rodic, jmeno, m, x * NEBE, z * NEBE, y + y0 * NEBE, y + y1 * NEBE, sx * NEBE, sz * NEBE, barva, false)
+	if neon then
+		p.Material = Enum.Material.Neon
+	end
+	p.CastShadow = false -- stin by lezel na mori daleko od nej a jen by stal vykon
+	return p
+end
+
+-- Letajici ostrov s vodopadem (23 dilu). m = stred na hladine, y = vyska travy.
+-- Vodopad pada na strane k hracum (-Z) az do more.
+local function letajici(rodic: Instance, m: CFrame, y: number, druh: number)
+	local trava = if druh == 3 then SNIH else TRAVA
+	local barvy = LISTI[druh]
+	vNebi(rodic, "SkyGrass", m, y, 0, 0, -3, 0, 34, 24, trava, false)
+	vNebi(rodic, "SkyGrass", m, y, 1, 0, -2.8, 0.2, 24, 32, trava, false)
+	vNebi(rodic, "SkyHill", m, y, 6, 6, 0.2, 5, 16, 12, trava, false)
+	vNebi(rodic, "SkyRock", m, y, 0, 0, -10, -2.9, 28, 23, HLINA, false)
+	vNebi(rodic, "SkyRock", m, y, 2, 1, -17, -10, 20, 17, HLINA_TMAVA, false)
+	vNebi(rodic, "SkyRock", m, y, 1, 2, -24, -17, 12, 11, HLINA, false)
+	vNebi(rodic, "SkyRock", m, y, 2, 2, -31, -24, 6, 5, HLINA_TMAVA, false)
+	vNebi(rodic, "SkyRock", m, y, -13, 3, -15, -10, 7, 8, HLINA_TMAVA, false)
+	vNebi(rodic, "SkyCrystal", m, y, 2, 2, -35, -31, 2.4, 2.4, if druh == 2 then RUZOVA else VODOPAD, true)
+	-- Potok a vodopad: spodni kusy jsou sirsi a pruhlednejsi, dole se tristi o hladinu
+	vNebi(rodic, "SkyStream", m, y, -6, -6, 0.1, 0.5, 7, 21, VODOPAD, false)
+	local dole = -y / NEBE
+	vNebi(rodic, "Waterfall", m, y, -6, -17.2, dole * 0.35, 0.4, 7, 1.2, VODOPAD, false).Transparency = 0.1
+	vNebi(rodic, "Waterfall", m, y, -6, -17.4, dole * 0.7, dole * 0.35, 8, 1.4, VODOPAD, false).Transparency = 0.22
+	vNebi(rodic, "Waterfall", m, y, -6, -17.6, dole, dole * 0.7, 9.4, 1.6, VODOPAD, false).Transparency = 0.36
+	vNebi(rodic, "Foam", m, y, -6, -18, dole - 0.7, dole + 1, 15, 8, PENA, false)
+	vNebi(rodic, "Foam", m, y, -7, -18.4, dole + 1, dole + 2.6, 9, 5, PENA, false)
+	-- Velky strom na kopci je poznat i z dalky, maly stoji u kraje
+	vNebi(rodic, "SkyTrunk", m, y, 7, 6, 5, 14, 3, 3, DREVO, false)
+	vNebi(rodic, "SkyCrown", m, y, 7, 6, 12, 20, 14, 14, barvy[1], false)
+	vNebi(rodic, "SkyCrown", m, y, 7.6, 6, 20, 25, 9, 9, barvy[2], false)
+	vNebi(rodic, "SkyTrunk", m, y, 9, -10, 0.2, 5, 1.8, 1.8, DREVO, false)
+	vNebi(rodic, "SkyCrown", m, y, 9, -10, 4, 9, 8, 8, barvy[2], false)
+	if druh == 3 then
+		vNebi(rodic, "SkyIce", m, y, -11, 7, -1, 11, 3, 3, VODOPAD, true)
+		vNebi(rodic, "SkyIce", m, y, -7.4, 9, -1, 6, 2, 2, PENA, true)
+	else
+		vNebi(rodic, "SkyBush", m, y, -11, 7, 0, 3, 5, 5, barvy[2], false)
+	end
+end
+
 function Kulisy.init()
 	local model = Instance.new("Model")
 	model.Name = "Scenery"
@@ -184,6 +250,9 @@ function Kulisy.init()
 	end
 	for i, m in SKALY do
 		skaly(model, poloha(m), i)
+	end
+	for i = 1, Rozlozeni.POCET_OSTROVU do
+		letajici(model, poloha({ mezi = i, kruh = 1, od = LETAJICI_OD }), LETAJICI_VYSKA[(i - 1) % 3 + 1], (i - 1) % 3 + 1)
 	end
 	for index = 1, Rozlozeni.POCET_OSTROVU do
 		local ostrov = Rozlozeni.stredOstrova(index)

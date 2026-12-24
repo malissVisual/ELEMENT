@@ -6,6 +6,20 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.35.0",
+		nazev = "Sunset Isles",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Hnizdo", nazev = "Hatching is a show", popis = "Shells fly, lights flash and every rarity has its own entrance." },
+			{ ikona = "Passy", nazev = "Sunsets and stars", popis = "Evenings with glowing lanterns and northern lights above Frost." },
+			{ ikona = "Zeme", nazev = "Giant landmarks", popis = "A huge cherry tree, an ice mountain and islands floating in the sky." },
+			{ ikona = "Krizeni", nazev = "Love at the Den", popis = "Pick two pets, watch them meet and see which new kinds can hatch!" },
+			{ ikona = "Pristav", nazev = "Hunt crews", popis = "Finish the same Egg Hunt together and everybody earns gold!" },
+			{ ikona = "Sbirka", nazev = "Livelier pets", popis = "They greet you, play tag and sleep at night. Your buddy jumps with you." },
+			{ ikona = "Build", nazev = "3D build cards", popis = "See every building before you place it." },
+		},
+	},
+	{
 		verze = "0.34.0",
 		nazev = "Captain's Tide",
 		den = "Dec 24",

@@ -528,6 +528,14 @@ local Texty = {
 	KRIZENI_HOTOVO_POPIS = "Collect it to send it to a free tower nest.",
 	KRIZENI_BEZ_HNIZDA = "All tower nests are busy. Hatch an egg, then collect this one.",
 	KRIZENI_VE_SBIRCE = "Breed two pets at your Breeding Den to get a new kind.",
+	-- Okno Breed (client/OknoKrizeni)
+	KRIZENI_MISTO = "Pick a pet",
+	KRIZENI_NOVY = "New!",
+	KRIZENI_NOVE = "New! means you do not have this pet in your Collection yet.",
+	KRIZENI_BEZI_TITUL = "Your pets are busy!",
+	krizeniTrva = function(od: string, po: string?): string
+		return if po then `The egg takes {od} to {po}. Rarer eggs take longer.` else `The egg takes {od}.`
+	end,
 	HABITAT = "Habitat", -- dlazdice v rade staveb, ktera rozbali vyber zivlu
 	STAVBA_ZIVEL = "Pick an element for the new habitat.",
 	-- Hrac bez mazlicka stavi habitat jen pro vejce, ktere ma: ostatni zivly rikaji proc ne
@@ -567,6 +575,13 @@ local Texty = {
 		return if cena > 0 then `{jmeno} · {cena} gold` else `{jmeno} · Free`
 	end,
 	NEJDE_NIKDE = "No free spot here.",
+	-- Karty staveb v liste Build (KartaStavby.luau): stitek misto ceny a duvod, proc karta ted nejde
+	BUILD_ZDARMA = "Free",
+	BUILD_NENI_VEJCE = "No egg yet",
+	BUILD_BEZ_VEJCE = "Get an egg first, then build its home.",
+	BUILD_UZ_STOJI = "You have it already. Hold it on your island to move it.",
+	BUILD_FARMY_MAX = "You have every farm house. Upgrade the ones you own!",
+	BUILD_ZLATO_NA_VEJCE = "Save this gold for your first egg.",
 	STAVBA_ZDE = "Build here",
 	PRESUNOUT_SEM = "Move here",
 	ZRUSIT = "Cancel",
@@ -1042,6 +1057,21 @@ Texty.POKLADY = {
 	end,
 	vejce = function(jmeno: string): string
 		return `{jmeno} egg! It is in your nest.`
+	end,
+}
+
+-- Spolecna odmena za Egg Hunt (Systems/Parkour, Controllers/Posadka)
+Texty.POSADKA = {
+	tabule = "More finishers = gold for all!",
+	clen = function(kdo: string, clenu: number): string
+		return `Crew of {clenu}! {kdo} made it!`
+	end,
+	odmena = function(zlato: number, gemy: number): string
+		return `Crew reward  +{zlato} gold{if gemy > 0 then "  +1 gem" else ""}`
+	end,
+	plno = "Your nests are full!",
+	naruc = function(jmeno: string): string
+		return `{jmeno} egg is in your arms. Bring it home!`
 	end,
 }
 

@@ -30,6 +30,8 @@ local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Prochazka = require(script.Parent.Prochazka)
+
 local Vystavba = {}
 
 local hrac = Players.LocalPlayer
@@ -321,6 +323,7 @@ local function krokAnimace(klic: string, a: Animace, ted: number)
 				prach(CFrame.new((x0 + x1) / 2, a.zeme, (z0 + z1) / 2), x1 - x0 + 2, z1 - z0 + 2, 18)
 			else
 				hvezdy(Vector3.new((x0 + x1) / 2, vrch + 1, (z0 + z1) / 2))
+				Prochazka.oslava(Vector3.new((x0 + x1) / 2, a.zeme, (z0 + z1) / 2), 34, 1.2)
 			end
 		end
 		return

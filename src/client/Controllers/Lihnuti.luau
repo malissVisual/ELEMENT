@@ -1,13 +1,16 @@
 --!strict
 -- Lihnuti jako udalost (zadani autora 20. 12.: "otevres menu a nechas ho hatchovat"). Kdyz server
 -- vylihne vejce (Systems/Tvorove), posle vsem zpravu Lihnuti a klient u veze prehraje kratkou scenu:
---   0,00 s  vejce v hnizde se rozkolebe, majiteli se kamera podiva na hnizdo
---   0,25 s  svetle praskliny ve trech stupnich (Vajicko.praskliny), pri kazdem vejce nadskoci
---   0,90 s  skorapka se rozleti na kostky, zablesk a hvezdy v barve zivlu, z hnizda vyskoci mlade
---           se jmenem, vzacnosti (Krizeni.popis) a u noveho druhu se zlatym "New!"
---   1,90 s  mlade odleti obloukem do sveho vybehu, kde uz stoji skutecny mazlicek ze serveru
---   2,55 s  dopad: hvezdy u mazlicka, skutecny mazlicek se ukaze
---   2,75 s  kamera se vrati k postave
+--   napeti    vejce tuka cim dal silneji, pri kazde prasklince (Vajicko.praskliny) z nej odpadnou kousky
+--             skorapky a zevnitr sviti vic; posledni praskliny prozradi barvu vzacnosti
+--   vybuch    skorapka se rozleti, zablesk a hvezdy v barve zivlu, z hnizda vyskoci mlade s kouskem
+--             skorapky na hlave, setrese ho, zamava do kamery a zaraduje se; nad nim jmeno, vzacnost
+--             (Krizeni.popis) a u noveho druhu zlate "New!"
+--             Common poskoci, Uncommon se zatoci, Rare udela salto a zarve, Epic se vznese ve svetelnem
+--             sloupu, dopadne az se zatrese kamera a zarve. Za vzacnejsimi se toci paprsky.
+--   odlet     mlade odleti obloukem do sveho vybehu, kde uz stoji skutecny mazlicek ze serveru
+--   dopad     hvezdy, skutecny mazlicek se ukaze, raduje se a sousede s nim; kamera zpatky k postave
+-- Cela scena trva podle vzacnosti asi 5 az 7 s (casy pocita `casy`), zname druhy jsou kratsi.
 -- Majitel scenu preskoci klepnutim kamkoli. Host vidi totez ve svete, jen bez kamery a bez preskoceni.
 -- Scena je jen na pohled: o vylihnuti rozhodl server a mazlicek uz ve vybehu stoji. Vsechno, co tu
 -- vznikne, je mistni a lezi ve slozce workspace.HatchScene, ktera se po scene cela smaze.
@@ -23,9 +26,11 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Hrad = require(ReplicatedStorage.Shared.Hrad)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
+local Studs = require(ReplicatedStorage.Shared.Studs)
 local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
+local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Prochazka = require(script.Parent.Prochazka)
 local Zvuky = require(script.Parent.Zvuky)
@@ -39,12 +44,20 @@ local JMENO_KROKU = "HatchScene"
 local DOHLED = 260 -- host dal od veze scenu nehraje
 local SLYSET = 90 -- host dal od veze ji neslysi
 
--- Casy sceny v sekundach od zpravy ze serveru
-local PRASKLINY = { 0.25, 0.5, 0.72 }
-local VYBUCH = 0.9
-local ODLET = 1.9
-local DOPAD = 2.55
-local KONEC = 2.75
+-- Casy sceny v sekundach od zpravy ze serveru, podle vzacnosti (Krizeni.stupen 1 az 4)
+type Casy = { praskliny: { number }, vybuch: number, odlet: number, dopad: number, konec: number }
+-- Co mlade po vybuchu predvadi: doba, nalada (PohybMazlicka). Prvni je vyskok z hnizda, posledni dobiha.
+type Kousek = { od: number, nalada: string }
+local VYBUCH = { 1.7, 1.8, 2, 2.5 }
+local VYSKOK = { 0.5, 0.6, 0.75, 1.25 } -- jak dlouho je po vybuchu ve vzduchu
+local KUSY: { { { any } } } = {
+	{ { "otrepe", 0.7 }, { "mava", 0.8 }, { "radost", 0.7 } },
+	{ { "otrepe", 0.7 }, { "mava", 0.8 }, { "radost", 0.8 } },
+	{ { "otrepe", 0.65 }, { "rev", 0.8 }, { "mava", 0.9 } },
+	{ { "rev", 0.85 }, { "otrepe", 0.65 }, { "mava", 1 } },
+}
+local PAPRSKU = { 0, 6, 8, 12 }
+local LET = 0.65
 local NAJEZD = 0.4 -- jak dlouho kamera jede k hnizdu
 local STREPY = 0.7 -- jak dlouho leti skorapka (zmizi driv, nez si hrac zacne cist jmeno)
 
@@ -68,7 +81,7 @@ local ven = Sceny.ven
 local pruzne = Sceny.pruzne
 
 type Zprava = { majitel: number, ostrov: number, hnizdo: number, druh: string, habitat: number, tvor: number, novy: boolean }
-type Strep = { dil: BasePart, odkud: CFrame, v: Vector3, osa: Vector3, toceni: number, velikost: Vector3 }
+type Strep = { dil: BasePart, kdy: number, odkud: CFrame, v: Vector3, osa: Vector3, toceni: number, velikost: Vector3 }
 
 type Scena = {
 	z: Zprava,
@@ -83,6 +96,16 @@ type Scena = {
 	vyska: number, -- vyska vejce
 	vejce: Model?,
 	stupen: number,
+	vzacnost: number,
+	casy: Casy,
+	kousky: { Kousek }, -- casy od vybuchu
+	svetlo: PointLight?,
+	figurka: Pohyb.Figurka?,
+	mera: number, -- soucasna velikost mladete
+	cepicka: { { dil: BasePart, velikost: Vector3, misto: CFrame } }, -- skorapka na hlave
+	paprsky: { { dil: BasePart, uhel: number, delka: number, sirka: number } },
+	dopadlDolu: boolean, -- po vyskoku stoji zase v hnizde
+	otres: number, -- sila otresu kamery, sama dozniva
 	vybuchlo: boolean,
 	strepy: { Strep },
 	mlade: Model?,
@@ -250,18 +273,93 @@ local function postavitStitek(s: Scena, misto: Vector3): Part
 		napis.Parent = obsah
 		return napis
 	end
+	-- Vzacnost je barevna karticka s tmavym obrysem
+	local function karticka(y: number, vyska: number)
+		local ram = Instance.new("Frame")
+		ram.Name = "RarityPlate"
+		ram.AnchorPoint = Vector2.new(0.5, 0)
+		ram.Position = UDim2.fromScale(0.5, y + vyska * 0.08)
+		ram.Size = UDim2.fromScale(0.5, vyska * 0.84)
+		ram.BackgroundColor3 = vzacnost.barva
+		ram.Parent = obsah
+		local roh = Instance.new("UICorner")
+		roh.CornerRadius = UDim.new(0.4, 0)
+		roh.Parent = ram
+		local okraj = Instance.new("UIStroke")
+		okraj.Color = TMAVA
+		okraj.Thickness = 3
+		okraj.Parent = ram
+		local napis = radek("Rarity", vzacnost.jmeno, BILA, 0.12, 0.76)
+		napis.Parent = ram
+	end
 	if s.z.novy then
-		local novy = radek("New", Texty.NOVY_DRUH, ZLATA, 0, 0.28)
-		novy.Rotation = -4
-		radek("Species", s.druh.jmeno, BILA, 0.28, 0.42)
-		radek("Rarity", vzacnost.jmeno, vzacnost.barva, 0.7, 0.3)
+		local novy = radek("New", Texty.NOVY_DRUH, ZLATA, 0, 0.3)
+		novy.Rotation = -5
+		local tep = Instance.new("UIScale")
+		tep.Parent = novy
+		TweenService:Create(tep, TweenInfo.new(0.32, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.16 }):Play()
+		radek("Species", s.druh.jmeno, BILA, 0.3, 0.42)
+		karticka(0.73, 0.27)
 	else
-		radek("Species", s.druh.jmeno, BILA, 0, 0.58)
-		radek("Rarity", vzacnost.jmeno, vzacnost.barva, 0.58, 0.42)
+		radek("Species", s.druh.jmeno, BILA, 0, 0.6)
+		karticka(0.62, 0.38)
 	end
 	tabule.Parent = dil
 	TweenService:Create(mera, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	return dil
+end
+
+-- Kousek skorapky odleti od vejce (dal ho vede krok). sila nasobi rychlost.
+local function odletet(s: Scena, dil: BasePart, stred: Vector3, sila: number)
+	local ven_ = dil.Position - stred
+	local smer = if ven_.Magnitude > 0.05 then ven_.Unit else Vector3.yAxis
+	local mocnina = math.sqrt(s.meritko) * sila
+	local v = Vector3.new(smer.X, smer.Y * 0.6, smer.Z) * nahoda:NextNumber(9, 17) * mocnina + Vector3.new(0, nahoda:NextNumber(7, 15) * mocnina, 0)
+	-- Ke kamere skorapka neleti: kus tesne pred objektivem by zakryl mlade. Co mirilo dopredu, odleti do stran.
+	local dopredu = v:Dot(s.smer)
+	if dopredu > 0 then
+		v -= s.smer * dopredu * 1.3
+	end
+	dil.Parent = s.slozka
+	table.insert(s.strepy, {
+		dil = dil,
+		kdy = s.cas,
+		odkud = dil.CFrame,
+		v = v,
+		osa = Vector3.new(nahoda:NextNumber(-1, 1), nahoda:NextNumber(-1, 1), nahoda:NextNumber(0.1, 1)).Unit,
+		toceni = nahoda:NextNumber(4, 11),
+		velikost = dil.Size,
+	})
+end
+
+-- Pri prasklinach odpadnou drobne kousky (skvrny, zubky, znaky zivlu), pri posledni i spicka
+local function odloupnout(s: Scena, vejce: Model, kolik: number, spicka: boolean)
+	local stred = (s.misto * CFrame.new(0, s.vyska * 0.45, 0)).Position
+	local kousky: { BasePart } = {}
+	for _, dil in vejce:GetChildren() do
+		if not dil:IsA("BasePart") or dil.Name == "Shell" or dil.Name == "Crack" then
+			continue
+		elseif dil.Position.Y > s.misto.Y + s.vyska * 0.93 then
+			if spicka then
+				odletet(s, dil, stred, 0.8)
+			end
+		else
+			table.insert(kousky, dil)
+		end
+	end
+	for _ = 1, math.min(kolik, #kousky) do
+		odletet(s, table.remove(kousky, nahoda:NextInteger(1, #kousky)) :: BasePart, stred, 0.6)
+	end
+	vypustit(stred + Vector3.new(0, s.vyska * 0.3, 0), {
+		barva = Color3.fromRGB(255, 250, 214),
+		barva2 = BILA,
+		pocet = 5 + kolik * 2,
+		velikost = 0.5 * math.sqrt(s.meritko),
+		rychlost = NumberRange.new(6, 12),
+		zivot = NumberRange.new(0.3, 0.6),
+		rozptyl = 180,
+		tiha = 14,
+	})
 end
 
 -- Skorapka se rozleti: kazdy dil vejce dostane rychlost od stredu ven a dal ho vede krok()
@@ -270,34 +368,17 @@ local function rozbit(s: Scena)
 	if not vejce then
 		return
 	end
-	vejce:PivotTo(s.misto)
-	local stred = (s.misto * CFrame.new(0, s.vyska * 0.45, 0)).Position
+	local stred = (vejce:GetPivot() * CFrame.new(0, s.vyska * 0.45, 0)).Position
 	for _, dil in vejce:GetDescendants() do
 		if not dil:IsA("BasePart") then
 			continue
 		end
-		local ven_ = dil.Position - stred
-		local smer = if ven_.Magnitude > 0.05 then ven_.Unit else Vector3.yAxis
 		-- Praskliny zmizi hned, at ve vzduchu nezustanou svitit cary
 		if dil.Name == "Crack" then
 			dil.Transparency = 1
 			continue
 		end
-		local rychlost = nahoda:NextNumber(9, 17) * math.sqrt(s.meritko)
-		local v = Vector3.new(smer.X, smer.Y * 0.6, smer.Z) * rychlost + Vector3.new(0, nahoda:NextNumber(7, 15) * math.sqrt(s.meritko), 0)
-		-- Ke kamere skorapka neleti: kus tesne pred objektivem by zakryl mlade. Co mirilo dopredu, odleti do stran.
-		local dopredu = v:Dot(s.smer)
-		if dopredu > 0 then
-			v -= s.smer * dopredu * 1.3
-		end
-		table.insert(s.strepy, {
-			dil = dil,
-			odkud = dil.CFrame,
-			v = v,
-			osa = Vector3.new(nahoda:NextNumber(-1, 1), nahoda:NextNumber(-1, 1), nahoda:NextNumber(-1, 1)).Unit,
-			toceni = nahoda:NextNumber(4, 11),
-			velikost = dil.Size,
-		})
+		odletet(s, dil, stred, 1)
 	end
 	-- Zablesk: svitiva koule, ktera se rychle nafoukne a zmizi
 	local zablesk = Instance.new("Part")
@@ -319,19 +400,105 @@ local function rozbit(s: Scena)
 		Transparency = 1,
 	}):Play()
 	Debris:AddItem(zablesk, 0.3)
-	hvezdy(s, stred, 16, 1.1 * math.sqrt(s.meritko))
+	hvezdy(s, stred, 14 + 4 * s.vzacnost, 1.1 * math.sqrt(s.meritko))
 	zvuk(s, "lihnuti")
+	s.otres = 0.25 + 0.08 * s.vzacnost
+	local popis = Krizeni.popis(s.druh.id)
+	if s.vzacnost >= 3 then
+		Sceny.sloup(s.slozka, s.misto.Position, s.vyska * 0.9, 34, popis.barva, if s.vzacnost == 4 then 1.3 else 0.8)
+		zvuk(s, if s.vzacnost == 4 then "ostrov" else "level")
+	end
+	-- Majiteli se obraz na okamzik rozzari
+	local gui = s.gui
+	if gui then
+		local bila = Instance.new("Frame")
+		bila.Name = "Flash"
+		bila.Size = UDim2.fromScale(1, 1)
+		bila.BackgroundColor3 = Color3.fromRGB(255, 250, 228)
+		bila.BackgroundTransparency = 0.35
+		bila.BorderSizePixel = 0
+		bila.Active = false
+		bila.ZIndex = 0
+		bila.Parent = gui
+		TweenService:Create(bila, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+		Debris:AddItem(bila, 0.5)
+	end
+	local svetlo = s.svetlo
+	if svetlo then
+		svetlo.Color = if s.vzacnost >= 2 then popis.barva else svetlo.Color
+		svetlo.Brightness = 6
+		TweenService:Create(svetlo, TweenInfo.new(0.8), { Brightness = 1.2 }):Play()
+	end
 
 	-- Mlade: stavi se v pocatku a kazdy snimek se usadi na misto
 	local mlade = StudsPets.create(s.druh.id, CFrame.new(), KROK_MLADETE, StudsPets.MLADE)
 	if mlade then
 		mlade.Name = "Hatchling"
 		s.vyskaMladete = mlade:GetExtentsSize().Y
+		s.figurka = Pohyb.figurka(mlade)
+		-- Na hlave mu zustane kousek skorapky
+		local hlava = mlade:FindFirstChild("Head")
+		local temeno = mlade:FindFirstChild("Crown")
+		if hlava and hlava:IsA("BasePart") and temeno and temeno:IsA("BasePart") then
+			local prvni = Druhy.BARVY_ELEMENTU[s.druh.elementy[1]]
+			local vrch = hlava.CFrame:PointToObjectSpace(temeno.Position) + Vector3.new(0, temeno.Size.Y / 2, 0)
+			local a, h = temeno.Size.X, KROK_MLADETE
+			for _, d in {
+				{ Vector3.new(a * 0.84, h * 1.3, a * 0.6), vrch + Vector3.new(0, h * 0.65, 0), prvni:Lerp(BILA, 0.25) },
+				{ Vector3.new(a * 0.6, h * 1.3, a * 0.8), vrch + Vector3.new(0, h * 0.7, 0), prvni:Lerp(BILA, 0.25) },
+				{ Vector3.new(a * 0.42, h * 1, a * 0.42), vrch + Vector3.new(0, h * 1.8, 0), prvni:Lerp(BILA, 0.45) },
+			} :: { { any } } do
+				local kus = Studs.dil(s.slozka, "ShellCap", hlava.CFrame, d[1], d[3])
+				kus.CanCollide = false
+				kus.CanQuery = false
+				kus.CanTouch = false
+				table.insert(s.cepicka, { dil = kus, velikost = d[1], misto = CFrame.new(d[2]) * CFrame.Angles(0, 0, 0.12) })
+			end
+		end
 		mlade:ScaleTo(0.3)
 		mlade:PivotTo(s.misto)
 		mlade.Parent = s.slozka
 		s.mlade = mlade
 	end
+
+	-- Paprsky za mladetem v barve vzacnosti
+	for i = 1, PAPRSKU[s.vzacnost] do
+		local dil = Sceny.kotva(s.slozka, "Ray", s.misto.Position)
+		dil.CastShadow = false
+		dil.Material = Enum.Material.Neon
+		dil.Color = if i % 2 == 0 then BILA else popis.barva
+		dil.Transparency = 1
+		table.insert(s.paprsky, { dil = dil, uhel = i / PAPRSKU[s.vzacnost] * 2 * math.pi, delka = if i % 2 == 0 then 1.7 else 2.6, sirka = if i % 2 == 0 then 0.22 else 0.4 })
+	end
+end
+
+-- Nalada mladete po vybuchu (dt sekund od vybuchu), s prechodem mezi kousky
+local function pozaMladete(s: Scena, dt: number): Pohyb.Poza
+	for i = #s.kousky, 1, -1 do
+		local k = s.kousky[i]
+		if dt >= k.od then
+			local p = Pohyb.nalada(k.nalada, dt - k.od)
+			local u = (dt - k.od) / 0.16
+			local minuly = s.kousky[i - 1]
+			if minuly and u < 1 then
+				p = Pohyb.mezi(Pohyb.nalada(minuly.nalada, dt - minuly.od), p, u)
+			end
+			return p
+		end
+	end
+	return Pohyb.nalada("leti", dt)
+end
+
+local function zahoditCepicku(s: Scena, leti: boolean)
+	local stred = s.posledni
+	for _, c in s.cepicka do
+		if leti then
+			odletet(s, c.dil, stred, 0.75)
+		else
+			c.dil:Destroy()
+		end
+	end
+	table.clear(s.cepicka)
 end
 
 -- Dopad ve vybehu: hvezdy u mazlicka a skutecny mazlicek je zase videt
@@ -341,9 +508,11 @@ local function dopadnout(s: Scena)
 	end
 	s.dopadlo = true
 	ukazatSkutecneho(s)
+	zahoditCepicku(s, false)
 	local kde = cil(s)
 	if kde then
 		hvezdy(s, kde + Vector3.new(0, 1, 0), 9, 0.9)
+		Prochazka.oslava(kde, 14, 1.6) -- novy i jeho sousede
 	end
 	local mlade = s.mlade
 	if mlade then
@@ -387,7 +556,7 @@ local function krok(dt: number)
 		return
 	end
 	local t = ubehlo(s, math.min(dt, 0.1))
-	if t >= KONEC or not s.obsah:IsDescendantOf(workspace) then
+	if t >= s.casy.konec or not s.obsah:IsDescendantOf(workspace) then
 		ukoncit(s)
 		return
 	end
@@ -395,26 +564,57 @@ local function krok(dt: number)
 		skrytSkutecneho(s)
 	end
 
-	-- Vejce: kolebani, ktere sili, a nadskoceni pri kazde praskline
+	local VYBUCH, ODLET, DOPAD = s.casy.vybuch, s.casy.odlet, s.casy.dopad
+
+	-- Vejce: ticho, tuknuti a dozneni; kazde dalsi je silnejsi a tesne pred vybuchem se trese porad
 	local vejce = s.vejce
 	if vejce and not s.vybuchlo then
-		for i, kdy in PRASKLINY do
+		for i, kdy in s.casy.praskliny do
 			if t >= kdy and s.stupen < i then
 				s.stupen = i
 				vejce:PivotTo(s.misto)
 				Vajicko.praskliny(vejce, s.misto, s.meritko, i)
 				zvuk(s, "prasklina")
+				odloupnout(s, vejce, i + 1, i == #s.casy.praskliny)
+				s.otres = math.max(s.otres, 0.05 * i)
+				if i == #s.casy.praskliny and s.vzacnost >= 2 then
+					-- Prozradi, co je uvnitr
+					local barva = Krizeni.popis(s.druh.id).barva
+					for _, dil in vejce:GetChildren() do
+						if dil:IsA("BasePart") and dil.Name == "Crack" then
+							dil.Color = barva
+						end
+					end
+					if s.svetlo then
+						s.svetlo.Color = barva
+					end
+				end
 			end
 		end
-		local sila = 0.05 + 0.13 * math.clamp(t / VYBUCH, 0, 1)
-		local skok = 0
-		for _, kdy in PRASKLINY do
-			local u = (t - kdy) / 0.16
-			if u > 0 and u < 1 then
-				skok = math.sin(u * math.pi) * 0.3 * s.meritko
+		local naraz, skok = 0, 0
+		for i, kdy in s.casy.praskliny do
+			local u = t - kdy
+			if u > 0 then
+				naraz += (0.7 + 0.3 * i) * math.exp(-u * 6)
+				if u < 0.2 then
+					skok = math.sin(u / 0.2 * math.pi) * (0.22 + 0.16 * i) * s.meritko
+				end
 			end
 		end
-		vejce:PivotTo(s.misto * CFrame.new(0, skok, 0) * CFrame.Angles(sila * math.sin(t * 31), 0, sila * math.sin(t * 23 + 1)))
+		local zaver = math.clamp((t - (VYBUCH - 0.32)) / 0.32, 0, 1)
+		local sila = 0.03 + 0.14 * math.min(naraz, 1.5) + 0.14 * zaver
+		if s.vzacnost == 4 then
+			-- Epic se pred vybuchem vznese nad hnizdo
+			skok += 1.4 * Sceny.hladce((t - 1.75) / 0.7) * s.meritko
+		end
+		if zaver > 0 then
+			vejce:ScaleTo(1 + 0.14 * zaver * zaver)
+		end
+		local svetlo = s.svetlo
+		if svetlo then
+			svetlo.Brightness = s.stupen * 1.1 + 0.8 * math.min(naraz, 1.5) + 3 * zaver
+		end
+		vejce:PivotTo(s.misto * CFrame.new(0, skok, 0) * CFrame.Angles(sila * math.sin(t * 34), 0, sila * 0.8 * math.sin(t * 27 + 1)))
 	end
 	if t >= VYBUCH and not s.vybuchlo then
 		s.vybuchlo = true
@@ -422,22 +622,18 @@ local function krok(dt: number)
 	end
 
 	-- Skorapka leti, toci se a ke konci se zmensi do ztracena
-	if s.vybuchlo and #s.strepy > 0 then
-		local dt = t - VYBUCH
-		if dt >= STREPY then
-			for _, strep in s.strepy do
-				strep.dil:Destroy()
-			end
-			s.strepy = {}
+	for i = #s.strepy, 1, -1 do
+		local strep = s.strepy[i]
+		local od = t - strep.kdy
+		if od >= STREPY then
+			strep.dil:Destroy()
+			table.remove(s.strepy, i)
 		else
-			local zbyva = 1 - math.clamp((dt - STREPY * 0.5) / (STREPY * 0.5), 0, 1)
-			for _, strep in s.strepy do
-				local posun = strep.v * dt + Vector3.new(0, -0.5 * TIHA * dt * dt, 0)
-				strep.dil.CFrame = (strep.odkud + posun) * CFrame.fromAxisAngle(strep.osa, strep.toceni * dt)
-				if zbyva < 1 then
-					strep.dil.Size = strep.velikost * math.max(zbyva, 0.02)
-					strep.dil.Transparency = 1 - zbyva
-				end
+			local zbyva = 1 - math.clamp((od - STREPY * 0.5) / (STREPY * 0.5), 0, 1)
+			strep.dil.CFrame = (strep.odkud + strep.v * od + Vector3.new(0, -0.5 * TIHA * od * od, 0)) * CFrame.fromAxisAngle(strep.osa, strep.toceni * od)
+			if zbyva < 1 then
+				strep.dil.Size = strep.velikost * math.max(zbyva, 0.02)
+				strep.dil.Transparency = 1 - zbyva
 			end
 		end
 	end
@@ -448,13 +644,62 @@ local function krok(dt: number)
 		local kde: Vector3
 		local mera = VELKE
 		local smer = s.smer
+		local poza: Pohyb.Poza
+		local toceni = CFrame.identity
 		if t < ODLET then
 			local dt = t - VYBUCH
-			mera = 0.3 + (VELKE - 0.3) * pruzne(dt / 0.3)
-			local vyskok = if dt < 0.5 then math.sin(dt / 0.5 * math.pi) * math.min(s.vyska * 0.42, 2.2) else math.abs(math.sin((dt - 0.5) * 9)) * 0.45
+			mera = 0.3 + (VELKE - 0.3) * pruzne(dt / 0.35)
+			local trva = VYSKOK[s.vzacnost]
+			local u = math.clamp(dt / trva, 0, 1)
+			local vyskok = 0
+			if u < 1 then
+				local vrch = math.min(s.vyska * 0.42, 2.2)
+				if s.vzacnost == 4 then
+					-- Vznese se, dvakrat se pomalu otoci a prudce dopadne
+					vyskok = if u < 0.86 then vrch * 1.15 * Sceny.hladce(u / 0.5) else vrch * 1.15 * (1 - ((u - 0.86) / 0.14) ^ 2)
+					toceni = CFrame.Angles(0, 4 * math.pi * ven(u / 0.84), 0)
+				else
+					vyskok = 4 * u * (1 - u) * vrch * (if s.vzacnost == 3 then 1.3 else 1)
+					if s.vzacnost == 3 then
+						local stred = CFrame.new(0, s.vyskaMladete * mera * 0.5, 0)
+						toceni = stred * CFrame.Angles(2 * math.pi * Sceny.hladce(u), 0, 0) * stred:Inverse()
+					elseif s.vzacnost == 2 then
+						toceni = CFrame.Angles(0, 2 * math.pi * Sceny.hladce(u), 0)
+					end
+				end
+			elseif not s.dopadlDolu then
+				s.dopadlDolu = true
+				local silne = s.vzacnost >= 3
+				s.otres = math.max(s.otres, if s.vzacnost == 4 then 0.6 elseif silne then 0.25 else 0)
+				vypustit(s.misto.Position + Vector3.new(0, NAD_HNIZDEM + 0.3, 0), {
+					barva = if silne then Krizeni.popis(s.druh.id).barva else BILA,
+					barva2 = BILA,
+					pocet = if silne then 30 else 10,
+					velikost = if silne then 1 else 0.6,
+					rychlost = if silne then NumberRange.new(16, 20) else NumberRange.new(6, 9),
+					zivot = NumberRange.new(0.4, 0.6),
+					rozptyl = 0,
+					tiha = 0,
+					brzda = 3,
+					kolem = true,
+				})
+			end
+			poza = pozaMladete(s, dt)
+			local posledni = s.kousky[#s.kousky]
+			if u >= 1 and posledni.nalada == "radost" and dt >= posledni.od then
+				vyskok = math.abs(math.sin((dt - posledni.od) * 8)) * 0.6
+			end
+			-- Pri otrepani mu skorapka odleti z hlavy
+			for _, k in s.kousky do
+				if k.nalada == "otrepe" and dt >= k.od + 0.3 and #s.cepicka > 0 then
+					zahoditCepicku(s, true)
+				end
+			end
 			kde = s.misto.Position + Vector3.new(0, vyskok + NAD_HNIZDEM * ven(dt / 0.3), 0)
 		else
 			local u = math.clamp((t - ODLET) / (DOPAD - ODLET), 0, 1)
+			poza = Pohyb.nalada("leti", t - ODLET)
+			toceni = CFrame.Angles(0.35 * math.cos(u * math.pi), 0, 0) -- nahoru, pak stremhlav dolu
 			local odkud = s.misto.Position + Vector3.new(0, NAD_HNIZDEM, 0)
 			local kam = cil(s) or (odkud + s.smer * 12 - Vector3.new(0, s.vyska * 2, 0))
 			local oblouk = math.max(5, (kam - odkud).Magnitude * 0.22)
@@ -471,15 +716,47 @@ local function krok(dt: number)
 		end
 		if s.mlade then
 			s.posledni = kde
-			mlade:ScaleTo(mera)
-			mlade:PivotTo(CFrame.lookAt(kde, kde + smer))
-			if t >= VYBUCH + 0.12 and not s.stitek then
+			if mera ~= s.mera then
+				s.mera = mera
+				mlade:ScaleTo(mera)
+				for _, c in s.cepicka do
+					c.dil.Size = c.velikost * mera
+				end
+			end
+			local koren = CFrame.lookAt(kde, kde + smer) * toceni
+			if s.figurka then
+				Pohyb.poza(s.figurka, koren, poza)
+			else
+				mlade:PivotTo(koren)
+			end
+			local hlava = mlade:FindFirstChild("Head")
+			if hlava and hlava:IsA("BasePart") then
+				for _, c in s.cepicka do
+					c.dil.CFrame = hlava.CFrame * (c.misto.Rotation + c.misto.Position * mera)
+				end
+			end
+			-- U vzacnych pockaji jmena, az mlade dopadne
+			if t >= VYBUCH + (if s.vzacnost >= 3 then VYSKOK[s.vzacnost] else 0.12) and not s.stitek then
 				s.stitek = postavitStitek(s, kde)
 			end
 			local stitek = s.stitek
 			if stitek then
 				stitek.Position = kde + Vector3.new(0, s.vyskaMladete * mera + 0.3, 0)
 			end
+		end
+	end
+
+	-- Paprsky: rozevrou se, pomalu se toci a pri odletu zhasnou
+	if #s.paprsky > 0 then
+		local dt = t - VYBUCH
+		local sila = pruzne(dt / 0.4) * (1 - math.clamp((t - ODLET) / 0.25, 0, 1))
+		local stred = s.misto.Position + Vector3.new(0, NAD_HNIZDEM + s.vyskaMladete * VELKE * 0.5, 0)
+		local osa = CFrame.lookAt(stred, stred + s.smer)
+		for _, p in s.paprsky do
+			local delka = math.max(0.05, p.delka * sila * (1 + 0.12 * math.sin(t * 5 + p.uhel * 3)))
+			p.dil.Transparency = if sila < 0.03 then 1 else 0.4
+			p.dil.Size = Vector3.new(p.sirka, delka, 0.1)
+			p.dil.CFrame = osa * CFrame.Angles(0, 0, p.uhel + t * 0.7) * CFrame.new(0, 1.6 + delka / 2, 1.8)
 		end
 	end
 
@@ -495,9 +772,12 @@ local function krok(dt: number)
 			end
 			local pohled: CFrame
 			if t < VYBUCH then
-				pohled = (odkud :: CFrame):Lerp(s.pohled1, ven(t / NAJEZD))
+				-- Najede a pak se k vejci pomalu priblizuje
+				local bliz = s.pohled1 * CFrame.new(0, 0, -1.1 * s.meritko * Sceny.hladce(t / VYBUCH))
+				pohled = (odkud :: CFrame):Lerp(bliz, ven(t / NAJEZD))
 			elseif t < ODLET then
-				pohled = s.pohled1:Lerp(s.pohled2, ven((t - VYBUCH) / 0.45))
+				local bliz = s.pohled1 * CFrame.new(0, 0, -1.1 * s.meritko)
+				pohled = bliz:Lerp(s.pohled2, ven((t - VYBUCH) / 0.45))
 			else
 				local u = math.clamp((t - ODLET) / (DOPAD - ODLET), 0, 1)
 				local nad = s.pohled3
@@ -508,10 +788,36 @@ local function krok(dt: number)
 				local kde = s.pohled2.Position:Lerp(nad, Sceny.hladce(u)) + Vector3.new(0, PRES_HNIZDO * 4 * u * (1 - u), 0)
 				pohled = CFrame.lookAt(kde, s.kam2:Lerp(s.posledni, ven(u)))
 			end
+			if s.otres > 0.01 then
+				pohled *= CFrame.new(s.otres * math.sin(t * 61), s.otres * math.sin(t * 73 + 1), 0)
+				s.otres *= math.exp(-7 * dt)
+			end
 			kamera.CameraType = Enum.CameraType.Scriptable
 			kamera.CFrame = pohled
 			kamera.FieldOfView = s.fovOd + (58 - s.fovOd) * ven(t / NAJEZD)
 			kamera.Focus = CFrame.new(s.misto.Position)
+		end
+	end
+end
+
+-- Chyba uprostred sceny nesmi hraci nechat zabranou kameru
+local function bezpecnyKrok(dt: number)
+	local ok, chyba = pcall(krok, dt)
+	if ok then
+		return
+	end
+	warn("[Lihnuti]", chyba)
+	local s = scena
+	if s and not pcall(ukoncit, s) then
+		scena = nil
+		RunService:UnbindFromRenderStep(JMENO_KROKU)
+		s.slozka:Destroy()
+		local gui = s.gui
+		if gui then
+			gui:Destroy()
+		end
+		if s.moje then
+			Sceny.vratitKameru()
 		end
 	end
 end
@@ -621,6 +927,32 @@ local function zacit(z: Zprava)
 	local kam2 = misto.Position + Vector3.new(0, NAD_HNIZDEM + (DOLE - 0.5) * zaber, 0)
 	local sklon = math.tan(math.rad(13))
 
+	-- Program sceny podle vzacnosti. Znamy druh se predstavi kratceji.
+	local vzacnost = math.clamp(Krizeni.stupen(druh.id), 1, #VYBUCH)
+	local kousky: { Kousek } = {}
+	local ukaz = VYSKOK[vzacnost]
+	for i, k in KUSY[vzacnost] do
+		if z.novy or vzacnost >= 3 or i < 3 then
+			table.insert(kousky, { od = ukaz, nalada = k[1] })
+			ukaz += k[2]
+		end
+	end
+	local vybuch = VYBUCH[vzacnost]
+	local casy: Casy = {
+		praskliny = { vybuch * 0.24, vybuch * 0.53, vybuch * 0.78 },
+		vybuch = vybuch,
+		odlet = vybuch + ukaz,
+		dopad = vybuch + ukaz + LET,
+		konec = vybuch + ukaz + LET + 0.45,
+	}
+	-- Svetlo uvnitr vejce, sili s prasklinami
+	local zdroj = Sceny.kotva(slozka, "Glow", misto.Position + dopredu * vyska * 0.55 + Vector3.new(0, vyska * 0.6, 0))
+	local svetlo = Instance.new("PointLight")
+	svetlo.Color = Color3.fromRGB(255, 240, 190)
+	svetlo.Range = 14
+	svetlo.Brightness = 0
+	svetlo.Parent = zdroj
+
 	local s: Scena = {
 		z = z,
 		druh = druh,
@@ -634,6 +966,16 @@ local function zacit(z: Zprava)
 		vyska = vyska,
 		vejce = vejce,
 		stupen = 0,
+		vzacnost = vzacnost,
+		casy = casy,
+		kousky = kousky,
+		svetlo = svetlo,
+		figurka = nil,
+		mera = 0,
+		cepicka = {},
+		paprsky = {},
+		dopadlDolu = false,
+		otres = 0,
 		vybuchlo = false,
 		strepy = {},
 		mlade = nil,
@@ -664,7 +1006,7 @@ local function zacit(z: Zprava)
 		end)
 	end
 	-- Za kamerou hry (Stavba ma Camera + 1): po dobu sceny plati pohled na hnizdo, i kdyz se zrovna zavira Build
-	RunService:BindToRenderStep(JMENO_KROKU, Enum.RenderPriority.Camera.Value + 2, krok)
+	RunService:BindToRenderStep(JMENO_KROKU, Enum.RenderPriority.Camera.Value + 2, bezpecnyKrok)
 end
 
 function Lihnuti.start()

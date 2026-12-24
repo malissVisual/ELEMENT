@@ -6,9 +6,11 @@
 --               pro ni, sni ji, poskoci radosti a vyleti srdicko. Dalsi krmeni behem toho hodi dalsi
 --               bobuli vedle (nejvys tri najednou, srdicek nejvys tri). Kdyz majitel neni videt nebo
 --               stoji daleko, bobule spadne shora jako driv. Mazlicek zustane stat tam, kde dojedl.
+--               Vyhlizi ji s otevrenou pusou, zvyka, zaraduje se a olizne se (nalady v PohybMazlicka).
 --   povyseni    uvnitr faze jen par zlatych jisker a male "Lv 3"
---   dorustani   do dalsi faze: mazlicek se rozzari, kratce se smrskne a vyskoci do nove velikosti
---               s prstencem hvezd v barve zivlu; nad nim je 2 s stitek "Grew up!" s novou fazi a majitel
+--   dorustani   do dalsi faze: mazlicek se vznese, toci se a pulzuje svetlem, kolem nej krouzi kostky
+--               v barvach zivlu; pak se smrskne a vyskoci do nove velikosti ve svetelnem sloupu
+--               s prstencem hvezd, dospely zarve a sousede se raduji s nim; nad nim je 2 s stitek "Grew up!" s novou fazi a majitel
 --               dostane nahore kratkou kartu se dvema portrety (Baby -> Junior). Karta se pri dalsim
 --               dorusteni jen prepise, neradi se do fronty a nebere klepnuti oknu Collection pod ni.
 -- Vsechno je jen na pohled: o jidle, urovni i fazi rozhodl server a model ve vybehu uz stoji v nove
@@ -59,9 +61,11 @@ local HOD_NEJDAL = 120 -- hazejici dal od vybehu: bobule pada shora
 Krmeni.RYTMUS = 0.5
 
 -- Dorustani: casy od zacatku zare
-local ZAR = 0.32 -- jak dlouho se rozsveci, nez se zacne smrskavat
+local ZAR = 1.15 -- jak dlouho se rozsveci, nez se zacne smrskavat
 local VYSKOK = ZAR + Pohyb.RUST_TRVA * Pohyb.RUST_SMRSK -- vyskoci do nove velikosti
 local VYSKOK_TRVA = 0.5
+local VZNOS = 1.3 -- jak vysoko se pri zari vznese
+local KOSTEK = 8 -- krouzi kolem nej
 local STITEK_TRVA = 2
 local KARTA_TRVA = 2.6
 local POVYSENI_TRVA = 1.1
@@ -91,6 +95,7 @@ type Akt = {
 	obsah: Instance,
 	slozka: Folder,
 	model: Model?,
+	posledni: Model?, -- predchozi model (server ho po zmene urovne vymeni), kvuli naladam
 	zaklad: CFrame?, -- kde mazlicek stal, kdyz akt zacal (kolem toho se hybe)
 	polomer: number,
 	vyska: number,
@@ -110,6 +115,7 @@ type Akt = {
 	hozeno: number, -- kolik bobuli uz v tomhle krmeni letelo (dalsi dopadaji vedle)
 	snedeno: number, -- kdy doji posledni bobuli
 	radost: number, -- kdy poskoci radosti
+	raduje: boolean,
 	srdce: { Srdce },
 	dluh: number, -- kolik srdicek jeste vyleti
 	srdciVen: number,
@@ -127,6 +133,8 @@ type Akt = {
 	rustOd: number,
 	rustLevel: number,
 	vyskocil: boolean,
+	kostky: { Part },
+	staraKostra: Pohyb.Kostra?,
 	stary: Model?, -- kopie modelu ze stare faze: sviti a smrskava se, pri vyskoku ji vystrida novy model
 	staraVyska: number,
 	zare: Highlight?,
@@ -459,7 +467,12 @@ end
 -- Mazlicek ma novy model (server ho po zmene urovne stavi znovu): usadit ho na stare misto a do
 -- spravne velikosti jeste pred prvnim snimkem, na kterem bude videt.
 local function prevzit(a: Akt, model: Model, t: number, rychlost: number)
+	local minuly = a.posledni
+	if minuly and minuly ~= model then
+		Pohyb.prenest(minuly, model)
+	end
 	a.model = model
+	a.posledni = model
 	-- Vysku merime driv, nez PohybMazlicka model pro rust zmensi
 	a.vyska = model:GetExtentsSize().Y
 	local polomer = model:GetAttribute("Polomer")
@@ -530,7 +543,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 		return -- vybeh jeste neni videt (nebo je moc daleko a nenacetl se)
 	end
 
-	local nahoru, sklon, kyv = 0, 0, 0
+	local nahoru, sklon, kyv, kolem = 0, 0, 0, 0
 	local dorusta = a.rust ~= nil
 	-- Kde prave stoji na zemi (otoceny k bobuli, na ceste k ni nebo u ni)
 	local stoji: CFrame = stanoviste(a, t) or zaklad
@@ -572,6 +585,10 @@ local function kresli(a: Akt, t: number, rychlost: number)
 				a.dluh = math.min(a.dluh + 1, NEJVIC_SRDCI)
 				a.srdceDalsi = math.max(a.srdceDalsi, b.snedeno + 0.1)
 				zvuk(a, "krmeni")
+				local kdo = a.stary or a.model
+				if kdo then
+					Pohyb.naladit(kdo, "zvyka", b.snedeno - t + 0.35)
+				end
 				Sceny.castice(JMENO_CASTIC, b.kam + Vector3.new(0, 0.4 * a.k, 0), {
 					barva = Color3.fromRGB(226, 64, 118),
 					barva2 = Color3.fromRGB(255, 190, 210),
@@ -594,6 +611,14 @@ local function kresli(a: Akt, t: number, rychlost: number)
 			local u = (t - a.radost) / RADOST_TRVA
 			nahoru = math.sin(u * math.pi) * 1.05 * a.k
 			kyv = math.sin(u * math.pi * 2) * 0.14
+		end
+		if not dorusta and not a.raduje and t >= a.radost then
+			a.raduje = true
+			local kdo = a.model
+			if kdo then
+				Pohyb.naladit(kdo, "radost", RADOST_TRVA + 0.25)
+				Pohyb.naladit(kdo, "oblizne", 1, RADOST_TRVA + 0.25)
+			end
 		end
 		-- Srdicka: za kazde sousto jedno, nejvys tri najednou. Pri dorustani az po vyskoku.
 		local smi = t >= a.srdceDalsi and t >= a.srdcePo and not (a.rust ~= nil and not a.vyskocil)
@@ -626,13 +651,39 @@ local function kresli(a: Akt, t: number, rychlost: number)
 		end
 		if zare then
 			-- Rozsveci se, pri vyskoku zableskne a zhasne
-			local sila = if dt < VYSKOK then 0.75 * ven(dt / ZAR) else 0.75 * (1 - (dt - VYSKOK) / 0.35)
+			local sila: number
+			if dt < ZAR then
+				-- Pulzuje cim dal rychleji
+				local u = dt / ZAR
+				sila = (0.25 + 0.5 * u) * (0.72 + 0.28 * math.sin(dt * (9 + 16 * u)))
+			else
+				sila = if dt < VYSKOK then 0.85 else 0.85 * (1 - (dt - VYSKOK) / 0.4)
+			end
 			if sila <= 0 then
 				a.zare = nil
 				zare:Destroy()
 			else
 				zare.FillTransparency = 1 - sila
 				zare.OutlineTransparency = 1 - math.min(1, sila * 1.3)
+			end
+		end
+		if dt >= 0 and dt < VYSKOK then
+			-- Vznese se, dvakrat se otoci a kostky v barvach zivlu se k nemu stahuji
+			local u = math.clamp(dt / ZAR, 0, 1)
+			nahoru = VZNOS * a.k * hladce(u) + 0.08 * math.sin(dt * 9)
+			kolem = 4 * math.pi * u * u
+			if #a.kostky == 0 then
+				for i = 1, KOSTEK do
+					local barva = if i % 3 == 0 then ZLATA else a.barvy[i % #a.barvy + 1]
+					a.kostky[i] = kostka(a.slozka, "Spark", Vector3.one * 0.3 * a.k, CFrame.new(stoji.Position), barva, Enum.Material.Neon)
+				end
+			end
+			local v = math.clamp(dt / VYSKOK, 0, 1)
+			for i, p in a.kostky do
+				local uhel = i / KOSTEK * 2 * math.pi + dt * (3 + 7 * v)
+				local dal = (a.polomer + 1.1 * a.k) * math.sin(math.min(1, v * 1.6 + 0.15) * math.pi * 0.5) * (1 - 0.75 * v * v * v)
+				p.CFrame = CFrame.new(stoji.Position + Vector3.new(math.cos(uhel) * dal, nahoru + a.vyska * (0.1 + 0.8 * ((i / KOSTEK + v * 1.5) % 1)), math.sin(uhel) * dal))
+					* CFrame.Angles(uhel, uhel * 2, 0)
 			end
 		end
 		if dt >= ZAR and dt < VYSKOK then
@@ -645,13 +696,31 @@ local function kresli(a: Akt, t: number, rychlost: number)
 			if kopie then
 				-- Zablesk: stary vzhled mizi, novy model (uz ve stazene velikosti) nastupuje na jeho misto
 				a.stary = nil
+				a.staraKostra = nil
 				kopie:Destroy()
 				if zare then
 					zare.Adornee = a.model
 				end
 			end
+			for _, p in a.kostky do
+				p:Destroy()
+			end
+			table.clear(a.kostky)
 			local nad = stoji.Position + Vector3.new(0, a.vyska * 0.5, 0)
 			hvezdy(a, nad)
+			Sceny.sloup(a.slozka, stoji.Position, a.polomer * 2.6, 26, a.barvy[1] or ZLATA, 0.8)
+			local novy = a.model
+			if novy then
+				-- Do konce rustu kresli obycejne, vyraz prijde s dopadem
+				local po = VYSKOK_TRVA + 0.1
+				if a.rustFaze >= 3 then
+					Pohyb.naladit(novy, "rev", 0.85, po)
+					po += 0.85
+				end
+				Pohyb.naladit(novy, "radost", 1.1, po)
+				Pohyb.naladit(novy, "mava", 1.2, po + 1.1)
+			end
+			Prochazka.oslava(stoji.Position, 14, 1.6, a.model)
 			zvuk(a, "rust")
 			local stary = a.stitek
 			if stary then
@@ -672,7 +741,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 		end
 		if dt >= VYSKOK and dt < VYSKOK + VYSKOK_TRVA then
 			local u = (dt - VYSKOK) / VYSKOK_TRVA
-			nahoru = math.sin(u * math.pi) * (1 + 0.5 * a.rustFaze)
+			nahoru = VZNOS * a.k * (1 - u) ^ 2 + math.sin(u * math.pi) * (1 + 0.5 * a.rustFaze)
 		elseif dt >= VYSKOK + VYSKOK_TRVA + 0.3 then
 			-- Hotovo: dalsi krmeni je zase obycejne (stitek dobiha sam)
 			a.rust = nil
@@ -712,7 +781,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 	local tvor = a.model
 	if tvor then
 		if t < a.pohybDo then
-			local postoj = stoji * CFrame.new(0, nahoru, 0) * CFrame.Angles(sklon, 0, kyv)
+			local postoj = stoji * CFrame.new(0, nahoru, 0) * CFrame.Angles(0, kolem, 0) * CFrame.Angles(sklon, 0, kyv)
 			local kopie = a.stary
 			tvor:SetAttribute("Rezie", os.clock() + 0.3)
 			if kopie then
@@ -721,6 +790,15 @@ local function kresli(a: Akt, t: number, rychlost: number)
 					kopie:ScaleTo(1 - (1 - Pohyb.RUST_STAH) * hladce((dtR - ZAR) / (VYSKOK - ZAR)))
 				end
 				kopie:PivotTo(postoj)
+				local kostra = a.staraKostra
+				if kostra and dtR < ZAR then
+					local kamera = workspace.CurrentCamera
+					local dal = if kamera then (kamera.CFrame.Position - postoj.Position).Magnitude else 0
+					Pohyb.zij(kostra, os.clock(), 0, false, dal * 0.6, if dtR > 0 then "premena" else nil)
+				elseif kostra then
+					a.staraKostra = nil
+					Pohyb.vychozi(kostra) -- smrskava se cely model, dily musi byt na svych mistech
+				end
 				tvor:PivotTo(ODLOZIT * postoj)
 			else
 				tvor:PivotTo(postoj)
@@ -861,6 +939,7 @@ local function prijmout(z: Zprava)
 			obsah = obsah,
 			slozka = slozka,
 			model = nil,
+			posledni = nil,
 			zaklad = nil,
 			polomer = 1,
 			vyska = 1.5,
@@ -879,6 +958,7 @@ local function prijmout(z: Zprava)
 			hozeno = 0,
 			snedeno = t,
 			radost = t,
+			raduje = false,
 			srdce = {},
 			dluh = 0,
 			srdciVen = 0,
@@ -894,6 +974,8 @@ local function prijmout(z: Zprava)
 			rustOd = 1,
 			rustLevel = z.level,
 			vyskocil = false,
+			kostky = {},
+			staraKostra = nil,
 			stary = nil,
 			staraVyska = 0,
 			zare = nil,
@@ -982,6 +1064,12 @@ local function prijmout(z: Zprava)
 		end
 	end
 	akt.radost = akt.snedeno + RADOST_PO
+	akt.raduje = false
+	local jedlik = akt.model
+	local posledniBobule = akt.bobule[#akt.bobule]
+	if jedlik and posledniBobule and akt.rust == nil and #akt.bobule == 1 then
+		Pohyb.naladit(jedlik, "ceka", math.max(0.1, posledniBobule.ji - t))
+	end
 	local poJidle = akt.snedeno + 0.04
 
 	if faze > fazePred then
@@ -999,11 +1087,15 @@ local function prijmout(z: Zprava)
 		if model and not akt.stary and typeof(level) == "number" and Druhy.faze(level) < faze then
 			-- Jeste stoji model stare faze (server ho vymeni vzapeti). Jeho kopie odehraje zari a
 			-- smrsknuti, novy model nastoupi az pri vyskoku: tvar se nezmeni driv nez velikost.
+			-- Kopie musi vzniknout ze zakladniho postoje, jinak by si zapamatovala rozzvykanou pusu
+			Prochazka.vychozi(model)
 			local kopie = model:Clone()
 			kopie.Name = "Before"
 			kopie:SetAttribute("Rezie", nil)
 			kopie.Parent = akt.slozka
 			akt.stary = kopie
+			akt.staraKostra = Pohyb.priprav(kopie)
+			Pohyb.prenest(model, kopie)
 			akt.staraVyska = model:GetExtentsSize().Y
 		elseif model then
 			-- Model nove faze uz stoji: hned ho stahnout na starou velikost, at pred zari neproblikne velky

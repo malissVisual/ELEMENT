@@ -31,6 +31,8 @@ aliases: [Start, Dokončení hry]
 
 ## Teď
 
+**24. 12. 2026 · 0.35.0 Sunset Isles (Claude, noční smyčka s pomocnými relacemi)** · Navazuje na odstavec níže. Nové: okno Breed, líhnutí podle vzácnosti, večer a polární záře, dominanty ostrovů, karty Build s 3D stavbou, společná odměna za Egg Hunt. Stav a důkazy: [[Deník]] 24. 12. 03:35, scénář [[Testy]] T58. **První další krok:** pokračovat kolem 2, nebo ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl`.
+
 **24. 12. 2026 · 0.34.0 Captain's Tide (Claude, prototyp)** · Místní hra bez ukládání: nejnovější `builds/zivot/LocalTest-*.rbxl`, vlevo tlačítko **TEST** (klávesa T) spustí každou novinku hned. Kapitán připluje, vytáhne z moře trať podle vzácnosti vejce a po lovu ji potopí. Mazlíčci mají výrazy a pohyb. Okna Shop, Battle, Passes a Nests jsou nová podle Figmy (`client/Scenka.luau`, `OknoObchod`, `OknoBoj`, `OknoPassy`, `OknoHnizda`). Co je ověřené, říká [[Deník]] 24. 12. a [[Testy]] T54 až T57. **První další krok:** autor si zahraje a vybere, co zůstane (vypínače `Config.PROTOTYP`). V cloudu je pořád verze místa 20.
 
 **22. 12. 2026 · Blackwake Run** · [Místní Element Isles v20 pro Studio](../builds/Element-Isles-v20-Pirate-Run.rbxl) vychází z [uložené práce ve v20](../builds/Element-Isles-v20-parkour-backup.rbxl). V Play vyber **Harbor** a projdi obloukem. Kapitán sleduje trať z člunu, po pádu do vody hráče pronásleduje. Chycení znamená smrt a nový pokus od mola. Vejce Magmaw se připíše až u truhly. Plachty zůstaly.

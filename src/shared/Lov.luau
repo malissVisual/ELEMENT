@@ -27,6 +27,13 @@ Lov.SINK = 0.7
 Lov.AWAY = 366.5 -- more je prazdne (360 + 17 * 0,3 + 0,7 = 365,8) a lod odplouva
 Lov.GONE = 376
 
+-- Posadka: vsichni, kdo dobehnou tentyz lov na tomtez serveru. Za kazdeho dalsiho dostanou zlato vsichni,
+-- kdo uz v cili byli, a novacek za kazdeho z nich taky. Vyplati se tedy volat kamarady a pockat na ne.
+Lov.CREW_MINUTES = 3 -- zlato za jednoho clena = tolik minut vydelku hrace
+Lov.CREW_MIN, Lov.CREW_MAX = 60, 3000
+Lov.CREW_MATES = 5 -- nejvys za tolik clenu
+Lov.CREW_GEM = 3 -- s tolika cleny dostane kazdy z posadky jeden gem
+
 export type State = {
 	index: number, -- poradi lovu od roku 1970, uklada se do profilu jako posledni vybrany
 	id: string, -- trat tohoto lovu

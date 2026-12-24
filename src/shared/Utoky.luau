@@ -10,7 +10,9 @@
 --
 -- Vyvazeni (prepis do Pythonu, 1500 souboju na dvojici, 24. 12.): mazlicek bez naucenych utoku ma proti
 -- strazcum a krali zhruba stejne sance jako drive, krizenec s jednim utokem urovne 1 vyhraje nad kralem
--- typicky o 5 az 40 bodu casteji, zakladni druhy krale neporazi ani se dvema utoky urovne 3.
+-- typicky o 5 az 40 bodu casteji, zakladni druhy krale neporazi ani se dvema utoky urovne 3 (Zephyrl asi 3 %).
+-- Druha kontrola 24. 12.: jeden utok urovne 1 zvedne sanci na vyhru v prumeru o 6 az 26 bodu, urovne 3 o 13 az 38.
+-- Stone Guard a Gale Flurry byly nad ostatnimi, Snack Break a Focus samotne skoro nepomahaly.
 local Boj = require(script.Parent.Boj)
 local Config = require(script.Parent.Config)
 local Druhy = require(script.Parent.Druhy)
@@ -47,15 +49,15 @@ Utoky.SANCE_SOUPERE = 0.25 -- jak casto souper pouzije svuj zvlastni utok, kdyz 
 Utoky.SEZNAM = {
 	{ id = "ember_rush", jmeno = "Ember Rush", popis = "Hits and burns for 2 turns.", ucinek = "Burns 2 turns", znak = "Plamen", jak = "horeni", zivel = "Ohen", zasahy = { 1 }, ceka = 2, horeni = 0.45, od = 2, cena = 160 },
 	{ id = "meteor_drop", jmeno = "Meteor Drop", popis = "One huge fiery hit.", ucinek = "Huge hit", znak = "Meteor", jak = "silny", zivel = "Ohen", zasahy = { 2 }, ceka = 3, od = 4, cena = 320 },
-	{ id = "healing_rain", jmeno = "Healing Rain", popis = "Restores 20% of your health.", ucinek = "Heals you", znak = "Lek", jak = "leceni", zivel = "Voda", zasahy = {}, ceka = 3, leceni = 0.2, od = 2, cena = 160 },
+	{ id = "healing_rain", jmeno = "Healing Rain", popis = "Restores 25% of your health.", ucinek = "Heals you", znak = "Lek", jak = "leceni", zivel = "Voda", zasahy = {}, ceka = 3, leceni = 0.25, od = 2, cena = 160 },
 	{ id = "bubble_shield", jmeno = "Bubble Shield", popis = "Splashes and halves the next hit.", ucinek = "Hit + shield", znak = "Stit", jak = "stit", zivel = "Voda", zasahy = { 0.8 }, ceka = 2, stit = 0.5, od = 4, cena = 320 },
-	{ id = "stone_guard", jmeno = "Stone Guard", popis = "Two pebbles and a thick stone wall.", ucinek = "Big shield", znak = "Stit", jak = "stit", zivel = "Zeme", zasahy = { 0.45, 0.45 }, ceka = 2, stit = 0.65, od = 2, cena = 160 },
+	{ id = "stone_guard", jmeno = "Stone Guard", popis = "Two pebbles and a thick stone wall.", ucinek = "Big shield", znak = "Stit", jak = "stit", zivel = "Zeme", zasahy = { 0.45, 0.45 }, ceka = 2, stit = 0.55, od = 2, cena = 160 },
 	{ id = "quake_slam", jmeno = "Quake Slam", popis = "Shakes the ground. May stun.", ucinek = "May stun", znak = "Omraceni", jak = "omraceni", zivel = "Zeme", zasahy = { 1.1 }, ceka = 3, omraceni = 0.4, od = 4, cena = 320 },
-	{ id = "gale_flurry", jmeno = "Gale Flurry", popis = "Four quick cuts of wind.", ucinek = "4 hits", znak = "Kombo", jak = "vic", zivel = "Vzduch", zasahy = { 0.4, 0.4, 0.4, 0.4 }, ceka = 2, od = 2, cena = 160 },
+	{ id = "gale_flurry", jmeno = "Gale Flurry", popis = "Four quick cuts of wind.", ucinek = "4 hits", znak = "Kombo", jak = "vic", zivel = "Vzduch", zasahy = { 0.37, 0.37, 0.37, 0.37 }, ceka = 2, od = 2, cena = 160 },
 	{ id = "thunder_clap", jmeno = "Thunder Clap", popis = "A loud clap. Often stuns.", ucinek = "Often stuns", znak = "Omraceni", jak = "omraceni", zivel = "Vzduch", zasahy = { 1 }, ceka = 3, omraceni = 0.5, od = 4, cena = 320 },
 	{ id = "double_tap", jmeno = "Double Tap", popis = "Two fast hits, ready again soon.", ucinek = "2 hits", znak = "Kombo", jak = "vic", zasahy = { 0.78, 0.78 }, ceka = 1, od = 1, cena = 100 },
-	{ id = "snack_break", jmeno = "Snack Break", popis = "Munch a berry, restore 16% health.", ucinek = "Heals you", znak = "Lek", jak = "leceni", zasahy = {}, ceka = 3, leceni = 0.16, od = 2, cena = 140 },
-	{ id = "focus", jmeno = "Focus", popis = "Next attack hits twice as hard.", ucinek = "Next hit x2", znak = "Posila", jak = "posila", zasahy = {}, ceka = 2, posila = 2.1, od = 3, cena = 240 },
+	{ id = "snack_break", jmeno = "Snack Break", popis = "Munch a berry, restore 20% health.", ucinek = "Heals you", znak = "Lek", jak = "leceni", zasahy = {}, ceka = 3, leceni = 0.2, od = 2, cena = 140 },
+	{ id = "focus", jmeno = "Focus", popis = "Next attack hits twice as hard.", ucinek = "Next hit x2", znak = "Posila", jak = "posila", zasahy = {}, ceka = 2, posila = 2.3, od = 3, cena = 240 },
 	{ id = "head_bonk", jmeno = "Head Bonk", popis = "A mighty bonk. Slow to recharge.", ucinek = "Strong hit", znak = "Meteor", jak = "silny", zasahy = { 1.9 }, ceka = 3, od = 3, cena = 240 },
 } :: { Utok }
 

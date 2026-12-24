@@ -2,6 +2,7 @@
 -- A short local greeting. Only one nearby pet moves. No profile writes or remotes.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local player = Players.LocalPlayer
 local Pozdrav = {}
 local running = false
@@ -126,6 +127,7 @@ function Pozdrav.start(gallery: Instance?, enabled: (() -> boolean)?)
             local parent = target.Parent
             holder = if not gallery and parent and parent:IsA("Model") then parent else nil
             rel = if holder then holder:GetPivot():ToObjectSpace(home) else CFrame.identity
+            if holder then Pohyb.naladit(holder,"radost",1.5) end -- the face; the hop is ours
         end
     end)
 end

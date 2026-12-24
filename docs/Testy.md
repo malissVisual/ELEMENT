@@ -850,3 +850,13 @@ Zapni TEST (klávesa T) → **Pirate arrives**. Každé stisknutí přiveze dal�
 4. **Passes** · Každý pass předvádí, co dělá.
 5. **Nests** · Hotové vejce poskakuje a září, čekající má pruh, zamčené hnízdo ukazuje cenu v gemech. Vylepšení odečte gemy jednou.
 6. Na telefonu na šířku se všechna čtyři okna vejdou a křížek jde trefit.
+
+## T58 Sunset Isles (0.35.0)
+
+Místní sestavení, tlačítko **TEST**.
+
+1. **Breed:** My Pets → Breed. Vyber dva mazlíčky, přiběhnou k hnízdu a stoupají srdíčka. Po Breed běží pruh s časem, hotové vejce jde vyzvednout. Bez chovny je v okně ruina.
+2. **Večer:** na serveru `workspace:SetAttribute("DobaTed", "vecer")` (`"zapad"`, `"den"`, `nil` podle času). Lucerny a světlušky svítí, nad Frostem je polární záře. Po počasí z nabídky TEST se obloha vrátí.
+3. **Líhnutí:** `ServerStorage.Test:Invoke("profil", { lihen = { druh = "blesk", konec = os.time() - 1, cas = 10 } })`, Nests → Hatch! → domov. Zpomalení `HatchSceneSpeed`. Klepnutí scénu přeskočí.
+4. **Posádka:** `workspace:SetAttribute("LovParta", 2)`, doběhni Egg Hunt. Přijde zlato za dva členy a gem.
+5. **Build, kniha, Captain's Board, panel výběhu:** modely žijí, nic nepřetéká, na telefonu mají plochy aspoň 44 px.

@@ -11,9 +11,9 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local TextService = game:GetService("TextService")
+local KartaStavby = require(script.Parent.KartaStavby)
 local Obrazky = require(script.Parent.Obrazky)
-local Arena = require(ReplicatedStorage.Shared.Arena)
-local Chovna = require(ReplicatedStorage.Shared.Chovna)
+local Styl = require(script.Parent.Styl)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
@@ -21,14 +21,11 @@ local Krajina = require(ReplicatedStorage.Shared.Krajina)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
-local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
-local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
-local Uroda = require(ReplicatedStorage.Shared.Uroda)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 
 local Stavba = {}
@@ -61,7 +58,7 @@ type Umisteni = { typ: string, element: string?, presun: number?, x: number?, z:
 
 local hrac = Players.LocalPlayer
 local rgb = Color3.fromRGB
-local ink = rgb(29, 42, 59)
+local ink = Styl.INK
 local list = rgb(30, 144, 103)
 local zlata = rgb(255, 201, 88)
 local bila = rgb(255, 252, 240)
@@ -94,8 +91,18 @@ local bezDomova: TextButton
 local plocha: TextButton
 local karty: { TextButton } = {}
 local tlacitkaZon: { TextButton } = {}
-local tlStavet: { { t: TextButton, typ: string, element: string? } } = {}
-local tlHabitat: TextButton -- dlazdice Habitat v hlavni rade staveb: rozbali vyber zivlu
+local kartyStaveb: { KartaStavby.Karta } = {} -- hlavni rada: Habitat, dojo, farma, arena, chovna
+local kartyZivlu: { KartaStavby.Karta } = {} -- vyber zivlu habitatu
+local kartaHabitat: KartaStavby.Karta -- karta Habitat v hlavni rade staveb: rozbali vyber zivlu
+-- Lista s kartami. Jedna tabulka: soubor je u limitu 200 mistnich promennych.
+local lista = {
+	karty = false, -- lista prave ukazuje karty staveb
+	duvod = "", -- proc nejde karta, na kterou hrac klepl (misto rady nad kartami)
+	duvodDo = 0,
+	krok = 0, -- cas od posledniho pohybu karet
+	titul = nil :: GuiObject?,
+}
+local kartaNahled: KartaStavby.Nahled -- ziva stavba na karte vybrane stavby
 local tlZpetZivly: TextButton -- sipka z vyberu zivlu zpet na hlavni radu
 local vyberZivlu = false -- rada staveb ukazuje ctyri zivly habitatu misto hlavni rady
 local tlVolba: { TextButton } = {} -- Presunout, Vylepsit, Hotovo
@@ -159,7 +166,6 @@ local DOSAH_UCHOPU = 150 -- studu od kamery
 local VYSKY: { [string]: number } = { habitat = 4, zahon = 8, arena = 12, chovna = 13, dojo = 10 } -- vyska, za kterou jde stavbu chytit
 local kameraCil: Vector3? = nil -- kam se kamera v Build prave diva (plynuly prechod mezi celkem a detailem)
 local kameraVyska = 0
-local HLINA = rgb(92, 62, 42) -- deska zahonu (stejna jako v Systems/Farma)
 local PRUHLEDNOST_NAHLEDU = 0.45
 
 local volnaKamera = false -- kameru prave ovlada hrac (vychozi kamera Robloxu)
@@ -177,6 +183,8 @@ local PRST = 44
 local NEJVYSSI_RADEK = 72 -- strop vysky tlacitek nabidky na zmensene obrazovce: 44 px az po meritko 0,61 (obrazovka vysoka 320 px)
 local RADEK_BEZ_POSUNU = 56 -- do teto vysky se dva radky vejdou do puvodniho rozlozeni; vyssi radky nabidku roztahnou
 local RADA_STAVEB = 64 -- stred rady tlacitek staveb od vrchu nabidky
+local KARTA_OD, KARTA_VYSKA = 38, 100 -- karty staveb pri hre; na mape jsou nizke jako ostatni tlacitka
+local SIPKA_ZPET = 72 -- sirka mista pro sipku zpet z vyberu zivlu: i na telefonu ma tlacitko pres 40 px
 local navicRadek = 0 -- o kolik bodu jsou radky vyssi nez RADEK_BEZ_POSUNU (jen zmensena nabidka na telefonu)
 local NEJMENSI_PISMO = 11 -- stitek parcely na telefonu
 local tlMenu: { { t: TextButton, vyska: number, y: number } } = {} -- tlacitka nabidky, jejich navrzena vyska a stred radku
@@ -232,18 +240,57 @@ local function tlacitko(rodic: Instance, napis: string, barva: Color3): TextButt
 	roh.Parent = t
 	local obrys = Instance.new("UIStroke")
 	obrys.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	obrys.Color = bila
-	obrys.Thickness = 2
-	obrys.Transparency = 0.25
+	obrys.Color = ink
+	obrys.Thickness = 2.5
 	obrys.Parent = t
 	return t
+end
+
+-- Tmavsi spodni okraj barvi i vlastni text tlacitka, proto text v liste kresli jeho dite
+local function popisek(t: TextButton, vyska: number)
+	Styl.okraj(t, vyska, 4)
+	local napis = Instance.new("TextLabel")
+	napis.Name = "Caption"
+	napis.BackgroundTransparency = 1
+	napis.Position = UDim2.fromOffset(3, 0)
+	napis.Size = UDim2.new(1, -6, 1, -4)
+	napis.FontFace = t.FontFace
+	napis.TextWrapped = true
+	napis.ZIndex = 2
+	napis.Parent = t
+	local function prevzit()
+		napis.Text = t.Text
+		napis.TextSize = t.TextSize
+		napis.TextColor3 = t.TextColor3
+	end
+	t.TextTransparency = 1
+	for _, vlastnost in { "Text", "TextSize", "TextColor3" } do
+		t:GetPropertyChangedSignal(vlastnost):Connect(prevzit)
+	end
+	prevzit()
 end
 
 local function zapnout(t: TextButton, lze: boolean, barva: Color3)
 	t.Active = lze
 	t.AutoButtonColor = lze
-	t.BackgroundColor3 = if lze then barva else ink
-	t.TextColor3 = if lze and barva == zlata then ink else bila
+	t.BackgroundColor3 = if lze then barva else Styl.KARTA
+	t.TextColor3 = if not lze then Styl.TLUMENA elseif barva == zlata then ink else bila
+end
+
+-- Rozmisti karty staveb: pri hre vysoke se stavbou nahore, na mape nizke (vyska radku jako ostatni tlacitka)
+local function rozlozitKarty(vTerenu: boolean)
+	local h = if vTerenu then KARTA_VYSKA else math.max(52, vyskaPrst)
+	local y = if vTerenu then KARTA_OD + KARTA_VYSKA / 2 else RADA_STAVEB + navicRadek / 2
+	local function rada(seznam: { KartaStavby.Karta }, od: number)
+		local dil = (SIRKA_MENU - 6 - od) / math.max(#seznam, 1)
+		for i, k in seznam do
+			KartaStavby.rozlozit(k, od + dil * (i - 0.5), y, dil - 8, h, not vTerenu)
+		end
+	end
+	rada(kartyStaveb, 6)
+	rada(kartyZivlu, if tlZpetZivly.Visible then 6 + SIPKA_ZPET else 6)
+	tlZpetZivly.Position = UDim2.fromOffset(6 + SIPKA_ZPET / 2, y)
+	tlZpetZivly.Size = UDim2.fromOffset(SIPKA_ZPET - 8, h)
 end
 
 -- Rozmery karty vybrane stavby a nabidky pod ni podle velikosti obrazovky (viz uzkaKarta)
@@ -264,21 +311,22 @@ local function rozlozitKartu()
 	local radaOstrovu = UDim.new(0, if zamceny then RADA_ZAMCENY + navicRadek / 2 else RADA_OSTROVU + navicRadek * 1.5)
 	menu.Size = UDim2.fromOffset(
 		SIRKA_MENU,
-		if pokladam then 36 elseif sKartou or vTerenu then 98 + navicRadek elseif zamceny then RADA_ZAMCENY + 34 + navicRadek else 156 + 2 * navicRadek
+		if lista.karty and vTerenu then KARTA_OD + KARTA_VYSKA + 8 elseif pokladam then 36 elseif sKartou or vTerenu then 98 + navicRadek elseif zamceny then RADA_ZAMCENY + 34 + navicRadek else 156 + 2 * navicRadek
 	)
 	for _, t in karty do
 		t.Visible = not sKartou and not pokladam and not vTerenu
 		t.Position = UDim2.new(t.Position.X, radaOstrovu)
 	end
 	konecStavby.Visible = not sKartou and not pokladam
-	konecStavby.Position = UDim2.new(konecStavby.Position.X, if vTerenu then UDim.new(0, -34) else radaOstrovu)
+	konecStavby.Position = UDim2.new(konecStavby.Position.X, if vTerenu then UDim.new(0, -28) else radaOstrovu)
+	rozlozitKarty(vTerenu)
 	if uzka then
 		-- Jeden radek: jmeno, hvezdicky, popis a u habitatu pokladna vpravo
 		karta.Size = UDim2.fromOffset(SIRKA_MENU, 40)
-		kartaPruh.Position = UDim2.fromOffset(8, 6)
-		kartaPruh.Size = UDim2.fromOffset(12, 28)
-		kartaJmeno.Position = UDim2.fromOffset(30, 8)
-		kartaJmeno.Size = UDim2.fromOffset(190, 24)
+		kartaPruh.Position = UDim2.fromOffset(5, 4)
+		kartaPruh.Size = UDim2.fromOffset(44, 32)
+		kartaJmeno.Position = UDim2.fromOffset(56, 8)
+		kartaJmeno.Size = UDim2.fromOffset(162, 24)
 		kartaHvezdy.Position = UDim2.fromOffset(222, 8)
 		kartaHvezdy.Size = UDim2.fromOffset(76, 24)
 		kartaHvezdy.TextXAlignment = Enum.TextXAlignment.Left
@@ -287,17 +335,17 @@ local function rozlozitKartu()
 		pokladna.Position = UDim2.fromOffset(510, 10)
 		pokladna.Size = UDim2.fromOffset(180, 20)
 	else
-		karta.Size = UDim2.fromOffset(430, 84)
+		karta.Size = UDim2.fromOffset(510, 88)
 		kartaPruh.Position = UDim2.fromOffset(8, 8)
-		kartaPruh.Size = UDim2.fromOffset(12, 68)
-		kartaJmeno.Position = UDim2.fromOffset(30, 6)
-		kartaJmeno.Size = UDim2.fromOffset(250, 24)
-		kartaHvezdy.Position = UDim2.fromOffset(300, 6)
+		kartaPruh.Size = UDim2.fromOffset(94, 70)
+		kartaJmeno.Position = UDim2.fromOffset(112, 6)
+		kartaJmeno.Size = UDim2.fromOffset(260, 24)
+		kartaHvezdy.Position = UDim2.fromOffset(380, 6)
 		kartaHvezdy.Size = UDim2.fromOffset(118, 24)
 		kartaHvezdy.TextXAlignment = Enum.TextXAlignment.Right
-		kartaPopis.Position = UDim2.fromOffset(30, 29)
+		kartaPopis.Position = UDim2.fromOffset(112, 29)
 		kartaPopis.Size = UDim2.fromOffset(388, 24)
-		pokladna.Position = UDim2.fromOffset(30, 54)
+		pokladna.Position = UDim2.fromOffset(112, 55)
 		pokladna.Size = UDim2.fromOffset(388, 20)
 	end
 end
@@ -547,58 +595,12 @@ local function odkrytStavbu()
 	skrytoDo = 0
 end
 
--- Nahled je jen na pohled: pruhledny, bez kolizi, svetel a napisu. Stitky a atributy z nej mizi, at si ho
--- ostatni ovladace (pohyb ozdob, rust staveb) nepletou se skutecnou stavbou.
-local function zpruhlednit(model: Model, kolik: number)
-	local pryc: { Instance } = {}
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.CastShadow = false
-			d.Transparency = 1 - (1 - d.Transparency) * (1 - kolik)
-		elseif d:IsA("Decal") then
-			d.Transparency = 1 - (1 - d.Transparency) * (1 - kolik)
-		elseif d:IsA("LayerCollector") or d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("Sound")
-			or d:IsA("ProximityPrompt") or d:IsA("ClickDetector") or d:IsA("LuaSourceContainer") then
-			table.insert(pryc, d)
-		end
-		for jmeno in d:GetAttributes() do
-			d:SetAttribute(jmeno, nil)
-		end
-		for _, stitek in d:GetTags() do
-			d:RemoveTag(stitek)
-		end
-	end
-	for _, d in pryc do
-		d:Destroy()
-	end
-end
-
 -- Postavi nahled stejnymi staviteli jako server, takze vypada presne jako stavba, ktera tu vyroste
 local function postavitNahled(s: Stav, u: Umisteni, misto: CFrame, uroven: number): Model
-	local model = Instance.new("Model")
-	model.Name = "BuildPreview"
-	if u.typ == "habitat" then
-		local h = if u.presun then najitHabitat(s, u.presun) else nil
-		local vzor: Stavby.Habitat = { id = 0, element = if h then h.element else (u.element or "Zeme"), uroven = uroven, o = vybrany, x = 0, z = 0, zlato = 0 }
-		Krajina.habitat(model, misto, vzor, "")
-	elseif u.typ == "zahon" then
-		local farma = if u.presun then s.zahony[u.presun] else nil
-		Studs.dil(model, "Bed", misto * CFrame.new(0, Uroda.VRCH_ZAHONU / 2, 0), Vector3.new(Stavby.ZAHON - 0.2, Uroda.VRCH_ZAHONU, Stavby.ZAHON - 0.2), HLINA)
-		Ploty.ohrada(model, misto, Stavby.ZAHON, 3, Ploty.ZAHON)
-		Uroda.radky(model, misto)
-		Uroda.domek(model, misto, if farma then Plodiny.urovenFarmy(farma) else 1)
-	elseif u.typ == "arena" then
-		Arena.postavit(model, misto)
-	elseif u.typ == "dojo" then
-		(require(ReplicatedStorage.Shared.Dojo) :: any).postavit(model, misto)
-	else
-		Chovna.postavit(model, misto)
-	end
-	zpruhlednit(model, if u.presun then 0.08 else PRUHLEDNOST_NAHLEDU) -- presouvana stavba vypada, ze ji hrac opravdu drzi
+	local h = if u.typ == "habitat" and u.presun then najitHabitat(s, u.presun) else nil
+	local farma = if u.typ == "zahon" and u.presun then s.zahony[u.presun] else nil
+	-- Presouvana stavba je skoro plna: vypada, ze ji hrac opravdu drzi
+	local model = KartaStavby.model(u.typ, if h then h.element else u.element, if farma then Plodiny.urovenFarmy(farma) else uroven, misto, if u.presun then 0.08 else PRUHLEDNOST_NAHLEDU)
 	-- Sipka pred vchodem: tri stupne od nejsirsiho, miri ven ze stavby
 	local pul = Stavby.strana(u.typ, uroven) / 2
 	table.clear(sipkaDveri)
@@ -617,7 +619,6 @@ local function postavitNahled(s: Stav, u: Umisteni, misto: CFrame, uroven: numbe
 		dil.Parent = model
 		sipkaDveri[i] = dil
 	end
-	model.WorldPivot = misto
 	model.Parent = workspace
 	return model
 end
@@ -766,7 +767,7 @@ local function obnovit()
 		end
 		local detail = if not Stavby.ma(s.zony, i) then Texty.ZAMCENY_OSTROV else Texty.pocetHabitatu(staveb)
 		t.Text = info.jmeno .. "\n" .. detail
-		t.BackgroundColor3 = if i == vybrany then zlata elseif Stavby.ma(s.zony, i) then list else ink
+		t.BackgroundColor3 = if i == vybrany then zlata elseif Stavby.ma(s.zony, i) then list else Styl.KARTA
 		t.TextColor3 = if i == vybrany then ink else bila
 	end
 	nakup.Visible = zamceno and umisteni == nil
@@ -875,48 +876,66 @@ local function obnovit()
 		oz = nil
 	end
 	local nabidka = not zamceno and not u and not oz and not presazuji
-	-- Rada staveb ma dve podoby: hlavni (Habitat, farma, arena, chovna) a vyber zivlu habitatu.
+	-- Rada karet ma dve podoby: hlavni (Habitat, dojo, farma, arena, chovna) a vyber zivlu habitatu.
 	-- Pri lihnuti a stehovani jde jen o habitat, proto je vyber zivlu videt rovnou a bez sipky zpet.
+	-- Na velke obrazovce karty zustavaji i pri pokladani nove stavby: vybrana sviti a jde rovnou prepnout na jinou.
+	local novaStavba = u ~= nil and u.presun == nil and not rychle and not uzkaKarta and not zamceno
+	lista.karty = nabidka or novaStavba
 	local zivly = vyberZivlu or druh ~= nil
-	tlHabitat.Visible = nabidka and not zivly
-	if tlHabitat.Visible then
-		local c = Stavby.cenaHabitatu(#s.habitaty)
-		local nektery = #s.tvorove > 0
-		for _, element in Stavby.ELEMENTY do
-			nektery = nektery or pasujeNaVejce(s, element)
+	tlZpetZivly.Visible = lista.karty and zivly and druh == nil
+	for _, k in kartyStaveb do
+		k.t.Visible = lista.karty and not zivly
+		if not k.t.Visible then continue end
+		if k == kartaHabitat then
+			local c = Stavby.cenaHabitatu(#s.habitaty)
+			local nektery = #s.tvorove > 0
+			for _, element in Stavby.ELEMENTY do
+				nektery = nektery or pasujeNaVejce(s, element)
+			end
+			KartaStavby.nastav(k, {
+				cena = c, popis = Texty.BUILD_ZDARMA, malo = mam < c,
+				muze = mam >= c and uklizeno and nektery,
+				duvod = if not nektery then Texty.BUILD_BEZ_VEJCE elseif not uklizeno then Texty.STAVBA_KOUPIT else Texty.NEJDE_ZLATO,
+			})
+			continue
 		end
-		tlHabitat.Text = Texty.cenaStavby(Texty.HABITAT, c)
-		zapnout(tlHabitat, mam >= c and uklizeno and nektery, barvaHabitatu)
+		local c = cena(s, { typ = k.typ })
+		-- Arena a chovna, ktere hrac jeste neobjevil: karta zustava na miste, ukazuje jen obrys stavby
+		local neobjevena = c == nil and ((k.typ == "arena" and not s.arena) or (k.typ == "chovna" and not s.chovna))
+		local jedina = k.typ ~= "zahon"
+		KartaStavby.nastav(k, {
+			cena = c,
+			popis = if c then Texty.BUILD_ZDARMA elseif neobjevena then Texty.NEOBJEVENO elseif jedina then Texty.ARENA_STOJI else Texty.VYLEPSENI_MAX,
+			znak = if c then nil elseif neobjevena then "Zamek" else "Fajfka",
+			malo = c ~= nil and mam < c,
+			skryta = neobjevena,
+			vybrana = u ~= nil and u.typ == k.typ,
+			muze = c ~= nil and mam >= c and uklizeno and not chybiNaVejce(s, c) and (k.typ ~= "dojo" or #s.tvorove > 0),
+			duvod = if neobjevena then (if k.typ == "arena" then Texty.ARENA_RUINA_POPIS else Texty.CHOVNA_RUINA_POPIS)
+				elseif not c then (if jedina then Texty.BUILD_UZ_STOJI else Texty.BUILD_FARMY_MAX)
+				elseif k.typ == "dojo" and #s.tvorove == 0 then Texty.DOJO.zadny
+				elseif not uklizeno then Texty.STAVBA_KOUPIT
+				elseif mam < c then Texty.NEJDE_ZLATO
+				else Texty.BUILD_ZLATO_NA_VEJCE,
+		})
 	end
-	tlZpetZivly.Visible = nabidka and zivly and druh == nil
-	for _, zaznam in tlStavet do
-		local t = zaznam.t
-		t.Visible = nabidka and (zaznam.element ~= nil) == zivly
-		if not t.Visible then continue end
-		local novy: Umisteni = { typ = zaznam.typ, element = zaznam.element }
-		local c = cena(s, novy)
-		-- Ve vyberu zivlu staci jmeno zivlu: ze jde o habitat, rika rada nad tlacitky (kratky text je na telefonu citelny)
-		local jmeno = if zaznam.element then Druhy.JMENA_ELEMENTU[zaznam.element :: Druhy.Element]
-			elseif zaznam.typ == "arena" then Texty.ARENA elseif zaznam.typ == "chovna" then Texty.CHOVNA elseif zaznam.typ == "dojo" then Texty.DOJO.kratce else Texty.ZAHON
+	for _, k in kartyZivlu do
+		k.t.Visible = lista.karty and zivly
+		if not k.t.Visible then continue end
+		local element = k.element or "Zeme"
+		local c = Stavby.cenaHabitatu(#s.habitaty)
 		-- Hrac bez mazlicka stavi jen habitat pro sve vejce: jiny zivel nesmi vypadat jako "Free" a mlcet
-		local bezVejce = zaznam.element ~= nil and #s.tvorove == 0 and not pasujeNaVejce(s, zaznam.element)
-		-- Arena a chovna, ktere hrac jeste neobjevil: dlazdice zustava na miste, jen rika, ze stavba teprve ceka
-		local neobjevena = (zaznam.typ == "arena" and not s.arena) or (zaznam.typ == "chovna" and not s.chovna)
-		t.Text = if bezVejce then Texty.zivelBezVejce(jmeno)
-			elseif c then Texty.cenaStavby(jmeno, c)
-			elseif neobjevena then `{jmeno}\n{Texty.NEOBJEVENO}`
-			else `{jmeno}\n{if zaznam.typ == "arena" or zaznam.typ == "chovna" or zaznam.typ == "dojo" then Texty.ARENA_STOJI else Texty.VYLEPSENI_MAX}`
-		local lze = c ~= nil and mam >= c and uklizeno and (zaznam.typ == "habitat" or not chybiNaVejce(s, c)) and (zaznam.typ ~= "dojo" or #s.tvorove > 0)
-		if bezVejce then
-			lze = false
-		end
-		-- Pri lihnuti zvyraznime habitat zivlu, ktery vejce potrebuje
-		local hodiSe = druh ~= nil and zaznam.element ~= nil and Stavby.muzeBydlet(druh, zaznam.element)
-		zapnout(t, lze, if hodiSe then zlata elseif zaznam.element then (Druhy.BARVY_ELEMENTU[zaznam.element :: Druhy.Element] :: Color3)
-			elseif zaznam.typ == "arena" then barvaAreny elseif zaznam.typ == "chovna" then barvaChovny elseif zaznam.typ == "dojo" then rgb(196, 66, 62) else list)
-		if lze and zaznam.element and not hodiSe then
-			t.TextColor3 = if zaznam.element == "Vzduch" then ink else bila
-		end
+		local bezVejce = #s.tvorove == 0 and not pasujeNaVejce(s, element)
+		KartaStavby.nastav(k, {
+			cena = if bezVejce then nil else c,
+			popis = if bezVejce then Texty.BUILD_NENI_VEJCE else Texty.BUILD_ZDARMA,
+			malo = not bezVejce and mam < c,
+			vybrana = u ~= nil and u.typ == "habitat" and u.element == element,
+			doporucena = u == nil and druh ~= nil and Stavby.muzeBydlet(druh, element), -- zivel, ktery vejce potrebuje
+			muze = mam >= c and uklizeno and not bezVejce,
+			duvod = if bezVejce then (if zivelVejce(s) then Texty.stavbaZivelVejce(zivelVejce(s) :: string) else Texty.BUILD_BEZ_VEJCE)
+				elseif not uklizeno then Texty.STAVBA_KOUPIT else Texty.NEJDE_ZLATO,
+		})
 	end
 	local volba = oz ~= nil and not u and not presazuji
 	for _, t in tlVolba do
@@ -965,6 +984,8 @@ local function obnovit()
 	-- Karta oznacene stavby nad nabidkou
 	karta.Visible = volba
 	if volba and oz then
+		local rozmer = kartaPruh.Size
+		KartaStavby.ukaz(kartaNahled, oz.typ, if ozHabitat then ozHabitat.element else nil, if ozHabitat then ozHabitat.uroven elseif oz.typ == "zahon" then Plodiny.urovenFarmy(s.zahony[oz.id]) else 1, rozmer.X.Offset / math.max(rozmer.Y.Offset, 1))
 		if ozHabitat then
 			local zivel = ozHabitat.element :: Druhy.Element
 			kartaPruh.BackgroundColor3 = Druhy.BARVY_ELEMENTU[zivel] or list
@@ -1055,17 +1076,29 @@ local function obnovit()
 		elseif not uklizeno and naProdej then Texty.STAVBA_KOUPIT
 		elseif neuklizeno then Texty.STAVBA_NEPORADEK
 		else Texty.STAVBA_VYBER
+	-- Hrac klepl na kartu, ktera ted nejde: misto rady je chvili videt proc
+	local odmitnuto = lista.karty and os.clock() < lista.duvodDo
+	if odmitnuto then
+		rada.Text = lista.duvod
+	end
+	rada.TextColor3 = if odmitnuto then Styl.ZLATA else bila
+	-- Nadpis listy visi vlevo nahore jen pri hre s kartami, rada mu uhne
+	local sTitulem = lista.karty and not shora()
+	if lista.titul then
+		lista.titul.Visible = sTitulem
+	end
+	local zleva = if sTitulem then 152 else 8
 	-- Dlouha rada (most k zamcenemu ostrovu) se na jeden radek do nabidky nevejde a pretekala pres jeji okraj.
 	-- Zalomi se na dva radky mensim pismem: dva radky po 15 bodech se vejdou nad tlacitka a na telefonu
 	-- (nabidka v meritku 0,75) je to porad 11 px.
-	if TextService:GetTextSize(rada.Text, RADA_PISMO, Enum.Font.FredokaOne, Vector2.new(10000, 100)).X > SIRKA_MENU - 24 then
+	if TextService:GetTextSize(rada.Text, RADA_PISMO, Enum.Font.FredokaOne, Vector2.new(10000, 100)).X > SIRKA_MENU - zleva - 16 then
 		rada.TextSize = RADA_PISMO - 1 -- 16 bodu: 11 px i na nejmensim telefonu (meritko nabidky 0,69); dva radky maji 32 bodu z 38
-		rada.Size = UDim2.new(1, -16, 0, 38)
-		rada.Position = UDim2.fromOffset(8, 0)
+		rada.Size = UDim2.new(1, -8 - zleva, 0, 38)
+		rada.Position = UDim2.fromOffset(zleva, 0)
 	else
 		rada.TextSize = RADA_PISMO
-		rada.Size = UDim2.new(1, -16, 0, 30)
-		rada.Position = UDim2.fromOffset(8, 3)
+		rada.Size = UDim2.new(1, -8 - zleva, 0, 30)
+		rada.Position = UDim2.fromOffset(zleva, 3)
 	end
 end
 
@@ -1091,6 +1124,7 @@ local function zavrit(nechatSkryte: boolean?)
 	presazuji = nil
 	lihnuti = false
 	vyberZivlu = false
+	lista.duvodDo = 0
 	gui.Enabled = false
 	gui:SetAttribute("Placing", false)
 	GuiService.TouchControlsEnabled = true
@@ -1131,7 +1165,7 @@ end
 local function zacitUmisteni(u: Umisteni)
 	local s = stav
 	if not s then return end
-	vyberZivlu = false -- po umisteni nebo zruseni se rada staveb vrati do hlavni podoby
+	vyberZivlu = u.element ~= nil -- pri pokladani habitatu zustava videt vyber zivlu, potom zase hlavni rada
 	odkrytStavbu()
 	u.r = 0
 	if u.presun then
@@ -1158,6 +1192,7 @@ end
 -- Konec pokladani bez stavby (krizek, jiny ostrov)
 local function zrusitUmisteni()
 	umisteni = nil
+	vyberZivlu = false
 	tahnu = false
 	ukazatel = nil
 	odkrytStavbu()
@@ -1165,6 +1200,30 @@ local function zrusitUmisteni()
 		zavrit()
 	else
 		obnovit()
+	end
+end
+
+-- Klepnuti na kartu stavby: zacne pokladat, u vybrane karty pokladani zrusi, jinak rekne, proc to ted nejde
+local function klikKarty(k: KartaStavby.Karta)
+	local u = umisteni
+	if u and k.vybrana then
+		zrusitUmisteni()
+	elseif not k.muze then
+		KartaStavby.odmitnout(k)
+		zvuk(0.6)
+		lista.duvod, lista.duvodDo = k.duvod or "", os.clock() + 3
+		obnovit()
+		task.delay(3.05, obnovit)
+	elseif k == kartaHabitat then
+		if u then
+			zrusitUmisteni()
+		end
+		vyberZivlu = true
+		lista.duvodDo = 0
+		obnovit()
+	else
+		lista.duvodDo = 0
+		zacitUmisteni({ typ = k.typ, element = k.element })
 	end
 end
 
@@ -1194,6 +1253,7 @@ local function potvrdit()
 		Sit.zprava("Postavit"):FireServer(u.typ, u.element, vybrany, u.x, u.z, Stavby.otoceni(u.r))
 	end
 	umisteni = nil
+	vyberZivlu = false
 	tahnu = false
 	ukazatel = nil
 	zvuk(0.85)
@@ -1763,7 +1823,26 @@ local function kamera(dt: number?)
 	local zmenseno = meritkoMenu.Scale < 0.999
 	if zmenseno ~= uzkaKarta then
 		uzkaKarta = zmenseno
-		rozlozitKartu()
+		obnovit() -- jina rozmisteni karty i listy (na telefonu lista pri pokladani mizi)
+	end
+	-- Zive karty: na velke obrazovce se kyvou vsechny, na telefonu jedna po druhe
+	lista.krok += dt or 0.016
+	if lista.krok > 1 / 31 then
+		local krok = lista.krok
+		lista.krok = 0
+		if lista.karty then
+			local videt = if kartaHabitat.t.Visible then kartyStaveb else kartyZivlu
+			local naRade = math.floor(os.clock() / 2.4) % #videt + 1
+			local postaveno = false -- nejvys jeden novy model za krok
+			for i, k in videt do
+				if KartaStavby.hybat(k, krok, not zmenseno or i == naRade, not postaveno) then
+					postaveno = true
+				end
+			end
+		end
+		if karta.Visible then
+			KartaStavby.hybatNahled(kartaNahled, os.clock(), 1)
+		end
 	end
 	-- Stitek vybrane stavby ma zustat cely nad kartou. Kdyz by lezel pod ni, kamera k nemu plynule dojede.
 	local chciPosun = 0
@@ -1868,6 +1947,7 @@ function Stavba.start(hlavni: ScreenGui)
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 
@@ -2098,15 +2178,23 @@ function Stavba.start(hlavni: ScreenGui)
 	menu.Size = UDim2.fromOffset(SIRKA_MENU, 156)
 	menu.AnchorPoint = Vector2.new(0.5, 1)
 	menu.Position = UDim2.new(0.5, 0, 1, -12)
-	menu.BackgroundColor3 = ink
+	menu.BackgroundColor3 = Styl.PANEL
 	menu.ZIndex = 3
 	menu.Active = true -- klepnuti do nabidky mimo tlacitka (nebo na zhasnute) nema propadnout na ostrov pod ni
 	menu.Parent = gui
 	meritkoMenu = Instance.new("UIScale", menu)
 	Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 18)
 	local okrajMenu = Instance.new("UIStroke", menu)
-	okrajMenu.Thickness = 3
-	okrajMenu.Color = modra
+	okrajMenu.Thickness = 4
+	okrajMenu.Color = ink
+	Styl.okraj(menu, 146, 5)
+	Styl.titul(menu, "Build", Texty.STAVET, modra, 132)
+	local titul = menu:FindFirstChild("TitleTile")
+	if titul and titul:IsA("GuiObject") then
+		titul.ZIndex = 6
+		titul.Visible = false
+		lista.titul = titul
+	end
 	rada = Instance.new("TextLabel")
 	rada.Name = "Hint"
 	rada.Size = UDim2.new(1, -16, 0, 30)
@@ -2126,6 +2214,7 @@ function Stavba.start(hlavni: ScreenGui)
 		t.Position = UDim2.fromOffset(x, y)
 		t.TextSize = 17 -- 11 px i pri meritku nabidky 0,65 (telefon vysoky 338 px)
 		t.ZIndex = 4
+		popisek(t, vyska)
 		table.insert(tlMenu, { t = t, vyska = vyska, y = y })
 		return t
 	end
@@ -2135,24 +2224,24 @@ function Stavba.start(hlavni: ScreenGui)
 	karta.Name = "Card"
 	karta.AnchorPoint = Vector2.new(0.5, 1)
 	karta.Position = UDim2.new(0.5, 0, 0, -8)
-	karta.Size = UDim2.fromOffset(430, 84)
-	karta.BackgroundColor3 = ink
+	karta.Size = UDim2.fromOffset(510, 88)
+	karta.BackgroundColor3 = Styl.PANEL
 	karta.Visible = false
 	karta.ZIndex = 3
 	karta.Parent = menu
 	Instance.new("UICorner", karta).CornerRadius = UDim.new(0, 14)
 	local okrajKarty = Instance.new("UIStroke", karta)
-	okrajKarty.Color = bila
-	okrajKarty.Thickness = 2
-	okrajKarty.Transparency = 0.4
+	okrajKarty.Color = zlata
+	okrajKarty.Thickness = 3
 	kartaPruh = Instance.new("Frame")
 	kartaPruh.Name = "Element"
 	kartaPruh.Position = UDim2.fromOffset(8, 8)
-	kartaPruh.Size = UDim2.fromOffset(12, 68)
+	kartaPruh.Size = UDim2.fromOffset(94, 70)
 	kartaPruh.BorderSizePixel = 0
 	kartaPruh.ZIndex = 4
 	kartaPruh.Parent = karta
-	Instance.new("UICorner", kartaPruh).CornerRadius = UDim.new(0, 6)
+	Instance.new("UICorner", kartaPruh).CornerRadius = UDim.new(0, 10)
+	kartaNahled = KartaStavby.nahled(kartaPruh)
 	local function textKarty(jmeno: string, x: number, y: number, sirka: number, velikost: number, zarovnani: Enum.TextXAlignment): TextLabel
 		local t = Instance.new("TextLabel")
 		t.Name = jmeno
@@ -2203,66 +2292,37 @@ function Stavba.start(hlavni: ScreenGui)
 	obrysZlata.Color = ink
 	obrysZlata.Thickness = 1.5
 
-	-- Rada staveb. Sedm tlacitek vedle sebe melo na telefonu necitelny text (nalez z 20. 12.), proto ma
-	-- hlavni rada ctyri siroke dlazdice: Habitat (rozbali vyber zivlu), farma, arena a chovna.
-	-- Vyber zivlu je druha podoba teze rady: sipka zpet a ctyri zivly. O tom, ktera je videt, rozhoduje obnovit().
-	local function dlazdice(jmeno: string, ikona: string?, x: number, sirka: number, typ: string, element: string?): TextButton
-		local t = vMenu(jmeno, "", list, x, 64, sirka, 52)
-		t.TextSize = 17
-		if ikona then
-			Obrazky.vedle(t, ikona, 34)
-		end
-		t.Activated:Connect(function()
-			if t.Active then
-				zacitUmisteni({ typ = typ, element = element })
-			end
+	-- Karty staveb (client/KartaStavby). Hlavni rada ma pet karet, Habitat rozbali druhou podobu teze rady:
+	-- sipku zpet a ctyri zivly. O tom, co je videt, rozhoduje obnovit(), o rozmerech rozlozitKarty().
+	local function novaKarta(seznam: { KartaStavby.Karta }, jmeno: string, typ: string, element: string?, nazev: string, barva: Color3): KartaStavby.Karta
+		local k = KartaStavby.nova(menu, "Build_" .. jmeno, typ, element, nazev, barva)
+		k.t.Activated:Connect(function()
+			klikKarty(k)
 		end)
-		table.insert(tlStavet, { t = t, typ = typ, element = element })
-		return t
+		table.insert(seznam, k)
+		return k
 	end
-	-- Sirky podle delky nazvu (soucet 4 dily): Breeding Den je nejdelsi, at ma stejne velke pismo jako ostatni
-	local hlavni = {
-		{ typ = "zahon", jmeno = "Farm", ikona = "Farma", dilu = 1.0 },
-		{ typ = "arena", jmeno = "Arena", ikona = "Arena", dilu = 0.9 },
-		{ typ = "chovna", jmeno = "Den", ikona = "Chovna", dilu = 1.2 },
-	}
-	local dil = (SIRKA_MENU - 12) / 4
+	kartaHabitat = novaKarta(kartyStaveb, "Habitat", "habitat", nil, Texty.HABITAT, barvaHabitatu)
+	kartaHabitat.element = "Ohen" -- jen ukazka ve scence, zivel si hrac vybere az v dalsi rade
 	if Config.PROTOTYP.UTOKY then
-		-- Pata dlazdice: Training Dojo. Dily se zmensi, at soucet s Habitatem zustane stejny
-		table.insert(hlavni, 2, { typ = "dojo", jmeno = "Dojo", ikona = "Dojo", dilu = 0.95 })
-		dil = (SIRKA_MENU - 12) / 4.95
+		novaKarta(kartyStaveb, "Dojo", "dojo", nil, Texty.DOJO.kratce, rgb(196, 66, 62))
 	end
-	local DILU_HABITAT = 0.9
-	tlHabitat = vMenu("Build_Habitat", "", barvaHabitatu, 6 + dil * DILU_HABITAT / 2, 64, dil * DILU_HABITAT - 8, 52)
-	tlHabitat.TextSize = 17
-	-- Obrazek dlazdice Habitat: ctyri zivly ve ctverci 2 x 2
-	local ctverec = Obrazky.vedle(tlHabitat, "Ohen", 34)
-	ctverec:ClearAllChildren()
-	for i, element in Stavby.ELEMENTY do
-		Obrazky.ikona(ctverec, element, UDim2.fromScale(0.25 + 0.5 * ((i - 1) % 2), 0.25 + 0.5 * math.floor((i - 1) / 2)), 16)
+	novaKarta(kartyStaveb, "Farm", "zahon", nil, Texty.ZAHON, list)
+	novaKarta(kartyStaveb, "Arena", "arena", nil, Texty.ARENA, barvaAreny)
+	novaKarta(kartyStaveb, "Den", "chovna", nil, Texty.CHOVNA, barvaChovny)
+	for _, element in Stavby.ELEMENTY do
+		local zivel = element :: Druhy.Element
+		novaKarta(kartyZivlu, element, "habitat", element, Druhy.JMENA_ELEMENTU[zivel], Druhy.BARVY_ELEMENTU[zivel])
 	end
-	tlHabitat.Activated:Connect(function()
-		if tlHabitat.Active then
-			vyberZivlu = true
-			obnovit()
-		end
-	end)
-	local zleva = 6 + dil * DILU_HABITAT
-	for _, polozka in hlavni do
-		dlazdice("Build_" .. polozka.jmeno, polozka.ikona, zleva + dil * polozka.dilu / 2, dil * polozka.dilu - 8, polozka.typ, nil)
-		zleva += dil * polozka.dilu
-	end
-	local ZPET = 72 -- sirka mista pro sipku zpet: i na telefonu ma tlacitko pres 40 px
-	tlZpetZivly = vMenu("Build_Elements_Back", Texty.ZPET_NA_STAVBY, ink, 6 + ZPET / 2, 64, ZPET - 8, 52)
+	tlZpetZivly = vMenu("Build_Elements_Back", Texty.ZPET_NA_STAVBY, Styl.KARTA, 6 + SIPKA_ZPET / 2, 64, SIPKA_ZPET - 8, 52)
 	tlZpetZivly.TextSize = 26
 	tlZpetZivly.Activated:Connect(function()
+		if umisteni then
+			zrusitUmisteni()
+		end
 		vyberZivlu = false
 		obnovit()
 	end)
-	local dilZivlu = (SIRKA_MENU - 12 - ZPET) / #Stavby.ELEMENTY
-	for i, element in Stavby.ELEMENTY do
-		dlazdice("Build_" .. element, element, 6 + ZPET + dilZivlu * (i - 0.5), dilZivlu - 8, "habitat", element)
-	end
 
 	-- Akce s oznacenou stavbou
 	local presunout = vMenu("Move", Texty.PRESUNOUT, modra, 56, 64, 96, 52)
@@ -2283,7 +2343,7 @@ function Stavba.start(hlavni: ScreenGui)
 			Sit.zprava("Farma"):FireServer(oz.id)
 		end
 	end)
-	local hotovo = vMenu("Done", Texty.HOTOVO, ink, SIRKA_MENU - 46, 64, 80, 52)
+	local hotovo = vMenu("Done", Texty.HOTOVO, Styl.KARTA, SIRKA_MENU - 46, 64, 80, 52)
 	hotovo.Activated:Connect(function()
 		oznacena = nil
 		obnovit()

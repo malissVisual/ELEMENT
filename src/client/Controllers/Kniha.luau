@@ -6,14 +6,21 @@
 -- s napovedou, jak ho ziskat (obchod a hnizda na skalkach, nebo ktere dva zivly krizit).
 -- Nahore je pocitadlo "7 / 10 discovered", listuje se sipkami po dvoustranach. Druh objeveny od
 -- posledniho otevreni ma na strance razitko NEW!.
+-- 24. 12.: druhy na strankach ziji. Objeveny se po najeti nebo klepnuti raduje, mava a rve, silueta
+-- se jen zavrti. Hybou se, jen kdyz je kniha otevrena.
 -- Nic se tu neposila: objevene druhy jsou v profilu (data.objevene) a prijdou se zpravou Stav.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Pohyb = require(script.Parent.Parent.PohybMazlicka)
+local Scenka = require(script.Parent.Parent.Scenka)
+local Styl = require(script.Parent.Parent.Styl)
+local Zvuky = require(script.Parent.Zvuky)
 
 local Kniha = {}
 
@@ -42,10 +49,21 @@ local DESKY = rgb(122, 78, 46)
 local INKOUST = rgb(52, 44, 60)
 local SEDY_INKOUST = rgb(128, 112, 100)
 local STIN = rgb(10, 16, 30) -- silueta neobjeveneho druhu
+local VYSKA = 3 -- vyska druhu ve scence na strance (studu)
+-- Co druh po klepnuti predvede (PohybMazlicka.nalada) a jak dlouho
+local KOUSKY = { { "mava", 1.5 }, { "rev", 0.75 }, { "radost", 1.6 }, { "hraje", 1.6 } } :: { { any } }
 
 type Strana = {
 	ram: Frame,
-	portret: Frame,
+	podklad: TextButton,
+	pohled: ViewportFrame,
+	kamera: Camera,
+	herec: Scenka.Herec?,
+	druh: string, -- id druhu ve scence
+	objeven: boolean,
+	najeto: boolean,
+	kousek: number, -- poradi v KOUSKY, ktery naposled predvedl
+	klepnuto: number, -- os.clock() posledniho klepnuti
 	jmeno: TextLabel,
 	vzacnost: TextLabel,
 	zivly: { { ram: Frame, znak: Frame, jmeno: TextLabel } },
@@ -97,9 +115,14 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	pocitadlo.Name = "Discovered"
 	pocitadlo.AnchorPoint = Vector2.new(1, 0)
 	pocitadlo.Position = UDim2.new(1, -4, 0, 0)
-	pocitadlo.Size = UDim2.fromOffset(270, 40)
+	pocitadlo.Size = UDim2.fromOffset(270, 26)
 	pocitadlo.TextColor3 = rgb(255, 214, 92)
 	Obrazky.limit(pocitadlo, 20)
+	local zlab = Styl.ram(rodic, "Progress", 0, 0, 206, 12, TMAVA, 6)
+	zlab.AnchorPoint = Vector2.new(1, 0)
+	zlab.Position = UDim2.new(1, -4, 0, 28)
+	local pruh = Styl.ram(zlab, "Fill", 0, 0, 0, 12, rgb(255, 214, 92), 6)
+	pruh.Size = UDim2.fromScale(0, 1)
 
 	local desky = Instance.new("Frame")
 	desky.Name = "Cover"
@@ -128,14 +151,19 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		ram.ClipsDescendants = true
 		ram.Parent = desky
 		zaoblit(ram, 8)
-		local podklad = Instance.new("Frame")
+		local podklad = Instance.new("TextButton")
 		podklad.Name = "Plate"
-		podklad.Position = UDim2.fromOffset(10, 10)
+		podklad.Text = ""
+		podklad.AutoButtonColor = false
+		podklad.BorderSizePixel = 0
+		podklad.AnchorPoint = Vector2.new(0.5, 0.5) -- silueta se pri klepnuti zatrese kolem stredu
+		podklad.Position = UDim2.fromOffset(62, 62)
 		podklad.Size = UDim2.fromOffset(104, 104)
 		podklad.BackgroundColor3 = PAPIR_TMAVY
 		podklad.Parent = ram
 		zaoblit(podklad, 10)
-		local portret = Obrazky.misto(podklad, UDim2.fromScale(0.5, 0.5), 96)
+		Styl.obtah(podklad, INKOUST, 2.5)
+		local pohled, kamera = Scenka.pohled(podklad, 24)
 		local jmeno = text(ram, 24, Enum.TextXAlignment.Left)
 		jmeno.Name = "Name"
 		jmeno.Position = UDim2.fromOffset(124, 8)
@@ -220,7 +248,26 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		cislo.Position = UDim2.new(0.5, 0, 1, -4)
 		cislo.Size = UDim2.fromOffset(60, 18)
 		cislo.TextColor3 = SEDY_INKOUST
-		return { ram = ram, portret = portret, jmeno = jmeno, vzacnost = vzacnost, zivly = zivly, mam = mam, jak = jak, cisla = cisla, novy = novy, cislo = cislo }
+		local strana: Strana = {
+			ram = ram, podklad = podklad, pohled = pohled, kamera = kamera, herec = nil, druh = "", objeven = false,
+			najeto = false, kousek = 0, klepnuto = 0,
+			jmeno = jmeno, vzacnost = vzacnost, zivly = zivly, mam = mam, jak = jak, cisla = cisla, novy = novy, cislo = cislo,
+		}
+		podklad.MouseEnter:Connect(function()
+			strana.najeto = true
+		end)
+		podklad.MouseLeave:Connect(function()
+			strana.najeto = false
+		end)
+		podklad.Activated:Connect(function()
+			strana.klepnuto = os.clock()
+			strana.kousek = strana.kousek % #KOUSKY + 1
+			Zvuky.hrat("klik")
+			if strana.objeven then
+				Styl.poskocit(podklad, 0.92)
+			end
+		end)
+		return strana
 	end
 	local strany = { novaStrana(true), novaStrana(false) }
 
@@ -237,6 +284,35 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	local predchozi = sipka("Previous", "<", true)
 	local dalsi = sipka("Next", ">", false)
 
+	-- Druh do scenky stranky: objeveny barevne na pozadi svych zivlu, neobjeveny jako silueta na papire
+	local function obsadit(strana: Strana, druh: Druhy.Druh, mamHo: boolean)
+		if strana.druh ~= druh.id then
+			strana.druh = druh.id
+			strana.klepnuto = 0
+			if strana.herec then
+				strana.herec.model:Destroy()
+			end
+			local herec = Scenka.tvor(strana.pohled, druh.id, 3, VYSKA)
+			strana.herec = herec
+			if herec then
+				local stred = Vector3.new(0, VYSKA * 0.52, 0)
+				local dalka = math.max(VYSKA * 0.62, herec.polomer * 1.05) / math.tan(math.rad(12)) + herec.polomer
+				strana.kamera.CFrame = CFrame.lookAt(stred + Vector3.new(-0.3, 0.2, -1).Unit * dalka, stred)
+			end
+		elseif strana.objeven == mamHo then
+			return
+		end
+		strana.objeven = mamHo
+		strana.pohled.ImageColor3 = if mamHo then Color3.new(1, 1, 1) else STIN
+		if mamHo then
+			local prvni = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
+			local druha = if druh.elementy[2] then Druhy.BARVY_ELEMENTU[druh.elementy[2]] else prvni:Lerp(INKOUST, 0.35)
+			Scenka.prechod(strana.podklad, prvni:Lerp(PAPIR, 0.35), druha)
+		else
+			Scenka.prechod(strana.podklad, PAPIR_TMAVY, PAPIR_TMAVY:Lerp(SEDY_INKOUST, 0.45))
+		end
+	end
+
 	local function vyplnit(strana: Strana, poradi: number, s: Stav)
 		local id = Druhy.PORADI[poradi]
 		local druh = if id then Druhy.najit(id) else nil
@@ -247,11 +323,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		local mamHo = s.objevene[druh.id] == true
 		strana.ram:SetAttribute("Druh", druh.id)
 		strana.ram:SetAttribute("Objeven", mamHo)
-		Obrazky.portret(strana.portret, druh.id, false, 3)
-		local pohled = strana.portret:FindFirstChildOfClass("ViewportFrame")
-		if pohled then
-			pohled.ImageColor3 = if mamHo then Color3.new(1, 1, 1) else STIN
-		end
+		obsadit(strana, druh, mamHo)
 		strana.jmeno.Text = if mamHo then druh.jmeno else Texty.KNIHA_NEZNAMY
 		local stupen = Krizeni.popis(druh.id)
 		strana.vzacnost.Text = stupen.jmeno
@@ -275,7 +347,13 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		local zivelB = if druh.elementy[2] then Druhy.JMENA_ELEMENTU[druh.elementy[2]] else nil
 		strana.jak.Text = if zivelB then Texty.knihaKrizit(zivelA, zivelB) else Texty.KNIHA_OBCHOD
 		strana.cisla.Text = if mamHo then Texty.knihaCisla(druh.sila, druh.zivoty, druh.prijem) else Texty.KNIHA_CISLA_NEZNAMA
-		strana.novy.Visible = mamHo and nove[druh.id] == true
+		local jeNovy = mamHo and nove[druh.id] == true
+		if jeNovy and not strana.novy.Visible then
+			Styl.poskocit(strana.novy, 2)
+			strana.klepnuto = os.clock() -- nove objeveny druh hrace hned pozdravi
+			strana.kousek = 1
+		end
+		strana.novy.Visible = jeNovy
 		strana.cislo.Text = tostring(poradi)
 		-- Hrac stranku videl: razitko zustane do prelistovani, tlacitko knihy uz zvyraznene neni
 		if mamHo and nove[druh.id] then
@@ -292,6 +370,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 		end
 		local mam, celkem = objeveno(s)
 		pocitadlo.Text = Texty.knihaObjeveno(mam, celkem)
+		pruh.Size = UDim2.fromScale(mam / math.max(celkem, 1), 1)
 		vyplnit(strany[1], dvoustrana * 2 - 1, s)
 		vyplnit(strany[2], dvoustrana * 2, s)
 		for _, t in { predchozi, dalsi } do
@@ -332,6 +411,52 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	end)
 
 	okno.poStavu(okno.liny(rodic, prekreslit))
+
+	-- Druhy na strankach dychaji, dokud je kniha videt (30krat za sekundu)
+	local odKresleni = 0
+	RunService.RenderStepped:Connect(function(dt: number)
+		if not rodic.Visible then
+			return
+		end
+		odKresleni += dt
+		if odKresleni < 1 / 31 then
+			return
+		end
+		odKresleni = 0
+		local plocha = rodic:FindFirstAncestorOfClass("ScreenGui")
+		if not plocha or not plocha.Enabled then
+			return
+		end
+		local ted = os.clock()
+		for i, strana in strany do
+			local herec = strana.herec
+			if not herec or not strana.ram.Visible then
+				continue
+			end
+			local od = ted - strana.klepnuto
+			local otocka = 0
+			local skok = 0
+			local poza: Pohyb.Poza
+			local kousek = KOUSKY[math.max(strana.kousek, 1)]
+			if not strana.objeven then
+				poza = Pohyb.nalada(if strana.najeto then "zvedavy" else "klid", ted + i * 2.3)
+				strana.podklad.Rotation = if od < 0.4 then math.sin(od * 50) * 5 * (1 - od / 0.4) else 0
+			else
+				strana.podklad.Rotation = 0
+				if od < kousek[2] then
+					poza = Pohyb.nalada(kousek[1], od)
+					skok = if kousek[1] == "rev" then 0 else 0.35 * math.abs(math.sin(od * 6.5)) * (1 - od / kousek[2])
+				elseif strana.najeto then
+					poza = Pohyb.nalada("radost", ted)
+					skok = 0.22 * math.abs(math.sin(ted * 6))
+				else
+					poza = Pohyb.nalada("klid", ted + i * 2.3)
+					otocka = 0.3 * math.sin(ted * 0.6 + i)
+				end
+			end
+			Scenka.hrej(herec, CFrame.new(0, skok, 0) * CFrame.Angles(0, otocka, 0), poza)
+		end
+	end)
 
 	return {
 		otevrit = function(id: string?)
