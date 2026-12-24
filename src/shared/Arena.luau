@@ -28,6 +28,10 @@ Arena.STITEK_SOUBOJE = "ArenaFight" -- stitek modelu Fight, podle ktereho ho kli
 -- Majitel se na souboj diva kamerou uvnitr areny za branou (Controllers/Zapas): bojovnici jsou z boku
 -- a za nimi zadni zed s praporci. Dal nez POHLED_NEJDAL od stredu uz je zed s branou.
 Arena.POHLED_NEJDAL = 9
+-- Podoby Max by se odsud nevesly: kamera poodstoupi pred branu a klient ji divakovi schova
+Arena.POHLED_MAX = 13
+Arena.VYSKA_MAX = 6 -- od teto vysky bojovnika
+Arena.BRANA = { GatePost = true, Lintel = true, LintelCap = true, Sword = true, SwordHilt = true }
 Arena.JMENA_BOJOVNIKU = { "Mine", "Foe" }
 
 -- Podoba jednoho bojovnika: druh, krok mrizky (velikost), faze rustu a jestli je to boss veze

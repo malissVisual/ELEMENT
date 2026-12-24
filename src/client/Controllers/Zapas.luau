@@ -270,6 +270,24 @@ local function dalkaZblizka(b: Bojovnik, bezne: number): number
 	return math.clamp(b.vyska * 1.65, bezne, Arena.POHLED_NEJDAL)
 end
 
+-- Brana areny stoji mezi kamerou a bojovniky, jen kdyz kamera kvuli podobam Max poodstoupi pred ni
+local skrytaBrana: { BasePart } = {}
+local function schovatBranu(arena: Instance?)
+	if arena and #skrytaBrana == 0 then
+		for _, d in arena:GetChildren() do
+			if d:IsA("BasePart") and (Arena.BRANA[d.Name] or (d.Name == "Ivy" and d.Size.Y > 1.8 and d.Size.X == 1)) then
+				d.LocalTransparencyModifier = 1
+				table.insert(skrytaBrana, d)
+			end
+		end
+	elseif not arena then
+		for _, d in skrytaBrana do
+			d.LocalTransparencyModifier = 0
+		end
+		table.clear(skrytaBrana)
+	end
+end
+
 local function zaber(s: Souboj): (CFrame, number)
 	local arena = s.model.Parent
 	local misto = if arena and arena:IsA("Model") then arena:GetPivot() else CFrame.new(s.stred)
@@ -290,7 +308,7 @@ local function zaber(s: Souboj): (CFrame, number)
 		doStran = math.max(doStran, math.abs(misto:PointToObjectSpace(kdo.zaklad.Position).X) + kdo.nos + 1)
 	end
 	local stred = misto.Position
-	return kompozice(Vector3.new(stred.X, s.ja.zaklad.Position.Y, stred.Z), kBrane, nahore, doStran * 2, 60, Arena.POHLED_NEJDAL, math.rad(12))
+	return kompozice(Vector3.new(stred.X, s.ja.zaklad.Position.Y, stred.Z), kBrane, nahore, doStran * 2, 60, if nahore > Arena.VYSKA_MAX then Arena.POHLED_MAX else Arena.POHLED_NEJDAL, math.rad(12))
 end
 
 local function snimekKamery(dt: number)
@@ -314,6 +332,9 @@ local function snimekKamery(dt: number)
 		kameraFov += (fov - kameraFov) * k
 	end
 	kameraKde = ted
+	local arena = s.model.Parent
+	local dalka = if arena and arena:IsA("Model") then arena:GetPivot():PointToObjectSpace(ted.Position).Z else 0
+	schovatBranu(if dalka < -Arena.POHLED_NEJDAL then arena else nil)
 	s.otres = math.max(0, s.otres - dt * 2.6)
 	local sila = s.otres * s.otres * (if GuiService.ReducedMotionEnabled then 0.15 else 0.5)
 	local t = os.clock() * 34
@@ -334,6 +355,7 @@ function Zapas.sledovat(zapnout: boolean)
 		return
 	end
 	vratitCedule()
+	schovatBranu(nil)
 	local kamera = workspace.CurrentCamera
 	if kamera and kamera.CameraType == Enum.CameraType.Scriptable then
 		kamera.CameraType = Enum.CameraType.Custom

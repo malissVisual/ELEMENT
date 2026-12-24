@@ -1014,7 +1014,7 @@ Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostř
 
 **Hlavní obrazovka**
 
-4. [ ] **TEST zlato:** TEST → **+10k gold, food, gems**. Počitadlo zlata hned stoupne o 10 000, jídlo o 5 000 a gemy o 50. Není potřeba nic otevírat ani čekat.
+4. [x] **TEST zlato:** TEST → **+10k gold, food, gems**. Počitadlo zlata hned stoupne o 10 000, jídlo o 5 000 a gemy o 50. Není potřeba nic otevírat ani čekat.
 5. [ ] **Úkoly vlevo:** dlaždice se svitkem pod zlatem má červené číslo s počtem úkolů.
    - [ ] Nový úkol se sám vysune jako `New quest!` a po chvíli se schová. Uprostřed nahoře už žádná nápověda není.
    - [ ] Klepnutí na dlaždici i klávesa **Q** otevře a zavře seznam `Quests`, nejvýš čtyři řádky. Denní úkoly v něm nejsou, mají vlastní nástěnku vpravo.
@@ -1065,6 +1065,18 @@ Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostř
     - [ ] Silný mazlíček může vyhrát celý souboj sám, ostatní nenastoupí. Odměna přijde jednou.
     - [ ] S jediným mazlíčkem jde souboj normálně začít i dohrát, hra nečeká na tři.
     - [ ] Tým a mazlíček u hráče se neovlivňují: kdo padl v aréně, na mapě dál chodí a pomáhá.
+
+**Podoby mazlíčků:** Baby Lv 1–3, Junior Lv 4–6, Adult Lv 7–9, Max Lv 10. Platí pro všech deset druhů.
+
+- [x] Každý druh má čtyři vlastní modely a Max je asi dvakrát vyšší než Adult (Play 24. 12., 1 hráč na PC, všichni vedle sebe).
+- [x] Proměna 9 → 10 v okně krmení: Max je celý v záběru a je vidět, že je obr (Bloomtail, Zephyrl).
+- [x] Spánek: velcí mazlíčci mají nohy složené dopředu, nic netrčí nad hřbet.
+- [x] Max jako mazlíček u hráče: chodí vedle něj, při **Show pet** stojí před ním a při hlazení mu nestojí v těle (Puddlefin).
+- [x] Souboj s The Ember King s týmem na úrovni 10: oba bojovníci jsou celí mezi lištami, brána arény nepřekáží a po boji se vrátí.
+- [x] Dva Max ve starém malém výběhu (12 studů) jsou menší a stojí uvnitř plotu. Mince visí nízko nad mláďaty a výš nad Max.
+- [ ] Tři Max v jednom výběhu: mají těsno a Bloomtailovi přečnívá ocas přes plot. Rozhodni, jestli to vadí.
+- [ ] Křížení a trénink s Max rodiči od začátku do konce (viděné jen postavené modely).
+- [ ] Ostrov plný Max na skutečném telefonu. Na PC 59 FPS, nejdelší snímek 31 ms.
 
 **Uložení, dva hráči a telefon**
 

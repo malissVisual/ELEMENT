@@ -1943,3 +1943,15 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Známé meze:** na úplně plném starém ostrově může velká budova zůstat ve skále a hráč ji musí přesunout sám. Vylepšení dokončené mimo hru zaplatí celou nepřítomnost podle nové úrovně. Zvuky moře, louky a jeskyně chybí, v repu nejsou vhodné soubory.
 - **Neověřeno:** dva hráči, telefon, starý profil, skutečné uložení na Roblox, nálada Blossomu a Frostu.
 - **První další krok:** autor si zahraje sestavení 120732. Potom [[Testy#T67 The Builder Moves In (0.44.0)|T67]] krok 13 se dvěma klienty.
+
+### Castle by the Sea 0.44.1 · 24. 12. 14:55 (Claude s pomocníky)
+
+- **Podněty autora:** hradba místo plotu a srostlá s ostrovem, kopání nepřeskakuje mezi hromadami, příšery to ve dvoře vzdají, úkoly vlevo, klávesové zkratky, mezera mezi stavbami, hezčí zeleň, smysl mazlíčka u hráče, tým v aréně, krmení na 4 hody, šipky jen na začátku, důl jako příjem gemů, méně otravná přání, svačiny ze stánku a úplně nové modely mazlíčků ve čtyřech podobách, kde je Max opravdu obr.
+- **Hráč uvidí:** všech deset druhů v podobách Baby, Junior, Adult a Max (úroveň 10, vysoký 8 až 9 studů, dospělý asi 4), film proměny při krmení, tři mazlíčky v aréně a parťáka, který bojuje s ním.
+- **Kontrola zdroje a sestavení:** `luau_check` 278 souborů bez nálezu, sestavení 145047 má 278 shodných skriptů.
+- **Play, 1 klient na PC:** nový hráč naběhl bez chyby. Proměna 9 → 10, spánek, Max u hráče, souboj s The Ember King (těsná prohra, král 131 z 641), okno What's new a dva Max v malém starém výběhu. Ostrov s 11 mazlíčky na úrovni 10: 59 FPS, nejdelší snímek 31 ms. V konzoli žádná chyba skriptů hry.
+- **Opravené nálezy nezávislé kontroly a Play:** Max se ve starých malých výbězích překrývali, parťák Max stál při hlazení v hráči, otevřená pusa byla širší než čumák, mince nad mláďaty visela moc vysoko. V aréně horní lišta zakrývala hlavu velkého soupeře, kamera teď poodstoupí před bránu a bránu divákovi schová.
+- **Staré profily (v030 až v044):** zkouška ve Studiu bez skutečného uložení na Roblox. Mazlíčci, zlato, jídlo, gemy, postup i výběhy zůstaly, přibyla jedna svačina na začátek a druhé načtení nic nezměnilo. U v030 až v041 se jeden výběh posunul, protože na jeho místě stojí hora.
+- **Co se nepovedlo:** návrh ve Figmě skončil na limitu bezplatného tarifu. Tři Max v jednom výběhu mají těsno.
+- **Neověřeno:** telefon, dva hráči, ovladač, odchod uprostřed boje, Reduced Motion, etapy 11 až 13 poctivým hraním, křížení a trénink s Max od začátku do konce.
+- **První další krok:** autor si zahraje sestavení 145047. Potom [[Testy#T68 Castle by the Sea (0.44.1)|T68]] kroky 14 a 15.
