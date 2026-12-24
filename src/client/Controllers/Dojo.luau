@@ -19,6 +19,7 @@ local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Styl = require(script.Parent.Parent.Styl)
+local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
 local Partak = require(script.Parent.Partak)
 local Sber = require(script.Parent.Sber)
@@ -511,13 +512,20 @@ local function zahratScenu(tvor: Tvor, u: Utoky.Utok, uroven: number, co: string
 	mazlicek.Parent = workspace
 	local panakStoji = misto * Budova.PANAK
 
-	-- Pohled ze strany, kde kamere nic nestoji v ceste
-	local kam = (misto * CFrame.new(0, 2, -0.4)).Position
-	local odkud = (misto * CFrame.new(-10.5, 5.4, -6)).Position
+	-- Pohled zevnitr zpoza panaka, aby bylo mazlickovi videt do tvare. Kdyz neco stoji v ceste, z druhe strany.
+	local kam = (misto * CFrame.new(0, 1.9, -1.2)).Position
+	local odkud = (misto * CFrame.new(-5.9, 3.7, 5)).Position
 	local filtr = RaycastParams.new()
 	filtr.FilterDescendantsInstances = if hrac.Character then { model, hrac.Character } else { model }
 	if workspace:Raycast(kam, odkud - kam, filtr) then
-		odkud = (misto * CFrame.new(10.5, 5.4, -6)).Position
+		odkud = (misto * CFrame.new(5.9, 3.7, 5)).Position
+	end
+	-- Lista a rada nahore by prekryvaly napis sceny
+	local plocha = hrac:FindFirstChildOfClass("PlayerGui")
+	local hud = plocha and plocha:FindFirstChild("Hud")
+	local hudBylo = hud ~= nil and hud:IsA("ScreenGui") and hud.Enabled
+	if hudBylo then
+		(hud :: ScreenGui).Enabled = false
 	end
 	kamera.CameraType = Enum.CameraType.Scriptable
 	TweenService:Create(kamera, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(odkud, kam), FieldOfView = 55 }):Play()
@@ -526,11 +534,18 @@ local function zahratScenu(tvor: Tvor, u: Utoky.Utok, uroven: number, co: string
 	local vrstva = Sceny.preskoceni("DojoSkip", function()
 		preskocit = true
 	end)
+	local figurka = Pohyb.figurka(mazlicek)
+	local hotovo = 0 -- os.clock(), kdy se zacal radovat
 	local skokMazlicka, uder = -10, -10 -- os.clock() posledniho skoku a zasahu
 	local spojeni = RunService.RenderStepped:Connect(function()
 		local ted = os.clock()
 		local t = (ted - skokMazlicka) / 0.4
-		mazlicek:PivotTo(stoji * (if t < 1 then CFrame.new(0, math.sin(t * math.pi) * 1.1, -math.sin(t * math.pi) * 1.2) else CFrame.new(0, 0.05 + 0.05 * math.sin(ted * 4), 0)))
+		local kde = stoji * (if t < 1 then CFrame.new(0, math.sin(t * math.pi) * 1.1, -math.sin(t * math.pi) * 1.2) else CFrame.new(0, 0.05 + 0.05 * math.sin(ted * 4), 0))
+		if figurka then
+			Pohyb.poza(figurka, kde, if hotovo > 0 then Pohyb.nalada("radost", ted - hotovo) elseif t < 1.6 then Pohyb.nalada("rev", t * 0.4) else Pohyb.nalada("klid", ted))
+		else
+			mazlicek:PivotTo(kde)
+		end
 		if panak.Parent then
 			local d = ted - uder
 			panak:PivotTo(panakStoji * (if d < 0.9 then CFrame.Angles(0.45 * math.exp(-4 * d) * math.cos(d * 16), 0, 0) else CFrame.identity))
@@ -587,6 +602,7 @@ local function zahratScenu(tvor: Tvor, u: Utoky.Utok, uroven: number, co: string
 		UtokEfekt.jiskry(stred + Vector3.new(0, vyska, 0), Sceny.ZLATA, 24, 0.5, 14, 16)
 		skokMazlicka = os.clock()
 		preskocit = false
+		hotovo = os.clock()
 		napis = napisSceny(Texty.DOJO.hotovo(co, u.jmeno, uroven), uroven)
 		cekat(1.6)
 	end)
@@ -609,6 +625,9 @@ local function zahratScenu(tvor: Tvor, u: Utoky.Utok, uroven: number, co: string
 		vrstva:Destroy()
 	end
 	Sceny.vratitKameru()
+	if hudBylo then
+		(hud :: ScreenGui).Enabled = true
+	end
 	bezi = false
 	if vratit then
 		Okna.otevrit(OKNO)

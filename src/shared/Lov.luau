@@ -4,12 +4,28 @@
 -- Kazdych 600 s jeden lov: 0-60 s se hraci schazi u zavrene brany, 60-300 s je otevreno, pak zavreno.
 -- Kdo vybehl vcas, smi dobehnout do 60 s po zavreni. O startu, krocich a odmene rozhoduje server.
 local RunService = game:GetService("RunService")
+local Config = require(script.Parent.Config)
 
 local Lov = {}
 Lov.PERIOD = 600
 Lov.OPEN = 60
 Lov.CLOSE = 300
 Lov.GRACE = 60
+
+-- Prijezd kapitana (autor 24. 12.: pirat jednou za cas priplave a rozprostre parkour pres more).
+-- Vsechno jsou sekundy od zacatku lovu, takze i kdo prijde pozdeji, vidi more ve spravnem stavu.
+Lov.PIRATE = Config.PROTOTYP.PIRAT
+Lov.SAIL = 9 -- lod dopluje k pristavu, kapitan se smeje
+Lov.SLAM = 12 -- dupne a trat se zacne rozvinovat od mola ven
+Lov.FIRST = 12.6 -- vyjede prvni plosina
+Lov.STEP = 0.36 -- rozestup dalsich
+Lov.RISE = 0.8 -- jak dlouho jedna plosina vyjizdi
+Lov.READY = 20.5 -- trat o 18 plosinach je cela venku (12,6 + 17 * 0,36 + 0,8 = 19,5)
+Lov.END = Lov.CLOSE + Lov.GRACE -- posledni pokus skoncil, plosiny se od konce potapeji
+Lov.SINK_STEP = 0.3
+Lov.SINK = 0.7
+Lov.AWAY = 366.5 -- more je prazdne (360 + 17 * 0,3 + 0,7 = 365,8) a lod odplouva
+Lov.GONE = 376
 
 export type State = {
 	index: number, -- poradi lovu od roku 1970, uklada se do profilu jako posledni vybrany
@@ -34,6 +50,24 @@ local function roll(index: number): number
 		x = (x * 48271 + 11) % 2147483647
 	end
 	return x / 2147483647
+end
+
+-- Ktery lov prave plati a kdy zacal
+local function moment(now: number): (number, number)
+	if RunService:IsStudio() then
+		-- Jen pro zkousky: workspace.LovPrijezd = cas, od ktereho se prehraje cely lov znovu
+		local from = workspace:GetAttribute("LovPrijezd")
+		if typeof(from) == "number" and now >= from and now < from + Lov.PERIOD then
+			return math.floor(from / Lov.PERIOD), from
+		end
+	end
+	local index = math.floor(now / Lov.PERIOD)
+	return index, index * Lov.PERIOD
+end
+
+local function forcedTrack(): string?
+	local track = if RunService:IsStudio() then workspace:GetAttribute("LovTrat") else nil
+	return if track == "blackwake" or track == "lagoon" or track == "kraken" then track :: string else nil
 end
 
 local memory: { [number]: string } = {}
@@ -64,8 +98,8 @@ function Lov.pick(index: number): string
 end
 
 function Lov.state(now: number): State
-	local index = math.floor(now / Lov.PERIOD)
-	local u = now - index * Lov.PERIOD
+	local index, start = moment(now)
+	local u = now - start
 	local phase = if u < Lov.OPEN then "lobby" elseif u < Lov.CLOSE then "open" else "closed"
 	local left = if phase == "lobby" then Lov.OPEN - u elseif phase == "open" then Lov.CLOSE - u else Lov.PERIOD + Lov.OPEN - u
 	local grace = phase == "closed" and u < Lov.CLOSE + Lov.GRACE
@@ -74,9 +108,9 @@ function Lov.state(now: number): State
 	local following = Lov.pick(nextIndex)
 	if RunService:IsStudio() then
 		-- Jen pro zkousky: workspace:SetAttribute("LovFaze", "open") a workspace:SetAttribute("LovTrat", "kraken")
-		local force, track = workspace:GetAttribute("LovFaze"), workspace:GetAttribute("LovTrat")
-		if track == "blackwake" or track == "lagoon" or track == "kraken" then
-			id, following = track :: string, track :: string
+		local force, track = workspace:GetAttribute("LovFaze"), forcedTrack()
+		if track then
+			id, following = track, track
 		end
 		if force == "lobby" or force == "open" or force == "closed" then
 			phase, grace = force :: string, false
@@ -86,6 +120,37 @@ function Lov.state(now: number): State
 		end
 	end
 	return { index = index, id = id, phase = phase, left = left, grace = grace, next = following, nextIndex = nextIndex }
+end
+
+export type Show = {
+	id: string, -- trat, ktera je venku, vyjizdi nebo se potapi
+	start: number, -- zacatek lovu, podle nej se pozna, ze scenu uz hrac videl
+	u: number, -- sekund od zacatku lovu
+}
+
+-- Co je prave na mori. S vynucenou fazi (LovFaze) je trat hned cela venku nebo hned pryc.
+function Lov.show(now: number): Show
+	local index, start = moment(now)
+	local id, u = Lov.pick(index), now - start
+	if RunService:IsStudio() then
+		id = forcedTrack() or id
+		local force = workspace:GetAttribute("LovFaze")
+		if force == "lobby" or force == "open" then
+			u = Lov.READY + 1
+		elseif force == "closed" then
+			u = Lov.GONE + 1
+		end
+	end
+	return { id = id, start = start, u = u }
+end
+
+-- Jak je i-ta z n plosin venku: 0 = pod vodou, 1 = na svem miste a pevna.
+-- slow = kolikrat pomaleji jede (velke dekorace jako vrak a chapadla).
+function Lov.lift(u: number, i: number, n: number, slow: number?): number
+	local k = slow or 1
+	local up = math.clamp((u - Lov.FIRST - (i - 1) * Lov.STEP) / (Lov.RISE * k), 0, 1)
+	local down = math.clamp((u - Lov.END - (n - i) * Lov.SINK_STEP) / (Lov.SINK * k), 0, 1)
+	return math.min(up, 1 - down)
 end
 
 -- 252 -> "4:12"

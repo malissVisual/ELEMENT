@@ -242,6 +242,9 @@ local Texty = {
 	BOJ_SLABY_UTOK = "Weak attack",
 	BOJ_DOSTAVA_VIC = "Takes extra damage",
 	BOJ_ODOLAVA = "Resists",
+	BOJ_VYHODA = "Strong",
+	BOJ_NEVYHODA = "Weak",
+	BOJ_NASTEJNO = "Even",
 	POKRACOVAT = "Continue",
 	SOUBOJ_ZACINA = "Pick an attack!",
 	NOVY_DRUH = "New!", -- scena lihnuti: druh, ktery hrac ve sbirce jeste nemel
@@ -374,6 +377,19 @@ local Texty = {
 		lost = "No egg this run. Try again before the gate shuts!",
 		checkpoint = "Checkpoint! You restart from here.",
 		hunt = "EGG HUNT",
+		coming = "Captain Blackwake is coming!",
+		brings = function(egg: string): string
+			return `He brings the {egg}`
+		end,
+		spreads = function(rarity: string): string
+			local article = if string.find(rarity, "^[AEIOU]") then "an" else "a"
+			return `Captain Blackwake spreads {article} {string.upper(rarity)} course!`
+		end,
+		spreadsInfo = function(title: string, time: string): string
+			return `{title}  Gate opens in {time}`
+		end,
+		laugh = "HAR HAR HAR!",
+		dare = "Come and get it!",
 		join = "Join",
 		close = "X",
 		opens = "Gate opens in",
@@ -608,6 +624,14 @@ local Texty = {
 		return `Nest {cislo}`
 	end,
 	HNIZDO_PRAZDNE = "Empty",
+	HNIZDO_DO_OBCHODU = "Get an egg",
+	hnizdaRychleji = function(kolikrat: number): string
+		return `{kolikrat}x speed`
+	end,
+	OBCHOD_PLNO = "Nests are full",
+	obchodDomov = function(zivel: string): string
+		return `Build {zivel} home`
+	end,
 	HNIZDO_ZAMCENE = "Locked",
 	VYLEPSIT = "Upgrade",
 	VYLEPSENI_MAX = "Max",

@@ -13,6 +13,7 @@ local Zkouska = {}
 local PRIKAZY: { { text: string, co: string, hodnota: string?, barva: Color3 } } = {
 	{ text = "+10k gold, food, gems", co = "bohatstvi", barva = Styl.ZELENA },
 	{ text = "Full sample island", co = "ostrov", barva = Styl.ZELENA },
+	{ text = "Pirate arrives", co = "pirat", barva = Styl.CERVENA },
 	{ text = "Hunt: Blackwake Run", co = "lov", hodnota = "blackwake", barva = Styl.MODRA },
 	{ text = "Hunt: Jelly Lagoon", co = "lov", hodnota = "lagoon", barva = Styl.MODRA },
 	{ text = "Hunt: Kraken Climb", co = "lov", hodnota = "kraken", barva = Styl.MODRA },

@@ -46,11 +46,13 @@ end''')
     s,n=re.subn(r'((?:RYCHLE_LIHNUTI|DVOJITE_JIDLO|DRUHA_LIHEN) = )\d+',r'\g<1>0',s)
     assert n==3
     config.write_text(s,encoding='utf-8')
-    hud=d/'src/client/Controllers/Hud.luau'
-    h=hud.read_text(encoding='utf-8').replace('MarketplaceService:PromptGamePassPurchase(hrac, id)','return')
-    hud.write_text(h,encoding='utf-8')
+    # The purchase windows live in client/OknoPassy and client/OknoHnizda. No copy for testing may open a Robux prompt.
+    for f in (d/'src/client').rglob('*.luau'):
+        t=f.read_text(encoding='utf-8')
+        u=re.sub(r'MarketplaceService:Prompt(?:GamePass|Product)Purchase\([^()\n]*\)','return',t)
+        if u!=t: f.write_text(u,encoding='utf-8')
     for code in sources(d/'src'):
-        assert not any(token in code for token in [':GetDataStore(', ':SetAsync(', ':UpdateAsync(', ':GetAsync(', ':PromptGamePassPurchase('])
+        assert not any(token in code for token in [':GetDataStore(', ':SetAsync(', ':UpdateAsync(', ':GetAsync(', ':PromptGamePassPurchase(',':PromptProductPurchase('])
     build(d,'LocalTest')
     names=['Preview.rbxl','LocalTest.rbxl']
     if '--probe' in sys.argv[2:]:

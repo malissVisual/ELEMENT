@@ -2,6 +2,7 @@
 -- Male pixelove znacky a staticke portrety ze stejnych dilu jako na ostrove.
 local Shared = game:GetService("ReplicatedStorage").Shared
 local StudsPets = require(Shared.StudsPets)
+local Pohyb = require(script.Parent.PohybMazlicka)
 local Druhy = require(Shared.Druhy)
 local Studs = require(Shared.Studs)
 local Vajicko = require(Shared.Vajicko)
@@ -168,6 +169,16 @@ function Obrazky.portret(f: Frame, id: string, vejce: boolean, faze: number?)
 		Obrazky.nastav(f, "Zamek")
 		return
 	end
+	if not vejce then
+		local figurka = Pohyb.figurka(model)
+		if figurka then
+			local cislo = faze or 2
+			for i = 1, #id do
+				cislo += string.byte(id, i)
+			end
+			Pohyb.poza(figurka, CFrame.identity, Pohyb.kartickova(cislo))
+		end
+	end
 	f:ClearAllChildren()
 	f:SetAttribute("Icon", klic)
 	local pohled = Instance.new("ViewportFrame")
@@ -202,7 +213,7 @@ end
 
 export type Scena = {
 	ukaz: (id: string, faze: number, barva: Color3) -> (),
-	tocit: (uhel: number, skok: number) -> (), -- skok = vyskok v nasobku vysky mazlicka
+	tocit: (uhel: number, skok: number) -> (), -- uhel = 0.6 za sekundu od otevreni, skok = vyskok v nasobku vysky mazlicka
 }
 
 -- Mazlicek na podstavci s vystupky (jeviste okna My Pets). Vyplni cely ramecek f, pomer = jeho sirka / vyska.
@@ -226,6 +237,7 @@ function Obrazky.scena(f: GuiObject, pomer: number): Scena
 	local klic = ""
 	local model: Model? = nil
 	local podstavec: Model? = nil
+	local figurka: Pohyb.Figurka? = nil
 	local vyska = 1
 
 	local function ukaz(id: string, faze: number, barva: Color3)
@@ -247,6 +259,7 @@ function Obrazky.scena(f: GuiObject, pomer: number): Scena
 			return
 		end
 		model = zvire
+		figurka = Pohyb.figurka(zvire)
 		-- Mazlicek se toci kolem pocatku: zajima nas nejvzdalenejsi roh, ne jen sirka
 		local stred, rozmery = zvire:GetBoundingBox()
 		local r = 0
@@ -281,7 +294,12 @@ function Obrazky.scena(f: GuiObject, pomer: number): Scena
 		ukaz = ukaz,
 		tocit = function(uhel: number, skok: number)
 			if model then
-				model:PivotTo(CFrame.new(0, skok * vyska, 0) * CFrame.Angles(0, uhel, 0))
+				if figurka then
+					local p, vyskok, otoceni = Pohyb.predstaveni(uhel / 0.6)
+					Pohyb.poza(figurka, CFrame.new(0, (skok + vyskok) * vyska, 0) * CFrame.Angles(0, otoceni, 0), p)
+				else
+					model:PivotTo(CFrame.new(0, skok * vyska, 0) * CFrame.Angles(0, uhel, 0))
+				end
 			end
 		end,
 	}

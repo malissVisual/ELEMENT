@@ -1,43 +1,34 @@
 # Vydání · podklady pro stránku hry
 
-Podklady pro autora, který hru zveřejňuje sám. Všechno jsou záběry ze hry (sestavení `Element-Isles-0.32.0-20261220-125158`, Play ve Studiu na PC, zkušební profil přes `ServerStorage.Test`). Nic není generované ani dokreslené. Postup a profil jsou v [[Deník|deníku]] 20. 12. 13:02.
+Podklady pro autora, který hru zveřejňuje sám. Nové obrázky z 24. 12. 2026 (verze 0.34.0) nahradily první sadu, která byla moc klidná. Všechno je vyfocené ve hře z jejích modelů. Mazlíčci, kostičky ohně a konfety jsou pro fotku naaranžovaní (`tools/fotky.luau`), nic není generované ani dokreslené.
 
 ## Rozlišení
 
 Roblox chce náhledy 1920 × 1080 a ikonu 512 × 512.
 
-- **Náhledy mají 1319 × 742.** Jsou to výřezy 16 : 9 ze snímku okna Studia 1894 × 742. Jsou menší, než Roblox chce, a nejsou zvětšené. Pro plnou velikost je potřeba stejný záběr pořídit v okně 1920 × 1080 (polohy kamery jsou u každého snímku).
-- **Ikony mají 512 × 512.** A a C jsou zmenšené z výřezu 742 × 742, B z výřezu 560 × 560.
-- HUD byl schovaný jen místně na dobu snímku. U snímků výběhu a u ikon jsou místně schované i jmenovky nad mazlíčky (`Adult Magmaw · Lv 9`), protože se v záběru zblízka překrývaly. Postava je avatar účtu, na kterém běželo Studio.
+- **Náhledy mají 1239 × 697**, poměr stran 16 : 9 sedí. Pro plnou velikost stačí otevřít okno Studia větší a spustit stejnou scénu.
+- **Ikony mají 512 × 512.**
 
 ## Náhledy
 
-| Soubor | Co ukazuje | Kamera → cíl |
-|---|---|---|
-| ![](vydani/nahled-1-vez.jpg) `vydani/nahled-1-vez.jpg` | Hráč stojí před starou kamennou věží, v hnízdech nahoře leží vejce, vpravo je aréna. | (304, 9, 18) → (327, 13, −2) |
-| ![](vydani/nahled-2-vybehy.jpg) `vydani/nahled-2-vybehy.jpg` | Ohnivý výběh zblízka: dospělý Magmaw, junior Vapurr a mládě Voltail se dívají do kamery, za nimi věž s vejcem. | (346.5, 4.4, −27.5) → (342.2, 3.9, −18.5) |
-| ![](vydani/nahled-3-souboj.jpg) `vydani/nahled-3-souboj.jpg` | Souboj v aréně: Cindrake Lv 8 proti bossovi věže s korunkou, nad oběma pruhy životů. | (349.2, 5.2, 18) → (357.3, 4.6, 18) |
-| ![](vydani/nahled-4-chovna.jpg) `vydani/nahled-4-chovna.jpg` | Chovna s hotovým vejcem křížence v hnízdě a srdíčkem na lampě. | (363.5, 5.2, −29) → (373.2, 4.6, −24) |
-| ![](vydani/nahled-5-most.jpg) `vydani/nahled-5-most.jpg` | Hráč vychází na most k růžovému Blossomu, za ním je vidět zasněžený Frost. | (418, 20, −22) → (560, −6, 14) |
-
-Navíc, kdyby se hodily:
-
 | Soubor | Co ukazuje |
 |---|---|
-| ![](vydani/nahled-1b-vejce-praska.jpg) `vydani/nahled-1b-vejce-praska.jpg` | Vejce praská v hnízdě na věži, pod ním celé souostroví (kamera scény líhnutí). |
-| ![](vydani/nahled-6-souostrovi.jpg) `vydani/nahled-6-souostrovi.jpg` | Všechny tři ostrovy shora: Farmland se stavbami, Blossom a Frost. Kamera (290, 60, −70) → (380, 0, 0). |
+| ![](vydani/nahled-1-parta-u-veze.jpg) | **Hlavní.** Parta běží od věže na hráče. |
+| ![](vydani/nahled-2-kraken-climb.jpg) | Mazlíčci skáčou po trati Kraken Climb. |
+| ![](vydani/nahled-3-souboj-s-kralem.jpg) | Souboj v aréně: Cindrake pálí na krále. |
+| ![](vydani/nahled-4-kapitan-blackwake.jpg) | Kapitán Blackwake na lodi. |
+| ![](vydani/nahled-5-lihnuti.jpg) | Vejce na věži prasklo. |
+| ![](vydani/nahled-6-farma.jpg) | Farma s dýněmi a partou v duhovém dešti. |
 
-**Varianty, které jsem zkoušel a nevybral:** věž z druhé strany (do záběru vlezla vítací brána), výběh z nadhledu a přes plot (mazlíčci byli malí nebo zády), aréna z boku (boss schovaný za vlastním bojovníkem), chovna zdálky, most zpříma (Frost byl schovaný za Blossomem).
+V parkouru běhá hráč, mazlíčci na náhledu 2 jsou jen pro fotku. Parťák s hráčem opravdu chodí.
 
 ## Kandidáti na ikonu
 
 | Soubor | Co ukazuje |
 |---|---|
-| ![](vydani/ikona-a-vapurr-u-veze.jpg) `vydani/ikona-a-vapurr-u-veze.jpg` | **Doporučuji.** Junior Vapurr zblízka, vedle něj mládě Voltail a dospělý Cindrake, za nimi věž s modrým vejcem v hnízdě a jasná obloha. |
-| ![](vydani/ikona-b-mlade-na-hnizde.jpg) `vydani/ikona-b-mlade-na-hnizde.jpg` | Čerstvě vylíhnuté mládě Voltail stojí v hnízdě na věži, pod ním ostrovy. Vejce už v záběru není. |
-| ![](vydani/ikona-c-vejce-praska.jpg) `vydani/ikona-c-vejce-praska.jpg` | Praskající vejce nad souostrovím. Mazlíček v záběru není. |
-
-Mazlíčka přímo u vejce na zemi hra nenabízí (vejce leží v hnízdech věže a chovny, mazlíčci bydlí ve výbězích), proto má zadání nejlépe splněné ikona A.
+| ![](vydani/ikona-b-cindrake-s-partou.jpg) | **Doporučuji.** Cindrake ve skoku, kolem něj parta. Čitelné i v malém. |
+| ![](vydani/ikona-a-voltail-praskl-vejce.jpg) | Voltail se raduje v prasklém vejci. |
+| ![](vydani/ikona-c-kapitan.jpg) | Kapitán zblízka. Výrazný, ale neříká, že je hra o mazlíčcích. |
 
 ## Název a popis (anglicky)
 

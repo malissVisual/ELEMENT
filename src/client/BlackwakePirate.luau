@@ -254,41 +254,54 @@ function Pirate.skiff(): Model
 	return boat
 end
 
-function Pirate.new()
+-- scale: kolikrat vetsi ma byt (kapitan na palube lodi musi byt videt z ostrovu)
+function Pirate.new(scale: number?)
+	local size = scale or 1
 	local model = group(nil, "CaptainBlackwake")
 	local torso, arms, legs, bird = bodyPieces(model)
 	local head, jaw, eye, eyes, light, hat = headPieces(model)
-	local function pose(base: CFrame, target: Vector3, time: number, run: number, grab: number, angry: boolean)
+	if size ~= 1 then
+		for _, part in {torso, head, jaw, eye, hat, bird, arms[1], arms[2], legs[1], legs[2]} do
+			part:ScaleTo(part:GetScale() * size)
+		end
+	end
+	local function pose(at: CFrame, goal: Vector3, time: number, run: number, grab: number, angry: boolean)
+		-- Klouby se pocitaji v puvodni velikosti kolem pocatku, na misto je posadi az put
+		local base = if size == 1 then at else CFrame.identity
+		local target = if size == 1 then goal else at:PointToObjectSpace(goal) / size
+		local function put(part: Model, frame: CFrame)
+			part:PivotTo(if size == 1 then frame else at * (frame.Rotation + frame.Position * size))
+		end
 		local phase = time * 14
 		local stride = sin(phase) * run
 		-- Kratsi krok na okousane noze. Na zdrave bota poradne dupne.
 		local lift = 0.1*sin(time*2.3) + 0.38*math.abs(stride) + 0.26*stride
 		local hip = base * cf(0, 3.04 + lift, 0)
 		local body = hip * rot(-0.12 - run*0.21 - grab*0.12, -stride*0.14, -0.13 + 0.04*sin(time*2.2) + 0.17*stride)
-		torso:PivotTo(body)
+		put(torso, body)
 		for i, side in {-1, 1} do
 			local swing = side*stride
-			legs[i]:PivotTo(hip * cf(side*0.87, 0, 0) * rot(swing*(if i==1 then 0.61 else 0.98), 0, 0.08*side))
+			put(legs[i], hip * cf(side*0.87, 0, 0) * rot(swing*(if i==1 then 0.61 else 0.98), 0, 0.08*side))
 			local reach = if i == 1 then 0.68 else 0.23
 			local pitch = reach + 0.16*sin(time*2.4 + i) - swing*0.95
-			arms[i]:PivotTo(body * cf(2.48*side, if i == 1 then 2.85 else 2.41, 0) * rot(pitch + grab*(1.95 - pitch), -side*0.18*grab, side*(0.2 + 0.28*grab)))
+			put(arms[i], body * cf(2.48*side, if i == 1 then 2.85 else 2.41, 0) * rot(pitch + grab*(1.95 - pitch), -side*0.18*grab, side*(0.2 + 0.28*grab)))
 		end
 		local neck = body * cf(0, 3.87, -0.55)
 		local dir = neck:PointToObjectSpace(target)
 		local yaw = math.clamp(math.atan2(-dir.X, -dir.Z), -0.68, 0.68)
 		local pitch = math.clamp(math.atan2(dir.Y - 1.6, math.max(1, -dir.Z)), -0.5, 0.36)
 		local face = neck * rot(pitch + 0.085, yaw, 0.1*cos(time*1.7) + 0.08*grab)
-		head:PivotTo(face)
-		hat:PivotTo(face * cf(0, 0.51, 0) * rot(-0.09, 0.08, 0.085))
-		jaw:PivotTo(face * rot(-0.018 - 0.014*sin(time*5) - 0.088*grab - run*0.032, 0, 0))
-		eye:PivotTo(face * cf(yaw*0.13, pitch*0.13 + 0.018*sin(time*2.7), 0))
+		put(head, face)
+		put(hat, face * cf(0, 0.51, 0) * rot(-0.09, 0.08, 0.085))
+		put(jaw, face * rot(-0.018 - 0.014*sin(time*5) - 0.088*grab - run*0.032, 0, 0))
+		put(eye, face * cf(yaw*0.13, pitch*0.13 + 0.018*sin(time*2.7), 0))
 		local eyeColor = if angry then rgb(255, 170, 147) else rgb(255, 244, 224)
 		if eyes[1].Color ~= eyeColor then
 			for _, sclera in eyes do sclera.Color = eyeColor end
 			light.Color = if angry then rgb(255, 28, 17) else rgb(255, 133, 139)
 			light.Brightness = if angry then 2.1 else 0.72
 		end
-		bird:PivotTo(body * cf(2.9, 3.23 + 0.28*math.max(0, sin(time*5)), 0.08) * rot(0, 0.25*sin(time*4), -0.17))
+		put(bird, body * cf(2.9, 3.23 + 0.28*math.max(0, sin(time*5)), 0.08) * rot(0, 0.25*sin(time*4), -0.17))
 	end
 	return {model = model, pose = pose, hat = hat}
 end

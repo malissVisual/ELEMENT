@@ -14,6 +14,7 @@ local Rozvrh = require(ReplicatedStorage.Shared.Lov)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Okna = require(script.Parent.Parent.Okna)
 local Stavba = require(script.Parent.Parent.Stavba)
 
 local Text = Texty.BLACKWAKE
@@ -211,7 +212,7 @@ function Lov.start()
 		cas.Text = if os.clock() < varovaniDo then Text.busy elseif stav.phase == "open" then `{Text.open}  {cisloCasu} {Text.left}` else `{Text.opens} {cisloCasu}`
 
 		local kde = UDim2.new(0.5, 0, 0, dole)
-		local chci = ukazat and bezi and zavreny ~= stav.nextIndex and not zakryto(pruh)
+		local chci = ukazat and bezi and zavreny ~= stav.nextIndex and not Okna.jeOtevrene() and not zakryto(pruh)
 		if chci and not venku then
 			venku = true
 			pruh.Position = UDim2.new(0.5, 0, 0, -90)

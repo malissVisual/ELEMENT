@@ -25,6 +25,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Pohybnik = require(script.Parent.Parent.PohybMazlicka)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -69,6 +70,10 @@ type Bojovnik = {
 	kostky: { Color3 },
 	stavy: Frame, -- znacky nad pruhem zivotu (hori, stit, posila)
 	stit: Part?, -- bublina kolem bojovnika
+	figurka: Pohybnik.Figurka?, -- vyraz a tlapky
+	nalada: string,
+	naladaOd: number, -- os.clock()
+	naladaTrva: number,
 }
 
 -- Prubeh kola s naucenymi utoky (Systems/Souboje, atribut Jevy)
@@ -303,12 +308,12 @@ local function vypustit(misto: Vector3, c: Castice)
 end
 
 -- Cislo poskozeni: vyleti nad zasazenym a zmizi. sirka ve studech urcuje i velikost pisma.
-local function poskozeni(misto: Vector3, text: string, barva: Color3, sirka: number)
+local function poskozeni(misto: Vector3, text: string, barva: Color3, sirka: number, pomer: number?)
 	local dil = kotva(misto)
 	Debris:AddItem(dil, 1.5)
 	local stitek = Instance.new("BillboardGui")
 	stitek.Name = "Damage"
-	stitek.Size = UDim2.fromScale(sirka, sirka * 0.42)
+	stitek.Size = UDim2.fromScale(sirka, sirka * (pomer or 0.42))
 	stitek.StudsOffset = Vector3.new(0, 0, 2.5) -- bliz ke kamere, at cislo neskonci za pruhem zivotu
 	stitek.LightInfluence = 0
 	stitek.MaxDistance = DOSAH
@@ -507,7 +512,16 @@ local function novyBojovnik(model: Model, jmeno: string, max: number, druhId: st
 		kostky = kostky,
 		stavy = stitekStavu(dil, sirka),
 		stit = nil,
+		figurka = Pohybnik.figurka(model),
+		nalada = "klid",
+		naladaOd = 0,
+		naladaTrva = 0,
 	}
+end
+
+-- Vyraz na chvili: "rev" pri utoku, "bolest" pri zasahu, "radost" po vyhre
+local function tvarit(b: Bojovnik, nalada: string, trva: number)
+	b.nalada, b.naladaOd, b.naladaTrva = nalada, os.clock(), trva
 end
 
 local function pohyb(b: Bojovnik, zaJak: number, trva: number, jak: (t: number) -> CFrame)
@@ -517,6 +531,7 @@ end
 -- Skok k souperi a zpet. Zasah prijde v okamziku `NARAZ` sekund po zacatku.
 local NARAZ = 0.16
 local function vyrazit(b: Bojovnik, jakDaleko: number)
+	tvarit(b, "rev", 0.7)
 	pohyb(b, 0, 0.5, function(t: number): CFrame
 		local k: number
 		if t < 0.32 then
@@ -531,6 +546,7 @@ local function vyrazit(b: Bojovnik, jakDaleko: number)
 end
 
 local function otrest(b: Bojovnik, sila: number)
+	tvarit(b, "bolest", 0.5)
 	pohyb(b, 0, 0.38, function(t: number): CFrame
 		local u = 1 - t
 		return CFrame.new(0.2 * sila * math.sin(t * 34) * u, 0, 0.55 * sila * u) * CFrame.Angles(0.22 * sila * u, 0, 0)
@@ -645,6 +661,7 @@ local function oslava(s: Souboj)
 	end
 	-- Mazlicek se raduje, dokud hrac souboj nezavre
 	s.oslava = true
+	tvarit(s.ja, "radost", math.huge)
 	task.spawn(function()
 		while s.oslava and not s.zrusen do
 			poskocit(s.ja, 0, 0.9)
@@ -693,6 +710,7 @@ end
 -- Jeden utok s naucenymi ucinky: pohyb utocnika, strela, zasahy jeden po druhem a co se stalo jemu samemu
 local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysledek, nahlas: boolean, zrychlit: number)
 	local u = Utoky.najit(v.id)
+	tvarit(kdo, "rev", 0.8)
 	local mezera = (kdo.zaklad.Position - cil.zaklad.Position).Magnitude
 	local skok = math.max(0.8, mezera - kdo.nos - cil.nos + 0.25)
 	local barva: Color3? = nil
@@ -701,8 +719,8 @@ local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysl
 		jak = u.jak
 		local zakladBarvy = if u.zivel then Druhy.BARVY_ELEMENTU[u.zivel]:Lerp(BILA, 0.2) elseif u.vsechny then kdo.barva else UtokEfekt.OBECNA
 		barva = zakladBarvy
-		-- Jmeno utoku nad utocnikem
-		poskozeni((kdo.zaklad * CFrame.new(0, kdo.vyska * 0.55, 0)).Position, u.jmeno, zakladBarvy, 5)
+		-- Jmeno utoku na jednom radku mezi bojovniky; nad utocnikem prekryvalo jmenovku a zivoty
+		poskozeni((kdo.zaklad.Position + cil.zaklad.Position) / 2 + Vector3.new(0, -0.7, 0), u.jmeno, zakladBarvy, 4.2, 0.2)
 		task.wait(0.22 * zrychlit)
 		if s.zrusen then return end
 	end
@@ -1003,7 +1021,19 @@ local function snimek()
 					cf *= p.jak(t)
 				end
 			end
-			b.model:PivotTo(cf)
+			local figurka = b.figurka
+			if figurka then
+				local t = ted - b.naladaOd
+				local p = if t < b.naladaTrva then Pohybnik.nalada(b.nalada, t) else Pohybnik.nalada("klid", ted + b.faze)
+				-- Hlavu pootoci ke kamere, at je mu videt do tvare
+				if kamera then
+					local bok = math.clamp(b.zaklad:PointToObjectSpace(kamera.CFrame.Position).X / 6, -1, 1)
+					p.hlava = (p.hlava or Vector3.zero) + Vector3.new(0, -26 * bok, 0)
+				end
+				Pohybnik.poza(figurka, cf, p)
+			else
+				b.model:PivotTo(cf)
+			end
 		end
 	end
 end

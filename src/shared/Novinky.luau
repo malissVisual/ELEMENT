@@ -6,6 +6,18 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.34.0",
+		nazev = "Captain's Tide",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Plachty", nazev = "The captain arrives", popis = "Captain Blackwake sails to the Harbor and pulls a parkour out of the sea!" },
+			{ ikona = "Koruna", nazev = "Rare or Epic course", popis = "The colour of the lights shows how rare the egg is. Every hunt is different." },
+			{ ikona = "Cas", nazev = "Gone with the tide", popis = "When the hunt ends, the whole course sinks back into the sea." },
+			{ ikona = "Sbirka", nazev = "Pets come alive", popis = "Your pets smile, blink, wave, roar and jump for joy everywhere." },
+			{ ikona = "Obchod", nazev = "4 living windows", popis = "Shop, Battle, Passes and Nests are little stages now. Meet your rival before the fight!" },
+		},
+	},
+	{
 		verze = "0.33.0",
 		nazev = "The Adventure Update",
 		den = "Dec 24",

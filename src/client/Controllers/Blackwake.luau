@@ -123,6 +123,7 @@ function Controller.start()
 	local direction = Vector3.zAxis
 	local chasing, grabbed, dead, wonSail = false, false, false, false
 	local chaseAt, grabAt, nextFoot = 0, 0, 0
+	local watching = false -- hrac je v pristavu a vidi ukazatel lovu
 	local function show(modeName: string, info: string?)
 		local key = modeName..step..course.id..(info or "")
 		if key == lastHud then return end
@@ -247,12 +248,18 @@ function Controller.start()
 		-- Pred behem kapitan ceka u brany, ktera se otevre
 		local origin = course.watch(if running then p else course.pads[1].top)
 		local buoy = cf(origin) * cf(0, 0.19*math.sin(now*2.75), 0) * rot(0.035*math.cos(now*2), 0, 0.025*math.sin(now*2))
-		boat.Parent, pirate.model.Parent = workspace, workspace
-		boat:PivotTo(buoy * cf(0, -1.65, 0))
-		local flat = (p - origin) * horizontal
-		local yaw = if flat.Magnitude > 0.1 then CFrame.lookAt(Vector3.zero, flat) else CFrame.identity
-		pirate.pose(buoy * yaw, p + v(0, 1, 0), now, 0, 0, false)
-		bubble.Enabled = now < sayUntil
+		-- Nez se trat rozvine a kdyz se potapi, je kapitan na lodi (Controllers/PiratPrijezd). Mezi lovy tu neni.
+		local scene = Lov.show(shared)
+		if running or not Lov.PIRATE or (scene.u >= Lov.READY and scene.u < Lov.END) then
+			boat.Parent, pirate.model.Parent = workspace, workspace
+			boat:PivotTo(buoy * cf(0, -1.65, 0))
+			local flat = (p - origin) * horizontal
+			local yaw = if flat.Magnitude > 0.1 then CFrame.lookAt(Vector3.zero, flat) else CFrame.identity
+			pirate.pose(buoy * yaw, p + v(0, 1, 0), now, 0, 0, false)
+			bubble.Enabled = now < sayUntil
+		elseif boat.Parent then
+			boat.Parent, pirate.model.Parent = nil, nil
+		end
 
 		local pads = course.pads
 		local nextPad = pads[step+1]
@@ -312,8 +319,10 @@ function Controller.start()
 		if chasing then
 			hunt(camera, root, os.clock(), dt)
 		elseif player:GetAttribute("VPristavu") then
+			watching = true
 			watch(camera, root, os.clock(), shared, Lov.state(shared))
-		elseif pirate.model.Parent then
+		elseif watching or pirate.model.Parent then
+			watching = false
 			pirate.model.Parent, arrow.Parent, boat.Parent = nil, nil, nil
 			show("hide")
 		end

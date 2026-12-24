@@ -36,11 +36,7 @@ V galerii se v režimu **Walk** přibliž k mazlíčkovi zepředu. Otočí se, p
 
 Stav 0.22.0 před doplněním dekorací výběhů a zmenšením jmenovek.
 
-![[Studio-pets-top.jpg]]
-
-![[Studio-pets-front.jpg]]
-
-![[Studio-harbor.jpg]]
+*(staré snímky smazány 24. 12.)*
 
 ## Co hráči uvidí společně
 

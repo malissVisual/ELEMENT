@@ -7,7 +7,7 @@ aliases: [Start, Dokončení hry]
 
 **Cíl v1** · Hráč s vlastní Roblox postavou buduje domov, vychová mazlíčka a potká na stejném moři další lidi. Společně vytvoří něco, co si každý odnese na svůj ostrov. I sám může bez Robuxů rozšířit souostroví, vychovat křížence, porazit bosse a po návratu najít svůj pokrok.
 
-[[Hra|Co tvoříme]] · [[Plán|Milníky]] · [[Testy|Jak to ověřit]] · [[Deník|Co se změnilo]] · [[Nápady|Po v1]] · [[Čísla|Po vydání]]
+[[Hra|Co tvoříme]] · [[Plán|Milníky]] · [[Testy|Jak to ověřit]] · [[Deník|Co se změnilo]] · [[Nápady|Po v1]] · [[Čísla|Po vydání]] · [[Galerie|Jak vypadá]]
 
 ## Společný svět podle zadání autora
 
@@ -30,6 +30,8 @@ aliases: [Start, Dokončení hry]
 | Ověření kvality | [[Zkouška s hráčem]] · Krátká zkouška bez vysvětlování, rozhodnutí o jedné úpravě a opakování. |
 
 ## Teď
+
+**24. 12. 2026 · 0.34.0 Captain's Tide (Claude, prototyp)** · Místní hra bez ukládání: nejnovější `builds/zivot/LocalTest-*.rbxl`, vlevo tlačítko **TEST** (klávesa T) spustí každou novinku hned. Kapitán připluje, vytáhne z moře trať podle vzácnosti vejce a po lovu ji potopí. Mazlíčci mají výrazy a pohyb. Okna Shop, Battle, Passes a Nests jsou nová podle Figmy (`client/Scenka.luau`, `OknoObchod`, `OknoBoj`, `OknoPassy`, `OknoHnizda`). Co je ověřené, říká [[Deník]] 24. 12. a [[Testy]] T54 až T57. **První další krok:** autor si zahraje a vybere, co zůstane (vypínače `Config.PROTOTYP`). V cloudu je pořád verze místa 20.
 
 **22. 12. 2026 · Blackwake Run** · [Místní Element Isles v20 pro Studio](../builds/Element-Isles-v20-Pirate-Run.rbxl) vychází z [uložené práce ve v20](../builds/Element-Isles-v20-parkour-backup.rbxl). V Play vyber **Harbor** a projdi obloukem. Kapitán sleduje trať z člunu, po pádu do vody hráče pronásleduje. Chycení znamená smrt a nový pokus od mola. Vejce Magmaw se připíše až u truhly. Plachty zůstaly.
 

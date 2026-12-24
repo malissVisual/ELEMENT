@@ -355,9 +355,44 @@ local function bind(player: Player)
 	end)
 end
 
+-- Plosiny nesou jen, dokud jsou venku. Pohyb nahoru a dolu kresli klient podle stejneho casu (Lov.lift).
+-- Vraci, jestli pred touto zmenou nejaka plosina nesla.
+local function tide(pads: {[string]: {Part}}, show: Lov.Show): boolean
+	local any = false
+	for id, list in pads do
+		for i, pad in list do
+			local before = pad.CanCollide
+			local out = not Lov.PIRATE or (show.id == id and Lov.lift(show.u, i, #list) >= 1)
+			any = any or before
+			if before ~= out then pad.CanCollide = out end
+		end
+	end
+	return any
+end
+
+-- Trat se potapi: kdo na ni stoji bez pokusu, vrati se na molo. Rozbehnute pokusy konci v tickPlayer.
+local function evacuate(c: Course.Course, now: number)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local h = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if runs[player] or not character or not h or h.Health <= 0 or not root or not root:IsA("BasePart") then continue end
+		if ((root.Position - Molo.STRED.Position) * horizontal).Magnitude < Molo.POLOMER then continue end
+		local feet = Course.feet(h, root)
+		for _, pad in c.pads do
+			local ok, height = Course.over(pad, now, feet, 1.5)
+			if ok and height > -1.5 and height < 7 then
+				dock(player, character, root, c)
+				break
+			end
+		end
+	end
+end
+
 function Parkour.start()
 	harbor = workspace:WaitForChild("Harbor")
-	Track.build(harbor)
+	local pads = Track.build(harbor)
+	local shown = "" -- trat, ktera byla venku naposledy
 	Players.PlayerAdded:Connect(bind)
 	for _, player in Players:GetPlayers() do bind(player) end
 	Players.PlayerRemoving:Connect(function(player)
@@ -374,6 +409,11 @@ function Parkour.start()
 			table.clear(finishers)
 			showList()
 		end
+		local show = Lov.show(shared)
+		local wasOut = tide(pads, show)
+		local old = Course.find(shown)
+		if wasOut and old and Lov.PIRATE and (show.u >= Lov.END or show.id ~= shown) then evacuate(old, shared) end
+		shown = show.id
 		for _, player in Players:GetPlayers() do tickPlayer(player, now, shared, state, dt) end
 	end)
 end

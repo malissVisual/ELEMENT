@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.33.0",
+	VERZE = "0.34.0",
 
 	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
 	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
@@ -11,6 +11,7 @@ local Config = {
 		POKLADY = true, -- kousky mapy z prekazek a zakopana truhla
 		POCASI = true, -- pocasi celeho sveta
 		LOV = true, -- Egg Hunt: casovany parkour
+		PIRAT = true, -- kapitan trat pokazde priveze a po lovu potopi (false = vsechny tri stoji porad)
 		UTOKY = true, -- naucene utoky mazlicku a Training Dojo
 	},
 

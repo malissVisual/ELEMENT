@@ -10,6 +10,9 @@ local Tvorove = require(script.Parent.Tvorove)
 
 local Zkouska = {}
 
+local TRATE = { "blackwake", "lagoon", "kraken" }
+local prijezdu = 0
+
 -- Hotovy ostrov se vsemi druhy (stejny jako v tools/studio_test.py --pets)
 local function ukazkovyOstrov(): any
 	return {
@@ -68,7 +71,14 @@ function Zkouska.start()
 				Tvorove.obnovit(hrac)
 				Pisen.ukazatHrace(hrac, nova)
 			end
+		elseif co == "pirat" then
+			-- Cely lov od pripluti lodi. Kazde stisknuti priveze dalsi trat.
+			prijezdu += 1
+			workspace:SetAttribute("LovFaze", nil)
+			workspace:SetAttribute("LovTrat", TRATE[(prijezdu - 1) % #TRATE + 1])
+			workspace:SetAttribute("LovPrijezd", workspace:GetServerTimeNow())
 		elseif co == "lov" and typeof(hodnota) == "string" then
+			workspace:SetAttribute("LovPrijezd", nil)
 			if hodnota == "" then
 				workspace:SetAttribute("LovFaze", nil)
 				workspace:SetAttribute("LovTrat", nil)

@@ -5,6 +5,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Course = require(Shared.Blackwake)
 local Druhy = require(Shared.Druhy)
 local Krizeni = require(Shared.Krizeni)
+local Lov = require(Shared.Lov)
 local Molo = require(Shared.Molo)
 local Studs = require(Shared.Studs)
 local Text = require(Shared.Texty).BLACKWAKE
@@ -264,7 +265,9 @@ local function build(harbor: Instance, c: Course.Course): {Part}
 		pad.Transparency = transparency
 		pads[i] = pad
 		if rim and i > 1 then
-			piece(step, "Rim", m * cf(0, -0.72, 0), v(size.X + 0.15, 0.23, size.Z + 0.15), C.ink)
+			-- Lem kazde plosiny sviti barvou vzacnosti vejce, at je z dalky videt, o co se bezi
+			local glow = Lov.PIRATE
+			piece(step, "Rim", m * cf(0, -0.72, 0), v(size.X + 0.15, 0.23, size.Z + 0.15), if glow then Krizeni.popis(c.egg).barva else C.ink, glow)
 		end
 		step.Parent = model
 	end

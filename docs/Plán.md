@@ -22,6 +22,8 @@ Začni v [[Mozek|Mozku]]. Původní milníky níže zachycují také dřívějš
 
 ## Společný svět a vlastní styl
 
+- [x] **0.33.0 a 0.34.0** (zadání autora 23. a 24. 12.) · Lov vajec na třech tratích, příjezd kapitána pro celý server, živí mazlíčci, dojo a okna Shop, Battle, Passes a Nests podle Figmy. [[Testy#T55 Kapitán přiváží trať (24. 12.)|T55]] až [[Testy#T57 Živá okna Shop, Battle, Passes a Nests (24. 12.)|T57]] v Play na PC, tratě i robotem, okna Shop, Battle a Nests i na simulovaném iPhonu 16.
+- [ ] Autor si zahraje prototyp a řekne, co zůstane. Potom zpevnit a vyzkoušet na skutečném telefonu a na testovacím účtu s ukládáním.
 - [x] [[Testy#T51 Blackwake Run|T51 · Harbor]] · V původním přístavu v20 vede přes vodu 13 skoků a třídílná lávka. Pirát hráče sleduje a po pádu pronásleduje. Při chycení hráč zemře, po dokončení u truhly dostane vzácné vejce Magmaw a případný chybějící vzor plachty. Kontrola zdrojů, Rojo, Play na PC i místní server se dvěma klienty prošly 22. 12.
 - [ ] T51 · Na skutečném telefonu projít obě zatáčky lávky a zkontrolovat výhled na piráta, ukazatel postupu i obrazovku smrti. Na odděleném testovacím účtu s ukládáním ověřit vejce a plachtu po návratu.
 

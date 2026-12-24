@@ -123,7 +123,8 @@ local function jumpCourse(id)
 			local function along(p, d, h) return if math.abs(d) < 0.01 then math.huge else (h - p*math.sign(d))/math.abs(d) end
 			toEdge = math.min(along(at.X, dir.X, own.size.X/2), along(at.Z, dir.Z, own.size.Z/2))
 		end
-		local ready = way.Magnitude - half(target) <= 5.9 and course.solid(target, now+0.45) > 0 and course.solid(target, now+1.1) > 0
+		-- At the very edge of its own pad there is nowhere closer to go: 6.8 is still well inside a normal jump.
+		local ready = way.Magnitude - half(target) <= (if toEdge <= 0.9 then 6.8 else 5.9) and course.solid(target, now+0.45) > 0 and course.solid(target, now+1.1) > 0
 			and course.place(target, now+0.45).Position.Y - ownAt.Position.Y < 4.1
 		if ready and os.clock() >= nextJump then
 			nextJump = os.clock()+0.35
@@ -185,7 +186,8 @@ probe.OnClientEvent:Connect(function(action, id)
 		task.wait(1.6)
 		for _, c in course.COURSES do
 			local wall = workspace.Harbor["Track_"..c.id]:FindFirstChild("Wall",true)
-			send("gate "..c.id..(if wall.CanCollide then " shut" else " open"))
+			-- A course that is under water has no gate in the world: nobody can start on it.
+			send("gate "..c.id..(if not wall or wall.CanCollide then " shut" else " open"))
 		end
 		send("banner "..tostring(ui.EggHunt.Invite.Visible))
 	elseif action=="home" then net.Cestovat:FireServer("domov")
@@ -237,12 +239,25 @@ local function test()
 	workspace:SetAttribute("LovTrat","blackwake")
 	workspace:SetAttribute("LovFaze","closed")
 	check(waitFor(20, function() return flags.ready and Data.data(player) end),"client and server ready")
+	local Lov = require(RS.Shared.Lov)
+	local function solid(id)
+		local n = 0
+		for i in course.find(id).pads do
+			if workspace.Harbor["Track_"..id]["Step_"..i]["Jump"..i].CanCollide then n += 1 end
+		end
+		return n
+	end
+	task.wait(0.3)
+	if Lov.PIRATE then check(solid("blackwake")+solid("lagoon")+solid("kraken")==0,"empty sea outside a hunt") end
+	workspace:SetAttribute("LovFaze","lobby")
+	task.wait(0.3)
+	check(solid("blackwake")==18 and (not Lov.PIRATE or solid("lagoon")+solid("kraken")==0),"only this hunt's course is out")
 	local data = assert(Data.data(player))
 	for _, c in course.COURSES do
 		local track = workspace.Harbor["Track_"..c.id]
 		for i in c.pads do
 			local pad = track["Step_"..i]["Jump"..i]
-			assert(pad and pad.CanCollide and pad.CanQuery and pad:GetAttribute("Step")==i and pad.TopSurface==Enum.SurfaceType.Studs)
+			assert(pad and pad.CanQuery and pad:GetAttribute("Step")==i and pad.TopSurface==Enum.SurfaceType.Studs)
 		end
 	end
 	note("harbor parts "..#workspace.Harbor:GetDescendants())
