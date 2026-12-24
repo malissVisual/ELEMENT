@@ -126,7 +126,9 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 			local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
 			local mam = #OknoPlachty.mam()
 			otevrit.Text = Texty.plachty(mam, vsech)
-			otevrit.Visible = hrac:GetAttribute("VPristavu") == true
+			local kamera = workspace.CurrentCamera
+			-- Pod oknem ani v souboji (vlastni kamera) nema co delat
+			otevrit.Visible = hrac:GetAttribute("VPristavu") == true and not Okna.jeOtevrene() and kamera ~= nil and kamera.CameraType == Enum.CameraType.Custom
 			-- Treti pod dennimi ukoly a novinkami (Ukoly, Novinky: stejne meritko a rozestup 66)
 			mera.Scale = math.max(m, 0.77)
 			doma.t.Position = UDim2.new(1, -16 * m, 0, 74 * m + 132 * mera.Scale)

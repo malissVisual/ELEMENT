@@ -1891,5 +1891,5 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Ověřeno v Play, 1 klient na PC, na snímcích:** hlavní obrazovka doma i v přístavu, Build, Shop, Farm (obě karty, zasazení Berries), Pets, Battle, Passes, Nests, Breed, úkoly, What's new, Islands, Dojo, Sails. V konzoli žádná chyba skriptů hry.
 - **Simulovaný iPhone 16:** hlavní obrazovka, Shop, Farm, Pets, Battle a Nests. Klepnutí vedle okna vlevo nefungovalo, protože ho bral joystick. Opraveno a v Play potvrzeno.
 - **Robot, dva klienti:** návštěvy 21 kontrol PASS (sestavení 084609). Tratě Blackwake, Lagoon a Kraken `failures=0` a část se dvěma hráči PASS (084953). Noční selhání tedy způsobilo Studio bez obrazu.
-- **Neověřeno:** skutečný telefon, samotný souboj s novými barvami karet útoků, zkouška s člověkem.
+- **Neověřeno:** skutečný telefon, zkouška s člověkem. Souboj jsem viděl jen na začátku (karty útoků jsou čitelné).
 - **První další krok:** autor si zahraje a řekne, které okno je pořád nepřehledné.
