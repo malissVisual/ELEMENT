@@ -197,6 +197,16 @@ function Boj.nasobekElementu(utocnik: { Druhy.Element }, obrance: { Druhy.Elemen
 	return if nevyhoda then 0.75 else 1
 end
 
+-- Zivel, kterym mazlicek s vice zivly utoci: ten, ktery dava vyhodu, jinak prvni (popisek i podoba utoku)
+function Boj.zivelUtoku(utocnik: { Druhy.Element }, obrance: { Druhy.Element }): Druhy.Element
+	for _, zivel in utocnik do
+		if Boj.nasobekElementu({ zivel }, obrance) > 1 then
+			return zivel
+		end
+	end
+	return utocnik[1]
+end
+
 -- Poskozeni jednoho utoku. typ = "zakladni" nebo "element". nahoda je 0.9 az 1.1.
 function Boj.poskozeni(utocnik: Bojovnik, obrance: Bojovnik, typ: string, nahoda: number): (number, number)
 	local a = Druhy.najit(utocnik.druh)

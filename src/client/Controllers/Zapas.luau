@@ -961,22 +961,12 @@ local function strana(b: Bojovnik): UtokShow.Strana
 	return { zem = b.zaklad.Position, stred = stredTela(b), vyska = b.vyska, polomer = b.polomer }
 end
 
--- Zivel, kterym mazlicek s vice zivly utoci: ten, ktery dal vyhodu, jinak prvni
-local function zivelUtoku(kdo: Bojovnik, cil: Bojovnik): Druhy.Element?
-	for _, zivel in kdo.zivly do
-		if Boj.nasobekElementu({ zivel }, cil.zivly) > 1 then
-			return zivel
-		end
-	end
-	return kdo.zivly[1]
-end
-
 -- Jeden utok: jmeno, predstaveni, zasahy jeden po druhem a co se stalo utocnikovi samemu.
 -- posledni = tenhle utok souboj rozhodne, jeho posledni zasah je zpomaleny a zblizka.
 local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysledek, nahlas: boolean, posledni: boolean): boolean
 	local h = s.h
 	local u = Utoky.najit(v.id)
-	local zivel = if u then u.zivel or (if u.vsechny then kdo.zivly[1] else nil) elseif v.id == "element" then zivelUtoku(kdo, cil) else nil
+	local zivel = if u then u.zivel or (if u.vsechny then kdo.zivly[1] else nil) elseif v.id == "element" then Boj.zivelUtoku(kdo.zivly, cil.zivly) else nil
 	local barvaZivlu = if zivel then Druhy.BARVY_ELEMENTU[zivel]:Lerp(BILA, 0.2) else nil
 	local barva: Color3? = barvaZivlu or (if u then UtokEfekt.OBECNA else nil)
 	local mezera = (kdo.zaklad.Position - cil.zaklad.Position).Magnitude

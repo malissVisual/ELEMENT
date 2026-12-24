@@ -447,7 +447,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 			k.id = if i == 1 then "zakladni" elseif i == 2 then "element" elseif n then n.id else ""
 			k.ceka = if n then n.ceka else 0
 			local karta = k.k
-			KartaUtoku.vzhled(karta, k.id, mujDruh)
+			KartaUtoku.vzhled(karta, k.id, mujDruh, Boj.zivelUtoku(mujDruh.elementy, jehoDruh.elementy))
 			-- Stitek s vyhodou: stejny vypocet jako na serveru
 			local utoci = u == nil or #u.zasahy > 0
 			local nasobek = if utocnyZivel then Boj.nasobekElementu(utocnyZivel, jehoDruh.elementy) else 1

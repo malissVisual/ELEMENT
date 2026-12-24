@@ -39,9 +39,9 @@ function KartaUtoku.znak(id: string, druh: Druhy.Druh): string
 	return if u then u.znak elseif id == "element" then druh.elementy[1] else "Souboj"
 end
 
-function KartaUtoku.barva(id: string, druh: Druhy.Druh): Color3
+function KartaUtoku.barva(id: string, druh: Druhy.Druh, muj: Druhy.Element?): Color3
 	local u = Utoky.najit(id)
-	local zivel: Druhy.Element? = if u then u.zivel elseif id == "element" then druh.elementy[1] else nil
+	local zivel: Druhy.Element? = if u then u.zivel elseif id == "element" then muj or druh.elementy[1] else nil
 	return if zivel then Styl.KARTA:Lerp(Druhy.BARVY_ELEMENTU[zivel], 0.28) else Styl.KARTA -- zivel jen naznaci, jinak ho rekne obrazek
 end
 
@@ -86,17 +86,19 @@ function KartaUtoku.nova(rodic: Instance, jmenoKarty: string, mala: boolean): Ka
 end
 
 -- Jmeno, obrazek, ucinek a barva utoku. Stitek a clonu si plni okno samo.
-function KartaUtoku.vzhled(k: Karta, id: string, druh: Druhy.Druh)
+-- zivel_ = kterym zivlem zasahne Element Blast tohoto soupere (Boj.zivelUtoku); nil = prvni zivel mazlicka
+function KartaUtoku.vzhled(k: Karta, id: string, druh: Druhy.Druh, zivel_: Druhy.Element?)
+	local mujZivel = zivel_ or druh.elementy[1]
 	local u = Utoky.najit(id)
 	k.jmeno.Text = KartaUtoku.jmeno(id)
-	Obrazky.nastav(k.znak, KartaUtoku.znak(id, druh))
+	Obrazky.nastav(k.znak, if id == "element" then mujZivel else KartaUtoku.znak(id, druh))
 	local zivel = if u then u.zivel else nil
 	k.zivel.Visible = zivel ~= nil
 	if zivel then
 		Obrazky.nastav(k.zivel, zivel)
 	end
-	k.ucinek.Text = if u then u.ucinek elseif id == "element" then Texty.BOJ.zivlem(Druhy.JMENA_ELEMENTU[druh.elementy[1]]) else Texty.UTOK_JISTY
-	k.t.BackgroundColor3 = KartaUtoku.barva(id, druh)
+	k.ucinek.Text = if u then u.ucinek elseif id == "element" then Texty.BOJ.zivlem(Druhy.JMENA_ELEMENTU[mujZivel]) else Texty.UTOK_JISTY
+	k.t.BackgroundColor3 = KartaUtoku.barva(id, druh, mujZivel)
 end
 
 return KartaUtoku
