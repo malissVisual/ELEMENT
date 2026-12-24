@@ -1871,7 +1871,7 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Neověřeno:** vzhled rybaření, vlastní stisk E a tlačítko na telefonu, dva rybáři vedle sebe, tratě robotem na této verzi, nové tempo s člověkem. Monitor počítače od 05:53 spal a Studio nekreslilo.
 - **První další krok:** T63 kroky 1 až 4 na obrazovce.
 
-### 24. 12. 2026 06:45 · Claude · tratě robotem bez obrazu
+### 24. 12. 2026 06:33 · Claude · tratě robotem bez obrazu
 
 - `tools/blackwake-test.luau` na 0.40.0 (sestavení 061323) skončil `failures=9`. Stejný běh na 0.39.0 (053357), která s obrazem prošla s `failures=0`, selhal ve stejných devíti bodech. Test skáče přes `BindToRenderStep` a měří záběr, a Studio kvůli spícímu monitoru nekreslí. Chyba verze 0.40.0 se tím neukázala.
 - **Prošlo i bez obrazu:** pořadí plošin na Blackwake, smrt po chycení, vejce, zlato posádky jednou za lov, návrat domů. Lagoon, Kraken a část se dvěma hráči na 0.40.0 ověřené nejsou.
