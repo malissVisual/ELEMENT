@@ -407,7 +407,9 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		nastupJmeno.Text = Texty.level(jmeno(z, muj, true), b.level)
 		nastupJmeno.TextColor3 = if strazce then Styl.ZLATA elseif muj then hex("9BF0B4") else hex("FFB3A8")
 		nastupPopis.Text = if dalsi then (if muj then Texty.TYM.mujNastup(#z.mujTym - kdo) else Texty.TYM.jehoNastup(#z.jehoTym - kdo))
-			elseif muj then (if UserInputService.PreferredInput == Enum.PreferredInput.Touch then Texty.PRESKOCIT_KLEP else Texty.PRESKOCIT_KLIK)
+			elseif muj then (if UserInputService.PreferredInput == Enum.PreferredInput.Touch then Texty.PRESKOCIT_KLEP
+				elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then Texty.PRESKOCIT_OVLADAC
+				else Texty.PRESKOCIT_KLIK)
 			else Boj.etapa(z.patro).uvod
 		elementy(nastupZivel1, nastupZivel2, Druhy.najit(b.druh))
 		nastup.Visible = true
@@ -737,11 +739,18 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 			end)
 		end
 	end)
-	preskocit.Activated:Connect(function()
+	local function preskoc()
 		if uvod or (hrajeSe and not dohrano) then
 			Zapas.pospichat()
 		elseif dohrano then
 			vysledek.dokoncit()
+		end
+	end
+	preskocit.Activated:Connect(preskoc)
+	-- Ovladac nema cim klepnout do plochy: preskakuje tlacitkem B jako u filmu (Sceny)
+	UserInputService.InputBegan:Connect(function(vstup: InputObject)
+		if vstup.KeyCode == Enum.KeyCode.ButtonB and bezi and preskocit.Visible then
+			preskoc()
 		end
 	end)
 	local function odchod()

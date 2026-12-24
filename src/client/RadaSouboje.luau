@@ -198,8 +198,15 @@ function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: num
 			return rada("vylihnout", druh.id)
 		end
 	end
+	-- Odhad tymu nezna utoky z doja: komu je mazlicek naucil, tomu by mohl poradit slabsi trojici
+	local vycviceny = false
+	for _, tvor in tvorove do
+		if table.find(tym, tvor.id) and #nauceneTvora(tvor) > 0 then
+			vycviceny = true
+		end
+	end
 	local nejlepsi, odhad = Boj.nejlepsiTym(tvorove, souperi)
-	if odhad >= 0 and table.concat(nejlepsi, ",") ~= table.concat(tym, ",") then
+	if not vycviceny and odhad >= 0 and table.concat(nejlepsi, ",") ~= table.concat(tym, ",") then
 		return rada("tym", druh.id)
 	end
 

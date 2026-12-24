@@ -282,7 +282,6 @@ local Texty = {
 	RADA_SKLID = "Your crops are ready. Tap the crop above your farm to harvest!",
 	RADA_NAKRM = "You have food! Tap a habitat or open Pets and feed your baby so it grows up.",
 	-- Retez rad pro hrace s mazlickem (Hud, radaSMazlickem): vzdy jedna vec, ktera jde prave ted udelat
-	RADA_NAKRM_DAL = "You have food! Tap a habitat or open Pets and feed your pets to level them up.",
 	RADA_ZASAD_DAL = "Your pets need food to grow. Tap the seed bag above a farm and plant crops!",
 	RADA_VYBER_ZLATO = "You are out of gold. Tap Collect (top left) to grab what your pets earned.",
 	RADA_CEKEJ = "Your pets are earning gold. Clear junk with your tools for a quick bonus!",
@@ -555,7 +554,7 @@ local Texty = {
 	-- Arena: hrac ji objevi jako ruinu (driv si ji kupoval), bez ni se ve vezi nebojuje
 	ARENA = "Arena",
 	ARENA_STOJI = "Built",
-	KARTA_ARENY = "Pick a pet at the gate and take on the next trial.",
+	KARTA_ARENY = "Pick your team at the gate and take on the next trial.",
 	STAVBA_ARENA = "Move your Arena, or walk to its gate to battle.",
 	arenaChybi = function(cena: number): string
 		return if cena > 0 then `Build an Arena to battle · {cena} gold` else "Your Arena is waiting · Free to build"
@@ -1604,7 +1603,7 @@ Texty.RADY = {
 	-- Po prvnim souboji: dalsi cil pribehu a co delat, kdyz je vsechno ostatni hotove
 	zkouska = function(cislo: number, souper: string?): string
 		local cil = if souper then `Beat {souper}` else `Win trial {cislo}`
-		return `{cil}\nYour pet is ready. Open Battle!\npatro`
+		return `{cil}\nYour team is ready. Open Battle!\npatro`
 	end,
 	pripravit = function(cislo: number, souper: string?): string
 		local cil = if souper then `Beat {souper}` else `Win trial {cislo}`
