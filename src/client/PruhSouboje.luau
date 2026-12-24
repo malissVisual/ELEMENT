@@ -1,7 +1,8 @@
 --!strict
 -- Ovladani souboje pres obrazovku (24. 12., drive pruh v Hud.postavitSouboj). Nahore portrety a velke zivoty
 -- obou souperu se stavy, mezi nimi kdo je na tahu. Dole karty 2 az 4 utoku: obrazek, ucinek, zivel a stitek,
--- jestli je utok proti tomuhle souperi silny nebo slaby. Po souboji je misto karet vysledek (client/VysledekSouboje).
+-- jestli je utok proti tomuhle souperi silny nebo slaby. Pod panely jsou znaky obou tymu: kdo bojuje (zlaty
+-- obrys), kdo ceka a kdo padl (krizek). Po padu predstavi cedule dalsiho z tymu a karty se vymeni. Po souboji je misto karet vysledek (client/VysledekSouboje).
 -- Prostredek zustava volny pro arenu: souboj v ni prehrava Controllers/Zapas a hlasi sem zivoty, stavy a casti
 -- souboje, takze panely ukazuji vzdy to, co je prave videt. O souboji rozhoduje server (Systems/Souboje).
 -- Kdyz podoby v arene nejsou (jeste nedorazily, chyba), pruh se ridi primo zpravami a hra pokracuje.
@@ -32,8 +33,13 @@ local PruhSouboje = {}
 type Zprava = {
 	udalost: string,
 	patro: number,
-	ja: Utoky.Bojovnik,
+	ja: Utoky.Bojovnik, -- kdo v tomhle tahu bojoval (i kdyz prave padl)
 	souper: Utoky.Bojovnik,
+	mujTym: { Utoky.Bojovnik },
+	jehoTym: { Utoky.Bojovnik },
+	muj: number, -- kolikaty z tymu bojuje po tahu
+	jeho: number,
+	padl: string?, -- "ja" nebo "souper": padleho uz vystridal dalsi
 	dal: number?,
 	mujNasobek: number?,
 	mujTyp: string?,
@@ -77,7 +83,9 @@ type Strana = {
 	cislo: TextLabel,
 	stavy: Frame,
 	pomer: number,
+	tym: { Znak },
 }
+type Znak = { f: Frame, obtah: UIStroke, portret: Frame, krizek: TextLabel }
 type Karta = { k: KartaUtoku.Karta, t: TextButton, id: string, ceka: number, x: number }
 
 -- Ktery zivel soupere dela utok silnym nebo slabym (jeho jmeno rika stitek na karte)
@@ -155,9 +163,21 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		cislo.ZIndex = 3
 		cislo.TextStrokeColor3 = Styl.INK
 		cislo.TextStrokeTransparency = 0.3
-		local stavy = Styl.ram(ram, "Effects", 0, NAHORE + 4, PANEL, 24)
+		-- Tym: tri male znaky pod panelem u kraje obrazovky, stavy vedle nich
+		local tym: { Znak } = {}
+		for i = 1, Boj.TYM do
+			local f = Styl.ram(ram, "Team" .. i, if zprava then PANEL - 32 * (Boj.TYM + 1 - i) else (i - 1) * 32 + 2, NAHORE + 4, 29, 29, Styl.KARTA, 8)
+			local obtah_ = Styl.obtah(f, Styl.INK, 2)
+			local obraz = Obrazky.misto(f, UDim2.fromOffset(14, 14), 27)
+			local krizek = Styl.text(f, "Down", 0, 0, 29, 29, 24, Styl.CERVENA)
+			krizek.ZIndex = 4
+			krizek.Text = "X"
+			Styl.obrys(krizek, 2)
+			tym[i] = { f = f, obtah = obtah_, portret = obraz, krizek = krizek }
+		end
+		local stavy = Styl.ram(ram, "Effects", if zprava then 0 else 102, NAHORE + 6, PANEL - 102, 24)
 		Styl.rada(stavy, 5, if zprava then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left)
-		return { ram = ram, portret = portret, jmeno = jmeno, zivel1 = zivel1, zivel2 = zivel2, pruh = pruh, duch = duch, cislo = cislo, stavy = stavy, pomer = 1 }
+		return { ram = ram, portret = portret, jmeno = jmeno, zivel1 = zivel1, zivel2 = zivel2, pruh = pruh, duch = duch, cislo = cislo, stavy = stavy, pomer = 1, tym = tym }
 	end
 	local moje = strana("Mine", 0, false)
 	local jeho = strana("Rival", 424, true)
@@ -311,9 +331,46 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		end
 	end
 
-	local function jmenoSoupere(z: Zprava): string
-		local druh = Druhy.najit(z.souper.druh)
-		return Boj.jmenoSoupere(z.patro) or (if druh then druh.jmeno else "?")
+	-- Kdo prave stoji na kolbisti. poTahu = i s tim, kdo vystridal padleho; jinak kdo tah odehral.
+	local function naKolbisti(z: Zprava, muj: boolean, poTahu: boolean): (Utoky.Bojovnik, number)
+		local tym, kdo = if muj then z.mujTym else z.jehoTym, if muj then z.muj else z.jeho
+		if not poTahu and z.padl == (if muj then "ja" else "souper") then
+			kdo -= 1
+		end
+		return tym[kdo] or (if muj then z.ja else z.souper), kdo
+	end
+
+	-- Jmeno strazce ma jen posledni z tymu soupere, ostatni jmeno sveho druhu
+	local function strazceJmeno(z: Zprava, kdo: number): string?
+		return if kdo >= #z.jehoTym then Boj.jmenoSoupere(z.patro) else nil
+	end
+
+	local function jmeno(z: Zprava, muj: boolean, poTahu: boolean): string
+		local b, kdo = naKolbisti(z, muj, poTahu)
+		local druh = Druhy.najit(b.druh)
+		return (if muj then nil else strazceJmeno(z, kdo)) or (if druh then druh.jmeno else "?")
+	end
+
+	-- Znaky tymu: kdo je pred bojujicim, uz padl. padl = i ten na kolbisti prave padl.
+	local function znakyTymu(z: Zprava, muj: boolean, poTahu: boolean, padl: boolean)
+		local tym = if muj then z.mujTym else z.jehoTym
+		local _, kdo = naKolbisti(z, muj, poTahu)
+		for i, znak in (if muj then moje else jeho).tym do
+			local b = tym[i]
+			znak.f.Visible = b ~= nil and #tym > 1
+			if b then
+				if not muj then
+					znak.f.Position = UDim2.fromOffset(PANEL - 32 * (#tym + 1 - i), NAHORE + 4)
+				end
+				local venku = i < kdo or (i == kdo and padl)
+				local bojuje = i == kdo and not padl
+				Obrazky.portret(znak.portret, b.druh, false, if not muj and strazceJmeno(z, i) then 3 else Druhy.faze(b.level))
+				znak.krizek.Visible = venku
+				znak.f.BackgroundColor3 = if venku then Styl.INK elseif bojuje then Styl.VYBRANA else Styl.KARTA
+				znak.obtah.Color = if bojuje then Styl.ZLATA else Styl.INK
+				znak.obtah.Thickness = if bojuje then 3 else 2
+			end
+		end
 	end
 
 	local function elementy(znak1: Frame, znak2: Frame, druh: Druhy.Druh?)
@@ -327,28 +384,32 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		end
 	end
 
+	-- Panely podle toho, kdo stoji na kolbisti (po tahu)
 	local function predstavit(z: Zprava)
-		local mujDruh, jehoDruh = Druhy.najit(z.ja.druh), Druhy.najit(z.souper.druh)
-		local strazce = Boj.jmenoSoupere(z.patro)
-		Obrazky.portret(moje.portret, z.ja.druh, false, Druhy.faze(z.ja.level))
-		Obrazky.portret(jeho.portret, z.souper.druh, false, if strazce then 3 else Druhy.faze(z.souper.level))
-		moje.jmeno.Text = Texty.level(if mujDruh then mujDruh.jmeno else "?", z.ja.level)
-		jeho.jmeno.Text = Texty.level(jmenoSoupere(z), z.souper.level)
+		local ja, souper = naKolbisti(z, true, true), naKolbisti(z, false, true)
+		local strazce = strazceJmeno(z, z.jeho)
+		Obrazky.portret(moje.portret, ja.druh, false, Druhy.faze(ja.level))
+		Obrazky.portret(jeho.portret, souper.druh, false, if strazce then 3 else Druhy.faze(souper.level))
+		moje.jmeno.Text = Texty.level(jmeno(z, true, true), ja.level)
+		jeho.jmeno.Text = Texty.level(jmeno(z, false, true), souper.level)
 		jeho.jmeno.TextColor3 = if strazce then Styl.ZLATA else hex("FFB3A8")
-		elementy(moje.zivel1, moje.zivel2, mujDruh)
-		elementy(jeho.zivel1, jeho.zivel2, jehoDruh)
+		elementy(moje.zivel1, moje.zivel2, Druhy.najit(ja.druh))
+		elementy(jeho.zivel1, jeho.zivel2, Druhy.najit(souper.druh))
+		znakyTymu(z, true, true, ja.zivoty <= 0)
+		znakyTymu(z, false, true, souper.zivoty <= 0)
 	end
 
-	-- Velka cedule pri nastupu: kdo prave prisel
-	local function cedule(z: Zprava, muj: boolean)
-		local b = if muj then z.ja else z.souper
-		local druh = Druhy.najit(b.druh)
-		local strazce = if muj then nil else Boj.jmenoSoupere(z.patro)
+	-- Velka cedule pri nastupu: kdo prave prisel. dalsi = vystridal padleho.
+	local function cedule(z: Zprava, muj: boolean, dalsi: boolean)
+		local b, kdo = naKolbisti(z, muj, true)
+		local strazce = if muj then nil else strazceJmeno(z, kdo)
 		Obrazky.portret(nastupPortret, b.druh, false, if strazce then 3 else Druhy.faze(b.level))
-		nastupJmeno.Text = Texty.level(if muj then (if druh then druh.jmeno else "?") else jmenoSoupere(z), b.level)
+		nastupJmeno.Text = Texty.level(jmeno(z, muj, true), b.level)
 		nastupJmeno.TextColor3 = if strazce then Styl.ZLATA elseif muj then hex("9BF0B4") else hex("FFB3A8")
-		nastupPopis.Text = if muj then (if UserInputService.PreferredInput == Enum.PreferredInput.Touch then Texty.PRESKOCIT_KLEP else Texty.PRESKOCIT_KLIK) else Boj.etapa(z.patro).uvod
-		elementy(nastupZivel1, nastupZivel2, druh)
+		nastupPopis.Text = if dalsi then (if muj then Texty.TYM.mujNastup(#z.mujTym - kdo) else Texty.TYM.jehoNastup(#z.jehoTym - kdo))
+			elseif muj then (if UserInputService.PreferredInput == Enum.PreferredInput.Touch then Texty.PRESKOCIT_KLEP else Texty.PRESKOCIT_KLIK)
+			else Boj.etapa(z.patro).uvod
+		elementy(nastupZivel1, nastupZivel2, Druhy.najit(b.druh))
 		nastup.Visible = true
 		-- Vjede ze strany, na ktere bojovnik stoji
 		nastup.Position = UDim2.fromOffset(if muj then -260 else 440, CELKEM - 92)
@@ -365,11 +426,12 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 
 	-- Karty podle posledni zpravy. zive = hrac je na tahu.
 	local function ukazatKarty(z: Zprava, vyskocit: boolean)
-		local mujDruh, jehoDruh = Druhy.najit(z.ja.druh), Druhy.najit(z.souper.druh)
+		local ja = naKolbisti(z, true, true)
+		local mujDruh, jehoDruh = Druhy.najit(ja.druh), Druhy.najit((naKolbisti(z, false, true)).druh)
 		if not mujDruh or not jehoDruh then
 			return
 		end
-		local naucene = z.ja.utoky or {}
+		local naucene = ja.utoky or {}
 		local pocet = 2 + math.min(#naucene, Utoky.SLOTU)
 		local krok = 192
 		local od = (SIRKA - pocet * krok + 8) / 2
@@ -436,15 +498,18 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		zivoty(false, math.max(0, z.souper.zivoty), z.souper.maxZivoty)
 		stavy(true, nil)
 		stavy(false, nil)
+		znakyTymu(z, true, true, not vyhra)
+		znakyTymu(z, false, true, vyhra)
 		-- Rada po prohre se pocita z toho, co hrac doma ma (posledni zprava Stav)
 		local rada: RadaSouboje.Rada? = nil
 		local stav, bojoval = OknoBoj.souboj()
 		if not vyhra then
 			local zivlovy = z.mujTyp ~= nil and z.mujTyp ~= "zakladni"
-			rada = RadaSouboje.vybrat(z.ja, z.souper, z.patro, zivlovy and (z.mujNasobek or 1) < 1, if stav then stav.tvorove else {}, bojoval)
+			rada = RadaSouboje.vybrat(z.ja, z.souper, if z.jeho >= #z.jehoTym then z.patro else 0, zivlovy and (z.mujNasobek or 1) < 1, if stav then stav.tvorove else {}, bojoval, z.jehoTym)
 		end
 		vysledek.ukazat({
-			vyhra = vyhra, patro = z.patro, ja = z.ja, souper = z.souper, jmenoSoupere = jmenoSoupere(z),
+			vyhra = vyhra, patro = z.patro, ja = z.ja, souper = z.souper, jmenoSoupere = jmeno(z, false, true),
+			mujTym = z.mujTym, jehoTym = z.jehoTym, muj = z.muj, jeho = z.jeho,
 			odmena = z.odmena or 0, gemy = z.gemy or 0, vejce = z.vejce, vRuce = z.vRuce, titul = z.titul, koruna = z.koruna,
 			rada = rada, dojo = stav ~= nil and stav.dojo ~= nil,
 		})
@@ -468,10 +533,11 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		preskocit.Visible = false
 		nastup.Visible = false
 		radaKaret.Visible = true
+		predstavit(z)
 		ukazatKarty(z, poNastupu)
 		local chysta = if z.chysta then Utoky.najit(z.chysta) else nil
 		if chysta then
-			rict(Texty.utokChysta(jmenoSoupere(z), chysta.jmeno), Styl.ZLATA)
+			rict(Texty.utokChysta(jmeno(z, false, true), chysta.jmeno), Styl.ZLATA)
 			Styl.poskocit(hlaska, 1.08)
 		else
 			rict(Texty.SOUBOJ_ZACINA)
@@ -498,8 +564,10 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		if not z then
 			return
 		end
-		zivoty(true, math.max(0, z.ja.zivoty), z.ja.maxZivoty)
-		zivoty(false, math.max(0, z.souper.zivoty), z.souper.maxZivoty)
+		predstavit(z)
+		local ja, souper = naKolbisti(z, true, true), naKolbisti(z, false, true)
+		zivoty(true, math.max(0, ja.zivoty), ja.maxZivoty)
+		zivoty(false, math.max(0, souper.zivoty), souper.maxZivoty)
 		local jevy = z.jevy
 		stavy(true, if jevy then jevy.stavJa else nil)
 		stavy(false, if jevy then jevy.stavSouper else nil)
@@ -566,13 +634,30 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 				return
 			end
 			klid = 0
-			local mujDruh = Druhy.najit(z.ja.druh)
 			if faze == "uvodSouper" or faze == "uvodJa" then
 				hrajeSe, uvod = true, true
 				preskocit.Visible = true
 				radaKaret.Visible = false
 				rict("")
-				cedule(z, faze == "uvodJa")
+				cedule(z, faze == "uvodJa", false)
+			elseif faze == "padlJa" or faze == "padlSouper" then
+				hrajeSe = true
+				local muj = faze == "padlJa"
+				if muj then
+					predem = nil -- vybrany utok patril padlemu
+				end
+				preskocit.Visible = true -- klepnuti stridani zrychli
+				znakyTymu(z, muj, false, true)
+				naTahu(Texty.TYM.padl, if muj then Styl.CERVENA else Styl.ZELENA)
+				rict(Texty.TYM.padlKdo(jmeno(z, muj, false)), if muj then hex("FFB3A8") else Styl.ZLATA)
+				radaKaret.Visible = false
+			elseif faze == "dalsiJa" or faze == "dalsiSouper" then
+				hrajeSe = true
+				radaKaret.Visible = false
+				predstavit(z)
+				naTahu(Texty.TYM.dalsi, Styl.MODRA)
+				rict(Texty.TYM.nastupuje(jmeno(z, faze == "dalsiJa", true)), Styl.ZLATA)
+				cedule(z, faze == "dalsiJa", true)
 			elseif faze == "volno" then
 				naRade()
 			elseif faze == "vyhra" or faze == "prohra" then
@@ -588,12 +673,12 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 				end
 				if faze == "ja" then
 					naTahu(Texty.BOJ.mujUtok, Styl.MODRA)
-					rict(Texty.utokZasah(if mujDruh then mujDruh.jmeno else "?", jmenoUtoku(z.mujTyp), z.dal or 0, z.mujNasobek or 1))
+					rict(Texty.utokZasah(jmeno(z, true, false), jmenoUtoku(z.mujTyp), z.dal or 0, z.mujNasobek or 1))
 				elseif faze == "souper" then
 					naTahu(Texty.BOJ.jehoTah, Styl.CERVENA)
-					rict(Texty.utokZasah(jmenoSoupere(z), jmenoUtoku(z.jehoTyp), z.dostal or 0, z.jehoNasobek or 1), hex("FFB3A8"))
+					rict(Texty.utokZasah(jmeno(z, false, false), jmenoUtoku(z.jehoTyp), z.dostal or 0, z.jehoNasobek or 1), hex("FFB3A8"))
 				elseif faze == "vynechal" then
-					rict(`{jmenoSoupere(z)}: {Texty.UTOK_OMRACEN}`, Styl.ZLATA)
+					rict(`{jmeno(z, false, false)}: {Texty.UTOK_OMRACEN}`, Styl.ZLATA)
 				end
 			end
 		end,
@@ -653,7 +738,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		end
 	end)
 	preskocit.Activated:Connect(function()
-		if uvod then
+		if uvod or (hrajeSe and not dohrano) then
 			Zapas.pospichat()
 		elseif dohrano then
 			vysledek.dokoncit()

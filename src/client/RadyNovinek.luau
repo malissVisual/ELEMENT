@@ -16,7 +16,7 @@ local Okna = require(script.Parent.Okna)
 local RadyNovinek = {}
 
 type Stav = {
-	tvorove: { { druh: string, level: number, trenink: Trenink.Stupne? } },
+	tvorove: { { id: number, druh: string, level: number, trenink: Trenink.Stupne? } },
 	farma: { { plodina: string, zbyva: number } },
 	zahony: { any },
 	objevene: { [string]: boolean },
@@ -27,7 +27,7 @@ type Stav = {
 
 local PREDSTAVENI = 20 -- sekund na ocich, pak se rada v teto navsteve uz nevrati
 local ZKOUSKA = 60 -- po tehle dobe rada k souboji pusti ke slovu i ostatni cile
-local JISTOTA = 1.15 -- kolikrat dele ma mazlicek vydrzet nez souper, aby ho rada poslala do boje
+local JISTOTA = 0.1 -- jaky dil zivotu ma tymu po vyhre podle odhadu zbyt, aby ho rada poslala do boje (asi 88 % vyher)
 local ZACATECNIK = 3 -- do ktere etapy pribehu se veci predstavuji
 local OZDOBA_OD = 40 -- zlata: nejlevnejsi ozdoba (Shared.Dekorace)
 
@@ -52,25 +52,21 @@ function RadyNovinek.otevreno(jmeno: string): number
 	return otevrena[jmeno] or 0
 end
 
--- Vydrzi nektery mazlicek dele nez souper? Hruby odhad z vrozenych utoku, naucene utoky jen pomuzou.
+-- Vyhral by nejlepsi tym, ktery hrac muze postavit? Hruby odhad z vrozenych utoku, naucene utoky jen pomuzou.
+-- Pocita se znovu, jen kdyz se zmeni etapa nebo mazlicci.
+local otiskTymu, vysloTymu = "", false
 local function stacina(s: Stav, patro: number): boolean
-	local souper = Boj.souper(patro)
-	local jeho = Druhy.najit(souper.druh)
-	if not jeho then
-		return false
-	end
+	local casti = { tostring(patro) }
 	for _, tvor in s.tvorove do
-		local muj = Druhy.najit(tvor.druh)
-		if muj then
-			local ja = Boj.bojovnik(muj, tvor.level, nil, tvor.trenink)
-			local dam = ja.sila * math.max(1, 1.25 * Boj.nasobekElementu(muj.elementy, jeho.elementy))
-			local dostanu = souper.sila * (1 + 1.25 * Boj.nasobekElementu(jeho.elementy, muj.elementy)) / 2
-			if ja.maxZivoty * dam >= souper.maxZivoty * dostanu * JISTOTA then
-				return true
-			end
-		end
+		local t = tvor.trenink
+		table.insert(casti, `{tvor.id}.{tvor.level}.{Trenink.stupen(t, "sila")}.{Trenink.stupen(t, "zivoty")}`)
 	end
-	return false
+	local otisk = table.concat(casti, "|")
+	if otisk ~= otiskTymu then
+		local _, odhad = Boj.nejlepsiTym(s.tvorove, Boj.tymSoupere(patro))
+		otiskTymu, vysloTymu = otisk, odhad >= JISTOTA
+	end
+	return vysloTymu
 end
 
 -- Dalsi zkouska pribehu, kdyz na ni hrac nejspis ma

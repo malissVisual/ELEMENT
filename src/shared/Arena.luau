@@ -19,7 +19,7 @@ Arena.BOJOVNIK = {
 	CFrame.new(3.2, 0.37, 0) * CFrame.Angles(0, math.pi / 2, 0),
 	CFrame.new(-3.2, 0.37, 0) * CFrame.Angles(0, -math.pi / 2, 0),
 }
--- Podoby jsou ruzne velke (mlade 1,4 studu, boss skoro 5). Arena.obsadit proto kazdou posune po jeji
+-- Podoby jsou ruzne velke (mlade 1,4 studu, boss skoro 5). Arena.postavitBojovnika proto kazdou posune po jeji
 -- ose tak, aby mela nos NOS od stredu: mali stoji bliz u sebe, velci si nelezou do tela.
 Arena.NOS = 1.5
 Arena.NEJDAL = 6.3 -- dal od stredu podoba nestoji, za ni uz je kamenny stupen pro divaky
@@ -204,44 +204,42 @@ local function korunka(tvor: Model)
 	rubin.Material = Enum.Material.Neon
 end
 
--- Ukaze v arene, kdo spolu bojuje: `ja` stoji vlevo od brany, `souper` vpravo (Arena.BOJOVNIK).
--- Stare podoby se vzdy smazou. Bez bojovniku je kolbiste prazdne a vraci nil, jinak vraci model Fight
--- s modely Mine a Foe. Jen vzhled: pohyb, cisla a pruhy zivotu pridava klient (Controllers/Zapas).
-function Arena.obsadit(model: Model, ja: Podoba?, souper: Podoba?): Model?
+-- Prazdny model Fight pro novy souboj. Stary smaze. Podoby do nej stavi kazdy klient sam (Controllers/Zapas,
+-- Arena.postavitBojovnika), protoze se za souboje stridaji. Volajici nastavi atributy a teprve potom Parent.
+function Arena.kolbiste(model: Model): Model
 	local stary = model:FindFirstChild(Arena.JMENO_SOUBOJE)
 	if stary then
 		stary:Destroy()
 	end
-	if not ja or not souper then
-		return nil
-	end
 	local souboj = Instance.new("Model")
 	souboj.Name = Arena.JMENO_SOUBOJE
-	local misto = model:GetPivot()
-	for i, podoba in { ja, souper } do
-		local kde = misto * Arena.BOJOVNIK[i]
-		local tvor = StudsPets.create(podoba.druh, kde, podoba.krok, podoba.faze)
-		if tvor then
-			tvor.Name = Arena.JMENA_BOJOVNIKU[i]
-			-- Nos podoby (predek je -Z) ma byt NOS od stredu areny
-			local nos = 0
-			for _, d in tvor:GetChildren() do
-				if d:IsA("BasePart") then
-					nos = math.max(nos, -kde:PointToObjectSpace(d.Position).Z + d.Size.Z / 2)
-				end
-			end
-			local odStredu = math.abs(Arena.BOJOVNIK[i].X)
-			tvor:PivotTo(kde * CFrame.new(0, 0, math.min(Arena.NOS + nos, Arena.NEJDAL) - odStredu))
-			if podoba.boss then
-				korunka(tvor)
-			end
-			tvor.Parent = souboj
+	souboj.WorldPivot = model:GetPivot()
+	CollectionService:AddTag(souboj, Arena.STITEK_SOUBOJE)
+	return souboj
+end
+
+-- Postavi podobu jednoho bojovnika na jeho misto: i = 1 mazlicek hrace (vlevo od brany), 2 souper (vpravo)
+function Arena.postavitBojovnika(souboj: Model, i: number, podoba: Podoba): Model?
+	local kde = souboj.WorldPivot * Arena.BOJOVNIK[i]
+	local tvor = StudsPets.create(podoba.druh, kde, podoba.krok, podoba.faze)
+	if not tvor then
+		return nil
+	end
+	tvor.Name = Arena.JMENA_BOJOVNIKU[i]
+	-- Nos podoby (predek je -Z) ma byt NOS od stredu areny
+	local nos = 0
+	for _, d in tvor:GetChildren() do
+		if d:IsA("BasePart") then
+			nos = math.max(nos, -kde:PointToObjectSpace(d.Position).Z + d.Size.Z / 2)
 		end
 	end
-	souboj.WorldPivot = misto
-	CollectionService:AddTag(souboj, Arena.STITEK_SOUBOJE)
-	souboj.Parent = model
-	return souboj
+	local odStredu = math.abs(Arena.BOJOVNIK[i].X)
+	tvor:PivotTo(kde * CFrame.new(0, 0, math.min(Arena.NOS + nos, Arena.NEJDAL) - odStredu))
+	if podoba.boss then
+		korunka(tvor)
+	end
+	tvor.Parent = souboj
+	return tvor
 end
 
 return Arena

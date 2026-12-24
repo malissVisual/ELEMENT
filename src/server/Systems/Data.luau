@@ -94,6 +94,7 @@ export type DataHrace = {
 	lov: number, -- poradi posledniho lovu (Shared.Lov), ze ktereho uz hrac vejce dostal (0 = zadny)
 	lovParta: number?, -- posledni lov, za ktery hraci zaplatila posadka (Systems/Parkour); nil = jeste zadny
 	partak: number, -- id mazlicka, ktery chodi s hracem (Systems/Partak), 0 = zadny
+	tym: { number }, -- id mazlicku do areny v poradi nastupu (Systems/Souboje), nejvys Boj.TYM
 	poklad: Poklady.Poklad, -- kusy mapy a zakopana truhla (Shared.Poklady)
 	dul: number?, -- os.time posledniho vybrani dolu v jeskyni (Shared.Dul), nil = jeste neni otevreny
 	krystaly: number, -- krystaly z jeskyne na trenink mazlicku (Shared.Trenink)
@@ -217,6 +218,7 @@ local function noveData(): DataHrace
 		lov = 0,
 		poklad = Poklady.nacist(nil),
 		partak = 0,
+		tym = {},
 		skalky = {},
 		lihenStoji = true,
 		lihen = nil,
@@ -447,6 +449,19 @@ local function opravit(ulozene: any): DataHrace
 		end
 		data.dalsiId = #data.tvorove + 1
 		data.partak = if typeof(ulozene.partak) == "number" then id[ulozene.partak] or 0 else 0
+		-- Tym do areny: mazlicci dostali nova id, neplatne a dvojite kusy vypadnou. Profil bez tymu dostane nejsilnejsi.
+		local tym: { number } = {}
+		if typeof(ulozene.tym) == "table" then
+			for _, stare in ulozene.tym do
+				if typeof(stare) == "number" and id[stare] then
+					table.insert(tym, id[stare])
+				end
+			end
+		end
+		data.tym = Boj.platnyTym(tym, data.tvorove)
+		if #data.tym == 0 then
+			data.tym = Boj.nejsilnejsi(data.tvorove)
+		end
 		local ostrovu = nacistHabitaty(data, ulozene, id)
 		for n, jmeno in HNIZDA do
 			local l = ulozene[jmeno]

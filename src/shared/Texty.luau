@@ -1296,8 +1296,45 @@ Texty.BOJ = {
 	posila = "Powered up",
 	vejce = "Egg",
 }
+-- Tym do areny (client/OknoBoj, PruhSouboje)
+Texty.TYM = {
+	nejlepsi = "Best team",
+	pridej = "Add",
+	vylihni = "Hatch more",
+	snadny = "Looks good!",
+	tesny = "Close fight",
+	tezky = "Very hard",
+	padl = "Down!",
+	dalsi = "Next up!",
+	padlKdo = function(kdo: string): string
+		return `{kdo} is down!`
+	end,
+	nastupuje = function(kdo: string): string
+		return `{kdo} steps in!`
+	end,
+	mujNastup = function(zbyva: number): string
+		return if zbyva <= 0 then "Your last pet. Give it all!" else `{zbyva} more waiting behind.`
+	end,
+	jehoNastup = function(zbyva: number): string
+		return if zbyva <= 0 then "The last rival!" else `{zbyva} more behind this one.`
+	end,
+}
 -- Vysledek souboje (client/VysledekSouboje) a rada po prohre (client/RadaSouboje)
 Texty.VYSLEDEK = {
+	sam = function(kdo: string): string
+		return `{kdo} beat the whole team alone!`
+	end,
+	stoji = function(kolik: number, celkem: number): string
+		return if kolik >= celkem then `All {celkem} pets are still standing!` else `{kolik} of {celkem} pets still standing!`
+	end,
+	zbyvaTym = function(rivalu: number, procent: number): string
+		return `{rivalu} {if rivalu == 1 then "rival" else "rivals"} left · {procent}% health`
+	end,
+	doplnit = function(kdo: string): string
+		return `There is a free spot! Add your {kdo} to the team.`
+	end,
+	vylihnout = "Your team can have 3 pets. Hatch another one!",
+	lepsiTym = "Tap Best team in the Battle window!",
 	tesne = "So close!",
 	-- zbylo = zivoty mazlicka po vyhre, podil 0 az 1
 	vyhra = function(zbylo: number, podil: number): string
@@ -1545,7 +1582,7 @@ Texty.RADY = {
 	LIHNE_SE_ZAHON = "Build a farm house\nOpen Build while the egg hatches.\nfarem",
 	LIHNE = "Your egg is hatching\nAny second now! Clear some junk.\n",
 	VYLIHNI = "Your egg is ready!\nOpen Nests and press Hatch!\nmazlicku",
-	BOJUJ = "Win your first trial\nOpen Battle and pick your pet.\npatro",
+	BOJUJ = "Win your first trial\nOpen Battle and pick your team.\npatro",
 	NAKRM = "Feed your baby\nTap its habitat or open Pets.\nvyvoj",
 	SKLID = "Harvest your crops\nTap the crop above your farm.\njidlo",
 	ROSTE = "Crops are growing\nCollect your gold meanwhile.\n",
@@ -1647,7 +1684,7 @@ Texty.UKOLY_PANEL = {
 	nadpis = "Quests",
 	novy = "New quest!",
 	splneno = "Quest done!",
-	pata = "Tap a quest and arrows show the way",
+	pata = "Tap a quest to follow it",
 }
 
 -- Prisery na Farmlandu (Systems/Prisery, Controllers/Prisery)

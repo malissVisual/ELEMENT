@@ -1,11 +1,14 @@
 --!strict
--- Souboje (dny 14 az 18): tahovy souboj 1 na 1 proti pocitaci. Od 20. 12. (napad autora N6) jde
+-- Souboje (dny 14 az 18): tahovy souboj proti pocitaci. Od 24. 12. (zadani autora) jde tym az tri mazlicku
+-- proti tymu soupere, vzdy jeden na jednoho: kdo padne, toho vystrida dalsi v poradi, vitezi zustanou zivoty
+-- i stavy. Prohra je az po padu posledniho. Tym si hrac vybira v okne Battle a je v profilu (data.tym).
+-- Od 20. 12. (napad autora N6) jde
 -- o pribeh: tri kapitoly se zkouskami a strazcem ostrova, na konci kral (etapy v Shared.Boj).
 -- Cely souboj pocita server, klient jen posila, jaky utok chce.
 -- Souboj je videt v arene (zadani autora 20. 12.): na pisku stoji podoba mazlicka a proti ni souper
--- z veze (model Fight v modelu Arena, stavi Shared.Arena.obsadit). Vidi je majitel i host. Kazdy tah
--- zapise server do atributu modelu a zvysi Tah; pohyb, cisla poskozeni a pruhy zivotu z nich dela
--- klient (Controllers/Zapas), takze za snimek nic po siti neleti. Podoby zmizi, az hrac souboj zavre
+-- z pribehu (model Fight v modelu Arena). Vidi je majitel i host. Kazdy tah zapise server do atributu
+-- modelu a zvysi Tah; podoby, pohyb, cisla poskozeni a pruhy zivotu z nich dela klient (Controllers/Zapas),
+-- takze za snimek nic po siti neleti. Podoby zmizi, az hrac souboj zavre
 -- (SoubojKonec), zacne dalsi, nebo odejde. Skutecny mazlicek zustava ve svem vybehu.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -22,15 +25,19 @@ local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
 local Ukoly = require(script.Parent.Ukoly)
-local Partak = require(script.Parent.Partak)
 
 local Souboje = {}
 
 type Souboj = {
 	patro: number,
 	koruna: number, -- odveta krale: o kterou korunu se hraje (0 = bezny pribeh)
-	ja: Utoky.Bojovnik,
-	souper: Utoky.Bojovnik,
+	mujTym: { Utoky.Bojovnik },
+	jehoTym: { Utoky.Bojovnik },
+	muj: number, -- kolikaty z tymu prave bojuje
+	jeho: number,
+	ja: Utoky.Bojovnik, -- = mujTym[muj]
+	souper: Utoky.Bojovnik, -- = jehoTym[jeho]
+	tahu: number,
 	-- Naucene utoky (Config.PROTOTYP.UTOKY): co souper udela pristi tah (hrac se na zvlastni utok muze
 	-- pripravit) a za kolik jeho tahu bude zvlastni utok zase nabity
 	priste: string,
@@ -60,10 +67,28 @@ local function uklidit(hrac: Player)
 	end
 end
 
+-- Kdo je v tymech, pro klienty (Controllers/Zapas): podoba, zivoty a jmeno nad hlavou
+local function zapisTymu(tym: { Utoky.Bojovnik }, etapa: Boj.Etapa?, patro: number): string
+	local clenove: { { [string]: any } } = {}
+	for i, b in tym do
+		local krok, faze = Tvorove.krokVzhledu(b.level)
+		local hlavni = etapa ~= nil and i == #tym and etapa.strazce
+		if etapa then
+			krok *= if hlavni then (if etapa.kral then MERITKO_KRALE else MERITKO_STRAZCE) else 1 + SOUPER_ZA_PATRO * patro
+		end
+		clenove[i] = { druh = b.druh, level = b.level, max = b.maxZivoty, krok = krok, faze = faze, boss = hlavni, jmeno = if hlavni and etapa then etapa.jmeno else nil }
+	end
+	return HttpService:JSONEncode(clenove)
+end
+
 -- Stav zivotu a posledni tah do atributu modelu. Tah se zvysuje az nakonec: klient ceka na nej.
 local function zapsat(model: Model, souboj: Souboj, zprava: { [string]: any }?)
-	model:SetAttribute("ZivotyJa", souboj.ja.zivoty)
-	model:SetAttribute("ZivotySouper", souboj.souper.zivoty)
+	-- Kdo v tomhle tahu padl a uz ho vystridal dalsi, je v tahu jeste videt: zivoty patri tem, kdo bojovali
+	model:SetAttribute("ZivotyJa", (if zprava then zprava.ja or souboj.ja else souboj.ja).zivoty)
+	model:SetAttribute("ZivotySouper", (if zprava then zprava.souper or souboj.souper else souboj.souper).zivoty)
+	model:SetAttribute("KdoJa", souboj.muj)
+	model:SetAttribute("KdoSouper", souboj.jeho)
+	model:SetAttribute("Padl", if zprava then zprava.padl or "" else "")
 	if zprava then
 		model:SetAttribute("Dal", zprava.dal or 0)
 		model:SetAttribute("MujNasobek", zprava.mujNasobek or 1)
@@ -92,31 +117,16 @@ local function ukazat(hrac: Player, zaznam: Podoby)
 		return
 	end
 	local etapa = Boj.etapa(souboj.patro)
-	local boss = etapa.strazce
-	local krok, faze = Tvorove.krokVzhledu(souboj.ja.level)
-	local jehoKrok, jehoFaze = Tvorove.krokVzhledu(souboj.souper.level)
-	jehoKrok *= if etapa.kral then MERITKO_KRALE elseif boss then MERITKO_STRAZCE else 1 + SOUPER_ZA_PATRO * souboj.patro
-	local model = Arena.obsadit(
-		arena,
-		{ druh = souboj.ja.druh, krok = krok, faze = faze },
-		{ druh = souboj.souper.druh, krok = jehoKrok, faze = jehoFaze, boss = boss }
-	)
-	if not model then
-		return
-	end
+	local model = Arena.kolbiste(arena)
 	model:SetAttribute("Majitel", hrac.UserId)
 	model:SetAttribute("Patro", souboj.patro)
-	model:SetAttribute("Boss", boss)
-	model:SetAttribute("Jmeno", etapa.jmeno or "") -- strazce ma nad hlavou jmeno, zkouska druh a level
-	model:SetAttribute("DruhJa", souboj.ja.druh)
-	model:SetAttribute("LevelJa", souboj.ja.level)
-	model:SetAttribute("MaxJa", souboj.ja.maxZivoty)
-	model:SetAttribute("DruhSouper", souboj.souper.druh)
-	model:SetAttribute("LevelSouper", souboj.souper.level)
-	model:SetAttribute("MaxSouper", souboj.souper.maxZivoty)
+	model:SetAttribute("TymJa", zapisTymu(souboj.mujTym, nil, souboj.patro))
+	model:SetAttribute("TymSouper", zapisTymu(souboj.jehoTym, etapa, souboj.patro))
+	model:SetAttribute("Zacatek", souboj.tahu == 0) -- nastup jen na zacatku, ne po presunu areny
 	model:SetAttribute("Tah", 0)
 	model:SetAttribute("Konec", zaznam.konec) -- po presunu areny uz muze byt dobojovano: klient porazeneho neukaze
 	zapsat(model, souboj, nil)
+	model.Parent = arena -- az s atributy: klient podle nich hned stavi podoby
 	zaznam.model = model
 	-- Presun areny v Build smaze starou arenu i s podobami: hned je postavime v nove
 	model.Destroying:Connect(function()
@@ -135,7 +145,8 @@ end
 
 -- Co souper udela pristi tah: jeho zvlastni utok, kdyz je nabity a padne, jinak jeden ze dvou beznych
 local function vybratPristi(souboj: Souboj)
-	local zvlastni = Utoky.soupere(souboj.patro)
+	-- Zvlastni utok etapy umi jen hlavni souper, ktery nastupuje posledni
+	local zvlastni = if souboj.jeho == #souboj.jehoTym then Utoky.soupere(souboj.patro) else nil
 	if zvlastni and souboj.nabiji <= 0 and nahoda:NextNumber() < Utoky.SANCE_SOUPERE then
 		souboj.priste = zvlastni
 	else
@@ -145,47 +156,136 @@ end
 
 local function poslat(hrac: Player, souboj: Souboj, zprava: { [string]: any })
 	zprava.patro = souboj.patro
-	zprava.ja = souboj.ja
-	zprava.souper = souboj.souper
+	zprava.ja = zprava.ja or souboj.ja
+	zprava.souper = zprava.souper or souboj.souper
+	zprava.mujTym = souboj.mujTym
+	zprava.jehoTym = souboj.jehoTym
+	zprava.muj = souboj.muj
+	zprava.jeho = souboj.jeho
 	Sit.zprava("Souboj"):FireClient(hrac, zprava)
 end
 
-local function zacit(hrac: Player, idTvora: unknown)
-	local data = Tvorove.prijmout(hrac)
-	if not data or typeof(idTvora) ~= "number" or souboje[hrac] then
-		return
+-- Kdo bojoval, padl. Kdyz ma tym dalsiho, nastoupi hned; vraci false, kdyz uz zadny neni.
+-- Kolo tim konci: novy bojovnik nedostane ranu, driv nez hrac zase vybere utok.
+local function vystridat(souboj: Souboj, zprava: { [string]: any }, muj: boolean): boolean
+	local tym, kolikaty = if muj then souboj.mujTym else souboj.jehoTym, if muj then souboj.muj else souboj.jeho
+	local dalsi = tym[kolikaty + 1]
+	if not dalsi then
+		return false
 	end
-	if not Stavenist.slouzi(data.arena) then
-		return -- bez postavene areny se nebojuje (zadani autora 20. 12.), ani dokud na ni stavi stavbar
-	end
-	for _, tvor in data.tvorove do
-		if tvor.id == idTvora then
-			local druh = Druhy.najit(tvor.druh)
-			if druh then
-				local patro = dalsiPatro(data)
-				local koruna = Boj.koruna(data.patro, data.kral)
-				local souboj: Souboj = {
-					patro = patro,
-					koruna = koruna,
-					ja = Boj.bojovnik(druh, tvor.level, nil, tvor.trenink),
-					souper = Boj.souper(patro, if koruna > 0 then koruna else nil),
-					priste = "zakladni",
-					nabiji = 0,
-				}
-				if Utoky.zapnuto() then
-					souboj.ja.utoky = Utoky.doSouboje(tvor.utoky, tvor.sloty)
-					vybratPristi(souboj)
-				end
-				souboje[hrac] = souboj
-				uklidit(hrac) -- podoby z minuleho souboje, ktery hrac nezavrel
-				local zaznam: Podoby = { model = nil, souboj = souboj, konec = "" }
-				podoby[hrac] = zaznam
-				ukazat(hrac, zaznam)
-				poslat(hrac, souboj, { udalost = "zacatek", chysta = if Utoky.najit(souboj.priste) then souboj.priste else nil })
-			end
-			return
+	zprava.ja, zprava.souper = souboj.ja, souboj.souper
+	zprava.padl = if muj then "ja" else "souper"
+	if muj then
+		souboj.muj += 1
+		souboj.ja = dalsi
+	else
+		souboj.jeho += 1
+		souboj.souper = dalsi
+		souboj.nabiji = 0
+		if Utoky.zapnuto() then
+			vybratPristi(souboj)
 		end
 	end
+	return true
+end
+
+---------------------------------------------------------------------------------------------------
+-- Tym hrace
+---------------------------------------------------------------------------------------------------
+
+-- id pristiho mazlicka, kdyz jsme tym naposledy videli: kdo ma vyssi, vylihl se od te doby
+local znamyDo: { [Player]: number } = {}
+
+local function zverejnitTym(hrac: Player, data: Data.DataHrace)
+	hrac:SetAttribute("Tym", table.concat(data.tym, ","))
+end
+
+-- Prazdny tym se vyplni sam a nove vylihnuty mazlicek zaujme volne misto. Koho hrac z tymu vyndal, zustane venku.
+local function doplnitTym(hrac: Player, data: Data.DataHrace)
+	local tym = Boj.platnyTym(data.tym, data.tvorove)
+	if #tym == 0 then
+		tym = Boj.nejsilnejsi(data.tvorove)
+	else
+		local od = znamyDo[hrac] or data.dalsiId
+		for _, tvor in data.tvorove do
+			if tvor.id >= od and #tym < Boj.TYM and not table.find(tym, tvor.id) then
+				table.insert(tym, tvor.id)
+			end
+		end
+	end
+	znamyDo[hrac] = data.dalsiId
+	if table.concat(tym, ",") ~= table.concat(data.tym, ",") then
+		data.tym = tym
+		Data.zmeneno(hrac)
+	end
+	zverejnitTym(hrac, data)
+end
+
+-- Vyber z okna Battle. Neplatny seznam nic nezmeni, okno se vrati k tomu, co plati.
+local function vybratTym(hrac: Player, ids: unknown): Data.DataHrace?
+	local data = Tvorove.prijmout(hrac)
+	if not data then
+		return nil
+	end
+	local tym = Boj.platnyTym(ids, data.tvorove)
+	if #tym > 0 and table.concat(tym, ",") ~= table.concat(data.tym, ",") then
+		data.tym = tym
+		Data.zmeneno(hrac)
+	end
+	doplnitTym(hrac, data)
+	return data
+end
+
+local function zacit(hrac: Player, ids: unknown)
+	if souboje[hrac] then
+		return
+	end
+	local data = vybratTym(hrac, ids)
+	if not data or not Stavenist.slouzi(data.arena) then
+		return -- bez postavene areny se nebojuje (zadani autora 20. 12.), ani dokud na ni stavi stavbar
+	end
+	local utoky = Utoky.zapnuto()
+	local mujTym: { Utoky.Bojovnik } = {}
+	for _, id in data.tym do
+		for _, tvor in data.tvorove do
+			local druh = if tvor.id == id then Druhy.najit(tvor.druh) else nil
+			if druh then
+				local b = Boj.bojovnik(druh, tvor.level, nil, tvor.trenink) :: Utoky.Bojovnik
+				if utoky then
+					b.utoky = Utoky.doSouboje(tvor.utoky, tvor.sloty)
+				end
+				table.insert(mujTym, b)
+			end
+		end
+	end
+	if #mujTym == 0 then
+		return
+	end
+	local patro = dalsiPatro(data)
+	local koruna = Boj.koruna(data.patro, data.kral)
+	local jehoTym = Boj.tymSoupere(patro, if koruna > 0 then koruna else nil) :: any
+	local souboj: Souboj = {
+		patro = patro,
+		koruna = koruna,
+		mujTym = mujTym,
+		jehoTym = jehoTym,
+		muj = 1,
+		jeho = 1,
+		ja = mujTym[1],
+		souper = jehoTym[1],
+		tahu = 0,
+		priste = "zakladni",
+		nabiji = 0,
+	}
+	if utoky then
+		vybratPristi(souboj)
+	end
+	souboje[hrac] = souboj
+	uklidit(hrac) -- podoby z minuleho souboje, ktery hrac nezavrel
+	local zaznam: Podoby = { model = nil, souboj = souboj, konec = "" }
+	podoby[hrac] = zaznam
+	ukazat(hrac, zaznam)
+	poslat(hrac, souboj, { udalost = "zacatek", chysta = if Utoky.najit(souboj.priste) then souboj.priste else nil })
 end
 
 -- Tah do areny: atributy modelu Fight, ze kterych klient udela pohyb a cisla
@@ -195,6 +295,7 @@ local function zapsatTah(hrac: Player, souboj: Souboj, zprava: { [string]: any }
 		return
 	end
 	zaznam.konec = zprava.konec or ""
+	souboj.tahu += 1
 	ukazat(hrac, zaznam)
 	local model = zaznam.model
 	if model then
@@ -248,7 +349,6 @@ local function vyhrat(hrac: Player, data: Data.DataHrace, souboj: Souboj, zprava
 	end
 	Data.zmeneno(hrac)
 	Ukoly.pripsat(hrac, "win")
-	Partak.xp(hrac, Partak.XP.vyhra, "vyhra")
 	poslat(hrac, souboj, zprava)
 	Tvorove.obnovit(hrac)
 	zapsatTah(hrac, souboj, zprava)
@@ -256,7 +356,7 @@ end
 
 -- Jedno kolo s naucenymi utoky (Shared.Utoky): hrac, souper, nakonec horeni obou
 local function koloUtoku(hrac: Player, data: Data.DataHrace, souboj: Souboj, typ: string)
-	local ja, souper = souboj.ja, souboj.souper
+	local ja, souper = souboj.ja, souboj.souper -- kdo bojuje v tomhle kole; stridani meni jen souboj.ja a souboj.souper
 	local uroven = 1
 	local nabite = ja.utoky or {}
 	if typ ~= "zakladni" and typ ~= "element" then
@@ -286,8 +386,31 @@ local function koloUtoku(hrac: Player, data: Data.DataHrace, souboj: Souboj, typ
 	local muj = Utoky.provest(ja, souper, typ, uroven, nahoda, false)
 	local jevy: { [string]: any } = { ja = muj }
 	local zprava: { [string]: any } = { udalost = "tah", mujTyp = typ, dal = celkem(muj), mujNasobek = muj.nasobek, jevy = jevy }
-	if souper.zivoty <= 0 then
-		vyhrat(hrac, data, souboj, zprava)
+	-- Znacky nad bojovniky po konci kola a zprava pro klienty
+	local function konecKola()
+		jevy.stavJa = { hori = souboj.ja.hori, stit = souboj.ja.stit, posila = souboj.ja.posila }
+		jevy.stavSouper = { hori = souboj.souper.hori, stit = souboj.souper.stit, posila = souboj.souper.posila }
+		zprava.chysta = if Utoky.najit(souboj.priste) then souboj.priste else nil
+		poslat(hrac, souboj, zprava)
+		zapsatTah(hrac, souboj, zprava)
+	end
+	-- Padl nekdo? Nastoupi dalsi a kolo konci, bez dalsiho je konec souboje
+	local function padl(muj: boolean): boolean
+		if (if muj then ja else souper).zivoty > 0 then
+			return false
+		end
+		if not vystridat(souboj, zprava, muj) then
+			if not muj then
+				vyhrat(hrac, data, souboj, zprava)
+				return true
+			end
+			souboje[hrac] = nil
+			zprava.konec = "prohra"
+		end
+		konecKola()
+		return true
+	end
+	if padl(false) then
 		return
 	end
 
@@ -303,31 +426,19 @@ local function koloUtoku(hrac: Player, data: Data.DataHrace, souboj: Souboj, typ
 		local jehoPopis = Utoky.najit(souboj.priste)
 		souboj.nabiji = if jehoPopis then jehoPopis.ceka else math.max(0, souboj.nabiji - 1)
 		vybratPristi(souboj)
-		if ja.zivoty <= 0 then
-			souboje[hrac] = nil
-			zprava.konec = "prohra"
-			poslat(hrac, souboj, zprava)
-			zapsatTah(hrac, souboj, zprava)
+		if padl(true) then
 			return
 		end
 	end
 
 	jevy.horiSouper = Utoky.horet(souper)
-	if souper.zivoty <= 0 then
-		vyhrat(hrac, data, souboj, zprava)
+	if padl(false) then
 		return
 	end
 	jevy.horiJa = Utoky.horet(ja)
-	if ja.zivoty <= 0 then
-		souboje[hrac] = nil
-		zprava.konec = "prohra"
+	if not padl(true) then
+		konecKola()
 	end
-	-- Znacky nad bojovniky po konci kola
-	jevy.stavJa = { hori = ja.hori, stit = ja.stit, posila = ja.posila }
-	jevy.stavSouper = { hori = souper.hori, stit = souper.stit, posila = souper.posila }
-	zprava.chysta = if Utoky.najit(souboj.priste) then souboj.priste else nil
-	poslat(hrac, souboj, zprava)
-	zapsatTah(hrac, souboj, zprava)
 end
 
 local function utok(hrac: Player, typ: unknown)
@@ -351,7 +462,12 @@ local function utok(hrac: Player, typ: unknown)
 	zprava.mujNasobek = nasobek
 
 	if souboj.souper.zivoty <= 0 then
-		vyhrat(hrac, data, souboj, zprava)
+		if vystridat(souboj, zprava, false) then
+			poslat(hrac, souboj, zprava)
+			zapsatTah(hrac, souboj, zprava)
+		else
+			vyhrat(hrac, data, souboj, zprava)
+		end
 		return
 	end
 
@@ -362,7 +478,7 @@ local function utok(hrac: Player, typ: unknown)
 	zprava.dostal = dostal
 	zprava.jehoTyp = jehoTyp
 	zprava.jehoNasobek = jehoNasobek
-	if souboj.ja.zivoty <= 0 then
+	if souboj.ja.zivoty <= 0 and not vystridat(souboj, zprava, true) then
 		souboje[hrac] = nil
 		zprava.konec = "prohra"
 	end
@@ -380,7 +496,15 @@ function Souboje.start()
 	Sit.zprava("SoubojStart").OnServerEvent:Connect(zacit)
 	Sit.zprava("SoubojUtok").OnServerEvent:Connect(utok)
 	Sit.zprava("SoubojKonec").OnServerEvent:Connect(vzdat)
-	Players.PlayerRemoving:Connect(vzdat)
+	Sit.zprava("Tym").OnServerEvent:Connect(vybratTym)
+	Data.poNacteni(doplnitTym)
+	Tvorove.pridatStavitele(function(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
+		doplnitTym(ostrov.vlastnik, data)
+	end)
+	Players.PlayerRemoving:Connect(function(hrac: Player)
+		vzdat(hrac)
+		znamyDo[hrac] = nil
+	end)
 end
 
 return Souboje

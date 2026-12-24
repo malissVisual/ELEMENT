@@ -97,10 +97,6 @@ function Partak.vykopat(hrac: Player, zprava: string?): string?
 	return zprava
 end
 
--- Docasne: Souboje.luau jeste vola Partak.xp. Nic nedava (XP je jen z jidla), smaze se s tim volanim.
-Partak.XP = { vyhra = 0 }
-function Partak.xp(_hrac: Player, _zaklad: number, _duvod: string) end
-
 function Partak.start()
 	if not Config.PROTOTYP.PARTAK then
 		return

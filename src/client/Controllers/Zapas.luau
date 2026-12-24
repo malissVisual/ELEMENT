@@ -1,10 +1,11 @@
 --!strict
--- Souboj v arene je videt (zadani autora 20. 12.) a od 24. 12. je to show. Server postavi v modelu Arena
--- model Fight s podobami Mine (mazlicek hrace) a Foe (souper z pribehu) a kazdy tah zapise do jeho atributu
--- (Systems/Souboje). Tady z nich na klientovi vznika vsechno, co se hybe:
+-- Souboj v arene je videt (zadani autora 20. 12.) a od 24. 12. je to show. Server da do modelu Arena
+-- model Fight, do jeho atributu zapise oba tymy (TymJa, TymSouper) a potom kazdy tah (Systems/Souboje).
+-- Tady z nich na klientovi vznika vsechno, co je videt, i podoby Mine (mazlicek hrace) a Foe (souper):
 --   nastup           -> souper a pak mazlicek doskoci na pisek a zarve, kamera majitele je predstavi
 --   utok             -> kazdy utok ma vlastni predstaveni (client/UtokShow)
 --   zasah            -> zasazeny se otrese a bile blikne, nad nim vyleti cislo poskozeni
+--   pad v tymu       -> padly si sedne, zmizi v prachu a na jeho misto doskoci dalsi z tymu
 --   posledni uder    -> zpomali se cas a kamera jde bliz
 --   konec            -> porazeny si sedne, kolem hlavy mu krouzi hvezdicky a zamava; vitez slavi
 --   zvuky            -> hraji ve chvili, kdy se to v arene stane (Controllers/Zvuky.hrat)
@@ -63,6 +64,7 @@ type Bojovnik = {
 	model: Model,
 	zaklad: CFrame, -- kde stoji (nohy), predkem k souperi
 	strana: number, -- 1 = mazlicek hrace, -1 = souper
+	boss: boolean, -- strazce nebo kral
 	nos: number, -- jak daleko pred mistem konci telo
 	vyska: number,
 	polomer: number, -- pulka sirky
@@ -113,15 +115,22 @@ type Tah = {
 	zivotyJa: number,
 	zivotySouper: number,
 	jevy: Jevy?,
+	padl: string, -- "ja" nebo "souper", kdyz padleho vystridal dalsi z tymu
+	kdoJa: number, -- kdo z tymu bojuje po tahu
+	kdoSouper: number,
 }
+
+-- Jeden z tymu, jak ho server zapsal (Souboje.zapisTymu)
+type Clen = { druh: string, level: number, max: number, krok: number, faze: number, boss: boolean?, jmeno: string? }
 
 type Souboj = {
 	h: UtokShow.Hodiny,
 	model: Model,
 	ja: Bojovnik,
 	souper: Bojovnik,
+	tymJa: { Clen },
+	tymSouper: { Clen },
 	muj: boolean, -- souboj tohoto hrace
-	boss: boolean,
 	stred: Vector3,
 	fronta: { Tah },
 	bezi: boolean,
@@ -140,7 +149,7 @@ type Souboj = {
 local souboje: { [Model]: Souboj } = {}
 
 -- Kdo ukazuje souboj na obrazovce (client/PruhSouboje). Faze: "uvodSouper", "uvodJa", "volno", "ja",
--- "souper", "vynechal", "vyhra", "prohra".
+-- "souper", "vynechal", "padlJa", "padlSouper", "dalsiJa", "dalsiSouper", "vyhra", "prohra".
 export type Posluchac = {
 	zivoty: (muj: boolean, kolik: number, max: number) -> (),
 	stavy: (muj: boolean, stav: StavBojovnika?) -> (),
@@ -627,6 +636,7 @@ local function novyBojovnik(h: UtokShow.Hodiny, model: Model, jmeno: string, max
 		model = model,
 		zaklad = zaklad,
 		strana = strana,
+		boss = boss,
 		nos = nos,
 		vyska = vyska,
 		polomer = polomer,
@@ -766,7 +776,7 @@ local function nastoupit(s: Souboj, b: Bojovnik, nahlas: boolean): boolean
 	end
 	if not UtokShow.cekat(h, 0.22) then return false end
 	tvarit(b, "rev", 0.8)
-	if nahlas and b.strana < 0 and s.boss then
+	if nahlas and b.strana < 0 and b.boss then
 		Zvuky.hrat("boss")
 	end
 	pohyb(b, 0.1, 0.6, function(t: number): CFrame
@@ -787,7 +797,7 @@ local function nastup(s: Souboj)
 	s.zaber, s.hvezda, s.strih = "detail", s.souper, true
 	hlasit(s, "uvodSouper")
 	if not UtokShow.cekat(s.h, 0.25) or not nastoupit(s, s.souper, nahlas) then return end
-	if s.boss and not UtokShow.cekat(s.h, 0.45) then return end
+	if s.souper.boss and not UtokShow.cekat(s.h, 0.45) then return end
 	s.hvezda, s.strih = s.ja, true
 	hlasit(s, "uvodJa")
 	if not UtokShow.cekat(s.h, 0.12) or not nastoupit(s, s.ja, nahlas) then return end
@@ -826,6 +836,81 @@ local function slavit(s: Souboj, b: Bojovnik)
 			end
 		end
 	end)
+end
+
+-- Postavi podobu jednoho z tymu. i = 1 mazlicek hrace, 2 souper. nil = model se nepovedl.
+local function postavitClena(h: UtokShow.Hodiny, model: Model, clen: Clen?, i: number, muj: boolean): Bojovnik?
+	if not clen then
+		return nil
+	end
+	local podoba = Arena.postavitBojovnika(model, i, { druh = clen.druh, krok = clen.krok, faze = clen.faze, boss = clen.boss })
+	if not podoba then
+		return nil
+	end
+	local druh = Druhy.najit(clen.druh)
+	local jmeno = clen.jmeno or Texty.level(if druh then druh.jmeno else "?", clen.level)
+	local b = novyBojovnik(h, podoba, jmeno, clen.max, clen.druh, clen.boss == true, if i == 1 then 1 else -1)
+	-- Majitel ma zivoty a stavy velke v pruhu souboje, nad hlavami by mu jen prekazely
+	if muj then
+		for _, stitek in b.kotva:GetChildren() do
+			if stitek:IsA("BillboardGui") then
+				stitek.Enabled = false
+			end
+		end
+	end
+	return b
+end
+
+-- Bojovnik zmizi v oblacku prachu i se vsim, co na nem visi
+local function odklidit(b: Bojovnik)
+	if not b.skryty then
+		vypustit((b.zaklad * CFrame.new(0, b.vyska * 0.4, 0)).Position, {
+			barva = Color3.fromRGB(226, 214, 186), pocet = 10, velikost = 1,
+			rychlost = NumberRange.new(2, 5), zivot = NumberRange.new(0.3, 0.6), rozptyl = 180, tiha = -2,
+		})
+	end
+	odtocit(b)
+	b.kotva:Destroy()
+	if b.stit then
+		b.stit:Destroy()
+		b.stit = nil
+	end
+	if b.ohen then
+		b.ohen:Destroy()
+		b.ohen = nil
+	end
+	b.model:Destroy()
+end
+
+-- Padly si sedne a zmizi, vitez se zaraduje a na volne misto doskoci dalsi z tymu.
+-- Vraci false, kdyz souboj mezitim zmizel.
+local function vystridat(s: Souboj, muj: boolean, kdo: number, nahlas: boolean): boolean
+	local stary, vitez = if muj then s.ja else s.souper, if muj then s.souper else s.ja
+	ukazatStavy(s, stary, nil)
+	s.h.tempo = 1
+	s.zaber, s.hvezda = "dopad", stary
+	posadit(stary)
+	tvarit(vitez, "radost", 0.9)
+	poskocit(vitez, 0.1, 0.6)
+	hlasit(s, if muj then "padlJa" else "padlSouper")
+	if not UtokShow.cekat(s.h, 0.95) then return false end
+	local novy = postavitClena(s.h, s.model, (if muj then s.tymJa else s.tymSouper)[kdo], if muj then 1 else 2, s.muj)
+	if not novy then
+		return true -- podoba se nepostavila: souboj jde dal, zivoty dozene pruh
+	end
+	novy.skryty = true
+	odklidit(stary)
+	if muj then
+		s.ja = novy
+	else
+		s.souper = novy
+	end
+	s.zaber, s.hvezda, s.strih = "detail", novy, true
+	hlasit(s, if muj then "dalsiJa" else "dalsiSouper")
+	ukazatZivoty(s, novy, novy.max, true)
+	if not UtokShow.cekat(s.h, 0.12) or not nastoupit(s, novy, nahlas) then return false end
+	s.zaber = "siroky"
+	return UtokShow.cekat(s.h, 0.2)
 end
 
 local function dohrano(s: Souboj, konec: string, nahlas: boolean)
@@ -1033,7 +1118,9 @@ local function prehrat(s: Souboj, tah: Tah)
 	local ja, souper = s.ja, s.souper
 	local nahlas = slysim(s)
 	local jevy = tah.jevy or zeZapisu(tah)
-	local padl = tah.konec == "vyhra" and (jevy.ja.zbyva or 0) <= 0
+	-- Padl nekdo primo utokem? Pak je jeho posledni zasah zpomaleny a zblizka, i kdyz ho hned vystrida dalsi.
+	local padl = (tah.konec == "vyhra" or tah.padl == "souper") and (jevy.ja.zbyva or 0) <= 0
+	local padnu = tah.konec == "prohra" or tah.padl == "ja"
 	hlasit(s, "ja")
 	if not zahratUtok(s, ja, souper, jevy.ja, nahlas, padl) then return end
 	if not padl then
@@ -1041,7 +1128,7 @@ local function prehrat(s: Souboj, tah: Tah)
 		local jeho = jevy.souper
 		if jeho then
 			hlasit(s, "souper")
-			if not zahratUtok(s, souper, ja, jeho, nahlas, tah.konec == "prohra" and (jeho.zbyva or 0) <= 0) then return end
+			if not zahratUtok(s, souper, ja, jeho, nahlas, padnu and (jeho.zbyva or 0) <= 0) then return end
 			if not UtokShow.cekat(s.h, 0.35) then return end
 		elseif jevy.vynechal then
 			hlasit(s, "vynechal")
@@ -1055,12 +1142,20 @@ local function prehrat(s: Souboj, tah: Tah)
 		end
 		if not horet(s, souper, jevy.horiSouper, tah.zivotySouper, nahlas) or not horet(s, ja, jevy.horiJa, tah.zivotyJa, nahlas) then return end
 	end
+	-- Smrtici utok nedohraje leceni utocnika (Petal Drain), a ten bojuje dal: pruh viteze se srovna podle serveru
+	if tah.konec ~= "" or tah.padl ~= "" then
+		ukazatZivoty(s, if padnu then souper else ja, if padnu then tah.zivotySouper else tah.zivotyJa, false)
+	end
 	if tah.konec ~= "" then
 		dohrano(s, tah.konec, nahlas)
 		return
 	end
-	ukazatStavy(s, ja, jevy.stavJa)
-	ukazatStavy(s, souper, jevy.stavSouper)
+	if tah.padl ~= "" then
+		local muj = tah.padl == "ja"
+		if not vystridat(s, muj, if muj then tah.kdoJa else tah.kdoSouper, nahlas) then return end
+	end
+	ukazatStavy(s, s.ja, jevy.stavJa)
+	ukazatStavy(s, s.souper, jevy.stavSouper)
 	UtokShow.cekat(s.h, 0.1)
 end
 
@@ -1086,7 +1181,17 @@ local function precistTah(model: Model): Tah
 		konec = retezec(model:GetAttribute("Konec")),
 		zivotyJa = cislo(model:GetAttribute("ZivotyJa"), 0),
 		zivotySouper = cislo(model:GetAttribute("ZivotySouper"), 0),
+		padl = retezec(model:GetAttribute("Padl")),
+		kdoJa = cislo(model:GetAttribute("KdoJa"), 1),
+		kdoSouper = cislo(model:GetAttribute("KdoSouper"), 1),
 	}
+end
+
+local function precistTym(model: Model, atribut: string): { Clen }
+	local ok, tym = pcall(function(): any
+		return HttpService:JSONDecode(retezec(model:GetAttribute(atribut)))
+	end)
+	return if ok and typeof(tym) == "table" then tym else {}
 end
 
 local function zrusit(model: Model)
@@ -1101,64 +1206,37 @@ local function zrusit(model: Model)
 	for _, spoj in s.spojeni do
 		spoj:Disconnect()
 	end
-	-- Oba zmizi v oblacku prachu
-	for _, b in { s.ja, s.souper } do
-		if not b.skryty then
-			vypustit((b.zaklad * CFrame.new(0, b.vyska * 0.4, 0)).Position, {
-				barva = Color3.fromRGB(226, 214, 186), pocet = 10, velikost = 1,
-				rychlost = NumberRange.new(2, 5), zivot = NumberRange.new(0.3, 0.6), rozptyl = 180, tiha = -2,
-			})
-		end
-		odtocit(b)
-		b.kotva:Destroy()
-		if b.stit then
-			b.stit:Destroy()
-			b.stit = nil
-		end
-		if b.ohen then
-			b.ohen:Destroy()
-			b.ohen = nil
-		end
-	end
+	odklidit(s.ja)
+	odklidit(s.souper)
 end
 
 local function pridat(model: Instance)
 	if not model:IsA("Model") or souboje[model] or not model:IsDescendantOf(workspace) then
 		return
 	end
-	local mujModel = model:WaitForChild(Arena.JMENA_BOJOVNIKU[1], 5)
-	local jehoModel = model:WaitForChild(Arena.JMENA_BOJOVNIKU[2], 5)
-	if not mujModel or not jehoModel or not mujModel:IsA("Model") or not jehoModel:IsA("Model") then
-		return
-	end
-	if souboje[model] or not model:IsDescendantOf(workspace) then
-		return
-	end
-	local boss = model:GetAttribute("Boss") == true
-	local jmenoStrazce = retezec(model:GetAttribute("Jmeno")) -- strazce z pribehu (Shared.Boj)
-	local function jmeno(druhId: unknown, level: unknown): string
-		local druh = if typeof(druhId) == "string" then Druhy.najit(druhId) else nil
-		return Texty.level(if druh then druh.jmeno else "?", cislo(level, 1))
-	end
 	local h: UtokShow.Hodiny = { cas = 0, tempo = 1, pospech = 1, stop = 0, konec = false }
-	local ja = novyBojovnik(h, mujModel, jmeno(model:GetAttribute("DruhJa"), model:GetAttribute("LevelJa")), cislo(model:GetAttribute("MaxJa"), 1), retezec(model:GetAttribute("DruhJa")), false, 1)
-	local souper = novyBojovnik(
-		h,
-		jehoModel,
-		if jmenoStrazce ~= "" then jmenoStrazce elseif boss then Texty.BOSS else jmeno(model:GetAttribute("DruhSouper"), model:GetAttribute("LevelSouper")),
-		cislo(model:GetAttribute("MaxSouper"), 1),
-		retezec(model:GetAttribute("DruhSouper")),
-		boss,
-		-1
-	)
 	local muj = model:GetAttribute("Majitel") == hrac.UserId
+	local tymJa, tymSouper = precistTym(model, "TymJa"), precistTym(model, "TymSouper")
+	local ja = postavitClena(h, model, tymJa[cislo(model:GetAttribute("KdoJa"), 1)], 1, muj)
+	local souper = postavitClena(h, model, tymSouper[cislo(model:GetAttribute("KdoSouper"), 1)], 2, muj)
+	if not ja or not souper then
+		-- Podoby nejsou: pruh souboje se ridi primo zpravami (PruhSouboje.dohnat)
+		if ja then
+			odklidit(ja)
+		end
+		if souper then
+			odklidit(souper)
+		end
+		return
+	end
 	local s: Souboj = {
 		h = h,
 		model = model,
 		ja = ja,
 		souper = souper,
+		tymJa = tymJa,
+		tymSouper = tymSouper,
 		muj = muj,
-		boss = boss,
 		stred = model:GetPivot().Position,
 		fronta = {},
 		bezi = false,
@@ -1173,18 +1251,10 @@ local function pridat(model: Instance)
 		otres = 0,
 	}
 	souboje[model] = s
-	-- Majitel ma zivoty a stavy velke v pruhu souboje, nad hlavami by mu jen prekazely
-	if muj then
-		for _, b in { ja, souper } do
-			for _, stitek in b.kotva:GetChildren() do
-				if stitek:IsA("BillboardGui") then
-					stitek.Enabled = false
-				end
-			end
-		end
-	end
-	ukazatZivoty(s, ja, cislo(model:GetAttribute("ZivotyJa"), ja.max), true)
-	ukazatZivoty(s, souper, cislo(model:GetAttribute("ZivotySouper"), souper.max), true)
+	-- Kdo prisel po vystridani, vidi uz dalsiho z tymu: ten ma jeste vsechny zivoty
+	local padl = retezec(model:GetAttribute("Padl"))
+	ukazatZivoty(s, ja, if padl == "ja" then ja.max else cislo(model:GetAttribute("ZivotyJa"), ja.max), true)
+	ukazatZivoty(s, souper, if padl == "souper" then souper.max else cislo(model:GetAttribute("ZivotySouper"), souper.max), true)
 	table.insert(s.spojeni, model:GetAttributeChangedSignal("Tah"):Connect(function()
 		if cislo(model:GetAttribute("Tah"), 0) <= 0 then
 			return
@@ -1220,7 +1290,7 @@ local function pridat(model: Instance)
 		-- Kdo prisel az po konci (nebo se arena presunula po dobojovani), vidi rovnou viteze a sediciho porazeneho
 		posadit(if konec == "vyhra" then souper else ja)
 		slavit(s, if konec == "vyhra" then ja else souper)
-	elseif cislo(model:GetAttribute("Tah"), 0) == 0 and souper.zbyva >= souper.max and ja.zbyva >= ja.max then
+	elseif cislo(model:GetAttribute("Tah"), 0) == 0 and model:GetAttribute("Zacatek") == true then
 		-- Nastup jen na zacatku souboje, ne kdyz se podoby stavi znovu po presunu areny
 		nastup(s)
 	end

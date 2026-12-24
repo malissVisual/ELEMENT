@@ -2,6 +2,7 @@
 -- Rada po prohranem souboji (24. 12.): co by hracovi opravdu pomohlo. Drive dostal mazlicek na nejvyssi
 -- urovni radu "nakrm ho". Tady se z pravidel (Shared.Boj, Druhy, Utoky) odhadne, kolikrat dele vydrzi mazlicek
 -- nez souper, a vybere se prvni vec, ktera to zmeni:
+--   0. v tymu je volne misto nebo lepsi tym na soupere staci     -> dopln ho, vylihni dalsiho, Best team
 --   1. zivlovy utok souper odolava a jinak je mazlicek dost silny -> pouzij Strike
 --   2. dorust o uroven dve staci                                  -> nakrm ho
 --   3. doma uz je mazlicek, ktery na soupere staci                -> vezmi toho
@@ -9,6 +10,7 @@
 --   5. mazlicek nema vyhodu zivlu a novy utok to nezachrani       -> ktery zivel (a druh) vzit
 --   6. jeste muze rust a priblizi ho to                           -> nakrm ho
 --   7. jinak utok z Training Dojo, ktery pomuze nejvic, nebo silnejsi krizenec
+-- Od bodu 1 dal se pocita jen ten, kdo padl posledni, proti souperi, ktery ho porazil.
 -- Odhad (prepis do Pythonu, 24. 12., 1300 dvojic mazlicek a etapa): pomer 0,9 odpovida asi 40 % vyher,
 -- 1,0 asi 70 %, 1,1 asi 85 %. Cisla souboje se tu jen ctou, nic se neposila serveru.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,7 +26,7 @@ local RadaSouboje = {}
 export type Naucene = { id: string, uroven: number }
 export type Tvor = { id: number, druh: string, level: number, utoky: { [string]: number }?, sloty: { string }?, trenink: Trenink.Stupne? }
 export type Rada = {
-	co: "strike" | "krmit" | "rust" | "jiny" | "zivel" | "krizit" | "utok" | "znovu",
+	co: "strike" | "krmit" | "rust" | "jiny" | "zivel" | "krizit" | "utok" | "znovu" | "doplnit" | "vylihnout" | "tym",
 	druh: string, -- koho se rada tyka (portret)
 	level: number, -- krmit: cilova uroven (rust: jeste nestaci, ale priblizi ho), jiny: uroven mazlicka
 	zivly: { Druhy.Element }, -- zivly, ktere souperi ublizi nejvic
@@ -150,8 +152,10 @@ local function nejlepsiUtok(druh: Druhy.Druh, level: number, utoky: { Naucene },
 end
 
 -- ja, souper = stav ze zpravy Souboj. odolal = posledni zivlovy utok mel nevyhodu.
--- tvorove = mazlicci hrace, bojoval = id toho, ktery prave prohral (0 = nevi se).
-function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: number, odolal: boolean, tvorove: { Tvor }, bojoval: number): Rada
+-- patro = 0, kdyz ho porazil pomocnik bez zvlastniho utoku. tvorove = mazlicci hrace, tym = id tech, kteri bojovali,
+-- v poradi nastupu (posledni prave prohral), souperi = cely tym soupere.
+function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: number, odolal: boolean, tvorove: { Tvor }, tym: { number }, souperi: { Boj.Bojovnik }): Rada
+	local bojoval = tym[#tym] or 0
 	local MAX = Config.TVOROVE.MAX_LEVEL
 	local zivly: { Druhy.Element } = {}
 	local druh, jehoDruh = Druhy.najit(ja.druh), Druhy.najit(souper.druh)
@@ -180,6 +184,24 @@ function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: num
 	if odolal and ted >= STACI then
 		return rada("strike", druh.id)
 	end
+	-- Volne misto v tymu pomuze nejvic. Prvni zkouska (jediny souper) ma jit s jednim mazlickem.
+	if #tym > 0 and #tym < Boj.TYM and #souperi > 1 then
+		local volny: Tvor? = nil
+		for _, tvor in tvorove do
+			if not table.find(tym, tvor.id) and Druhy.najit(tvor.druh) and (not volny or tvor.level > volny.level) then
+				volny = tvor
+			end
+		end
+		if volny then
+			return rada("doplnit", volny.druh, volny.level)
+		elseif #souperi > #tym then
+			return rada("vylihnout", druh.id)
+		end
+	end
+	local nejlepsi, odhad = Boj.nejlepsiTym(tvorove, souperi)
+	if odhad >= 0 and table.concat(nejlepsi, ",") ~= table.concat(tym, ",") then
+		return rada("tym", druh.id)
+	end
 
 	local cil: number? = nil
 	for level = ja.level + 1, MAX do
@@ -195,7 +217,7 @@ function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: num
 	local jeho = math.max(ted, STACI)
 	for _, tvor in tvorove do
 		local d = Druhy.najit(tvor.druh)
-		if d and tvor.id ~= bojoval then
+		if d and not table.find(tym, tvor.id) then
 			local p = pomer(d, tvor.level, nauceneTvora(tvor), souper, patro, tvor.trenink)
 			if p > jeho then
 				jiny, jeho = tvor, p
@@ -235,7 +257,7 @@ function RadaSouboje.vybrat(ja: Utoky.Bojovnik, souper: Boj.Bojovnik, patro: num
 		if not mam or not d then
 			return rada(co, id)
 		elseif mam.level >= MAX then
-			return rada("jiny", id, mam.level)
+			return if table.find(tym, mam.id) then rada(co, id) else rada("jiny", id, mam.level)
 		end
 		for level = mam.level + 1, MAX do
 			if pomer(d, level, nauceneTvora(mam), souper, patro, mam.trenink) >= STACI then
