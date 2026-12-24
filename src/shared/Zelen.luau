@@ -4,6 +4,8 @@
 -- zakulacene jadro oblepene trsy listi (dole ve stinu, nahore na slunci), kamen ma lomene hrany, svetly vrsek
 -- a odlomky u paty. Vsechno se pocita ze semene, takze stejne misto vypada pokazde stejne.
 -- Dily dela volajici (poloz): on vi, jestli maji kolizi, stin a jak se jmenuji. Pouziva Svet, Krajina, Prekazky, Porost.
+-- Ker, trava a kapradi berou nakonec nepovinny podil (Kvalita.podil: 0,3 az 1, nil = 1): slabsi zarizeni dostane
+-- mene a sirsich dilu na stejnem miste. Pod Zelen.HRUBE je z nich jen par velkych kostek.
 local Zelen = {}
 
 export type Poloz = (jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3) -> ()
@@ -12,6 +14,8 @@ export type Odstiny = { stin: Color3, zaklad: Color3, svetla: Color3, slunce: Co
 local BILA, CERNA = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local A = CFrame.Angles
 local ZLATY_UHEL = math.pi * (3 - math.sqrt(5))
+
+Zelen.HRUBE = 0.7
 
 function Zelen.odstiny(tmava: Color3, svetla: Color3): Odstiny
 	return { stin = tmava:Lerp(CERNA, 0.2), zaklad = tmava, svetla = svetla, slunce = svetla:Lerp(BILA, 0.2) }
@@ -82,9 +86,16 @@ function Zelen.jehlican(poloz: Poloz, jmeno: string, m: CFrame, y: number, r: nu
 end
 
 -- Ker: vetsi a mensi lalok u zeme. s = polomer
-function Zelen.ker(poloz: Poloz, jmeno: string, m: CFrame, s: number, o: Odstiny, nahoda: Random, trsu: number)
-	Zelen.koruna(poloz, jmeno, m * CFrame.new(-s * 0.12, s * 0.7, 0), Vector3.new(s, s * 0.85, s), o, nahoda, trsu)
-	Zelen.koruna(poloz, jmeno, m * A(0, nahoda:NextNumber(0, 6), 0) * CFrame.new(s * 0.72, s * 0.42, 0), Vector3.new(s * 0.62, s * 0.5, s * 0.62), o, nahoda, 3)
+function Zelen.ker(poloz: Poloz, jmeno: string, m: CFrame, s: number, o: Odstiny, nahoda: Random, trsu: number, podil: number?)
+	local kolik = podil or 1
+	if kolik < Zelen.HRUBE then
+		poloz(jmeno, m * CFrame.new(0, s * 0.6, 0), Vector3.new(s * 1.7, s * 1.2, s * 1.7), o.zaklad)
+		poloz(jmeno, m * CFrame.new(-s * 0.12, s * 1.45, 0), Vector3.new(s * 1.1, s * 0.5, s * 1.1), o.svetla)
+		poloz(jmeno, m * A(0, nahoda:NextNumber(0, 6), 0) * CFrame.new(s * 0.95, s * 0.42, 0), Vector3.new(s * 0.9, s * 0.84, s * 0.9), o.stin)
+		return
+	end
+	Zelen.koruna(poloz, jmeno, m * CFrame.new(-s * 0.12, s * 0.7, 0), Vector3.new(s, s * 0.85, s), o, nahoda, math.floor(trsu * kolik))
+	Zelen.koruna(poloz, jmeno, m * A(0, nahoda:NextNumber(0, 6), 0) * CFrame.new(s * 0.72, s * 0.42, 0), Vector3.new(s * 0.62, s * 0.5, s * 0.62), o, nahoda, math.floor(3 * kolik))
 end
 
 -- Kamen: jadro stavi volajici (velikost v, stred m). Tady pribudou lomene hrany, svetly vrsek, trhlina a odlomky.
@@ -108,22 +119,31 @@ function Zelen.kamen(poloz: Poloz, m: CFrame, v: Vector3, barva: Color3, mech: C
 end
 
 -- Trs travy z uzkych stebel, ktera se rozklani od stredu
-function Zelen.trava(poloz: Poloz, m: CFrame, vyska: number, o: Odstiny, nahoda: Random)
+function Zelen.trava(poloz: Poloz, m: CFrame, vyska: number, o: Odstiny, nahoda: Random, podil: number?)
 	local otoceni = nahoda:NextNumber(0, 6)
-	for i = 1, 6 do
+	local stebel = math.max(3, math.floor(6 * (podil or 1)))
+	local sirsi = 6 / stebel
+	for i = 1, stebel do
 		local h = vyska * nahoda:NextNumber(0.55, 1)
-		local steblo = m * A(0, otoceni + i * 1.05, 0) * CFrame.new(0, 0, -0.45) * A(-nahoda:NextNumber(0.08, 0.38), 0, 0)
-		poloz("Leaf", steblo * CFrame.new(0, h / 2, 0), Vector3.new(0.5, h, 0.4), if i % 3 == 0 then o.slunce elseif i % 3 == 1 then o.zaklad else o.svetla)
+		local steblo = m * A(0, otoceni + i * 1.05 * sirsi, 0) * CFrame.new(0, 0, -0.45) * A(-nahoda:NextNumber(0.08, 0.38), 0, 0)
+		poloz("Leaf", steblo * CFrame.new(0, h / 2, 0), Vector3.new(0.5 * sirsi, h, 0.4), if i % 3 == 0 then o.slunce elseif i % 3 == 1 then o.zaklad else o.svetla)
 	end
 end
 
--- Kapradi: sest splyvavych listu ze dvou dilu
-function Zelen.kapradi(poloz: Poloz, m: CFrame, r: number, o: Odstiny, nahoda: Random)
+-- Kapradi: pet splyvavych listu ze dvou dilu
+function Zelen.kapradi(poloz: Poloz, m: CFrame, r: number, o: Odstiny, nahoda: Random, podil: number?)
 	local otoceni = nahoda:NextNumber(0, 6)
-	for i = 1, 5 do
-		local list = m * A(0, otoceni + i * 1.257, 0) * CFrame.new(0, 0.2, 0) * A(0.85, 0, 0)
-		poloz("Leaf", list * CFrame.new(0, 0, -r * 0.35), Vector3.new(0.6, 0.25, r * 0.75), if i % 2 == 0 then o.zaklad else o.svetla)
-		poloz("Leaf", list * CFrame.new(0, 0, -r * 0.7) * A(-0.75, 0, 0) * CFrame.new(0, 0, -r * 0.28), Vector3.new(0.45, 0.22, r * 0.6), if i % 2 == 0 then o.svetla else o.slunce)
+	local kolik = podil or 1
+	local listu = math.max(3, math.floor(5 * kolik))
+	local sirsi = 5 / listu
+	for i = 1, listu do
+		local list = m * A(0, otoceni + i * 1.257 * sirsi, 0) * CFrame.new(0, 0.2, 0) * A(0.85, 0, 0)
+		if kolik < Zelen.HRUBE then
+			poloz("Leaf", list * CFrame.new(0, 0, -r * 0.55), Vector3.new(0.6 * sirsi, 0.25, r * 1.15), if i % 2 == 0 then o.zaklad else o.svetla)
+			continue
+		end
+		poloz("Leaf", list * CFrame.new(0, 0, -r * 0.35), Vector3.new(0.6 * sirsi, 0.25, r * 0.75), if i % 2 == 0 then o.zaklad else o.svetla)
+		poloz("Leaf", list * CFrame.new(0, 0, -r * 0.7) * A(-0.75, 0, 0) * CFrame.new(0, 0, -r * 0.28), Vector3.new(0.45 * sirsi, 0.22, r * 0.6), if i % 2 == 0 then o.svetla else o.slunce)
 	end
 end
 

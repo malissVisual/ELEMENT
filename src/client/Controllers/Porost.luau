@@ -1,6 +1,8 @@
 --!strict
 -- Porost Farmlandu ve svete (pravidla Shared.Porost, stav a odmeny Systems/Porost).
--- Trsy stavi klient jen na ostrove, u ktereho hrac prave je, nejvys asi 700 malych dilu bez stinu v jedne slozce workspace.Overgrowth.
+-- Trsy stavi klient jen na ostrove, u ktereho hrac prave je, v jedne slozce workspace.Overgrowth a bez stinu.
+-- Pocet trsu je vzdy stejny, dily v nich ubiraji podle client/Kvalita: cely ostrov ma pri nejlepsi kvalite 840
+-- malych dilu, pri nejhorsi nejvys 280. Zmena kvality plati pro trsy postavene po ni.
 -- S nicim nekoliduji a mys ani paprsek je nevidi. Co jeste roste, cte z atributu nosice v obsahu ostrova.
 -- Cely ostrov vyroste po davkach (client/Davky), at se obraz pri prichodu nezasekne.
 --
@@ -20,6 +22,7 @@ local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zelen = require(ReplicatedStorage.Shared.Zelen)
 local Davky = require(script.Parent.Parent.Davky)
+local Kvalita = require(script.Parent.Parent.Kvalita)
 local Okna = require(script.Parent.Parent.Okna)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Stavba = require(script.Parent.Parent.Stavba)
@@ -64,6 +67,8 @@ local function postavit(misto: CFrame, druh: number, los: number): Model
 	m.Name = "Growth"
 	m.WorldPivot = misto * CFrame.Angles(0, los % 4 * math.pi / 2, 0)
 	local nahoda = Random.new(los)
+	local podil = Kvalita.podil()
+	local jemne = podil >= Zelen.HRUBE
 	local function poloz(_: string, cf: CFrame, velikost: Vector3, barva: Color3)
 		local p = Studs.dil(m, "Leaf", cf, velikost, barva)
 		p.CanCollide = false
@@ -73,22 +78,24 @@ local function postavit(misto: CFrame, druh: number, los: number): Model
 	end
 	local v = los % 3 * 0.25 -- mala ruznost vysky
 	if druh == 1 then
-		Zelen.trava(poloz, m.WorldPivot, 2.6 + v, TRAVY, nahoda)
+		Zelen.trava(poloz, m.WorldPivot, 2.6 + v, TRAVY, nahoda, podil)
 	elseif druh == 2 then
-		Zelen.ker(poloz, "Leaf", m.WorldPivot, 1.5 + v * 0.4, KERE, nahoda, 6)
-		for i = 1, 2 do
+		Zelen.ker(poloz, "Leaf", m.WorldPivot, 1.5 + v * 0.4, KERE, nahoda, 6, podil)
+		for i = if jemne then 1 else 2, 2 do
 			poloz("Berry", m.WorldPivot * CFrame.Angles(0, i * 2.4 + los, 0) * CFrame.new(0, 1.5 + i * 0.3, -1.35), Vector3.one * 0.45, BOBULE[los % #BOBULE + 1])
 		end
 	elseif druh == 3 then
-		Zelen.kapradi(poloz, m.WorldPivot, 1.9 + v, KAPRADINY, nahoda)
+		Zelen.kapradi(poloz, m.WorldPivot, 1.9 + v, KAPRADINY, nahoda, podil)
 	else -- parez s lianou
 		local cf = m.WorldPivot
 		poloz("Stump", cf * CFrame.new(0, 0.55 + v / 2, 0), Vector3.new(1.8, 1.1 + v, 1.8), KURA)
-		poloz("Stump", cf * CFrame.new(0, 0.45 + v / 2, 0) * CFrame.Angles(0, math.pi / 4, 0), Vector3.new(1.75, 0.9 + v, 1.75), KURA:Lerp(Color3.new(0, 0, 0), 0.15))
 		poloz("Cut", cf * CFrame.new(0, 1.15 + v, 0), Vector3.new(1.5, 0.15, 1.5), REZ_DREVA)
-		poloz("Cut", cf * CFrame.new(0, 1.2 + v, 0), Vector3.new(0.7, 0.15, 0.7), REZ_DREVA:Lerp(KURA, 0.35))
 		poloz("Vine", cf * CFrame.new(0.95, 0.65 + v / 2, 0.2), Vector3.new(0.3, 1.3 + v, 0.6), LIANA)
-		Zelen.trava(poloz, cf * CFrame.new(-1.3, 0, -0.8), 1.3, TRAVY, nahoda)
+		if jemne then
+			poloz("Stump", cf * CFrame.new(0, 0.45 + v / 2, 0) * CFrame.Angles(0, math.pi / 4, 0), Vector3.new(1.75, 0.9 + v, 1.75), KURA:Lerp(Color3.new(0, 0, 0), 0.15))
+			poloz("Cut", cf * CFrame.new(0, 1.2 + v, 0), Vector3.new(0.7, 0.15, 0.7), REZ_DREVA:Lerp(KURA, 0.35))
+			Zelen.trava(poloz, cf * CFrame.new(-1.3, 0, -0.8), 1.3, TRAVY, nahoda, podil)
+		end
 	end
 	return m
 end
