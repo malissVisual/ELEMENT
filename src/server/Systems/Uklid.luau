@@ -243,12 +243,10 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, index: number, kus: 
 	Data.zmeneno(majitel)
 	Ukoly.pripsat(kdo, if kdo == majitel then "clear" else "help")
 	local odmena = Config.ZONY.ODMENA[Prekazky.uroven(index, kus)]
-	local gem = false
 	if bedna then
 		local b = Config.ZONY.BEDNA
 		odmena += b.ZLATO + b.ZA_PARCELU * (index - 1)
-		gem = nahoda:NextNumber() < b.SANCE_GEMU
-		if gem then
+		if nahoda:NextNumber() < b.SANCE_GEMU then
 			Data.pridatGemy(kdo, 1)
 		end
 	end
@@ -264,7 +262,7 @@ local function uklidit(kdo: Player, ostrov: Ostrovy.Ostrov, index: number, kus: 
 		end
 	end
 	if bedna then
-		zprava = Texty.bednaOtevrena(odmena, gem)
+		zprava = Texty.bednaOtevrena(odmena) -- napis vidi i sousede bez jeskyne, gem ukaze jen pocitadlo
 	end
 	zprava = Partak.vykopat(kdo, zprava)
 	if zprava then

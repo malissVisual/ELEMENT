@@ -1955,3 +1955,13 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Co se nepovedlo:** návrh ve Figmě skončil na limitu bezplatného tarifu. Tři Max v jednom výběhu mají těsno.
 - **Neověřeno:** telefon, dva hráči, ovladač, odchod uprostřed boje, Reduced Motion, etapy 11 až 13 poctivým hraním, křížení a trénink s Max od začátku do konce.
 - **První další krok:** autor si zahraje sestavení 145047. Potom [[Testy#T68 Castle by the Sea (0.44.1)|T68]] kroky 14 a 15.
+
+### Gemy až s jeskyní, stále 0.44.1 · 24. 12. 15:15 (Claude)
+
+- **Přání autora:** schovat gemy, dokud hráč neotevře jeskyni.
+- **Hráč uvidí:** do otevření jen zlato a jídlo, druhé hnízdo za 500 zlata, u ostatních věcí za gemy `Open the cave`. Po otevření počítadlo naskočí a přiletí do něj vše, co nasbíral dřív.
+- **Kontrola zdroje a sestavení:** `luau_check` 279 souborů bez nálezu, sestavení 150951 má 279 shodných skriptů.
+- **Play, 1 klient na PC:** okna Nests, Decor, dojo a Captain's Board, koupě hnízda za zlato, odmítnuté podvržené zprávy, otevření jeskyně (0 → 7) a vozík (7 → 11). V konzoli žádná chyba skriptů hry.
+- **Opravené nálezy:** klepnutí na zamčenou kartu v Build nic neudělalo, teď napíše proč. Nezávislá kontrola našla nápis sousedova vozíku, gem v nápisu u bedny a radu na třetí úroveň útoku bez jeskyně.
+- **Neověřeno:** dva skuteční klienti, telefon, výsledek souboje a bedna bez jeskyně ve hře.
+- **První další krok:** autor si zahraje sestavení 150951. Potom [[Testy#T68 Castle by the Sea (0.44.1)|T68]] kroky 14 a 15.

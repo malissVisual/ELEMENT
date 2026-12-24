@@ -544,7 +544,9 @@ local function lzeZde(s: Stav, u: Umisteni): (boolean, string?)
 	if not ok then
 		return false, textDuvodu(duvod)
 	end
-	if zaGemy then
+	if zaGemy and hrac:GetAttribute("Gemy") == nil then
+		return false, Texty.OZDOBY.jeskyne
+	elseif zaGemy then
 		return gemy() >= c, if gemy() < c then Texty.OZDOBY.malo else nil
 	end
 	if zlato() < c then return false, Texty.NEJDE_ZLATO end
@@ -1166,15 +1168,18 @@ function obnovit()
 				if m.id == k.element and m.o == 0 then kolik += 1 end
 			end
 		end
+		local zaJeskyni = c ~= nil and zaGemy == true and hrac:GetAttribute("Gemy") == nil -- o gemech hrac jeste nevi
+		if zaJeskyni then c = nil end
 		local malo = c ~= nil and c > (if zaGemy then gemy() else mam)
 		KartaStavby.nastav(k, {
 			cena = c,
-			popis = if vZasobe then Texty.OZDOBY.zasoba(kolik) else Texty.VYLEPSENI_MAX,
-			znak = if not c then "Fajfka" elseif zaGemy then "Gemy" else nil,
+			popis = if vZasobe then Texty.OZDOBY.zasoba(kolik) elseif zaJeskyni then Texty.NEOBJEVENO else Texty.VYLEPSENI_MAX,
+			skryta = zaJeskyni,
+			znak = if zaJeskyni then "Zamek" elseif not c then "Fajfka" elseif zaGemy then "Gemy" else nil,
 			malo = malo,
 			vybrana = u ~= nil and u.typ == "ozdoba" and u.element == k.element,
 			muze = c ~= nil and not malo and uklizeno and (zaGemy == true or not chybiNaVejce(s, c)),
-			duvod = if not c then (if #(s.ozdoby or {}) >= Dekorace.STROP then Texty.OZDOBY.plno else Texty.OZDOBY.druhPlny)
+			duvod = if zaJeskyni then Texty.OZDOBY.jeskyne elseif not c then (if #(s.ozdoby or {}) >= Dekorace.STROP then Texty.OZDOBY.plno else Texty.OZDOBY.druhPlny)
 				elseif not uklizeno then Texty.STAVBA_KOUPIT
 				elseif malo then (if zaGemy then Texty.OZDOBY.malo else Texty.NEJDE_ZLATO)
 				else Texty.BUILD_ZLATO_NA_VEJCE,

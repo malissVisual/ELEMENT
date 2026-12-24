@@ -18,6 +18,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
+local Gemy = require(script.Parent.Gemy)
 local KartaUtoku = require(script.Parent.KartaUtoku)
 local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
@@ -512,7 +513,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		vysledek.ukazat({
 			vyhra = vyhra, patro = z.patro, ja = z.ja, souper = z.souper, jmenoSoupere = jmeno(z, false, true),
 			mujTym = z.mujTym, jehoTym = z.jehoTym, muj = z.muj, jeho = z.jeho,
-			odmena = z.odmena or 0, gemy = z.gemy or 0, vejce = z.vejce, vRuce = z.vRuce, titul = z.titul, koruna = z.koruna,
+			odmena = z.odmena or 0, gemy = Gemy.kolik(z.gemy), vejce = z.vejce, vRuce = z.vRuce, titul = z.titul, koruna = z.koruna,
 			rada = rada, dojo = stav ~= nil and stav.dojo ~= nil,
 		})
 		preskocit.Visible = vysledek.bezi()

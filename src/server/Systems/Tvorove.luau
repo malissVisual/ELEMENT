@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dul = require(ReplicatedStorage.Shared.Dul)
 local Dvur = require(ReplicatedStorage.Shared.Dvur)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Pocasi = require(ReplicatedStorage.Shared.Pocasi)
@@ -910,7 +911,7 @@ local function vyzvednout(hrac: Player)
 	obnovit(hrac)
 end
 
--- Vylepseni hradu za gemy: "hrad" prida dalsi hnizdo, "hnizdo" zrychli lihnuti ve vsech hnizdech
+-- Vylepseni hradu za gemy (bez otevrene jeskyne jen druhe hnizdo za zlato): "hrad" prida dalsi hnizdo, "hnizdo" zrychli lihnuti ve vsech hnizdech
 local function vylepsit(hrac: Player, co: unknown)
 	local data = prijmout(hrac)
 	if not data then
@@ -919,13 +920,20 @@ local function vylepsit(hrac: Player, co: unknown)
 	if co == "hrad" then
 		local cena = Config.HRAD.CENA_HNIZDA[data.hrad + 1]
 		-- S passem Druha lihen uz dalsi hnizdo nad strop nepridame
-		if not cena or Tvorove.pocetHnizd(hrac, data) >= Data.HNIZD or not Data.pridatGemy(hrac, -cena) then
+		if not cena or Tvorove.pocetHnizd(hrac, data) >= Data.HNIZD then
 			return
+		end
+		if Dul.otevreno(data.zony) then
+			if not Data.pridatGemy(hrac, -cena) then
+				return
+			end
+		elseif data.hrad > 0 or not Data.pridatZlato(hrac, -Config.HRAD.HNIZDO_ZLATO) then
+			return -- bez jeskyne jde koupit jen prvni dalsi hnizdo, a to za zlato
 		end
 		data.hrad += 1
 	elseif co == "hnizdo" then
 		local dalsi = Config.HRAD.RYCHLOST[data.hnizdo + 1]
-		if not dalsi or not Data.pridatGemy(hrac, -dalsi.gemy) then
+		if not dalsi or not Dul.otevreno(data.zony) or not Data.pridatGemy(hrac, -dalsi.gemy) then
 			return
 		end
 		data.hnizdo += 1

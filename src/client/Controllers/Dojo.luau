@@ -17,6 +17,7 @@ local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
+local Gemy = require(script.Parent.Parent.Gemy)
 local KartaUtoku = require(script.Parent.Parent.KartaUtoku)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
@@ -364,9 +365,10 @@ local function postavit()
 		kreslitCisla(id, u, tvor, druh, ma, ma > 0 and veSlotu and cena ~= nil)
 		local mam = { cislo("Zlato"), if stav then stav.jidlo else 0, cislo("Gemy") }
 		local dost = true
+		local zaJeskyni = cena ~= nil and cena.gemy > 0 and not Gemy.videt() -- treti uroven stoji gemy
 		for i, c in ceny do
 			local kolik = if cena then (if i == 1 then cena.zlato elseif i == 2 then cena.jidlo else cena.gemy) else 0
-			local videt = kolik > 0 and not chybiLevel and vymena ~= id
+			local videt = kolik > 0 and not chybiLevel and not zaJeskyni and vymena ~= id
 			c.znak.Visible, c.text.Visible = videt, videt
 			c.text.Text = Styl.sCarkami(kolik)
 			c.text.TextColor3 = if mam[i] >= kolik then Styl.KREM else Styl.CHYBI
@@ -386,6 +388,9 @@ local function postavit()
 			Styl.zapnout(koupit, false, Styl.ZELENA)
 		elseif chybiLevel then
 			koupit.napis.Text = T.odLevelu(cena.level)
+			Styl.zapnout(koupit, false, Styl.ZELENA)
+		elseif zaJeskyni then
+			koupit.napis.Text = Texty.JESKYNE_NEJDRIV
 			Styl.zapnout(koupit, false, Styl.ZELENA)
 		else
 			koupit.napis.Text = if ma == 0 then T.nauc else T.vylepsi

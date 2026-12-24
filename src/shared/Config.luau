@@ -93,6 +93,7 @@ local Config = {
 		PUL_SIRKY = 14, -- pudorys veze od jejiho stredu
 		PUL_HLOUBKY = 6,
 		CENA_HNIZDA = { 10, 30 }, -- gemy za druhe a treti hnizdo (vic lihnuti naraz)
+		HNIZDO_ZLATO = 500, -- prvni koupene hnizdo, dokud hrac nema otevrenou jeskyni a gemy nevidi
 		RYCHLOST = { -- vylepseni hnizd popořadě: cena v gemech a nasobek casu lihnuti
 			{ gemy = 5, nasobek = 0.85 },
 			{ gemy = 15, nasobek = 0.7 },

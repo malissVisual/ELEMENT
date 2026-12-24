@@ -16,6 +16,7 @@ local Lov = require(ReplicatedStorage.Shared.Lov)
 local Pravidla = require(ReplicatedStorage.Shared.Pocasi)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Gemy = require(script.Parent.Parent.Gemy)
 local Pruhy = require(script.Parent.Parent.Pruhy)
 local Styl = require(script.Parent.Parent.Styl)
 local Nalada = require(script.Parent.Nalada)
@@ -201,7 +202,7 @@ local function spustit(druh: string): () -> ()
 			tabule.AlwaysOnTop = true
 			local t = Styl.text(tabule, "Reward", 0, 0, 220, 34, 24, Styl.ZLATA)
 			t.TextStrokeColor3, t.TextStrokeTransparency = Styl.INK, 0
-			t.Text = Texty.POCASI.hvezda(z.zlato, z.gemy, z.kolik, Pravidla.HVEZD)
+			t.Text = Texty.POCASI.hvezda(z.zlato, Gemy.kolik(z.gemy), z.kolik, Pravidla.HVEZD)
 			tabule.Parent = bod
 			bod.Parent = workspace
 			e:Emit(18)

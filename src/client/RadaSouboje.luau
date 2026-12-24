@@ -20,6 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
+local Gemy = require(script.Parent.Gemy)
 
 local RadaSouboje = {}
 
@@ -131,7 +132,7 @@ local function nejlepsiUtok(druh: Druhy.Druh, level: number, utoky: { Naucene },
 			end
 		end
 		local cena = Utoky.cena(u, ma + 1)
-		if not cena or level < cena.level then
+		if not cena or level < cena.level or (cena.gemy > 0 and not Gemy.videt()) then -- treti uroven az s jeskyni
 			continue
 		end
 		-- S plnymi sloty novy utok nektery ze starych nahradi: zkusi se misto kazdeho

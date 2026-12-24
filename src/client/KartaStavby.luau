@@ -383,7 +383,7 @@ end
 function KartaStavby.nastav(k: Karta, p: Podoba)
 	k.muze = p.muze
 	k.duvod = p.duvod
-	k.t.Active = p.muze
+	-- Tlacitko zustava aktivni i zamcene: s Active = false by klepnuti nic neudelalo a hrac by se nedozvedel proc
 	if p.vybrana and not k.vybrana then
 		Styl.poskocit(k.t, 1.12)
 	end

@@ -88,6 +88,8 @@ Zapiš verzi z Output, zařízení a výsledek každého scénáře do deníku. 
 
 Od 0.28.0. Hrad stojí od začátku, vejce se líhnou v hnízdech nahoře, vylepšení se platí gemy.
 
+> Od 0.44.1 platí kroky s gemy (1, 3, 4) až po otevření jeskyně. Do té doby gemy nejsou vidět a druhé hnízdo stojí 500 zlata, viz [[#T68 Castle by the Sea (0.44.1)|T68]], část Gemy až s jeskyní.
+
 1. **Nový hráč:** hrad stojí uprostřed Farmlandu, i když je první zóna neuklizená. V Build není tlačítko na stavbu líhně. Vlevo nahoře je počet gemů 0.
 2. **První vejce:** vezmi vejce ze stojanu a dojdi k hradu z kterékoli strany. Vejce se objeví ve velkém hnízdě na věži, kameny v okraji se postupně rozsvítí, hotové svítí zlatě.
 3. **Okno Nests bez gemů** (od 20. 12., dřív Castle): vlevo jsou tři karty hnízd s obrázkem. Velká karta **Nest 1** ukazuje vejce na hnízdě z větví na kamenné římse, jméno druhu, pruh se zbývajícím časem a šedé **Hatch!**. Malé karty **Nest 2** (**Locked**, `Unlock · 10 gems`) a **Nest 3** (**Unlock Nest 2 first**, `Unlock · 30 gems`) ukazují holou římsu se zámkem v rohu. Vpravo zůstala jen karta **Faster nests** a rada ke gemům. Všechna tlačítka jsou šedá a klepnutí na ně ani na pruh kolem nich neodešle zprávu `Vylepsit`.
@@ -1077,6 +1079,17 @@ Podněty autora z hraní 0.44.0. Nahrazuje starší kroky s nápovědou uprostř
 - [ ] Tři Max v jednom výběhu: mají těsno a Bloomtailovi přečnívá ocas přes plot. Rozhodni, jestli to vadí.
 - [ ] Křížení a trénink s Max rodiči od začátku do konce (viděné jen postavené modely).
 - [ ] Ostrov plný Max na skutečném telefonu. Na PC 59 FPS, nejdelší snímek 31 ms.
+
+**Gemy až s jeskyní** (Play 24. 12., 1 hráč na PC, zkušební profil)
+
+- [x] Bez jeskyně není počítadlo gemů ani žádný text nebo ikona gemu na obrazovce.
+- [x] Nests: druhé hnízdo `Unlock 500` za zlato (1200 → 700). Třetí hnízdo a Faster nests píšou `Open the cave`, podvržená zpráva neprojde.
+- [x] Build → Decor: Statue a Glow Tree jsou zamčené siluety, klepnutí napíše `Open the cave at the end of Farmland first.`
+- [x] Dojo: třetí úroveň útoku píše `Open the cave`, podvržená zpráva neprojde. S jeskyní se koupí za 3 gemy.
+- [x] Captain's Board: dárek za 4. a 6. razítko je do té doby zlato.
+- [x] Po koupi parcely 7 počítadlo naskočí a přičte dřív nasbírané gemy (7). Vozík přidá další 4.
+- [x] Když soused vybere vozík, hráč bez jeskyně nápis o gemech nevidí (podvržená zpráva, ne druhý klient).
+- [ ] Bedna, výsledek souboje a odveta krále bez jeskyně: ve zdroji bez gemů, ve hře neviděné.
 
 **Uložení, dva hráči a telefon**
 

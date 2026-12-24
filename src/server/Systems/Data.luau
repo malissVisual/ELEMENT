@@ -787,8 +787,10 @@ local function opravit(ulozene: any): DataHrace
 end
 
 local function ukazat(hrac: Player, data: DataHrace)
+	-- Gemy hrac vidi az s otevrenou jeskyni (client/Gemy). Jdou pred zlatem: podle toho Hud po vstupu pozna,
+	-- ze gemy schovane jsou, a ne ze jeste nedorazily.
+	hrac:SetAttribute("Gemy", if Dul.otevreno(data.zony) then data.gemy else nil)
 	hrac:SetAttribute("Zlato", data.zlato)
-	hrac:SetAttribute("Gemy", data.gemy)
 	hrac:SetAttribute("Svaciny", data.svaciny)
 end
 
@@ -854,6 +856,7 @@ function Data.zmeneno(hrac: Player)
 	local profil = profily[hrac]
 	if profil then
 		profil.zmeneno = true
+		ukazat(hrac, profil.data) -- prave koupena parcela s jeskyni ukaze gemy
 	end
 end
 

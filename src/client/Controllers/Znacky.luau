@@ -15,6 +15,7 @@ local Prekazky = require(ReplicatedStorage.Shared.Prekazky)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
+local Gemy = require(script.Parent.Parent.Gemy)
 local Styl = require(script.Parent.Parent.Styl)
 
 local Znacky = {}
@@ -249,7 +250,7 @@ local function barvaLesku(dil: BasePart, z: Znacka): Color3?
 	end
 	local parcela = prekazka and prekazka.Parent
 	local stav = parcela and parcela:GetAttribute("Stav")
-	if gemPristi and z.zony and typeof(stav) == "number" and stav > 0 then
+	if gemPristi and Gemy.videt() and z.zony and typeof(stav) == "number" and stav > 0 then
 		local ostrov = z.zony:FindFirstAncestor("Ostrov_" .. tostring(hrac:GetAttribute("Ostrov")))
 		return if ostrov then GEM else nil
 	end

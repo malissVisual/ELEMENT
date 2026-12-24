@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Gemy = require(script.Parent.Gemy)
 local Styl = require(script.Parent.Styl)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
@@ -115,7 +116,7 @@ local function prizpusobit(z: Zaznam): number
 		for _, jmeno in { "Gold", "Food", "Gems" } do
 			local cip = rodic:FindFirstChild(jmeno)
 			if cip and cip:IsA("GuiObject") then
-				cip.Visible = pres
+				cip.Visible = pres and (jmeno ~= "Gems" or Gemy.videt())
 			end
 		end
 	end

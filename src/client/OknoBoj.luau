@@ -16,6 +16,7 @@ local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Trenink = require(ReplicatedStorage.Shared.Trenink)
 local CestaPribehu = require(script.Parent.Controllers.CestaPribehu)
+local Gemy = require(script.Parent.Gemy)
 local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
 local Pohyb = require(script.Parent.PohybMazlicka)
@@ -329,7 +330,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			elseif odveta then Texty.odvetaNazev(etapa.jmeno or "", koruna, Boj.KORUN)
 			else Texty.odvetaHotovoNazev(etapa.jmeno or "", Boj.KORUN)
 		pribeh.Text = if koruna == 0 then etapa.uvod
-			elseif odveta then Texty.odvetaUvod(koruna, odveta.zlato, odveta.gemy)
+			elseif odveta then Texty.odvetaUvod(koruna, odveta.zlato, Gemy.kolik(odveta.gemy))
 			else Texty.ODVETA_HOTOVO
 		ukazCestu(s.patro, korun)
 		strazceNalepka.Visible = etapa.strazce

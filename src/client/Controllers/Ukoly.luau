@@ -15,6 +15,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Pravidla = require(ReplicatedStorage.Shared.Ukoly)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Gemy = require(script.Parent.Parent.Gemy)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local Scenka = require(script.Parent.Parent.Scenka)
@@ -39,7 +40,8 @@ type Karta = { ram: Frame, scena: Frame, scenka: string, hybat: ScenyUkolu.Hybat
 
 -- Obrazek a cislo za kazdou cast odmeny
 local function ukazOdmenu(rada: Frame, o: Pravidla.Odmena, znak: number, pismo: number)
-	local klic = `{o.zlato},{o.jidlo},{o.gemy},{o.vejce}`
+	local gemy = Gemy.kolik(o.gemy)
+	local klic = `{o.zlato},{o.jidlo},{gemy},{o.vejce}`
 	if rada:GetAttribute("Odmena") == klic then
 		return
 	end
@@ -47,7 +49,7 @@ local function ukazOdmenu(rada: Frame, o: Pravidla.Odmena, znak: number, pismo: 
 	rada:ClearAllChildren()
 	Styl.rada(rada, 4)
 	local poradi = 0
-	for _, cast in { { "Zlato", o.zlato }, { "bobule", o.jidlo }, { "Gemy", o.gemy } } :: { { any } } do
+	for _, cast in { { "Zlato", o.zlato }, { "bobule", o.jidlo }, { "Gemy", gemy } } :: { { any } } do
 		if cast[2] > 0 then
 			poradi += 2
 			Styl.znak(rada, cast[1], znak, poradi)
@@ -297,6 +299,10 @@ function Ukoly.start()
 	Styl.obrys(kartaVejce, 1.8)
 	kartaVejce.Text = Text.kartaVejce
 	Styl.nastred(karta)
+	local function obrazekDarku(i: number): string
+		local o = Pravidla.darek(i, 0, Gemy.videt())
+		return if o.vejce then "Hnizdo" elseif o.gemy > 0 then "Gemy" elseif o.jidlo > 0 then "bobule" else "Zlato"
+	end
 	local dny: { { ram: Frame, obtah: UIStroke, znak: Frame, razitko: Frame, barva: Color3 } } = {}
 	for i = 1, 7 do
 		local ram = Styl.ram(karta, "Day" .. i, 14 + (i - 1) * 65, 34, 60, 50, Styl.KARTA, 12)
@@ -305,8 +311,7 @@ function Ukoly.start()
 		Styl.obrys(den, 1.8)
 		den.Text = tostring(i)
 		den.ZIndex = 3
-		local o = Pravidla.darek(i, 0)
-		local klic = if o.vejce then "Hnizdo" elseif o.gemy > 0 then "Gemy" elseif o.jidlo > 0 then "bobule" else "Zlato"
+		local klic = obrazekDarku(i)
 		local znak = Obrazky.ikona(ram, klic, UDim2.fromOffset(34, 26), 34)
 		dny[i] = { ram = ram, obtah = Styl.obtah(ram, Styl.INK, 2), znak = znak, razitko = razitko(ram, 34, 27, 38), barva = BARVY_DARKU[klic] }
 	end
@@ -440,6 +445,9 @@ function Ukoly.start()
 			return
 		end
 		for i, d in dny do
+			local klic = obrazekDarku(i) -- s otevrenou jeskyni se cast darku zmeni na gemy
+			Obrazky.nastav(d.znak, klic)
+			d.barva = BARVY_DARKU[klic]
 			local dnesni = i == z.razitko and z.darek
 			local ma = i <= z.razitko and not dnesni
 			d.ram.BackgroundColor3 = if dnesni then d.barva elseif ma then Styl.ZELENA:Lerp(Styl.INK, 0.35) else Styl.KARTA:Lerp(d.barva, 0.3)
@@ -447,7 +455,7 @@ function Ukoly.start()
 			d.obtah.Color = if i == z.razitko then Styl.ZLATA else Styl.INK
 			d.obtah.Thickness = if i == z.razitko then 3 else 2
 		end
-		ukazOdmenu(darekRada, Pravidla.darek(z.razitko, z.prijem), 28, 20)
+		ukazOdmenu(darekRada, Pravidla.darek(z.razitko, z.prijem, Gemy.videt()), 28, 20)
 		darek.napis.Text = if z.darek then Text.vzit else Text.hotovo
 		Styl.zapnout(darek, z.darek, Styl.ZELENA)
 		bedna.nastavit(z.truhla, Pravidla.truhlaJde(z), not dopad)
@@ -537,7 +545,7 @@ function Ukoly.start()
 			if druh then
 				rict(Texty.ukolyVejce(druh.jmeno))
 			else
-				Styl.vyletet(panel, prvek.Position.X.Offset, prvek.Position.Y.Offset - 30, `+{Styl.sCarkami(math.max(o.zlato, o.jidlo, o.gemy))}`, Styl.ZLATA)
+				Styl.vyletet(panel, prvek.Position.X.Offset, prvek.Position.Y.Offset - 30, `+{Styl.sCarkami(math.max(o.zlato, o.jidlo, Gemy.kolik(o.gemy)))}`, Styl.ZLATA)
 			end
 		end
 	end)

@@ -13,6 +13,7 @@ local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Gemy = require(script.Parent.Parent.Gemy)
 local HudLista = require(script.Parent.Parent.HudLista)
 local HudMena = require(script.Parent.Parent.HudMena)
 local HudRada = require(script.Parent.Parent.HudRada)
@@ -438,13 +439,25 @@ local function postavitZlato(gui: Frame)
 	ozdobit("Zlato", Styl.AKCENT.Obchod, 4)
 	ozdobit("Jidlo", Styl.AKCENT.Farma, 3)
 	ozdobit("Gemy", Styl.AKCENT.Pristav, 3)
+	local gemyKarta = gui:FindFirstChild("Gemy") :: Frame?
+	if gemyKarta then
+		gemyKarta.Visible = Gemy.videt()
+	end
 	local function obnovit()
 		-- Nez server nacte profil, atributy nejsou: desticka by jinak od nuly "vydelala" cele jmeni
 		if hrac:GetAttribute("Zlato") ~= nil then
 			mince.nastavit(zlato())
 		end
-		if hrac:GetAttribute("Gemy") ~= nil then
+		-- Gemy az s otevrenou jeskyni. Tehdy desticka naskoci a co hrac nasbiral driv, do ni prileti.
+		if gemyKarta and Gemy.videt() then
+			if not gemyKarta.Visible then
+				gemyKarta.Visible = true
+				Styl.poskocit(gemyKarta, 1.6)
+			end
 			gemy.nastavit(mamGemu())
+		elseif gemyKarta and hrac:GetAttribute("Zlato") ~= nil then
+			gemyKarta.Visible = false
+			gemy.nastavit(0)
 		end
 	end
 	hrac:GetAttributeChangedSignal("Zlato"):Connect(obnovit)
@@ -695,6 +708,7 @@ local function postavitMenu(gui: Frame)
 			return if stav then stav.hnizdo or 0 else 0
 		end,
 		gemy = mamGemu,
+		zlato = zlato,
 		vybratMisto = vybratDomov,
 		obchod = otevriJine("Obchod"),
 	})

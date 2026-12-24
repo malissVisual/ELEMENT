@@ -1,6 +1,6 @@
 # Stav
 
-**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Sestavení k hraní: `builds/zivot/LocalTest-145047.rbxl`. Rozcestník: [[INDEX]].
+**24. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** Sestavení k hraní: `builds/zivot/LocalTest-150951.rbxl`. Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.
@@ -18,7 +18,7 @@
 - **XP jen z jídla, 4 hody na úroveň s pevnou cenou:** hráč má vědět, kolik hází. Cena hodu roste s úrovní (5, 20, 45… jídla), aby tempo růstu zůstalo skoro stejné.
 - **Mazlíček u hráče a tým do arény jsou dvě věci:** první pomáhá na mapě, druhý bojuje po jednom. Tím neplatí staré „bez týmů 3 na 3“ ve [[Hra]].
 - **Max je obr, ale zůstává ve svém výběhu:** velikosti jsou jen v `StudsPets.KROK`. Kamera krmení a souboje se výšce přizpůsobí.
-- **Jeskyně je příjem drahokamů** na konci Farmlandu.
+- **Jeskyně je příjem drahokamů** na konci Farmlandu. Dokud není otevřená, hráč gemy nikde nevidí a druhé hnízdo stojí 500 zlata. Server gemy zatím potichu připisuje a při otevření je ukáže najednou (`client/Gemy`, atribut `Gemy` je do té doby prázdný).
 - **Svačina není jídlo:** kupuje se ve stánku u mola.
 - **Úkoly vlevo nemíchat s denními:** hráč má vidět, co může získat.
 - **Drobnější vzhled z menších kostek:** výstupky Robloxu mají pevnou velikost.
@@ -35,4 +35,4 @@
 - Na malém telefonu jsou některé štítky a texty malé. Chybí zvuky moře, louky a jeskyně.
 
 ## Další krok
-Autor si zahraje sestavení 145047 a odpoví, jestli gemy úplně schovat, dokud není otevřená jeskyně (druhé hnízdo by do té doby bylo za zlato). Potom [[Testy]] T68 kroky 14 a 15: dva hráči a telefon.
+Autor si zahraje sestavení 150951. Potom [[Testy]] T68 kroky 14 a 15: dva hráči a telefon.

@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Dul = require(ReplicatedStorage.Shared.Dul)
 local Model = require(ReplicatedStorage.Shared.Dojo)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
@@ -97,6 +98,9 @@ local function uceni(hrac: Player, idTvora: unknown, idUtoku: unknown, vymenit: 
 	if uroven == 0 or veSlotu then
 		local cena = Utoky.cena(utok, uroven + 1)
 		if not cena or tvor.level < cena.level or data.zlato < cena.zlato or data.jidlo < cena.jidlo or data.gemy < cena.gemy then
+			return
+		end
+		if cena.gemy > 0 and not Dul.otevreno(data.zony) then
 			return
 		end
 		if not Data.pridatZlato(hrac, -cena.zlato) then

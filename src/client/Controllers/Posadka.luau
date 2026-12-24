@@ -12,6 +12,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Gemy = require(script.Parent.Parent.Gemy)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Pruhy = require(script.Parent.Parent.Pruhy)
 local Styl = require(script.Parent.Parent.Styl)
@@ -121,7 +122,7 @@ function Posadka.start()
 		end
 		ohnostroj(z.clenu)
 		if z.zlato then
-			ukazat(Texty.POSADKA.clen(z.kdo, z.clenu), Texty.POSADKA.odmena(z.zlato, z.gemy or 0), "Pristav", nil)
+			ukazat(Texty.POSADKA.clen(z.kdo, z.clenu), Texty.POSADKA.odmena(z.zlato, Gemy.kolik(z.gemy)), "Pristav", nil)
 		end
 	end)
 end

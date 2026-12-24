@@ -376,8 +376,8 @@ local Texty = {
 	end,
 	BEDNA = "Buried crate",
 	BEDNA_NALEZENA = "You found a buried crate!",
-	bednaOtevrena = function(zlato: number, gem: boolean): string
-		return `Crate!  +{zlato} gold{if gem then "  +1 gem" else ""}`
+	bednaOtevrena = function(zlato: number): string
+		return `Crate!  +{zlato} gold`
 	end,
 	-- Slepici dvorek s prvnim vejcem (Systems/Start, Controllers/Slepice)
 	HROMADKA = "Dirt pile",
@@ -726,7 +726,10 @@ local Texty = {
 	cenaGemy = function(gemy: number): string
 		return gemu(gemy)
 	end,
-	GEMY_RADA = "Gems are rare. Win trials, beat guardians and hatch new species.",
+	-- Dokud je jeskyne zavrena, o gemech se nemluvi (client/Gemy)
+	JESKYNE_NEJDRIV = "Open the cave",
+	JESKYNE_RADA = "Open the cave at the end of Farmland. It makes your nests faster!",
+	GEMY_RADA = "Your mine digs gems. Win trials and hatch new species for more.",
 	balicekGemu = function(gemy: number, robux: number): string
 		return `+{gemu(gemy)}\n{robux} Robux`
 	end,
@@ -1105,7 +1108,7 @@ function Texty.odvetaHotovoNazev(jmeno: string, celkem: number): string
 	return `{jmeno} · {celkem}/{celkem} crowns`
 end
 function Texty.odvetaUvod(koruna: number, zlato: number, gemy: number): string
-	return `The King is back and stronger. Win crown {koruna}: {zlato} gold and {gemy} gems!`
+	return `The King is back and stronger. Win crown {koruna}: {zlato} gold{if gemy > 0 then ` and {gemy} gems` else ""}!`
 end
 Texty.ODVETA_HOTOVO = "You wear every crown! The Ember King still loves a duel."
 function Texty.korunaZiskana(koruna: number, celkem: number): string
@@ -1218,7 +1221,7 @@ Texty.POKLADY = {
 		return `X marks the spot on {ostrov}! Dig there.`
 	end,
 	odmena = function(zlato: number, gemy: number): string
-		return `+{zlato} gold  +{gemy} gems`
+		return `+{zlato} gold{if gemy > 0 then `  +{gemy} gems` else ""}`
 	end,
 	vejce = function(jmeno: string): string
 		return `{jmeno} egg! It is in your nest.`
@@ -1353,6 +1356,7 @@ Texty.VYSLEDEK = {
 		return `{jmeno} egg: carry it to the tower!`
 	end,
 	vejceNahrada = "No room for an egg: bonus gems!",
+	vejceNikam = "No room for an egg this time.",
 	dalsi = "Next up",
 	koruny = function(kolik: number, z: number): string
 		return `Crowns {kolik}/{z}`
@@ -1524,6 +1528,7 @@ Texty.OZDOBY = {
 	plno = "Your island has all the decor it can hold. Store or move one.",
 	druhPlny = "You have enough of these. Hold one on your island to move it.",
 	malo = "Not enough gems.",
+	jeskyne = "Open the cave at the end of Farmland first.",
 	zaGemy = function(jmeno: string, gemy: number): string
 		return `{jmeno} · {gemy} {if gemy == 1 then "gem" else "gems"}`
 	end,
@@ -1716,7 +1721,7 @@ Texty.PRISERY = {
 -- Crystal Mine v jeskyni na konci Farmlandu (Shared.Dul, Shared.Hora)
 Texty.DUL = {
 	jmeno = "Crystal Mine",
-	zavreno = "Gem mine! Buy this plot of land to open.",
+	zavreno = "Something shines inside! Buy this plot of land to open.",
 	vybrat = "Collect",
 	hotovo = function(davek: number, zasoba: number): string
 		return if davek >= zasoba then "Cart is full!" else `Ready: {davek}/{zasoba}`

@@ -81,13 +81,14 @@ function Ukoly.truhla(prijem: number): Odmena
 	return { zlato = zlato(prijem, 20, 300), jidlo = 100, gemy = 2 }
 end
 
--- Darek za razitko: 7. den je vejce nahodneho druhu Uncommon nebo lepsiho
-function Ukoly.darek(razitko: number, prijem: number): Odmena
+-- Darek za razitko: 7. den je vejce nahodneho druhu Uncommon nebo lepsiho.
+-- gemy = ma hrac otevrenou jeskyni? Bez ni je i za 4. a 6. razitko zlato.
+function Ukoly.darek(razitko: number, prijem: number, gemy: boolean): Odmena
 	if razitko >= 7 then
 		return { zlato = 0, jidlo = 0, gemy = 0, vejce = true }
-	elseif razitko == 4 or razitko == 6 then
+	elseif gemy and (razitko == 4 or razitko == 6) then
 		return { zlato = 0, jidlo = 0, gemy = razitko // 2 - 1 }
-	elseif razitko % 2 == 0 then
+	elseif razitko == 2 then
 		return { zlato = 0, jidlo = 60, gemy = 0 }
 	end
 	return { zlato = zlato(prijem, 5 * razitko, 50 * razitko), jidlo = 0, gemy = 0 }

@@ -10,6 +10,7 @@ local Hora = require(ReplicatedStorage.Shared.Hora)
 local Pravidla = require(ReplicatedStorage.Shared.Dul)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Gemy = require(script.Parent.Parent.Gemy)
 local Styl = require(script.Parent.Parent.Styl)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -190,7 +191,9 @@ function Dul.start()
 			if z.majitel == hrac.UserId then
 				Zvuky.hrat("zlato", 1)
 			end
-			gemy(z)
+			if Gemy.videt() then -- soused bez jeskyne o gemech jeste nevi
+				gemy(z)
+			end
 		end
 	end)
 

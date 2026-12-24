@@ -30,6 +30,7 @@ local Chovna = require(ReplicatedStorage.Shared.Chovna)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Dekorace = require(ReplicatedStorage.Shared.Dekorace)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Dul = require(ReplicatedStorage.Shared.Dul)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Prekazky = require(ReplicatedStorage.Shared.Prekazky)
 local Ruiny = require(ReplicatedStorage.Shared.Ruiny)
@@ -442,6 +443,9 @@ local function postavit(hrac: Player, typ: unknown, zivel: unknown, o: unknown, 
 		local id = zivel :: string
 		local cena, gemy = Dekorace.cena(data.ozdoby, id)
 		if not cena or (not gemy and cena > 0 and chybiNaVejce(data, cena)) then
+			return
+		end
+		if gemy and not Dul.otevreno(data.zony) then
 			return
 		end
 		if cena > 0 and not (if gemy then Data.pridatGemy(hrac, -cena) else Data.pridatZlato(hrac, -cena)) then

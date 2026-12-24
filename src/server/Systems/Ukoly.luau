@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Dul = require(ReplicatedStorage.Shared.Dul)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Nastenka = require(ReplicatedStorage.Shared.Nastenka)
 local Pravidla = require(ReplicatedStorage.Shared.Ukoly)
@@ -234,7 +235,7 @@ local function vzit(hrac: Player, co: unknown, index: unknown)
 		if not z.darek then
 			return
 		end
-		odmena = Pravidla.darek(z.razitko, z.prijem)
+		odmena = Pravidla.darek(z.razitko, z.prijem, Dul.otevreno(data.zony))
 		if odmena.vejce then
 			local moznosti: { string } = {}
 			for _, id in Druhy.PORADI do

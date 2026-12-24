@@ -1,7 +1,8 @@
 --!strict
 -- Okno Nests podle navrhu z Figmy (24. 12.): vrsek veze s trema hnizdy vedle sebe pod oblohou, kde pluji
 -- mraky. Vejce se kyvou, poslednich deset sekund se klepou a hotove poskakuje a zari. Dole je rychlost
--- hnizd za gemy a balicky gemu za Robuxy (balicek bez id se neukaze, misto nich je rada, kde gemy brat).
+-- hnizd za gemy (az s otevrenou jeskyni, client/Gemy) a balicky
+-- gemu za Robuxy (balicek bez id se neukaze, misto nich je rada, kde gemy brat).
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +13,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Hrad = require(ReplicatedStorage.Shared.Hrad)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Gemy = require(script.Parent.Gemy)
 local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
 local Scenka = require(script.Parent.Scenka)
@@ -26,6 +28,7 @@ export type Sluzby = {
 	koupenoHnizd: () -> number,
 	rychlost: () -> number, -- uroven rychlosti hnizd
 	gemy: () -> number,
+	zlato: () -> number,
 	vybratMisto: (hnizdo: number) -> (),
 	obchod: () -> (),
 }
@@ -63,7 +66,8 @@ type Karta = {
 function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	local okno = Okna.nove("Hrad", "Nests", "Hrad", Texty.HRAD, 176)
 	local panel, prst = okno.panel, okno.prst
-	local gemy = Styl.cip(panel, "Gems", 574, 10, 120, 40, Styl.VNITREK, "Gemy", 19)
+	local gemy = Styl.cip(panel, "Gems", 446, 10, 120, 40, Styl.VNITREK, "Gemy", 19)
+	local zlato = Styl.cip(panel, "Gold", 574, 10, 120, 40, Styl.VNITREK, "Zlato", 19)
 
 	local obloha = Styl.ram(panel, "TowerTop", 14, 56, W, H, nil, 16)
 	obloha.BackgroundTransparency = 0
@@ -206,13 +210,11 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 			balicku += 1
 		end
 	end
-	if balicku == 0 then
-		Obrazky.ikona(dlazdiceGemu, "Gemy", UDim2.fromOffset(26, 25), 40)
-		local rada = Styl.text(vpravo, "Tip", 74, 8, 220, 60, 16, nil, Enum.TextXAlignment.Left)
-		rada.TextWrapped = true
-		rada.Text = Texty.GEMY_RADA
-	else
-		dlazdiceGemu.Visible = false
+	local radaZnak = Obrazky.ikona(dlazdiceGemu, "Gemy", UDim2.fromOffset(26, 25), 40)
+	local rada = Styl.text(vpravo, "Tip", 74, 8, 220, 60, 16, nil, Enum.TextXAlignment.Left)
+	rada.TextWrapped = true
+	local tlacitkaBalicku: { TextButton } = {}
+	if balicku > 0 then
 		local sirka = (302 - 16 - (balicku - 1) * 6) / balicku
 		local poradi = 0
 		for _, balicek in Config.GEMY.BALICKY do
@@ -221,6 +223,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 			end
 			local b = Styl.tlacitko(vpravo, "Pack" .. balicek.gemy, 8 + poradi * (sirka + 6), 10, sirka, 56, Styl.VYLEPSENI, 16)
 			poradi += 1
+			table.insert(tlacitkaBalicku, b.t)
 			b.napis.Text = "..."
 			Styl.zapnout(b, false, Styl.VYLEPSENI)
 			task.spawn(function()
@@ -241,8 +244,17 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		if not okno.jeOtevrene() then
 			return
 		end
-		local mam = sluzby.gemy()
+		local mam, jeskyne = sluzby.gemy(), Gemy.videt()
 		gemy.Text = Styl.sCarkami(mam)
+		zlato.Text = Styl.sCarkami(sluzby.zlato())
+		-- Bez otevrene jeskyne se o gemech nemluvi: druhe hnizdo je za zlato a zbytek rekne, kam jit
+		local prodej = jeskyne and balicku > 0
+		dlazdiceGemu.Visible, rada.Visible = not prodej, not prodej
+		rada.Text = if jeskyne then Texty.GEMY_RADA else Texty.JESKYNE_RADA
+		Obrazky.nastav(radaZnak, if jeskyne then "Gemy" else "Zamek")
+		for _, t in tlacitkaBalicku do
+			t.Visible = prodej
+		end
 		local hnizd = sluzby.pocetHnizd()
 		for n, k in karty do
 			local v = sluzby.vejce(n)
@@ -283,12 +295,20 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 				k.akce.napis.Text = Texty.VYLIHNOUT
 				Styl.zapnout(k.akce, true, Styl.ZELENA)
 			elseif zamceno then
-				local cena = Config.HRAD.CENA_HNIZDA[sluzby.koupenoHnizd() + n - hnizd]
+				local kolikate = sluzby.koupenoHnizd() + n - hnizd
+				local cena: number? = Config.HRAD.CENA_HNIZDA[kolikate]
+				local zaJeskyni = cena ~= nil and not jeskyne and kolikate > 1
 				local dalsi = n == hnizd + 1
+				local penez = mam
+				if cena and not jeskyne then
+					cena, penez = Config.HRAD.HNIZDO_ZLATO, sluzby.zlato()
+				end
+				znak.Visible = not zaJeskyni
+				Obrazky.nastav(znak, if jeskyne then "Gemy" else "Zlato")
 				k.rezim = "odemknout"
 				k.jmeno.Text = if dalsi then Texty.hnizdoCislo(n) else Texty.hnizdoNejdriv(n - 1)
-				k.akce.napis.Text = if cena then `{Texty.HNIZDO_ODEMKNOUT}  {cena}` else Texty.HNIZDO_ZAMCENE
-				Styl.zapnout(k.akce, dalsi and cena ~= nil and mam >= cena, Styl.ZELENA)
+				k.akce.napis.Text = if zaJeskyni then Texty.JESKYNE_NEJDRIV elseif cena then `{Texty.HNIZDO_ODEMKNOUT}  {cena}` else Texty.HNIZDO_ZAMCENE
+				Styl.zapnout(k.akce, dalsi and not zaJeskyni and cena ~= nil and penez >= cena, Styl.ZELENA)
 			else
 				k.rezim = "obchod"
 				k.jmeno.Text = Texty.HNIZDO_PRAZDNE
@@ -307,9 +327,9 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		videnaRychlost = uroven
 		local ted, dalsi = Config.HRAD.RYCHLOST[uroven], Config.HRAD.RYCHLOST[uroven + 1]
 		procenta.Text = Texty.hnizdaRychleji(math.floor((1 / (if ted then ted.nasobek else 1)) * 10 + 0.5) / 10)
-		zrychlit.napis.Text = if dalsi then `{Texty.VYLEPSIT}  {dalsi.gemy}` else Texty.VYLEPSENI_MAX;
-		(zrychlit.znak :: Frame).Visible = dalsi ~= nil
-		Styl.zapnout(zrychlit, dalsi ~= nil and mam >= dalsi.gemy, Styl.ZELENA)
+		zrychlit.napis.Text = if dalsi and not jeskyne then Texty.JESKYNE_NEJDRIV elseif dalsi then `{Texty.VYLEPSIT}  {dalsi.gemy}` else Texty.VYLEPSENI_MAX;
+		(zrychlit.znak :: Frame).Visible = dalsi ~= nil and jeskyne
+		Styl.zapnout(zrychlit, dalsi ~= nil and jeskyne and mam >= dalsi.gemy, Styl.ZELENA)
 	end
 
 	okno.poZmene(function(otevrene: boolean)

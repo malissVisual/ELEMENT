@@ -12,6 +12,7 @@ local Boj = require(ReplicatedStorage.Shared.Boj)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
+local Gemy = require(script.Parent.Gemy)
 local Obrazky = require(script.Parent.Obrazky)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local RadaSouboje = require(script.Parent.RadaSouboje)
@@ -442,7 +443,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		if k.vyhra then
 			titul.Text = k.titul or Texty.VYHRA
 			info.Text = if k.vejce then (if k.vRuce then T.vejceNese(k.vejce) else T.vejce(k.vejce))
-				elseif k.titul and Boj.etapa(k.patro).strazce then T.vejceNahrada -- plna hnizda i naruc, server dal gemy navic
+				elseif k.titul and Boj.etapa(k.patro).strazce then (if Gemy.videt() then T.vejceNahrada else T.vejceNikam) -- plna hnizda i naruc, server dal gemy navic
 				elseif k.koruna then Texty.korunaZiskana(k.koruna, Boj.KORUN)
 				elseif #k.mujTym > 1 and k.muj == 1 and #k.jehoTym > 1 and k.ja.zivoty < k.ja.maxZivoty then T.sam((Druhy.najit(k.ja.druh) :: Druhy.Druh).jmeno)
 				elseif #k.mujTym > 1 and k.muj > 1 then T.stoji(#k.mujTym - k.muj + 1, #k.mujTym)
