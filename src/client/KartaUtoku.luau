@@ -28,9 +28,6 @@ export type Karta = {
 KartaUtoku.W, KartaUtoku.H = 184, 106 -- karta v souboji
 KartaUtoku.MALA_W, KartaUtoku.MALA_H = 128, 82 -- karta v doju
 
-local ZAKLADNI = Color3.fromHex("3F74B8")
-local OBECNA = Color3.fromHex("8A5CB8")
-
 function KartaUtoku.jmeno(id: string?): string
 	local u = if id then Utoky.najit(id) else nil
 	return if u then u.jmeno elseif id == "element" then Texty.UTOK_ELEMENT else Texty.UTOK_ZAKLADNI
@@ -45,7 +42,7 @@ end
 function KartaUtoku.barva(id: string, druh: Druhy.Druh): Color3
 	local u = Utoky.najit(id)
 	local zivel: Druhy.Element? = if u then u.zivel elseif id == "element" then druh.elementy[1] else nil
-	return if zivel then Druhy.BARVY_ELEMENTU[zivel]:Lerp(Color3.new(0, 0, 0), 0.34) elseif u then OBECNA else ZAKLADNI
+	return if zivel then Styl.KARTA:Lerp(Druhy.BARVY_ELEMENTU[zivel], 0.28) else Styl.KARTA -- zivel jen naznaci, jinak ho rekne obrazek
 end
 
 -- mala = karta do mrizky v doju

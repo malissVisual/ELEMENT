@@ -409,14 +409,13 @@ function PocasiSveta.start()
 	plocha.Parent = hrac:WaitForChild("PlayerGui")
 	-- Prvnich 7 s velky pruh s vysvetlenim (hlaska), potom maly stitek s odpoctem, kdyz je nahore misto
 	local ram = Styl.ram(plocha, "Pill", 0, 0, 230, 32, Styl.PANEL, 12)
-	local okraj = Styl.obtah(ram, Styl.ZLATA, 2)
+	Styl.obtah(ram, Styl.INK, 2)
 	local pruh = Pruhy.novy(plocha, ram, 10)
 	local nadpis = Styl.text(ram, "Title", 10, 4, 210, 24, 19)
 	local popis = Styl.text(ram, "Info", 10, 36, 340, 24, 18)
 
 	local function kreslit(druh: string, zbyva: number, velky: boolean)
 		local text = Texty.POCASI[druh]
-		okraj.Color = VZHLED[druh].barva
 		ram.Size = if velky then UDim2.fromOffset(360, 66) else UDim2.fromOffset(230, 32)
 		nadpis.Size = UDim2.fromOffset(if velky then 340 else 210, if velky then 32 else 24)
 		nadpis.TextColor3 = VZHLED[druh].barva

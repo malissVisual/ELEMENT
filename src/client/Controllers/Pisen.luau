@@ -19,10 +19,6 @@ local Pisen = {}
 
 local hrac = Players.LocalPlayer
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
-local MODRA = Color3.fromRGB(23, 57, 80)
-local KORAL = Color3.fromRGB(237, 101, 75)
-local KERAMIKA = Color3.fromRGB(246, 232, 198)
-local MED = Color3.fromRGB(57, 142, 137)
 
 -- Zvuky z knihovny Roblox (Pro Sound Effects). Hlas 1 = vedouci, 2 = druhy hrac, 3 = vodni kolo, 0 = spatna deska.
 local HLASY: { [number]: { zvuk: string, hlasitost: number } } = {
@@ -96,10 +92,10 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 	otevrit.AnchorPoint = Vector2.new(1, 0)
 	otevrit.Position = UDim2.new(1, -16, 0, 70)
 	otevrit.Size = UDim2.fromOffset(150, 36)
-	otevrit.BackgroundColor3 = MODRA
+	otevrit.BackgroundColor3 = Styl.PANEL
 	otevrit.FontFace = FONT
 	otevrit.TextSize = 17
-	otevrit.TextColor3 = KERAMIKA
+	otevrit.TextColor3 = Styl.KREM
 	otevrit.Visible = false
 	otevrit.Parent = plochaHudu
 	zaoblit(otevrit, 12)
@@ -113,7 +109,7 @@ local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = rodic
-	local doma = Styl.tlacitko(gui, "Sails", 0, 0, 58, 58, MED, 18, "Plachty", 38)
+	local doma = Styl.tlacitko(gui, "Sails", 0, 0, 58, 58, Styl.PANEL, 18, "Plachty", 38)
 	doma.t.AnchorPoint = Vector2.new(1, 0)
 	doma.t.Visible = false
 	local mera = Instance.new("UIScale")
@@ -173,7 +169,7 @@ function Pisen.start()
 	akce.AnchorPoint = Vector2.new(0.5, 1)
 	akce.Position = UDim2.new(0.5, 0, 1, -104)
 	akce.Size = UDim2.fromOffset(330, 50)
-	akce.BackgroundColor3 = KORAL
+	akce.BackgroundColor3 = Styl.ZELENA
 	akce.FontFace = FONT
 	akce.TextSize = 21
 	akce.TextColor3 = Color3.new(1, 1, 1)
@@ -187,7 +183,7 @@ function Pisen.start()
 	ostrovy.AnchorPoint = Vector2.new(0, 1)
 	ostrovy.Position = UDim2.new(0.5, 173, 1, -104)
 	ostrovy.Size = UDim2.fromOffset(142, 50)
-	ostrovy.BackgroundColor3 = MED
+	ostrovy.BackgroundColor3 = Styl.MODRA
 	ostrovy.FontFace = FONT
 	ostrovy.TextSize = 21
 	ostrovy.TextColor3 = Color3.new(1, 1, 1)

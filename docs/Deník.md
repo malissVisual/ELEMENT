@@ -1883,3 +1883,13 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - První dva běhy hlásily po jednom FAIL. V obou případech šlo o chybu testu (kamera bez kreslení nejde za hráčem, prut se počítal až po novém nahození), hra se neměnila.
 - **Neověřeno:** Studio v 07:32 pořád nekreslilo, vzhled rybaření tedy nikdo neviděl. Herní kód je stejný jako v sestavení 061323.
 - **První další krok:** T63 kroky 1, 2 a 4 na obrazovce, potom tratě robotem.
+
+### 24. 12. 2026 08:54 · Claude · 0.41.0 Easy on the Eyes
+
+- **Podnět autora:** v UI se špatně vyzná a bolí ho z něj oči.
+- **Hráč uvidí:** jednu tmavou barvu tlačítek a oken, zelenou jen u toho, co teď může udělat, zlatou u vybraného a nového. Za otevřeným oknem svět ztmavne a klepnutí vedle okno zavře. Farma má karty Plant a Upgrades a ukazuje jen nejbližší zamčenou plodinu. Zlato za minutu je pod zlatem, úroveň mazlíčka v tmavém štítku, drobné texty jsou větší.
+- **Ověřeno v Play, 1 klient na PC, na snímcích:** hlavní obrazovka doma i v přístavu, Build, Shop, Farm (obě karty, zasazení Berries), Pets, Battle, Passes, Nests, Breed, úkoly, What's new, Islands, Dojo, Sails. V konzoli žádná chyba skriptů hry.
+- **Simulovaný iPhone 16:** hlavní obrazovka, Shop, Farm, Pets, Battle a Nests. Klepnutí vedle okna vlevo nefungovalo, protože ho bral joystick. Opraveno a v Play potvrzeno.
+- **Robot, dva klienti:** návštěvy 21 kontrol PASS (sestavení 084609). Tratě Blackwake, Lagoon a Kraken `failures=0` a část se dvěma hráči PASS (084953). Noční selhání tedy způsobilo Studio bez obrazu.
+- **Neověřeno:** skutečný telefon, samotný souboj s novými barvami karet útoků, zkouška s člověkem.
+- **První další krok:** autor si zahraje a řekne, které okno je pořád nepřehledné.

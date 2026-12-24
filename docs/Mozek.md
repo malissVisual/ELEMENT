@@ -31,6 +31,8 @@ aliases: [Start, Dokončení hry]
 
 ## Teď
 
+**24. 12. 2026 · 0.41.0 Easy on the Eyes (Claude)** · Autor: v UI se špatně vyzná a bolí ho z něj oči. Nové: jedna tmavá barva tlačítek a oken (`client/Styl.luau`), zelená znamená „teď můžeš“ a zlatá „vybráno“, svět za oknem ztmavne, okno Farm má karty Plant a Upgrades. **Nové prvky UI stav jen z barev ve `Styl`, žádné další barvy tlačítek.** Stav a důkazy: [[Deník]] 24. 12. 08:54, scénář [[Testy]] T64. **První další krok:** ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl` a řekne, které okno je pořád nepřehledné. Potom odložená grafika světa (méně křiklavá tráva, jemnější ikony) a T63 kroky 1 až 4 na obrazovce.
+
 **24. 12. 2026 · 0.40.0 Gone Fishing (Claude, noční smyčka, kolo 6)** · Navazuje na odstavec níže. Nové: rybaření v přístavu a na domácím molu, nové tempo hry (ostrovy, farmy, růst mazlíčků, pozdní soupeři). **Vzhled rybaření ještě nikdo neviděl**, monitor počítače spal a Studio nekreslilo. Stav a důkazy: [[Deník]] 24. 12. 06:15, scénář [[Testy]] T63, čísla [[Tempo a souboje]]. **První další krok:** T63 kroky 1 až 4 na obrazovce, potom ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl`.
 
 **24. 12. 2026 · 0.39.0 First Steps (Claude, noční smyčka, kolo 5)** · Navazuje na odstavec níže. Nové: tlačítka se odemykají postupně, zlatá stopa k dalšímu kroku, rady i po první výhře, strop světel. Opravené: zlato posádky dvakrát přes jiný server, odplutí vsedě, obrácené šipky. Stav a důkazy: [[Deník]] 24. 12. 05:50, scénář [[Testy]] T62. **První další krok:** kolo 6 (rybaření, tempo hry), potom ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl`.

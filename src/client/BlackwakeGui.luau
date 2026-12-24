@@ -5,6 +5,8 @@ local Course = require(ReplicatedStorage.Shared.Blackwake)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Text = require(ReplicatedStorage.Shared.Texty).BLACKWAKE
+local Okna = require(script.Parent.Okna)
+local Styl = require(script.Parent.Styl)
 
 local Gui = {}
 local rgb, v = Color3.fromRGB, Vector3.new
@@ -114,7 +116,7 @@ function Gui.new(parent: Instance)
 	hud.ResetOnSpawn = false
 	hud.DisplayOrder = -1
 	hud.Parent = parent
-	local panel = rect(hud, "Run", navy, UDim2.new(0.5, 0, 0, 68), UDim2.fromOffset(370, 56), 14)
+	local panel = rect(hud, "Run", Styl.PANEL, UDim2.new(0.5, 0, 0, 68), UDim2.fromOffset(370, 56), 14)
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Visible = false
 	local rim = outline(panel, gold, 2)
@@ -145,7 +147,8 @@ function Gui.new(parent: Instance)
 	-- mode: hide, lobby, open, closed (pred behem) | run, hold, full, chase | win, again, over, check
 	-- info = odpocet lovu nebo cas behu, sail = vyhra prinesla i novou plachtu
 	local function update(mode: string, step: number, c: Course.Course, info: string, sail: boolean)
-		panel.Visible = mode ~= "hide"
+		local waiting = mode == "lobby" or mode == "open" or mode == "closed"
+		panel.Visible = mode ~= "hide" and not (waiting and Okna.jeOtevrene()) -- odpocet pod oknem jen prekazi
 		if mode == "hide" then return end
 		local pads = c.pads
 		local count = #pads - 1
@@ -159,9 +162,8 @@ function Gui.new(parent: Instance)
 		local title = Text.courses[c.id].title
 		local chase, done = mode == "chase", mode == "win" or mode == "again"
 		local progress = mode == "run" or mode == "hold"
-		local waiting = mode == "lobby" or mode == "open" or mode == "closed"
-		panel.BackgroundColor3 = if chase then rust else navy
-		rim.Color = if chase then cream elseif done then cyan elseif waiting then rarity.barva else gold
+		panel.BackgroundColor3 = if chase then rust else Styl.PANEL
+		rim.Color = if chase then cream elseif done then cyan elseif mode == "open" then rarity.barva elseif waiting then Styl.INK else gold
 		status.TextColor3 = if done then cyan else cream
 		second.TextColor3 = if waiting then rarity.barva:Lerp(cream, 0.35) else gold
 		local walking = pads[step + 1] and pads[step + 1].kind == "Plank" or pads[step] and pads[step].kind == "Plank"
@@ -175,7 +177,7 @@ function Gui.new(parent: Instance)
 			elseif step > 1 then string.format("%s    %d / %d", if walking then Text.walk else title, step-1, count)
 			else Text.rule
 		second.Text = if mode == "win" then (if sail then Text.winSail(info) else Text.winEgg(info)) elseif mode == "again" then Text.againInfo
-			elseif waiting then `{title}  •  {Text.egg(rarity.jmeno, egg)}` else ""
+			elseif mode == "open" then `{title}  •  {Text.egg(rarity.jmeno, egg)}` elseif waiting then Text.egg(rarity.jmeno, egg) else ""
 		second.Visible = done or waiting
 		clock.Visible = progress and step > 1
 		clock.Text = info
