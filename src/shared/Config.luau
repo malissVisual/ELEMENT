@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.44.0",
+	VERZE = "0.44.1",
 
 	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
 	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
@@ -41,7 +41,6 @@ local Config = {
 
 	TVOROVE = {
 		MAX_LEVEL = 10,
-		JIDLA_NA_KRMENI = 20, -- kolik jidla (a XP) da jedno nakrmeni
 		MAX_HODIN_OFFLINE = 8, -- dele nez tolik hodin se vydelek nehromadi
 		-- Faze rustu (zadani autora 20. 12.): od ktere urovne je mazlicek mlade, junior a dospely.
 		-- Fazi pocita Druhy.faze z urovne, do profilu se neuklada. Krizit se smi az od junioru.

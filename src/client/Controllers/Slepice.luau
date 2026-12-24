@@ -1,7 +1,8 @@
 --!strict
 -- Slepice a kohout na dvorku s prvnim vejcem (zadani autora 24. 12.: "budou ho hlidat slepice a kohout, kterym musis
--- utect"). Zobou kolem hromadek. Jakmile hrac vejce vykope, kohout zakokrha a cele hejno ho honi. Ve dvore u veze
--- (Shared.Dvur) je hrac v bezpeci a hejno zustane za vchodem. Tri klovnuti = slepice si vejce vezmou zpatky (zprava
+-- utect"). Zobou kolem hromadek. Jakmile hrac vejce vykope, kohout zakokrha a cele hejno ho honi. Jakmile
+-- hrac vbehne do dvora u veze (Shared.Dvur), hejno to vzda a jde domu; znovu se rozbehne, jen kdyz se hrac s vejcem
+-- vrati k dvorku. Tri klovnuti = slepice si vejce vezmou zpatky (zprava
 -- Slepice), po kazdem neuspechu jsou o neco pomalejsi. Jen na klientovi majitele, nic nekoliduje.
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -50,7 +51,7 @@ local povrch = CFrame.identity
 local startHotov: boolean? = nil
 local pokus = 0
 local honi: { od: number, klovnuti: number, dalsi: number, vypad: number }? = nil
-local bezpecne = false
+local vzdaly = false -- hrac s timhle vejcem uz dobehl do dvora
 local vraceno: number? = nil -- kdy hejno vejce vzalo; z rukou zmizi az s odpovedi serveru
 local nahoda = Random.new()
 
@@ -194,18 +195,6 @@ local function mujOstrov(): Model?
 	return if model and model:IsA("Model") then model else nil
 end
 
--- Kam ma ptak bezet, aby hrace dostal. Do vyznaceneho dvora nesmi: kdyz je v nem hrac, ceka u nejblizsi hrany.
-local function honCil(p: Ptak, ja: Vector3): Vector3
-	local cil = ja * VODOROVNE
-	if Dvur.bezpeci(ja) then
-		-- Pred vraty veze (za vnitrni hranou dvora) se ceka jako ve dvore
-		local uHrany = Dvur.venku(Vector3.new(math.max(cil.X, Dvur.X1), 0, math.clamp(cil.Z, Dvur.Z0, Dvur.Z1)), 3 + p.faze % 3)
-		local podel = (p.faze % 5) * 1.6 - 3.2
-		return uHrany + (if uHrany.X > Dvur.X0 then Vector3.new(0, 0, podel) else Vector3.new(podel, 0, 0))
-	end
-	return cil
-end
-
 local function klovnout(p: Ptak, h: { od: number, klovnuti: number, dalsi: number, vypad: number }, ted: number)
 	h.klovnuti += 1
 	h.dalsi = ted + PAUZA
@@ -249,11 +238,13 @@ local function krok(dt: number)
 	if vraceno and (not nese or ted - vraceno > 2) then
 		vraceno = nil
 	end
+	if vzdaly and (not nese or ((ja - dvorek) * VODOROVNE).Magnitude < Stavby.DVOREK.polomer + 4) then
+		vzdaly = false
+	end
 	local h = honi
-	if nese and dosah and not h and not vBezpeci and not vraceno then
+	if nese and dosah and not vzdaly and not h and not vBezpeci and not vraceno then
 		h = { od = ted, klovnuti = 0, dalsi = 0, vypad = ted + 3 }
 		honi = h
-		bezpecne = false
 		local kohout = ptaci[1]
 		napsat(svet(kohout.kde + Vector3.new(0, 7, 0)), Texty.KOHOUT, rgb(255, 110, 90), 1.8)
 		task.delay(0.8, napsat, koren.Position + Vector3.new(0, 5, 0), Texty.kohoutUtec(KLOVNUTI), Sceny.ZLATA, 2.6)
@@ -261,12 +252,11 @@ local function krok(dt: number)
 	elseif h and (not nese or not dosah) then
 		honi, h = nil, nil
 	end
-	if h and vBezpeci and not bezpecne then
-		bezpecne = true
-		napsat(koren.Position + Vector3.new(0, 5, 0), Texty.SLEPICE_BEZPECI, rgb(140, 240, 130), 1.6)
+	if h and vBezpeci then
+		honi, h = nil, nil
+		vzdaly = true
+		napsat(koren.Position + Vector3.new(0, 5, 0), Texty.SLEPICE_BEZPECI, rgb(140, 240, 130), 2)
 		Zvuky.hrat("vylepseni")
-	elseif h and not vBezpeci then
-		bezpecne = false
 	end
 	if cedule then
 		cedule.Enabled = h == nil and not nese
@@ -278,7 +268,7 @@ local function krok(dt: number)
 		local rychlost = 0
 		local cil = p.cil
 		if h and bezi then
-			cil = honCil(p, ja)
+			cil = ja * VODOROVNE
 			rychlost = RYCHLOST * pomaleji * (1 - (i % 3) * 0.05)
 			if p.kohout and ted > h.vypad then
 				rychlost = VYPAD * pomaleji
@@ -289,7 +279,7 @@ local function krok(dt: number)
 			if p.cekat > 0 then
 				rychlost = 0
 			end
-			if not vBezpeci and ted > h.dalsi and p.cekat <= 0 and ((ja - p.kde) * VODOROVNE).Magnitude < DOSAH and math.abs(ja.Y - 3) < 5 then
+			if ted > h.dalsi and p.cekat <= 0 and ((ja - p.kde) * VODOROVNE).Magnitude < DOSAH and math.abs(ja.Y - 3) < 5 then
 				klovnout(p, h, ted)
 				if not honi then
 					return

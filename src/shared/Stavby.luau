@@ -359,6 +359,65 @@ function Stavby.lze(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknow
 	return true, nil
 end
 
+-- Smi hrac stavbu polozit (nebo presunout) na tohle misto? Jako `lze`, navic musi zustat uzky pruchod k sousedum:
+-- steny, ploty a sut ruin presahuji pudorys a stavba natlacena na hranu do nich vypadala zarazena (autor 24. 12.).
+-- Dalsi duvod je "tesne". Ozdoby smi stat u stavby, stojici stavby a jejich rust se nemeni (na ty je `lze`).
+Stavby.PRUCHOD = 1
+Stavby.PRUCHOD_RUINA = 2
+function Stavby.lzePolozit(r: Rozlozeni, typ: string, o: unknown, x: unknown, z: unknown, vynechatTyp: string?, vynechat: number?, uroven: number?, strana: number?, otoceni: number?): (boolean, string?)
+	local ok, duvod = Stavby.lze(r, typ, o, x, z, vynechatTyp, vynechat, uroven, strana, otoceni)
+	if not ok or typ == "ozdoba" or typeof(x) ~= "number" or typeof(z) ~= "number" then
+		return ok, duvod
+	end
+	local s = strana or Stavby.strana(typ, uroven)
+	local tesne, naMiste = false, false
+	local function soused(m: { o: number, x: number, z: number }, b: number, pruchod: number, jaSam: boolean)
+		if m.o ~= o then
+			return
+		elseif jaSam then
+			naMiste = m.x == x and m.z == z -- jen se otaci, kde uz stoji
+		elseif prekryv(x, z, s, m.x, m.z, b + 2 * pruchod) then
+			tesne = true
+		end
+	end
+	for _, h in r.habitaty do
+		soused(h, Stavby.stranaHabitatu(h), Stavby.PRUCHOD, vynechatTyp == "habitat" and vynechat == h.id)
+	end
+	for i, m in r.zahony do
+		soused(m, Stavby.ZAHON, Stavby.PRUCHOD, vynechatTyp == "zahon" and vynechat == i)
+	end
+	for druhy, m in { arena = r.arena, chovna = r.chovna, dojo = Stavby.dojo(r) } :: { [string]: Misto } do
+		soused(m, Stavby.strana(druhy), Stavby.PRUCHOD, vynechatTyp == druhy)
+	end
+	for typRuiny, m in r.ruiny or {} do
+		soused(m, Stavby.strana(typRuiny), Stavby.PRUCHOD_RUINA, false)
+	end
+	if tesne and not naMiste then
+		return false, "tesne"
+	end
+	return true, nil
+end
+
+-- Kdyz stavbe na miste x, z prekazi jina stavba nebo ruina, vrati nejblizsi misto do MAGNET studu, kam polozit jde.
+-- Jinak vrati puvodni misto (nahled v Build pak zustane cerveny a cedule napise proc).
+local MAGNET = 3
+function Stavby.prichytit(r: Rozlozeni, typ: string, o: number, x: number, z: number, vynechatTyp: string?, vynechat: number?, uroven: number?, otoceni: number?): (number, number)
+	local ok, duvod = Stavby.lzePolozit(r, typ, o, x, z, vynechatTyp, vynechat, uroven, nil, otoceni)
+	if ok or not (duvod == "tesne" or duvod == "obsazeno" or duvod == "ruina") then
+		return x, z
+	end
+	local nx, nz, nejbliz = x, z, math.huge
+	for dx = -MAGNET, MAGNET do
+		for dz = -MAGNET, MAGNET do
+			local d = dx * dx + dz * dz
+			if d < nejbliz and Stavby.lzePolozit(r, typ, o, x + dx, z + dz, vynechatTyp, vynechat, uroven, nil, otoceni) then
+				nx, nz, nejbliz = x + dx, z + dz, d
+			end
+		end
+	end
+	return nx, nz
+end
+
 -- Arena a chovna maji dvere (bez otoceni na strane k -Z, viz Stavby.smerDveri) a pred nimi vyzvu.
 -- Zustane u dveri volno, kdyz stavba `typ` stane na miste o, x, z s otocenim `otoceni`?
 -- 1. Nova stavba (jakakoli) nesmi stat ve ctverci PRED_DVERMI pred dvermi areny nebo chovny, ktera uz stoji.

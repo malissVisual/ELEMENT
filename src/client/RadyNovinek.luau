@@ -34,6 +34,7 @@ local OZDOBA_OD = 40 -- zlata: nejlevnejsi ozdoba (Shared.Dekorace)
 local Rady = Texty.RADY
 local hrac = Players.LocalPlayer
 local videna: { [string]: number } = {} -- text rady -> kolik sekund ji hrac videl
+local ozdobaNabidnuta = false
 local otevrena: { [string]: number } = {} -- okno -> kolikrat ho hrac otevrel
 
 Okna.poZmene(function(jmeno: string?)
@@ -116,8 +117,8 @@ local function nekdoBlizko(): boolean
 	return false
 end
 
--- Hrac prave ceka a neni pokrocily: ukaze mu jednu vec, kterou jeste nezkusil. Kazdou jen jednou.
-function RadyNovinek.predstavit(s: Stav, zlato: number): (string?, string?)
+-- Hrac prave ceka, neni pokrocily a nekdo prisel bliz: ukaze mu, jak pozdravit. Jen jednou.
+function RadyNovinek.predstavit(s: Stav): (string?, string?)
 	if s.patro > ZACATECNIK then
 		return nil, nil
 	end
@@ -128,21 +129,41 @@ function RadyNovinek.predstavit(s: Stav, zlato: number): (string?, string?)
 	if proto.POZDRAVY and Odemceni.ma("Pozdravy") and nova(Rady.POZDRAVY) and nekdoBlizko() then
 		return Rady.POZDRAVY, "Mavani"
 	end
+	return nil, nil
+end
+
+-- Dalsi ukoly v panelu vlevo (client/HudRada), hrac si z nich muze vybrat. Zmizi, kdyz je splni nebo prestanou
+-- platit. Denni ukoly mezi ne nepatri (autor 24. 12.). moreVolne = nekde na skalkach ceka vejce a je pro nej hnizdo.
+function RadyNovinek.dalsi(s: Stav, zlato: number, moreVolne: boolean): { { text: string, obrazek: string } }
+	local seznam: { { text: string, obrazek: string } } = {}
+	local function pridat(text: string?, obrazek: string?)
+		if text and obrazek then
+			table.insert(seznam, { text = text, obrazek = obrazek })
+		end
+	end
+	local proto = Config.PROTOTYP
 	local nejvyssi = 0
 	for _, tvor in s.tvorove do
 		nejvyssi = math.max(nejvyssi, tvor.level)
 	end
-	if proto.PARTAK and nejvyssi >= 2 and hrac:GetAttribute("PartakId") == nil and nova(Rady.PARTAK) then
-		return Rady.PARTAK, "Sbirka"
+	if proto.PARTAK and nejvyssi >= 2 and hrac:GetAttribute("PartakId") == nil then
+		pridat(Rady.PARTAK, "Sbirka")
 	end
-	if proto.UKOLY and Odemceni.ma("Ukoly") and RadyNovinek.otevreno("Ukoly") == 0 and nova(Rady.UKOLY) then
-		return Rady.UKOLY, "Fajfka"
+	if moreVolne and nejvyssi >= Druhy.LEVEL_KRIZENI then
+		pridat(Rady.SKALKY, "Hnizdo")
+	end
+	if s.patro > 0 and (hrac:GetAttribute("Melodii") or 0) == 0 then
+		pridat(Rady.PRISTAV, "Pristav")
 	end
 	local ozdoby = s.ozdoby
-	if proto.OZDOBY and s.patro > 0 and ozdoby and #ozdoby == 0 and zlato >= OZDOBA_OD and nova(Rady.OZDOBY) then
-		return Rady.OZDOBY, "Build"
+	if proto.OZDOBY and s.patro > 0 and ozdoby and #ozdoby == 0 and (ozdobaNabidnuta or zlato >= OZDOBA_OD) then
+		ozdobaNabidnuta = true -- ukol pri utraceni zlata zase nezmizi
+		pridat(Rady.OZDOBY, "Build")
 	end
-	return nil, nil
+	if s.patro > 0 then
+		pridat(RadyNovinek.dlouhyCil(s))
+	end
+	return seznam
 end
 
 -- Vsichni mazlicci jsou dospeli a nic jineho neceka: dlouhy cil, at rada nikdy nezmizi bez nahrady

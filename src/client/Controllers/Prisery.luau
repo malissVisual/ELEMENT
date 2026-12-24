@@ -9,10 +9,12 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Pravidla = require(ReplicatedStorage.Shared.Prisery)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Klavesy = require(script.Parent.Parent.Klavesy)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local Sceny = require(script.Parent.Parent.Sceny)
@@ -20,6 +22,7 @@ local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
 local Efekty = require(script.Parent.Efekty)
 local Naradi = require(script.Parent.Naradi)
+local Partak = require(script.Parent.Partak)
 local Zvuky = require(script.Parent.Zvuky)
 
 local Prisery = {}
@@ -46,7 +49,7 @@ type Prisera = {
 local hrac = Players.LocalPlayer
 local prisery: { [BasePart]: Prisera } = {}
 local posledniSek = 0
-local srdce = Pravidla.RAN
+local ran = 0 -- kolik ran hrac prave ma; srdci je podle partaka (Pravidla.srdci)
 local nahoda = Random.new()
 
 ---------------------------------------------------------------------------------------------------
@@ -311,7 +314,7 @@ local function sekat(jenBlizko: boolean): boolean
 	return true
 end
 
-type Panel = { gui: ScreenGui, tlacitko: TextButton, srdce: { Frame }, rana: Frame }
+type Panel = { gui: ScreenGui, tlacitko: TextButton, rana: Frame, rada: Frame?, srdci: number, srdce: { Frame } }
 
 local function postavitPanel(): Panel
 	local gui = Instance.new("ScreenGui")
@@ -342,6 +345,7 @@ local function postavitPanel(): Panel
 	Styl.plastika(t, 84, 7)
 	Styl.obtah(t, Styl.INK, 2.5)
 	Obrazky.ikona(t, "Souboj", UDim2.fromOffset(42, 32), 46)
+	Klavesy.stitek(t, "F", UDim2.fromOffset(4, 4))
 	local popis = Instance.new("TextLabel")
 	popis.BackgroundTransparency = 1
 	popis.Position = UDim2.fromOffset(0, 55)
@@ -353,27 +357,37 @@ local function postavitPanel(): Panel
 	popis.ZIndex = 3
 	Styl.obrys(popis, 2)
 	popis.Parent = t
-	-- Srdce lezi v kostce nad tlacitkem, za ztracenym zustane tmavy dulek
-	local sirka = Pravidla.RAN * 34 + 10
-	local rada = Styl.ram(gui, "Hearts", 0, 0, sirka, 42, Styl.PANEL, 12)
-	rada.AnchorPoint = Vector2.new(0.5, 1)
-	rada.Position = UDim2.new(1, -70, 1, -224) -- stred nad stredem tlacitka
-	Styl.vystupky(rada, Styl.AKCENT.Souboj, sirka, 3)
-	Styl.plastika(rada, 42, 5)
-	Styl.obtah(rada, Styl.INK, 2)
-	local seznam = {}
-	for i = 1, Pravidla.RAN do
-		local x = 5 + (i - 1) * 34
-		Styl.ram(rada, "Slot", x + 3, 5, 28, 28, Styl.INK, 8)
-		table.insert(seznam, Obrazky.ikona(rada, "Krizeni", UDim2.fromOffset(x + 17, 19), 28))
-	end
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	return { gui = gui, tlacitko = t, srdce = seznam, rana = rana }
+	return { gui = gui, tlacitko = t, rana = rana, rada = nil, srdci = 0, srdce = {} }
 end
 
+-- Srdce lezi v kostce nad tlacitkem, za ztracenym zustane tmavy dulek. Pocet se meni s partakem,
+-- srdce od nej maji dulek v jeho barve.
 local function ukazatSrdce(panel: Panel)
+	local srdci = Pravidla.srdci(hrac:GetAttribute("PartakLevel"))
+	if srdci ~= panel.srdci then
+		if panel.rada then
+			panel.rada:Destroy()
+		end
+		local sirka = srdci * 34 + 10
+		local rada = Styl.ram(panel.gui, "Hearts", 0, 0, sirka, 42, Styl.PANEL, 12)
+		rada.AnchorPoint = Vector2.new(0.5, 1)
+		rada.Position = UDim2.new(1, -math.max(70, sirka / 2 + 14), 1, -224) -- nad tlacitkem, delsi rada roste doleva
+		Styl.vystupky(rada, Styl.AKCENT.Souboj, sirka, srdci)
+		Styl.plastika(rada, 42, 5)
+		Styl.obtah(rada, Styl.INK, 2)
+		panel.rada, panel.srdci = rada, srdci
+		table.clear(panel.srdce)
+		for i = 1, srdci do
+			local x = 5 + (i - 1) * 34
+			Styl.ram(rada, "Slot", x + 3, 5, 28, 28, if i > Pravidla.RAN then Styl.ZELENA:Lerp(Styl.INK, 0.45) else Styl.INK, 8)
+			table.insert(panel.srdce, Obrazky.ikona(rada, "Krizeni", UDim2.fromOffset(x + 17, 19), 28))
+		end
+	end
+	-- Kdo zraneny poslal partaka domu, ma jeste jedno srdce (stejne pocita server)
+	local zbyva = math.max(1, srdci - ran)
 	for i, s in panel.srdce do
-		s.Visible = i <= srdce
+		s.Visible = i <= zbyva
 	end
 end
 
@@ -421,15 +435,32 @@ function Prisery.start()
 					end)
 				end
 			end
+		elseif z.akce == "vypad" then
+			-- Partak vyrazi, zasah za nim prijde o Pravidla.VYPAD pozdeji
+			local pan = Players:GetPlayerByUserId(z.kdo)
+			for _, p in prisery do
+				if pan and p.kotva:GetAttribute("Id") == z.id then
+					Partak.zautocit(pan, p.kotva, p.druh.polomer)
+				end
+			end
 		elseif z.akce == "zasah" then
+			local barvaZivlu = if z.zivel then Druhy.BARVY_ELEMENTU[z.zivel :: Druhy.Element] else nil
 			for _, p in prisery do
 				if p.kotva:GetAttribute("Id") == z.id then
 					p.zasahOd = os.clock()
 					local nad = p.kotva.Position + Vector3.new(nahoda:NextNumber(-1, 1), p.druh.vyska + 1, 0)
-					napsat(nad, if z.krit then `{z.kolik}!` else tostring(z.kolik), if z.krit then Styl.AKCENT.Build elseif z.partak then Styl.TYRKYS else Styl.KREM, if z.krit then 34 else 24, 0.7)
+					napsat(nad, if z.krit then `{z.kolik}!` else tostring(z.kolik), if z.krit then Styl.AKCENT.Build elseif barvaZivlu then barvaZivlu:Lerp(Color3.new(1, 1, 1), 0.4) else Styl.KREM, if z.krit then 34 else 24, 0.7)
+					if barvaZivlu then
+						-- Ohen a vzduch stoupaji, voda a hlina padaji
+						Sceny.castice("BuddyHit", p.kotva.Position + Vector3.new(0, p.druh.vyska * 0.55, 0), {
+							barva = barvaZivlu:Lerp(Color3.new(1, 1, 1), 0.35), barva2 = barvaZivlu, pocet = 16, velikost = 0.55,
+							rychlost = NumberRange.new(7, 13), zivot = NumberRange.new(0.3, 0.6), rozptyl = 120,
+							tiha = if z.zivel == "Ohen" or z.zivel == "Vzduch" then -6 else 30, brzda = 2,
+						})
+					end
 				end
 			end
-			Zvuky.hrat(if z.krit then "uderSilny" else "uder", if z.partak then 1.9 else 1.3)
+			Zvuky.hrat(if z.krit then "uderSilny" else "uder", if z.zivel then 1.9 else 1.3)
 		elseif z.akce == "smrt" and typeof(z.kde) == "Vector3" then
 			local barva = if z.druh == "bahnik" then rgb(128, 88, 56) else rgb(136, 142, 156)
 			for i = 1, 14 do
@@ -444,15 +475,21 @@ function Prisery.start()
 				Zvuky.hrat("zlato")
 			end
 		elseif z.akce == "rana" then
-			srdce = z.zbyva
+			ran = z.ran
 			ukazatSrdce(panel)
 			Zvuky.hrat("uderSilny", 0.8)
 			panel.rana.BackgroundTransparency = 0.6
 		elseif z.akce == "zahojeno" then
-			srdce = z.zbyva
+			ran = z.ran
 			ukazatSrdce(panel)
+		elseif z.akce == "vzdaly" then
+			local kde = mojeMisto()
+			if kde then
+				Efekty.cislo(kde + Vector3.new(0, 5, 0), T.vzdaly, Styl.ZELENA, nil, 2)
+			end
+			Zvuky.hrat("vylepseni")
 		elseif z.akce == "omdlel" then
-			srdce = Pravidla.RAN
+			ran = 0
 			ukazatSrdce(panel)
 			panel.rana.BackgroundTransparency = 0.2
 			Zvuky.hrat("prohra")
@@ -465,6 +502,9 @@ function Prisery.start()
 		end
 	end)
 	ukazatSrdce(panel)
+	hrac:GetAttributeChangedSignal("PartakLevel"):Connect(function()
+		ukazatSrdce(panel)
+	end)
 	-- Kdo ma otevrene okno nebo stavi, na toho prisery neutoci
 	local minule = false
 	task.spawn(function()
@@ -482,7 +522,7 @@ function Prisery.start()
 				Sit.zprava("Prisery"):FireServer("okno", ted)
 			end
 			local _, dal = nejblizsi()
-			panel.gui.Enabled = not ted and (dal < BLIZKO or srdce < Pravidla.RAN) and Okna.volno()
+			panel.gui.Enabled = not ted and (dal < BLIZKO or ran > 0) and Okna.volno()
 		end
 	end)
 	RunService.PreRender:Connect(function(dt: number)

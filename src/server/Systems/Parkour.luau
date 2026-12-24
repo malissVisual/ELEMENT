@@ -18,7 +18,6 @@ local Data = require(script.Parent.Data)
 local Pisen = require(script.Parent.Pisen)
 local Tvorove = require(script.Parent.Tvorove)
 local Ukoly = require(script.Parent.Ukoly)
-local Partak = require(script.Parent.Partak)
 
 local Text = Texty.BLACKWAKE
 local Parkour = {}
@@ -244,7 +243,6 @@ local function claim(player: Player, run: Run, root: BasePart, now: number)
 		run.counted = true
 		finish(player, run, time)
 		Ukoly.pripsat(player, "hunt")
-		Partak.xp(player, Partak.XP.lov, "lov")
 	end
 	if data.lov >= run.hunt then
 		-- Vejce z tohoto lovu uz ma (i kdyz mezitim zmenil server). Behal jen o cas.

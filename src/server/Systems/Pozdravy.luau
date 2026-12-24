@@ -13,7 +13,7 @@ local Pravidla = require(ReplicatedStorage.Shared.Pozdravy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Brzda = require(script.Parent.Parent.Brzda)
-local Partak = require(script.Parent.Partak)
+local Data = require(script.Parent.Data)
 
 local Pozdravy = {}
 
@@ -59,9 +59,10 @@ local function odmenit(a: Player, b: Player, ted: number)
 	end
 	odmeneno[klic] = ted
 	for _, hrac in { a, b } do
-		-- Bez partaka nema odmenu kdo dostat, strop mu proto neubyva
-		if hrac:GetAttribute("PartakId") and podStropem(hrac, ted) then
-			Partak.xp(hrac, Pravidla.XP, "placnuti")
+		-- Bez nacteneho profilu neni komu odmenu dat, strop proto neubyva
+		if Data.data(hrac) and podStropem(hrac, ted) then
+			Data.pridatZlato(hrac, Pravidla.ZLATO)
+			Data.zmeneno(hrac)
 		end
 	end
 end

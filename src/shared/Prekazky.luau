@@ -6,6 +6,7 @@
 -- Kazda prekazka se vejde do pudorysu Stavby.KUS (6 x 6), koruny stromu smeji presahovat (nekoliduji).
 -- Prvni dil modelu se jmenuje "Hlavni" a je PrimaryPart.
 local Studs = require(script.Parent.Studs)
+local Zelen = require(script.Parent.Zelen)
 
 local Prekazky = {}
 local rgb = Color3.fromRGB
@@ -325,42 +326,47 @@ local function potok(model: Model, misto: CFrame, soused: Vector3?, zamrzly: boo
 	return m
 end
 
+-- Drobne kostky ze Shared.Zelen patri k modelu prekazky a nekoliduji
+local function kladeni(model: Model): Zelen.Poloz
+	return function(jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3)
+		dil(model, jmeno, cf, velikost, barva)
+	end
+end
+
 -- Farmland: puvodni sada (kameny, stromy, plevel, hlina)
+local ZELENE = Zelen.odstiny(LISTI[1], LISTI[2])
 local function farmland(model: Model, misto: CFrame, d: number)
 	local listi = LISTI
+	local poloz = kladeni(model)
+	local nahoda = Random.new(math.floor(math.abs(misto.X) * 11 + math.abs(misto.Z) * 17) + d)
 	if d == 1 then -- hromada balvanu
-		dil(model, "Hlavni", misto * CFrame.new(0, 1.5, 0), Vector3.new(4, 3, 4), KAMEN, true)
+		dil(model, "Hlavni", misto * CFrame.new(0, 1.5, 0), Vector3.new(3.6, 3, 3.6), KAMEN, true)
+		Zelen.kamen(poloz, misto * CFrame.new(0, 1.5, 0), Vector3.new(3.6, 3, 3.6), KAMEN, nil, nahoda)
 		dil(model, "Stone", misto * CFrame.new(1.8, 1, 1.6) * A(0, 0.5, 0), Vector3.new(2, 2, 2), KAMEN_TMAVY, true)
 		dil(model, "Stone", misto * CFrame.new(-1.8, 0.5, -1.6) * A(0, 0.3, 0), Vector3.new(2, 1, 2), KAMEN_SVETLY)
 		dil(model, "Stone", misto * CFrame.new(-0.4, 3.5, 0.2) * A(0, 0.7, 0), Vector3.new(2, 1, 2), KAMEN_SVETLY)
 		dil(model, "Pebble", misto * CFrame.new(2.2, 0.5, -1.6), Vector3.new(1, 1, 1), KAMEN_TMAVY)
 	elseif d == 2 then -- stary listnaty strom
 		dil(model, "Hlavni", misto * CFrame.new(0, 3.5, 0), Vector3.new(2, 7, 2), KURA, true)
-		dil(model, "Root", misto * CFrame.new(1.4, 0.5, 0.4), Vector3.new(1, 1, 2), KURA)
-		dil(model, "Root", misto * CFrame.new(-1.2, 0.5, -0.8), Vector3.new(2, 1, 1), KURA)
-		dil(model, "Branch", misto * CFrame.new(1.6, 5, 0) * A(0, 0, -0.7), Vector3.new(1, 3, 1), KURA)
-		dil(model, "Crown", misto * CFrame.new(0, 8, 0), Vector3.new(6, 4, 6), listi[1])
-		dil(model, "Crown", misto * CFrame.new(0.6, 11, -0.4), Vector3.new(4, 2, 4), listi[2])
-		dil(model, "Crown", misto * CFrame.new(2.8, 6.4, 0.6), Vector3.new(2, 2, 2), listi[2])
+		Zelen.kmen(poloz, misto, 7, 2, KURA, nahoda)
+		Zelen.listnaty(poloz, "Crown", misto, 7, 3.7, ZELENE, nahoda)
 	elseif d == 3 then -- plevel
-		dil(model, "Hlavni", misto * CFrame.new(0, 1.5, 0), Vector3.new(3, 3, 3), PLEVEL, true)
-		dil(model, "Weed", misto * CFrame.new(2, 2, 1), Vector3.new(2, 4, 2), rgb(92, 150, 70))
-		dil(model, "Weed", misto * CFrame.new(-2, 1, -1.4), Vector3.new(2, 2, 2), rgb(60, 110, 56))
-		dil(model, "Weed", misto * CFrame.new(0.6, 1, -2.4), Vector3.new(2, 2, 2), rgb(104, 160, 76))
+		dil(model, "Hlavni", misto * CFrame.new(0, 1.2, 0), Vector3.new(2.4, 2.4, 2.4), PLEVEL, true)
+		local plevel = Zelen.odstiny(PLEVEL, rgb(104, 160, 76))
+		Zelen.ker(poloz, "Weed", misto, 2, plevel, nahoda, 8)
+		Zelen.trava(poloz, misto * CFrame.new(2, 0, 1), 4, plevel, nahoda)
+		Zelen.trava(poloz, misto * CFrame.new(-2, 0, -1.4), 2.6, plevel, nahoda)
 		dil(model, "Flower", misto * CFrame.new(2, 4.25, 1), Vector3.new(1, 0.5, 1), rgb(255, 221, 120))
 		dil(model, "Flower", misto * CFrame.new(-0.4, 3.25, 0.2), Vector3.new(1, 0.5, 1), rgb(255, 150, 170))
 	elseif d == 4 then -- vysoky kamen s mechem
 		dil(model, "Hlavni", misto * CFrame.new(0, 2.5, 0) * A(0, 0.3, 0), Vector3.new(3, 5, 3), KAMEN, true)
+		Zelen.kamen(poloz, misto * CFrame.new(0, 2.5, 0) * A(0, 0.3, 0), Vector3.new(3, 5, 3), KAMEN, MECH, nahoda)
 		dil(model, "Stone", misto * CFrame.new(1.6, 1, -1.2) * A(0, 0.3, 0), Vector3.new(2, 2, 2), KAMEN_TMAVY, true)
-		dil(model, "Moss", misto * CFrame.new(0, 5.15, 0) * A(0, 0.3, 0), Vector3.new(3.2, 0.4, 3.2), MECH)
-		dil(model, "Moss", misto * CFrame.new(-1.2, 3.4, 1.2) * A(0, 0.3, 0), Vector3.new(1, 2, 1), MECH)
 		dil(model, "Moss", misto * CFrame.new(1.6, 2.15, -1.2) * A(0, 0.3, 0), Vector3.new(2.2, 0.4, 2.2), MECH)
 	elseif d == 5 then -- jehlican
 		dil(model, "Hlavni", misto * CFrame.new(0, 2, 0), Vector3.new(2, 4, 2), KURA, true)
-		for patro, strana in { 6, 4, 2 } do
-			dil(model, "Crown", misto * CFrame.new(0, 3 + patro * 2, 0), Vector3.new(strana, 2, strana), listi[if patro == 3 then 2 else 1])
-		end
-		dil(model, "Tip", misto * CFrame.new(0, 10.5, 0), Vector3.new(1, 1, 1), listi[2])
+		Zelen.kmen(poloz, misto, 4, 2, KURA, nahoda)
+		Zelen.jehlican(poloz, "Crown", misto, 3.4, 3.4, 5, ZELENE, nahoda)
 	elseif d == 6 then -- kopec hliny s koreny
 		dil(model, "Hlavni", misto * CFrame.new(0, 1, 0), Vector3.new(5, 2, 5), HLINA, true)
 		dil(model, "Dirt", misto * CFrame.new(-0.4, 2.5, 0.2), Vector3.new(3, 1, 3), HLINA_SVETLA)
@@ -369,7 +375,8 @@ local function farmland(model: Model, misto: CFrame, d: number)
 		dil(model, "Root", misto * CFrame.new(-2, 1.4, -1.4) * A(0.5, 0, -0.4), Vector3.new(0.6, 2.4, 0.6), KURA)
 		dil(model, "Grass", misto * CFrame.new(1.4, 2.4, -1.4), Vector3.new(1, 1, 1), PLEVEL)
 	elseif d == 7 then -- kamen s krystaly
-		dil(model, "Hlavni", misto * CFrame.new(0, 1.5, 0), Vector3.new(4, 3, 3), KAMEN_TMAVY, true)
+		dil(model, "Hlavni", misto * CFrame.new(0, 1.5, 0), Vector3.new(3.8, 3, 3), KAMEN_TMAVY, true)
+		Zelen.kamen(poloz, misto * CFrame.new(0, 1.5, 0), Vector3.new(3.8, 3, 3), KAMEN_TMAVY, nil, nahoda)
 		dil(model, "Stone", misto * CFrame.new(-1.6, 0.5, 1.6), Vector3.new(2, 1, 2), KAMEN)
 		svitici(model, "Crystal", misto * CFrame.new(0.6, 3.8, 0) * A(0.2, 0.4, 0.2), Vector3.new(1, 2.4, 1), rgb(120, 226, 255))
 		svitici(model, "Crystal", misto * CFrame.new(-1, 3.4, 0.4) * A(-0.3, 0, 0.3), Vector3.new(0.8, 1.6, 0.8), rgb(150, 240, 255))
@@ -382,8 +389,8 @@ local function farmland(model: Model, misto: CFrame, d: number)
 		dil(model, "Branch", misto * CFrame.new(-1.8, 3, 0.8) * A(0, 0, 0.8), Vector3.new(0.8, 3, 0.8), KURA)
 		dil(model, "Leaf", misto * CFrame.new(-3, 4.2, 0.8), Vector3.new(2, 1, 2), listi[2])
 	elseif d == 9 then -- ostruziny
-		dil(model, "Hlavni", misto * CFrame.new(0, 1, 0), Vector3.new(5, 2, 4), rgb(60, 110, 56), true)
-		dil(model, "Bush", misto * CFrame.new(-1, 2.5, 0.4), Vector3.new(3, 1, 2), PLEVEL)
+		dil(model, "Hlavni", misto * CFrame.new(0, 0.9, 0), Vector3.new(4.4, 1.8, 3.6), rgb(60, 110, 56), true)
+		Zelen.koruna(poloz, "Bush", misto * CFrame.new(0, 1.3, 0), Vector3.new(2.7, 1.5, 2.3), Zelen.odstiny(rgb(60, 110, 56), PLEVEL), nahoda, 13)
 		dil(model, "Thorn", misto * CFrame.new(2, 2.4, -1) * A(0.4, 0, -0.5), Vector3.new(0.5, 2.6, 0.5), rgb(96, 70, 56))
 		dil(model, "Thorn", misto * CFrame.new(-2.2, 2.2, -1.2) * A(-0.4, 0, 0.5), Vector3.new(0.5, 2.2, 0.5), rgb(96, 70, 56))
 		for i, kde in { Vector3.new(1.2, 2.25, 1.2), Vector3.new(-0.6, 3.25, 0.6), Vector3.new(-2, 2.25, 1.4), Vector3.new(0.8, 2.25, -1.6) } do
@@ -427,9 +434,9 @@ local function blossom(model: Model, m: CFrame, d: number)
 		blok(model, m, "Hlavni", 0, 3, 0, 2, 6, 2, TRESEN, nil, true)
 		blok(model, m, "Root", 1.4, 0.5, 0.4, 1, 1, 2, TRESEN)
 		blok(model, m, "Branch", 1.6, 4.6, 0, 1, 3, 1, TRESEN, A(0, 0, -0.7))
-		blok(model, m, "Crown", 0, 7.5, 0, 6, 3, 6, RUZOVA)
-		blok(model, m, "Crown", 0.6, 10, -0.4, 4, 2, 4, RUZOVA_SVETLA)
-		blok(model, m, "Crown", 2.8, 5.8, 0.6, 2, 2, 2, RUZOVA_SVETLA)
+		local kvety = Zelen.odstiny(RUZOVA, RUZOVA_SVETLA)
+		local nahoda = Random.new(math.floor(math.abs(m.X) * 11 + math.abs(m.Z) * 17))
+		Zelen.listnaty(kladeni(model), "Crown", m, 6, 3.7, kvety, nahoda)
 		blok(model, m, "Vine", -2.6, 4.6, 2.4, 0.5, 2.8, 0.5, BRECTAN)
 		blok(model, m, "Vine", 2.2, 4.9, -2.6, 0.5, 2.2, 0.5, BRECTAN)
 	elseif d == 4 then -- stara kamenna lucerna obrostla brectanem
@@ -615,8 +622,7 @@ local function drobnosti(model: Model, m: CFrame, o: number, d: number, nahoda: 
 			sokl(model, m, 3.3, 2.1, KAMEN_TMAVY, 0.3)
 			houba(model, m, -2.1, 0, -1.2, KLOBOUK)
 		elseif d == 5 then
-			blok(model, m, "Crown", 0, 6, 0, 4.4, 0.8, 4.4, LISTI[2], A(0, OSMINA, 0))
-			blok(model, m, "Crown", 0, 8, 0, 2.8, 0.8, 2.8, LISTI[2], A(0, OSMINA, 0))
+			houba(model, m, 1.9, 0, -1.4, KLOBOUK)
 		elseif d == 6 then
 			sokl(model, m, 4.7, 1.3, HLINA_SVETLA)
 			blok(model, m, "Pebble", -1.3, 2.2, -1.7, 0.9, 0.6, 0.8, KAMEN, A(0, 0.5, 0))
@@ -710,12 +716,14 @@ local function obmenit(model: Model, m: CFrame, o: number, d: number, nahoda: Ra
 		if o == 1 and p.Name == "Flower" then
 			p.Color = kvitek
 		elseif o == 1 and strom and (p.Name == "Crown" or p.Name == "Tip") then
-			p.Color = if p.Color.G < 0.63 then koruna[1] else koruna[2] -- tmavsi a svetlejsi patro
+			-- Ctyri odstiny koruny (Zelen.odstiny) dostanou stejne poradi v nove barve
+			local g, nove = p.Color.G, Zelen.odstiny(koruna[1], koruna[2])
+			p.Color = if g < 0.53 then nove.stin elseif g < 0.63 then nove.zaklad elseif g < 0.7 then nove.svetla else nove.slunce
 		end
 		p.Color = p.Color:Lerp(k, math.abs(odstin))
 		if strom and p.Name ~= "Hlavni" then
 			local mistni = natoceni * m:ToObjectSpace(p.CFrame)
-			if p.Position.Y - m.Position.Y > 4.5 and p.Name ~= "Hollow" and p.Name ~= "Branch" then
+			if p.Position.Y - m.Position.Y > 4.5 and p.Name ~= "Hollow" and p.Name ~= "Branch" and p.Name ~= "Bark" then
 				mistni = CFrame.new(mistni.X * sirka, mistni.Y, mistni.Z * sirka) * mistni.Rotation
 				p.Size = Vector3.new(p.Size.X * sirka, p.Size.Y, p.Size.Z * sirka)
 			end

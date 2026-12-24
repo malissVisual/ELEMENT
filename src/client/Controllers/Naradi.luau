@@ -440,6 +440,9 @@ local drzena: ProximityPrompt? = nil
 -- Do ceho hrac prave kopl a odkud: vyzva se vrati, az popojde o Prekazky.KROK_STRANOU (server to overuje).
 -- Dil Hit ma zatim mistni atribut Cekej, podle nej Controllers/Znacky ukaze "Step, then hit!".
 local ceka: { [ProximityPrompt]: Vector3 } = {}
+-- Vec, do ktere hrac kopl naposled a jeste ji nedokopal. Dokud je v jejim dosahu, sousedni veci vyzvu neukazuji
+-- (autor 24. 12.: "dignu do jedny a prepne mi to na druhou"). Po poslednim uderu dil Hit zmizi a plati zase vsechny.
+local rozdelana: ProximityPrompt? = nil
 local KOPANI_VODOROVNE = Vector3.new(1, 0, 1)
 
 -- Jak daleko jsou nejblizsi dvere vlastni budovy, jejichz vyzva je zapnuta a v dosahu (nil = zadne)
@@ -482,6 +485,23 @@ local function prednostBudov()
 			ceka[vyzva] = nil
 			if dil then
 				dil:SetAttribute("Cekej", nil)
+			end
+		end
+	end
+	local prvni: ProximityPrompt? = rozdelana
+	if prvni then
+		local dil = prvni.Parent
+		if not kde or not dil or not dil:IsA("BasePart") or not dil:IsDescendantOf(workspace) or (dil.Position - kde).Magnitude > prvni.MaxActivationDistance then
+			rozdelana, prvni = nil, nil
+		end
+	end
+	if kde and prvni then
+		for _, dil in CollectionService:GetTagged(Prekazky.STITEK) do
+			local vyzva = dil:FindFirstChild("Work")
+			if vyzva and vyzva ~= prvni and vyzva ~= drzena and vyzva:IsA("ProximityPrompt") and (vyzva.Enabled or potlacene[vyzva]) and dil:IsA("BasePart") then
+				if (dil.Position - kde).Magnitude <= vyzva.MaxActivationDistance + 4 then
+					vypnout[vyzva] = true
+				end
 			end
 		end
 	end
@@ -533,6 +553,7 @@ function Naradi.start()
 		end
 		ceka[vyzva] = postava:GetPivot().Position * KOPANI_VODOROVNE
 		dil:SetAttribute("Cekej", true)
+		rozdelana = vyzva
 		task.defer(prednostBudov)
 	end)
 	ProximityPromptService.PromptButtonHoldBegan:Connect(function(vyzva: ProximityPrompt)

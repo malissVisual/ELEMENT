@@ -1,10 +1,41 @@
 --!strict
--- Partak (prototyp 24. 12.): mazlicek, ktereho si hrac vzal s sebou. Cisla, texty a sila vyhody.
+-- Partak: mazlicek, ktereho si hrac vzal s sebou. Cisla, texty a sila vyhody.
+-- K cemu je (autor 24. 12.: "at to ma nejaky smysl"): sam utoci na prisery, pridava hraci silu mece a srdce
+-- a umi neco podle sveho zivlu. Urovne ziskava jen jidlem (Tvorove.nakrmit), za chozeni ani za praci XP neni.
 -- Vypina se v Config.PROTOTYP.PARTAK. Vyber je v profilu (data.partak = id mazlicka, 0 = zadny) a server ho
--- zverejni v atributech hrace: PartakId, PartakDruh, PartakLevel.
+-- zverejni v atributech hrace: PartakId, PartakDruh, PartakLevel, PartakXp.
+local Boj = require(script.Parent.Boj)
 local Druhy = require(script.Parent.Druhy)
+local Trenink = require(script.Parent.Trenink)
 
 local Partak = {}
+
+-- Co partak hraci dava. Vychazi z utoku mazlicka (druh, uroven i trenink), srdce z veku.
+export type Staty = {
+	kousnuti: number, -- poskozeni jednoho jeho utoku na priseru
+	mec: number, -- o kolik silnejsi je rana hracovym mecem
+	srdce: number, -- o kolik ran vic hrac vydrzi
+}
+
+-- Baby 0, Junior 1, Adult 2 srdce navic
+function Partak.srdce(level: unknown): number
+	return if typeof(level) == "number" then Druhy.faze(level) - 1 else 0
+end
+
+function Partak.staty(druhId: string, level: number, trenink: Trenink.Stupne?): Staty
+	local druh = Druhy.najit(druhId)
+	if not druh then
+		return { kousnuti = 0, mec = 0, srdce = 0 }
+	end
+	local sila = Boj.bojovnik(druh, level, nil, trenink).sila
+	-- Pul utoku a trochu za uroven (Cindrake 6 az 17). Nad 14 uz jen polovina, at krizenec nezabije golema sam hned.
+	local rana = sila * 0.5 + (level - 1) * 0.3
+	return {
+		kousnuti = math.round(if rana > 14 then 14 + (rana - 14) / 2 else rana),
+		mec = math.clamp(math.round(sila / 6), 2, 8),
+		srdce = Partak.srdce(level),
+	}
+end
 
 -- Vyhoda podle zivlu; krizenec ma obe napul. Na parkouru zadna neplati.
 Partak.OHEN_UDER = 0.35 -- sance, ze uder naradim plati za dva
@@ -12,22 +43,6 @@ Partak.ZEME_SANCE = 0.2 -- sance, ze se pri uklidu najde zlato navic
 Partak.ZEME_ZLATO = 15
 Partak.VODA_PLAVANI = 0.4 -- o kolik rychleji hrac plave
 Partak.VZDUCH_SKOK = 0.08 -- o kolik vetsi odraz (asi o 17 % vyssi skok)
-
--- XP za to, co hrac dela s partakem (na urovni 1; kazda dalsi uroven pridava XP_ZA_UROVEN).
--- Krmeni na zacatku hry da asi 50 XP za minutu, aktivni hrac s partakem dostane navic asi petinu.
-Partak.XP = {
-	uklid = 5, -- odklizena prekazka (i u jineho hrace)
-	sklizen = 3, -- jedna farma
-	lov = 60, -- dobehnuty Egg Hunt
-	hnizdo = 25, -- vejce ze skalky v mori
-	vyhra = 20, -- vyhrany souboj, at bojoval kdokoli
-	chuze = 2, -- za CHUZE_STUDU, nejvys jednou za CHUZE_SEKUND (6 za minutu)
-}
-Partak.XP_ZA_UROVEN = 0.1
-Partak.CHUZE_STUDU = 240
-Partak.CHUZE_SEKUND = 20
--- Nejkratsi doba mezi dvema odmenami za totez (jen kde by slo odmenu opakovat na miste)
-Partak.XP_ODSTUP = { lov = 45 } :: { [string]: number }
 
 Partak.MEZI_TRIKY = 1.2 -- sekund mezi dvema triky jednoho hrace
 Partak.TRIKU = 3
@@ -41,29 +56,34 @@ function Partak.sila(druh: unknown, zivel: Druhy.Element): number
 	return 0
 end
 
--- Jedna anglicka veta do okna My Pets
-function Partak.vyhoda(druh: string): string
-	local casti: { string } = { "Bonus XP" } -- pruh v okne ma misto asi na 35 znaku
-	local ohen, voda = Partak.sila(druh, "Ohen"), Partak.sila(druh, "Voda")
-	local zeme, vzduch = Partak.sila(druh, "Zeme"), Partak.sila(druh, "Vzduch")
-	if ohen > 0 then
-		table.insert(casti, "digs faster")
+-- Co umi podle zivlu: kratka anglicka slova na dilek v okne My Pets. Krizenec umi oboji napul.
+local UMI: { [string]: { sam: string, dva: string } } = {
+	Ohen = { sam = "Digs fast", dva = "Dig" },
+	Voda = { sam = "Swims fast", dva = "Swim" },
+	Zeme = { sam = "Finds gold", dva = "Gold" },
+	Vzduch = { sam = "Jumps high", dva = "Jump" },
+}
+function Partak.schopnost(druhId: string): string
+	local druh = Druhy.najit(druhId)
+	if not druh then
+		return ""
+	elseif #druh.elementy == 1 then
+		return UMI[druh.elementy[1]].sam
 	end
-	if voda > 0 then
-		table.insert(casti, `swim +{math.round(Partak.VODA_PLAVANI * voda * 100)}%`)
-	end
-	if zeme > 0 then
-		table.insert(casti, `{math.round(Partak.ZEME_SANCE * zeme * 100)}% +{Partak.ZEME_ZLATO} gold`)
-	end
-	if vzduch > 0 then
-		table.insert(casti, `jump +{math.round(((1 + Partak.VZDUCH_SKOK * vzduch) ^ 2 - 1) * 100)}%`)
-	end
-	return table.concat(casti, " · ")
+	return `{UMI[druh.elementy[1]].dva} + {UMI[druh.elementy[2]].dva}`
 end
 
+-- Hlaska, kdyz se mazlicek prida k hraci
+function Partak.pridalSe(jmeno: string, s: Staty): string
+	local srdce = if s.srdce > 0 then `, +{s.srdce} {if s.srdce == 1 then "heart" else "hearts"}` else ""
+	return `{jmeno} fights with you! +{s.mec} sword{srdce}`
+end
+
+-- Krmeni partaka ve svete (jine XP neni)
 function Partak.zisk(kolik: number): string
 	return `+{kolik} XP`
 end
+
 function Partak.uroven(level: number): string
 	return `Level {level}!`
 end

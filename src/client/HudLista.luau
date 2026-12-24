@@ -8,12 +8,13 @@
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
 local Styl = require(script.Parent.Styl)
 
 local HudLista = {}
 
-export type Polozka = { jmeno: string, text: string }
+export type Polozka = { jmeno: string, text: string, klavesa: string? } -- klavesa = stitek zkratky (client/Klavesy)
 export type Lista = {
 	ram: Frame,
 	ukazat: (videt: boolean) -> (),
@@ -85,6 +86,10 @@ local function postavitDlazdici(rodic: Frame, p: Polozka, poradi: number): Dlazd
 	napis.Text = p.text
 	napis.ZIndex = 5
 	Styl.obrys(napis, 2)
+
+	if p.klavesa then
+		Klavesy.stitek(t, p.klavesa, UDim2.fromOffset(4, 3))
+	end
 
 	local odznak = Styl.ram(t, "Ready", W + 8, -12, 28, 28, Styl.ZLATA, 14)
 	odznak.AnchorPoint = Vector2.new(1, 0)

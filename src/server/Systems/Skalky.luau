@@ -23,7 +23,6 @@ local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
 local Ukoly = require(script.Parent.Ukoly)
-local Partak = require(script.Parent.Partak)
 
 local Skalky = {}
 local rgb = Color3.fromRGB
@@ -167,7 +166,6 @@ local function vzit(hrac: Player, misto: Pravidla.Misto, hnizdo: BasePart)
 	data.nese = druh.id
 	data.skalky[misto.zivel] = ted + Pravidla.OBNOVA
 	Ukoly.pripsat(hrac, "nest")
-	Partak.xp(hrac, Partak.XP.hnizdo, "hnizdo")
 	Data.zmeneno(hrac)
 	Tvorove.obnovit(hrac)
 	oznamit(hnizdo.Position, if stesti then Texty.skalkaStesti(druh.jmeno) else Texty.skalkaVejce(druh.jmeno), if stesti then rgb(255, 221, 120) else BILA, hrac, druh.id, stesti)

@@ -4,6 +4,24 @@
 -- Bile: lezi na barevne kostce tlacitka. Znaky (krizek, sipky) v pismu hry chybi, proto se kresli.
 local Vzory = require(script.Parent.IkonyVzory)
 
+-- svitek s ukolem
+Vzory.Ukol = [[
+................
+.##############.
+#oowwwwwwwwwwoo#
+#aowwwwrrwwwwoa#
+.##wwwwrrwwww##.
+..#wwwwrrwwww#..
+..#wwwwrrwwww#..
+..#wwwwrrwwww#..
+..#wwwwwwwwww#..
+..#wwwwrrwwww#..
+.##wwwwrrwwww##.
+#oowwwwwwwwwwoo#
+#aossssssssssoa#
+.##############.
+................
+................]]
 -- zrusit
 Vzory.Krizek = [[
 ................

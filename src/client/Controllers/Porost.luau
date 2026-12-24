@@ -1,6 +1,6 @@
 --!strict
 -- Porost Farmlandu ve svete (pravidla Shared.Porost, stav a odmeny Systems/Porost).
--- Trsy stavi klient jen na ostrove, u ktereho hrac prave je, nejvys 280 dilu v jedne slozce workspace.Overgrowth.
+-- Trsy stavi klient jen na ostrove, u ktereho hrac prave je, nejvys asi 700 malych dilu bez stinu v jedne slozce workspace.Overgrowth.
 -- S nicim nekoliduji a mys ani paprsek je nevidi. Co jeste roste, cte z atributu nosice v obsahu ostrova.
 -- Cely ostrov vyroste po davkach (client/Davky), at se obraz pri prichodu nezasekne.
 --
@@ -18,6 +18,7 @@ local Pravidla = require(ReplicatedStorage.Shared.Porost)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Zelen = require(ReplicatedStorage.Shared.Zelen)
 local Davky = require(script.Parent.Parent.Davky)
 local Okna = require(script.Parent.Parent.Okna)
 local Sceny = require(script.Parent.Parent.Sceny)
@@ -42,7 +43,7 @@ local KURA = rgb(112, 84, 58)
 local REZ_DREVA = rgb(206, 170, 118)
 local LIANA = rgb(66, 134, 58)
 
-type Kus = { model: Model, misto: Vector3, zona: number, i: number }
+type Kus = { model: Model, misto: Vector3, zona: number, i: number, x: number, z: number }
 
 local slozka: Folder? = nil
 local ostrov: Model? = nil
@@ -53,36 +54,41 @@ local cil: Kus? = nil
 -- Vzhled
 ---------------------------------------------------------------------------------------------------
 
-local function dil(m: Model, x: number, y: number, z: number, sx: number, sy: number, sz: number, barva: Color3, sklon: number?)
-	local p = Studs.dil(m, "Leaf", m.WorldPivot * CFrame.new(x, y + sy / 2, z) * CFrame.Angles(0, 0, sklon or 0), Vector3.new(sx, sy, sz), barva)
-	p.CanCollide = false
-	p.CanTouch = false
-	p.CanQuery = false
-	p.CastShadow = false
-end
+local TRAVY = Zelen.odstiny(TRAVA, TRAVA_SVETLA)
+local KERE = Zelen.odstiny(KER, KER_SVETLY)
+local KAPRADINY = Zelen.odstiny(KAPRADI, rgb(110, 176, 108))
+local BOBULE = { rgb(226, 70, 76), rgb(255, 221, 120), rgb(186, 150, 246) }
 
 local function postavit(misto: CFrame, druh: number, los: number): Model
 	local m = Instance.new("Model")
 	m.Name = "Growth"
 	m.WorldPivot = misto * CFrame.Angles(0, los % 4 * math.pi / 2, 0)
+	local nahoda = Random.new(los)
+	local function poloz(_: string, cf: CFrame, velikost: Vector3, barva: Color3)
+		local p = Studs.dil(m, "Leaf", cf, velikost, barva)
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+	end
 	local v = los % 3 * 0.25 -- mala ruznost vysky
-	if druh == 1 then -- vysoka trava
-		dil(m, 0, 0, 0, 1, 2.6 + v, 1, TRAVA)
-		dil(m, 1, 0, 0.5, 1, 1.8, 1, TRAVA_SVETLA)
-		dil(m, -0.9, 0, -0.6, 1, 2.1 + v, 1, TRAVA_SVETLA)
-	elseif druh == 2 then -- ker
-		dil(m, 0, 0, 0, 2.6, 1.5 + v, 2.6, KER)
-		dil(m, 0.3, 1.5 + v, -0.2, 1.7, 0.9, 1.7, KER_SVETLY)
-		dil(m, -1.3, 0, 0.9, 1.2, 1, 1.2, KER_SVETLY)
-	elseif druh == 3 then -- kapradi: listy do stran
-		dil(m, 0, 0, 0, 0.8, 1.7 + v, 0.8, KAPRADI)
-		dil(m, 0.9, 0.7, 0, 1.8, 0.4, 0.9, KAPRADI, 0.45)
-		dil(m, -0.9, 0.7, 0, 1.8, 0.4, 0.9, KAPRADI, -0.45)
+	if druh == 1 then
+		Zelen.trava(poloz, m.WorldPivot, 2.6 + v, TRAVY, nahoda)
+	elseif druh == 2 then
+		Zelen.ker(poloz, "Leaf", m.WorldPivot, 1.5 + v * 0.4, KERE, nahoda, 6)
+		for i = 1, 2 do
+			poloz("Berry", m.WorldPivot * CFrame.Angles(0, i * 2.4 + los, 0) * CFrame.new(0, 1.5 + i * 0.3, -1.35), Vector3.one * 0.45, BOBULE[los % #BOBULE + 1])
+		end
+	elseif druh == 3 then
+		Zelen.kapradi(poloz, m.WorldPivot, 1.9 + v, KAPRADINY, nahoda)
 	else -- parez s lianou
-		dil(m, 0, 0, 0, 1.8, 1.1 + v, 1.8, KURA)
-		dil(m, 0, 1.1 + v, 0, 1.4, 0.15, 1.4, REZ_DREVA)
-		dil(m, 0.95, 0, 0.2, 0.3, 1.3 + v, 0.8, LIANA)
-		dil(m, -1.2, 0, -0.8, 1, 0.8, 1, TRAVA_SVETLA)
+		local cf = m.WorldPivot
+		poloz("Stump", cf * CFrame.new(0, 0.55 + v / 2, 0), Vector3.new(1.8, 1.1 + v, 1.8), KURA)
+		poloz("Stump", cf * CFrame.new(0, 0.45 + v / 2, 0) * CFrame.Angles(0, math.pi / 4, 0), Vector3.new(1.75, 0.9 + v, 1.75), KURA:Lerp(Color3.new(0, 0, 0), 0.15))
+		poloz("Cut", cf * CFrame.new(0, 1.15 + v, 0), Vector3.new(1.5, 0.15, 1.5), REZ_DREVA)
+		poloz("Cut", cf * CFrame.new(0, 1.2 + v, 0), Vector3.new(0.7, 0.15, 0.7), REZ_DREVA:Lerp(KURA, 0.35))
+		poloz("Vine", cf * CFrame.new(0.95, 0.65 + v / 2, 0.2), Vector3.new(0.3, 1.3 + v, 0.6), LIANA)
+		Zelen.trava(poloz, cf * CFrame.new(-1.3, 0, -0.8), 1.3, TRAVY, nahoda)
 	end
 	return m
 end
@@ -177,7 +183,7 @@ local function srovnat(m: Model, nosic: Instance, dech: () -> ())
 					local misto = povrch * CFrame.new(t.x, Obrys.vyska(1, t.x, t.z), t.z)
 					local model = postavit(misto, t.druh, t.otoceni)
 					model.Parent = kam
-					kusy[klic] = { model = model, misto = misto.Position, zona = zona, i = i }
+					kusy[klic] = { model = model, misto = misto.Position, zona = zona, i = i, x = t.x, z = t.z }
 					dech()
 				end
 			elseif kus then
@@ -193,6 +199,19 @@ local function srovnat(m: Model, nosic: Instance, dech: () -> ())
 	end
 	if posekano then
 		Zvuky.hrat("plod", 1.1 + math.random() * 0.3)
+	end
+end
+
+-- Trsy pod nahledem stavby se schovaji: stavba je pri polozeni odklidi (Shared.Porost), v nahledu proto nemaji
+-- trcet skrz ni. Kdyz hrac pokladani zrusi, vrati se.
+local function podNahledem()
+	local o, x, z, strana = Stavba.nahled()
+	for _, kus in kusy do
+		local pul = strana / 2 + 1
+		local kam = if o == 1 and math.abs(kus.x - x) < pul and math.abs(kus.z - z) < pul then nil else slozka
+		if kus.model.Parent ~= kam then
+			kus.model.Parent = kam
+		end
 	end
 end
 
@@ -302,6 +321,7 @@ function Porost.start()
 		elseif slozka then
 			uklidit() -- majitel odesel
 		end
+		podNahledem()
 		local smi = k ~= nil and nosic ~= nil and not Stavba.poklada() and not Okna.jeOtevrene() and not Sceny.beziFilm()
 			and hrac:GetAttribute("OnCourse") ~= true
 		cil = if smi and k and m and nosic then vybrat(k.Position, m:GetPivot(), nosic) else nil

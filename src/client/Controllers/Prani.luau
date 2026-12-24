@@ -2,7 +2,7 @@
 -- Hlazeni a prani mazlicku (prototyp, Config.PROTOTYP.PRANI). O prani a odmene rozhoduje Systems/Prani,
 -- tady je jen pohled a jedna vyzva u nejblizsiho mazlicka (vlastniho i ciziho, ve vybehu i partaka).
 --   hlazeni   postava se skloni a hladi, mazlicek dobehne k ruce, naklani se blahem a leti srdicka
---   prani     bublina nad hlavou; behani ma v bubline pruh a mazlicek bezi podel plotu s hracem
+--   prani     bublina nad hlavou; "Take me along!" je tlacitko, klepnuti mazlicka vezme s hracem
 -- Vyzva ma vlastni klavesu F (ovladac Y, na dotyku klepnuti): Roblox ukaze jednu vyzvu na klavesu, takze
 -- nikdy neprebije vyzvy na E (krmeni u branky, farma, dvere, uklid). Pohyb mazlicka vede Prochazka a Partak.
 local Players = game:GetService("Players")
@@ -35,7 +35,7 @@ local PREHLED = 0.15
 local PARTAK_ZNOVU = 40 -- partak je porad po ruce: po pohlazeni se vyzva bez prani na chvili schova
 local RUZOVA = Color3.fromRGB(255, 118, 156)
 
-type Bublina = { gui: BillboardGui, zapis: string, id: number, druh: Pravidla.DruhPrani, vlna: Tween, vypln: Frame? }
+type Bublina = { gui: BillboardGui, id: number, druh: Pravidla.DruhPrani, vlna: Tween }
 type Cil = { majitel: Player, id: number, partak: boolean, misto: Vector3, akce: string, jmeno: string }
 type Hladi = { od: number, konec: number, kam: Vector3 }
 
@@ -238,8 +238,9 @@ end
 -- Bubliny
 ---------------------------------------------------------------------------------------------------
 
-local function novaBublina(moje: boolean, id: number, druh: Pravidla.DruhPrani, zapis: string, rodic: Instance): Bublina
-	local sirka = if moje then 144 else 54
+local function novaBublina(moje: boolean, id: number, druh: Pravidla.DruhPrani, rodic: Instance): Bublina
+	local vzit = moje and druh == "vzit"
+	local sirka = if vzit then 186 elseif moje then 144 else 54
 	local g = Instance.new("BillboardGui")
 	g.Name = "PetWish"
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -260,23 +261,30 @@ local function novaBublina(moje: boolean, id: number, druh: Pravidla.DruhPrani, 
 	Styl.obtah(mrak, Styl.INK, 3)
 	Styl.nastred(mrak)
 	Obrazky.ikona(mrak, PraniMazlicka.IKONY[druh], UDim2.fromOffset(27, 23), 34)
-	local vypln: Frame? = nil
 	if moje then
-		local beh = druh == "beh"
-		local t = Styl.text(mrak, "Caption", 48, if beh then 3 else 7, 88, if beh then 26 else 32, 18, Styl.INK, Enum.TextXAlignment.Left)
+		local t = Styl.text(mrak, "Caption", 48, 7, sirka - 56, 32, 18, Styl.INK, Enum.TextXAlignment.Left)
 		t.Text = Texty.PRANI[druh]
-		if beh then
-			local pruh = Styl.ram(mrak, "Bar", 48, 30, 82, 9, Styl.INK, 5)
-			local plno = Styl.ram(pruh, "Fill", 0, 0, 82, 9, Styl.ZELENA, 5)
-			plno.Size = UDim2.fromScale(0, 1)
-			vypln = plno
-		end
+	end
+	if vzit then
+		g.Active = true
+		local b = Instance.new("TextButton")
+		b.Name = "TakeAlong"
+		b.BackgroundTransparency = 1
+		b.Text = ""
+		b.Size = UDim2.fromScale(1, 1)
+		b.ZIndex = 5
+		b.Parent = mrak
+		b.Activated:Connect(function()
+			Zvuky.hrat("klik")
+			Styl.poskocit(mrak, 0.8)
+			Partak.zvolit(id)
+		end)
 	end
 	Styl.poskocit(mrak, 0.2)
 	g.Parent = rodic
 	local vlna = TweenService:Create(g, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffset = Vector3.new(0, 0.35, 0) })
 	vlna:Play()
-	return { gui = g, zapis = zapis, id = id, druh = druh, vlna = vlna, vypln = vypln }
+	return { gui = g, id = id, druh = druh, vlna = vlna }
 end
 
 local function zrusitBublinu(hrac: Player)
@@ -289,10 +297,8 @@ local function zrusitBublinu(hrac: Player)
 end
 
 local function srovnatBubliny(rodic: Instance, videt: boolean)
-	local behaji: { [Model]: Model } = {}
 	for _, hrac in Players:GetPlayers() do
-		local zapis = hrac:GetAttribute("Prani")
-		local id, druh, dilek = Pravidla.precist(zapis)
+		local id, druh = Pravidla.precist(hrac:GetAttribute("Prani"))
 		local b = bubliny[hrac]
 		if b and (b.id ~= id or b.druh ~= druh) then
 			zrusitBublinu(hrac)
@@ -301,21 +307,14 @@ local function srovnatBubliny(rodic: Instance, videt: boolean)
 		if not id or not druh then
 			continue
 		end
-		local model, hlava, partak = najit(hrac, id)
+		local model, hlava = najit(hrac, id)
 		local moje = hrac == ja
 		if not b and model then
-			b = novaBublina(moje, id, druh, "", rodic)
+			b = novaBublina(moje, id, druh, rodic)
 			bubliny[hrac] = b
 		end
 		if not b then
 			continue
-		end
-		if b.zapis ~= zapis then
-			b.zapis = zapis :: string
-			local vypln = b.vypln
-			if vypln then
-				TweenService:Create(vypln, TweenInfo.new(0.4), { Size = UDim2.fromScale(dilek / Pravidla.DILKU, 1) }):Play()
-			end
 		end
 		local g = b.gui
 		if g.Adornee ~= hlava then
@@ -327,12 +326,7 @@ local function srovnatBubliny(rodic: Instance, videt: boolean)
 		if g.Enabled ~= kreslit then
 			g.Enabled = kreslit
 		end
-		local postava = hrac.Character
-		if druh == "beh" and not partak and model and postava then
-			behaji[model] = postava
-		end
 	end
-	Prochazka.behat(behaji)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -378,7 +372,7 @@ local function vybratCil(): Cil?
 	local praniId, praniDruh = Pravidla.precist(ja:GetAttribute("Prani"))
 	local muj = ja:GetAttribute("PartakId")
 	local prosiPartak = praniId ~= nil and praniId == muj
-	local akce = if praniDruh == nil or praniDruh == "beh" then "pohladit" else praniDruh
+	local akce = if praniDruh == nil then "pohladit" else praniDruh
 
 	local pan, mistoPartaka = Partak.kPohlazeni(kde, Pravidla.DOSAH, prosiPartak)
 	local partak: Cil? = nil
@@ -436,6 +430,8 @@ local function provest(c: Cil)
 		Sit.zprava("Nakrmit"):FireServer(c.id)
 	elseif c.akce == "trik" then
 		Partak.predved()
+	elseif c.akce == "vzit" then
+		Partak.zvolit(c.id)
 	else
 		pohladit(c)
 	end
@@ -504,9 +500,9 @@ function Prani.start()
 			end
 		elseif z.akce == "splneno" then
 			-- Radost az po pohlazeni nebo po soustu, at se pohyby neprekryji
-			task.delay(if z.druh == "svacina" then 1.8 elseif z.druh == "beh" then 0 elseif z.druh == "pohladit" then Pravidla.HLADIT_TRVA else 1, function()
+			task.delay(if z.druh == "svacina" then 1.8 elseif z.druh == "pohladit" then Pravidla.HLADIT_TRVA else 1, function()
 				if majitel.Parent then
-					oslavit(majitel, z.tvor, Texty.PRANI.odmena(z.xp, z.zlato))
+					oslavit(majitel, z.tvor, Texty.PRANI.odmena(z.jidlo, z.zlato))
 				end
 			end)
 		end
@@ -525,7 +521,7 @@ function Prani.start()
 			if (kotva.Position - novy.misto).Magnitude > 0.4 then
 				kotva.Position = novy.misto
 			end
-			local text = Texty.PRANI[if novy.akce == "pohladit" then "hladit" elseif novy.akce == "svacina" then "nakrmit" else "tancovat"]
+			local text = Texty.PRANI[if novy.akce == "pohladit" then "hladit" elseif novy.akce == "svacina" then "nakrmit" elseif novy.akce == "vzit" then "vzitSebou" else "tancovat"]
 			if vyzva.ActionText ~= text then
 				vyzva.ActionText = text
 			end

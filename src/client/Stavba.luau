@@ -497,6 +497,7 @@ local function textDuvodu(duvod: string?): string?
 	return if duvod == "breh" then Texty.NEJDE_BREH elseif duvod == "cesta" then Texty.NEJDE_CESTA
 		elseif duvod == "zona" then Texty.NEJDE_ZONA elseif duvod == "neporadek" then Texty.NEJDE_NEPORADEK
 		elseif duvod == "obsazeno" then Texty.NEJDE_OBSAZENO elseif duvod == "ruina" then Texty.NEJDE_RUINA
+		elseif duvod == "tesne" then Texty.NEJDE_TESNE
 		elseif duvod == "terasa" then Texty.NEJDE_TERASA elseif duvod == "dvere" then Texty.NEJDE_DVERE
 		elseif duvod == "vchod" then Texty.OZDOBY.vchod else nil
 end
@@ -532,7 +533,7 @@ local function lzeZde(s: Stav, u: Umisteni): (boolean, string?)
 	if not u.x or not u.z then return false, nil end
 	local c, zaGemy = cena(s, u)
 	if not c then return false, nil end
-	local ok, duvod = Stavby.lze(Staveniste.rozlozeni(s :: any), u.typ, vybrany, u.x, u.z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u), nil, Stavby.otoceni(u.r))
+	local ok, duvod = Stavby.lzePolozit(Staveniste.rozlozeni(s :: any), u.typ, vybrany, u.x, u.z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u), nil, Stavby.otoceni(u.r))
 	if not ok then
 		return false, textDuvodu(duvod)
 	end
@@ -574,7 +575,7 @@ local function najitMisto(s: Stav, u: Umisteni): (number?, number?)
 	local zalozni: Vector3? = nil
 	local rozlozeni = Staveniste.rozlozeni(s :: any)
 	for _, bod in kandidati :: { Vector3 } do
-		if Stavby.lze(rozlozeni, u.typ, vybrany, bod.X, bod.Z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u), nil, Stavby.otoceni(u.r)) then
+		if Stavby.lzePolozit(rozlozeni, u.typ, vybrany, bod.X, bod.Z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u), nil, Stavby.otoceni(u.r)) then
 			if Stavby.volnoPredDvermi(s :: any, u.typ, vybrany, bod.X, bod.Z, urovenUmisteni(s, u), u.r) then
 				return bod.X, bod.Z
 			end
@@ -1644,6 +1645,11 @@ local function ukazatNa(pozice: Vector3)
 	-- Dal nez na kraj ostrova nahled nejede: v mori by ho hrac pri posunu kamery ztratil z oci
 	local x = math.clamp(math.round(mistni.X + posunUchopu.X), -Obrys.NEJVETSI, Obrys.NEJVETSI)
 	local z = math.clamp(math.round(mistni.Z + posunUchopu.Y), -Obrys.NEJVETSI, Obrys.NEJVETSI)
+	-- Nahled natlaceny na jinou stavbu nebo ruinu uskoci na nejblizsi volne misto vedle ni
+	local s = stav
+	if s then
+		x, z = Stavby.prichytit(Staveniste.rozlozeni(s :: any), u.typ, vybrany, x, z, if u.presun then u.typ else nil, u.presun, urovenUmisteni(s, u), Stavby.otoceni(u.r))
+	end
 	if x ~= u.x or z ~= u.z then
 		u.x, u.z = x, z
 		obnovit()
@@ -1866,6 +1872,15 @@ end
 
 -- Poklada hrac prave stavbu (novou nebo presouvanou)? Kliknuti do sveta pak patri tazeni stavby.
 -- Totez rika atribut Placing na PlayerGui.IslandBuilder (true jen behem pokladani).
+-- Kde lezi nahled pokladane stavby (0 = nic se nepoklada): ostrov, stred a strana pudorysu
+function Stavba.nahled(): (number, number, number, number)
+	local u, s = umisteni, stav
+	if not gui or not gui.Enabled or not u or not s or not u.x or not u.z then
+		return 0, 0, 0, 0
+	end
+	return vybrany, u.x, u.z, Stavby.strana(u.typ, urovenUmisteni(s, u))
+end
+
 function Stavba.poklada(): boolean
 	return gui ~= nil and gui.Enabled and umisteni ~= nil
 end

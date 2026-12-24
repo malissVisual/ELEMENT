@@ -368,9 +368,9 @@ local function pasujeNaVejce(data: Data.DataHrace, element: string): boolean
 	return false
 end
 
--- Smi stavba stat na tomhle miste? Habitat v rekonstrukci uz zabira misto sve pristi urovne (Staveniste.rozlozeni).
+-- Smi hrac stavbu polozit na tohle misto? Habitat v rekonstrukci uz zabira misto sve pristi urovne (Staveniste.rozlozeni).
 local function lze(data: Data.DataHrace, ...: any): boolean
-	return (Stavby.lze(Staveniste.rozlozeni(data :: any), ...))
+	return (Stavby.lzePolozit(Staveniste.rozlozeni(data :: any), ...))
 end
 
 -- Zacatek stavby. kolikata = kolik staveb tohoto druhu hrac uz ma (prvni habitat a farma jsou skoro hned).
@@ -527,7 +527,8 @@ local function vylepsit(hrac: Player, id: unknown)
 		return
 	end
 	-- Vylepseny habitat je vetsi: musi se na svem miste vejit
-	if not lze(data, "habitat", h.o, h.x, h.z, "habitat", h.id, h.uroven + 1) then
+	-- Rust stojici stavby pruchod k sousedum nepotrebuje
+	if not Stavby.lze(Staveniste.rozlozeni(data :: any), "habitat", h.o, h.x, h.z, "habitat", h.id, h.uroven + 1) then
 		return
 	end
 	Tvorove.usadit(data) -- vydelek do ted se pocita jeste se starym stropem

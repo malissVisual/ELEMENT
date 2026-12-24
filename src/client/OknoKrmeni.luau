@@ -4,8 +4,10 @@
 -- Otevira ho Feed v okne My Pets (Controllers/Mazlicci) a v panelu vybehu (Controllers/VybehPanel).
 --   vlevo    jeviste s mazlickem a bednou jidla (client/KrmeniScena): sousto se hazi svihem, klepnutim, drzenim
 --            nebo tlacitkem Throw (i ovladac), klepnuti na mazlicka ho pohladi
---   vpravo   jmeno, XP a tri vlastnosti s dilky treninku z Crystal Mine
+--   vpravo   jmeno, ctyri dilky hodu do dalsi urovne a tri vlastnosti s dilky treninku z Crystal Mine
 --   dole     cesta urovni (client/KrmeniCesta)
+-- Uroven jsou vzdy ctyri hody a kazdy stoji i da pevne cislo (Druhy.hod, Druhy.davka). Bez jidla na cely hod se
+-- nehazi a okno rekne, kolik chybi. Hody pres hranici urovne pockaji, az se povyseni ukaze.
 -- Kazde snezene sousto = jedna zprava Nakrmit. O jidle, XP i urovni rozhoduje server. Okno si odpoved jen
 -- predpovida, aby pruh rostl hned: `poslano` jsou sousta, na ktera server jeste neodpovedel. Zprava Krmeni
 -- (nebo Partak, kdyz mazlicek chodi s hracem) je oznaci za prijata a nejblizsi Stav je pak uz obsahuje. Na co
@@ -140,12 +142,16 @@ local function odhad(t: Tvor, jidlo: number, navic: number): Odhad
 		if o.level >= NEJVIC then
 			break
 		end
-		local davka = math.min(o.jidlo, Config.TVOROVE.JIDLA_NA_KRMENI * o.level)
+		local davka = Druhy.davka(o.level, o.xp)
+		if o.jidlo < davka then
+			break
+		end
 		o.jidlo -= davka
-		o.xp += davka
-		while o.level < NEJVIC and o.xp >= Druhy.xpNaDalsi(o.level) do
-			o.xp -= Druhy.xpNaDalsi(o.level)
+		if Druhy.zbyvaHodu(o.level, o.xp) == 1 then
 			o.level += 1
+			o.xp = 0
+		else
+			o.xp += davka
 		end
 	end
 	return o
@@ -172,19 +178,59 @@ end
 
 type Radek = { hodnota: TextLabel, dilky: { Frame }, pridano: TextLabel }
 
--- Pravy sloupec: jmeno, XP a tri vlastnosti s dilky treninku
+-- Dilek jednoho hodu. stav: -1 jeste nic, 0 prazdny, 1 sousto leti, 2 snezeno
+type Dilek = { ram: Frame, obtah: UIStroke, vypln: Frame, text: TextLabel, fajfka: Frame, stav: number, pohyb: Tween? }
+local DILEK, DILEK_H, DILEK_MEZERA = 59, 28, 5
+
+-- Plni se s pohybem, vyprazdni se hned (nova uroven, sousto minulo)
+local function nastavitDilek(d: Dilek, novy: number)
+	if novy == d.stav then
+		return
+	end
+	local pred = d.stav
+	d.stav = novy
+	local stary = d.pohyb
+	if stary then
+		stary:Cancel() -- jinak by dobihajici pohyb znovu naplnil prave vyprazdneny dilek
+		d.pohyb = nil
+	end
+	d.fajfka.Visible = novy == 2
+	d.text.Visible = novy ~= 2
+	d.vypln.BackgroundColor3 = if novy == 2 then Styl.ZELENA else Styl.ZALOZKA
+	local cil = UDim2.fromOffset(if novy == 0 then 0 else DILEK, DILEK_H)
+	if pred < 0 or novy < pred then
+		d.vypln.Size = cil
+	else
+		local pohyb = TweenService:Create(d.vypln, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = cil })
+		d.pohyb = pohyb
+		pohyb:Play()
+		if novy == 2 then
+			Styl.poskocit(d.ram, 1.18)
+		end
+	end
+end
+
+-- Pravy sloupec: jmeno, dilky hodu a tri vlastnosti s dilky treninku
 local function postavitUdaje(panel: Frame)
 	local jmeno = Styl.text(panel, "PetName", PX, 40, 196, 28, 23, nil, Enum.TextXAlignment.Left)
 	Styl.obrys(jmeno, 2.2)
 	local zivly = { Obrazky.misto(panel, UDim2.fromOffset(PX + PW - 14, 54), 26), Obrazky.misto(panel, UDim2.fromOffset(PX + PW - 42, 54), 26) }
-	local popis = Styl.text(panel, "Phase", PX, 67, PW, 19, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	local pruh = Styl.ram(panel, "XpBar", PX, 90, PW, 28, Styl.INK, 9)
-	Styl.obtah(pruh, Styl.INK, 2)
-	local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 28, Styl.ZELENA, 9)
-	Styl.okraj(vypln, 28, 5)
-	local cisla = Styl.text(pruh, "Numbers", 0, 1, PW, 25, 17)
-	cisla.ZIndex = 2
-	Styl.obrys(cisla, 1.8)
+	local popis = Styl.text(panel, "Phase", PX, 67, 122, 19, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local kolikaty = Styl.text(panel, "ThrowCount", PX + 124, 67, PW - 126, 19, 16, Styl.KREM, Enum.TextXAlignment.Right)
+	local hody: { Dilek } = {}
+	for i = 1, Druhy.HODU do
+		local ram = Styl.ram(panel, "Throw" .. i, PX + (i - 1) * (DILEK + DILEK_MEZERA), 90, DILEK, DILEK_H, Styl.INK, 9)
+		Styl.nastred(ram)
+		local vypln = Styl.ram(ram, "Fill", 0, 0, 0, DILEK_H, Styl.ZELENA, 9)
+		Styl.okraj(vypln, DILEK_H, 5)
+		local text = Styl.text(ram, "Xp", 3, 1, DILEK - 6, DILEK_H - 3, 15)
+		text.ZIndex = 2
+		Styl.obrys(text, 1.6)
+		local fajfka = Obrazky.ikona(ram, "Fajfka", UDim2.fromOffset(DILEK / 2, DILEK_H / 2 - 1), 22)
+		fajfka.ZIndex = 3
+		fajfka.Visible = false
+		hody[i] = { ram = ram, obtah = Styl.obtah(ram, Styl.INK, 2), vypln = vypln, text = text, fajfka = fajfka, stav = -1, pohyb = nil }
+	end
 	local radky: { Radek } = {}
 	for i, radek in KrmeniCesta.RADKY do
 		local f = Styl.ram(panel, "Stat" .. i, PX, 125 + (i - 1) * 31, PW, 28, Styl.VNITREK, 8)
@@ -203,7 +249,7 @@ local function postavitUdaje(panel: Frame)
 		pridano.Visible = false
 		radky[i] = { hodnota = hodnota, dilky = dilky, pridano = pridano }
 	end
-	return jmeno, zivly, popis, vypln, cisla, radky
+	return jmeno, zivly, popis, kolikaty, hody, radky
 end
 
 local function postavit(): (Okna.Okno, Ovladani)
@@ -218,8 +264,12 @@ local function postavit(): (Okna.Okno, Ovladani)
 	ramec.BackgroundTransparency = 0
 	ramec.ClipsDescendants = true
 	local ramecObtah = Styl.obtah(ramec, Styl.INK, 3)
-	local jmeno, zivly, popis, vypln, cisla, radky = postavitUdaje(panel)
+	local jmeno, zivly, popis, kolikaty, hody, radky = postavitUdaje(panel)
 	local hodit = Styl.tlacitko(panel, "Throw", PX, 222, PW, 58, Styl.ZELENA, 23, "bobule", 30)
+	-- Throw [jidlo] -45: cena stoji za obrazkem
+	local cena = Styl.volnyText(hodit.obsah, "Cost", 54, 23, Styl.KREM, 4)
+	cena.FontFace = Styl.PISMO
+	Styl.obrys(cena, 1.8)
 	local cesta = KrmeniCesta.postavit(panel, 14, 290, 732)
 
 	-- Rada na jevisti a cedule povyseni
@@ -257,8 +307,6 @@ local function postavit(): (Okna.Okno, Ovladani)
 	local cislaDo: KrmeniCesta.Vlastnosti = cislaOd
 	local cislaStart = -10
 	local bezJidla = false
-	local sirkaPruhu = -1
-	local plneni: Tween? = nil
 	local novyStav: () -> () = function() end
 	local kreslit: () -> () = function() end
 
@@ -302,8 +350,9 @@ local function postavit(): (Okna.Okno, Ovladani)
 		if leti >= NARAZ then
 			return false
 		end
+		-- Ctyri hody a dost: dalsi uroven se hazi, az je povyseni videt
 		local po = odhad(t, s.jidlo, leti)
-		return po.jidlo > 0 and po.level < NEJVIC
+		return po.level == ukazLevel and po.jidlo >= Druhy.davka(po.level, po.xp)
 	end
 	local function hoditJedno(): boolean
 		if not muzeHodit() then
@@ -406,8 +455,12 @@ local function postavit(): (Okna.Okno, Ovladani)
 		local vse = odhad(t, s.jidlo, leti)
 		local naMaximu = ukazLevel >= NEJVIC
 		zasoba.Text = Styl.kratce(vse.jidlo)
-		zasoba.TextColor3 = if vse.jidlo > 0 then Styl.KREM else Styl.CHYBI
-		local kusu = math.ceil(vse.jidlo / (Config.TVOROVE.JIDLA_NA_KRMENI * math.max(1, vse.level)))
+		-- Cekani na nove cislo urovne: cena dalsi urovne se ukaze az s ni
+		local prechod = vse.level > ukazLevel
+		local davka = if prechod then Druhy.hod(ukazLevel) else Druhy.davka(vse.level, vse.xp)
+		bezJidla = not naMaximu and not prechod and leti == 0 and vse.jidlo < davka
+		zasoba.TextColor3 = if bezJidla then Styl.CHYBI else Styl.KREM
+		local kusu = vse.jidlo // davka
 		jeviste.zasoba(if t.level >= NEJVIC then 0 else kusu, mojePlodiny(s), naMaximu)
 
 		jmeno.Text = druh.jmeno
@@ -419,28 +472,26 @@ local function postavit(): (Okna.Okno, Ovladani)
 			end
 		end
 		popis.Text = Texty.petsFaze(Texty.FAZE[Druhy.faze(ukazLevel)] or "", ukazLevel)
-		-- Dokud server novou uroven nepotvrdi (a nez se ukaze), pruh zustane plny
-		local treba = Druhy.xpNaDalsi(ukazLevel)
-		local xp = if jist.level > ukazLevel then treba else math.min(jist.xp, treba)
-		local podil = if naMaximu then 1 else xp / treba
-		cisla.Text = if naMaximu then Texty.PETS_MAX else Texty.xp(math.floor(xp), treba)
-		vypln.BackgroundColor3 = if naMaximu then Styl.ZLATA else Styl.ZELENA
-		local cil = math.floor(PW * podil)
-		if cil ~= sirkaPruhu then
-			if plneni then
-				plneni:Cancel()
-				plneni = nil
+		-- Dokud server novou uroven nepotvrdi (a nez se ukaze), zustanou vsechny ctyri dilky plne
+		local celkem = Druhy.HODU
+		local snezeno = if naMaximu or jist.level > ukazLevel then celkem else celkem - Druhy.zbyvaHodu(ukazLevel, jist.xp)
+		local hozeno = if naMaximu or prechod then celkem else celkem - Druhy.zbyvaHodu(ukazLevel, vse.xp)
+		local xpHodu = if jist.level > ukazLevel then 0 else jist.xp
+		for i, d in hody do
+			nastavitDilek(d, if i <= snezeno then 2 elseif i <= hozeno then 1 else 0)
+			if i > snezeno then
+				local da = Druhy.davka(ukazLevel, xpHodu)
+				xpHodu += da
+				d.text.Text = TEXTY.dilek(da)
+				d.text.TextColor3 = if i <= hozeno + 1 then Styl.KREM else Styl.TLUMENA
 			end
-			if cil < sirkaPruhu then
-				vypln.Size = UDim2.fromOffset(cil, 28) -- nova uroven zacina od nuly
-			else
-				local pohyb = TweenService:Create(vypln, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(cil, 28) })
-				plneni = pohyb
-				pohyb:Play()
-			end
-			sirkaPruhu = cil
+			d.obtah.Color = if i == hozeno + 1 then Styl.ZLATA else Styl.INK
 		end
-		cesta.ukazat(druh, t.trenink, ukazLevel, podil)
+		kolikaty.Text = if naMaximu then Texty.PETS_MAX
+			elseif bezJidla then Texty.petsChybiJidlo(Styl.sCarkami(davka - vse.jidlo))
+			else TEXTY.kolikaty(math.min(hozeno + 1, celkem), celkem)
+		kolikaty.TextColor3 = if naMaximu then Styl.ZLATA elseif bezJidla then Styl.CHYBI else Styl.KREM
+		cesta.ukazat(druh, t.trenink, ukazLevel, snezeno / celkem)
 		for i, radek in KrmeniCesta.RADKY do
 			local stupen = Trenink.stupen(t.trenink, radek.klic)
 			for d, dilek in radky[i].dilky do
@@ -449,7 +500,6 @@ local function postavit(): (Okna.Okno, Ovladani)
 		end
 
 		-- Hlavni tlacitko: hazet, nebo cesta k jidlu
-		bezJidla = not naMaximu and vse.jidlo <= 0 and leti == 0
 		local farem = #(s.zahony or {})
 		if naMaximu then
 			hodit.napis.Text = Texty.PETS_MAX
@@ -458,10 +508,14 @@ local function postavit(): (Okna.Okno, Ovladani)
 		else
 			hodit.napis.Text = TEXTY.hodit
 		end
+		local hazi = not naMaximu and not bezJidla
+		cena.Visible = hazi
+		cena.Text = "-" .. Styl.sCarkami(davka);
+		(hodit.znak :: Frame).LayoutOrder = if hazi then 3 else 1
 		Obrazky.nastav(hodit.znak :: Frame, if naMaximu then "Koruna" elseif bezJidla then "Farma" else "bobule")
 		Styl.zapnout(hodit, not naMaximu, if bezJidla then Styl.VYLEPSENI else Styl.ZELENA)
 		rada.Text = if naMaximu then TEXTY.hotovo
-			elseif bezJidla then (if farem > 0 then TEXTY.dojedl else TEXTY.bezFarmy)
+			elseif bezJidla then (if farem > 0 then TEXTY.dojedl else TEXTY.bezFarmy)(Styl.sCarkami(davka - vse.jidlo))
 			else TEXTY.rada
 		rada.Visible = naMaximu or bezJidla or cas < radaDo
 	end
@@ -487,12 +541,9 @@ local function postavit(): (Okna.Okno, Ovladani)
 		local druha = Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]]
 		Scenka.prechod(ramec, prvni:Lerp(Color3.new(1, 1, 1), 0.5), druha:Lerp(Styl.INK, 0.3))
 		ramecObtah.Color = prvni:Lerp(Styl.PANEL, 0.3)
-		if plneni then
-			plneni:Cancel()
-			plneni = nil
+		for _, d in hody do
+			d.stav = -1 -- bez pohybu, je to jiny mazlicek
 		end
-		vypln.Size = UDim2.fromOffset(0, 28)
-		sirkaPruhu = -1
 		radaDo = cas + 7
 		zpetB.t.Visible = zpet ~= nil
 		kreslit()

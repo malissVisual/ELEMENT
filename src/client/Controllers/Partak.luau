@@ -3,7 +3,8 @@
 -- hracu stavi a vodi sam podle atributu PartakId, PartakDruh a PartakLevel (Systems/Partak), nic se neposila.
 --   na zemi      jde nebo bezi kousek za hracem a skace s nim; kdyz hrac stoji, rozhlizi se po okoli
 --                a po hraci, sedne si, protahne se, otrepe a po pul minute usne
---   radost       z povyseni, z odklizene prekazky nebo sklizne (zprava xp), z pokladu a spadle hvezdy
+--   radost       z povyseni, z pokladu a spadle hvezdy
+--   utok         vyrazi na priseru, dopadne na ni a vrati se (Controllers/Prisery po zprave "vypad", i z ramene)
 --   na rameni    kdyz hrac plave, sedi, bezi parkour nebo mazlicek nema pod sebou zem
 --   pozdravy     opakuje po hraci, co prave ukazuje ostatnim (Controllers/Pozdravy)
 --   hra          dva partaci u sebe k sobe dobehnou, pozdravi se, vyzvou se ke hre a chvili se honi
@@ -20,15 +21,18 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Molo = require(ReplicatedStorage.Shared.Molo)
 local Pravidla = require(ReplicatedStorage.Shared.Partak)
+local PravidlaPriser = require(ReplicatedStorage.Shared.Prisery)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Evoluce = require(script.Parent.Parent.Evoluce)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Okna = require(script.Parent.Parent.Okna)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
 local Zaber = require(script.Parent.Parent.Zaber)
+local Efekty = require(script.Parent.Efekty)
 local Prochazka = require(script.Parent.Prochazka)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -39,6 +43,7 @@ local MERITKO_RAMENO = 0.07
 local DOHLED = 120
 local VODOROVNE = Vector3.new(1, 0, 1)
 local TRIK_TRVA = 0.9
+local UTOK_ZPET = 0.42 -- navrat od prisery; tam to trva PravidlaPriser.VYPAD, aby dopad a cislo rany prisly spolu
 local SEDNE_PO = 2.5
 local USNE_PO = 30
 local SKOK_TRVA = 0.55
@@ -92,7 +97,7 @@ type Parta = {
 	kDruhemu: Vector3?,
 	id: number,
 	level: number,
-	cekaXp: number, -- ziskane XP, ktere se jeste neukazalo (partak je pri souboji schovany)
+	cekaXp: number, -- XP z krmeni, ktere se jeste neukazalo (partak je pri souboji schovany)
 	cekaPred: number?, -- uroven pred povysenim, ktere se jeste neukazalo
 	dluh: number, -- cas od posledniho kroku
 	tuli: Model?, -- postava, ktera ho hladi (Controllers/Prani)
@@ -109,6 +114,9 @@ type Parta = {
 	mimo: boolean, -- posledni krok byl mimo zaber, bez postoje
 	citi: string?,
 	citiOd: number,
+	utokOd: number, -- vypad na priseru: kdy vyrazil, na co a jak daleko od stredu se zastavi
+	utokCil: BasePart?,
+	utokOdstup: number,
 	promenaDo: number, -- dokdy misto nej hraje promena (client/Evoluce)
 }
 
@@ -130,8 +138,6 @@ function Partak.zvoleny(): number
 	local id = ja:GetAttribute("PartakId")
 	return if typeof(id) == "number" then id else 0
 end
-
-Partak.vyhoda = Pravidla.vyhoda
 
 local function podoba(druh: string, krok: number, faze: number, napis: string, moje: boolean): Podoba?
 	local vzhled = StudsPets.create(druh, CFrame.identity, krok, faze)
@@ -273,7 +279,7 @@ local function obnovit(hrac: Player)
 			dluh = 0, tuli = nil, tuliOd = 0, tuliDo = 0,
 			povel = nil, povelOd = 0, povelDo = 0, hra = nil,
 			paprskyOd = 0, zed = nil, pod = nil, svah = Vector3.yAxis, mimo = false, citi = nil, citiOd = 0,
-			promenaDo = 0,
+			utokOd = 0, utokCil = nil, utokOdstup = 0, promenaDo = 0,
 		}
 		if stary and stary.id == id then
 			-- Tentyz mazlicek po povyseni: pokracuje tam, kde byl, a povyseni se oslavi, az bude videt
@@ -454,7 +460,7 @@ end
 local function nalada(p: Parta, ted: number): string?
 	if p.trik ~= 0 then
 		return if p.trik == 1 then "leti" else "radost"
-	elseif ted - p.skokOd < SKOK_TRVA then
+	elseif p.utokCil or ted - p.skokOd < SKOK_TRVA then
 		return "leti"
 	end
 	local povel = povelTed(p, ted)
@@ -749,8 +755,15 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3, vidi: bo
 		p.smer += rozdil * math.min(1, dt * 8)
 	end
 
-	local podobaTed = if p.vozi then p.rameno else p.zem
-	local jina = if p.vozi then p.zem else p.rameno
+	local utokCil = p.utokCil
+	local utokT = ted - p.utokOd
+	if utokCil and utokT >= PravidlaPriser.VYPAD + UTOK_ZPET then
+		p.utokCil, utokCil = nil, nil
+	end
+	-- Z ramene vyrazi ve skutecne velikosti, na dalku by maleho nebylo videt
+	local naZemi = not p.vozi or utokCil ~= nil
+	local podobaTed = if naZemi then p.zem else p.rameno
+	local jina = if naZemi then p.rameno else p.zem
 	local pozice = p.pos
 	local u = (ted - p.zmena) / 0.35
 	if u < 1 then
@@ -765,6 +778,19 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3, vidi: bo
 		poskok = 4 * s * (1 - s) * (if p.vozi then 0.6 else 2.7)
 		houpani = 0.4 * math.cos(s * math.pi)
 	end
+	local smer = p.smer
+	if utokCil then
+		-- Obloukem k prisere, v miste dopadu ji trefi a odrazi se zpatky
+		local k = (pozice - utokCil.Position) * VODOROVNE
+		local bok = if k.Magnitude > 0.1 then k.Unit else Vector3.zAxis
+		local dopad = Vector3.new(utokCil.Position.X, utokCil.Position.Y, utokCil.Position.Z) + bok * p.utokOdstup
+		local ven = utokT < PravidlaPriser.VYPAD
+		local v = math.clamp(if ven then utokT / PravidlaPriser.VYPAD else 1 - (utokT - PravidlaPriser.VYPAD) / UTOK_ZPET, 0, 1)
+		pozice = pozice:Lerp(dopad, if ven then v * v else Sceny.hladce(v))
+		poskok = (if ven then 7 else 4) * v * (1 - v)
+		houpani = if ven then 0.45 - 0.95 * v else 0.3 * v
+		smer = math.atan2(bok.X, bok.Z)
+	end
 	-- Pri hlazeni se naklani ze strany na stranu a opira se o ruku
 	local naklon, natocit = 0, 0
 	if tuli and not p.jde then
@@ -777,7 +803,7 @@ local function pohnout(p: Parta, ted: number, dt: number, oko: Vector3, vidi: bo
 		naklon = 0.2 * math.sin(takt)
 		natocit = 0.6 * math.sin(takt / 2)
 	end
-	podobaTed.model:PivotTo(CFrame.new(pozice + Vector3.new(0, poskok, 0)) * CFrame.Angles(0, p.smer + natocit, 0)
+	podobaTed.model:PivotTo(CFrame.new(pozice + Vector3.new(0, poskok, 0)) * CFrame.Angles(0, smer + natocit, 0)
 		* CFrame.Angles(houpani, 0, naklon) * pozaTriku(p, podobaTed.vyska, ted))
 	jina.model.Parent = nil
 	podobaTed.model.Parent = slozka
@@ -832,10 +858,6 @@ local function prehled(ted: number, kamera: Camera)
 	local stojici: { Parta } = {}
 	for hrac, p in party do
 		if p.kresli and p.cekaXp > 0 then
-			-- Za chuzi jsou jen 4 XP (na urovni 1); za uklid, sklizen, vejce a vyhru vic: z toho ma radost
-			if p.cekaXp > Pravidla.XP.chuze * 1.5 * (1 + Pravidla.XP_ZA_UROVEN * (p.level - 1)) then
-				zaradovat(p, 1.2)
-			end
 			vyletet(p, Pravidla.zisk(p.cekaXp), Color3.fromRGB(140, 236, 255), 3, 0.8, 0.3)
 			p.cekaXp = 0
 		end
@@ -922,6 +944,44 @@ function Partak.kPohlazeni(misto: Vector3, dosah: number, prosi: boolean): (Play
 		return nej.hrac, nej.pos
 	end
 	return nil, nil
+end
+
+-- Partak hrace vyrazi na priseru (kotva z Workspace.Monsters). O zasahu rozhodl server, tady je jen pohyb.
+function Partak.zautocit(hrac: Player, kotva: BasePart, polomer: number)
+	local p = party[hrac]
+	if not p or not p.kresli then
+		return
+	end
+	local ted = os.clock()
+	if p.hra then
+		konecHry(p.hra, ted)
+	end
+	p.utokOd, p.utokCil, p.utokOdstup = ted, kotva, polomer + 0.8
+	p.trik = 0
+	p.stojiOd = ted -- spici se probudi
+	p.ospaly = false
+end
+
+-- Hlaska nad hracem, kdyz si mazlicka vzal: co mu dava. Vetsinou ho vybral v okne, pocka se tedy na zavreni.
+local hlasek = 0
+local function pridalSe(staty: Pravidla.Staty)
+	hlasek += 1
+	local tahle = hlasek
+	task.wait(0.3) -- atributy prijdou zvlast
+	local id = Partak.zvoleny()
+	for _ = 1, 60 do
+		if id == 0 or hlasek ~= tahle or Partak.zvoleny() ~= id then
+			return -- mezitim ho poslal domu nebo si vybral jineho
+		end
+		local druh = Druhy.najit(tostring(ja:GetAttribute("PartakDruh")))
+		local postava = ja.Character
+		if druh and postava and not Okna.jeOtevrene() then
+			Efekty.cislo(postava:GetPivot().Position + Vector3.new(0, 4.5, 0), Pravidla.pridalSe(druh.jmeno, staty),
+				Druhy.BARVY_ELEMENTU[druh.elementy[1]], nil, 3.6, "Sbirka")
+			return
+		end
+		task.wait(0.4)
+	end
 end
 
 -- Partak hrace se zaraduje (splnene prani)
@@ -1063,12 +1123,14 @@ function Partak.start()
 	end
 	Players.PlayerRemoving:Connect(zrusit)
 
-	Sit.zprava("Partak").OnClientEvent:Connect(function(hrac: Player, co: string, cislo: number)
+	Sit.zprava("Partak").OnClientEvent:Connect(function(hrac: Player, co: string, cislo: any)
+		if co == "vzal" then
+			task.spawn(pridalSe, cislo)
+			return
+		end
 		local p = party[hrac]
 		if not p then
 			return
-		elseif co == "xp" then
-			p.cekaXp += cislo
 		elseif co == "krmeni" then
 			trik(p, 3)
 			Pohyb.naladit(if p.vozi then p.rameno.model else p.zem.model, "zvyka", 0.8)

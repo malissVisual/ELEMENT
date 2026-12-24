@@ -13,6 +13,7 @@ local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Prijezd = require(ReplicatedStorage.Shared.Prijezd)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
 local Studs = require(ReplicatedStorage.Shared.Studs)
+local Zelen = require(ReplicatedStorage.Shared.Zelen)
 local Terasy = require(ReplicatedStorage.Shared.Terasy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 
@@ -41,6 +42,8 @@ local BARVY = {
 	HVEZDICE = Color3.fromRGB(255, 138, 92),
 	MUSLE = Color3.fromRGB(255, 244, 228),
 }
+
+local A = CFrame.Angles
 
 -- More se plni po ctvercich teto velikosti a po kazde rade server chvili pocka
 local DLAZDICE_MORE = 512
@@ -80,27 +83,28 @@ local function list(jmeno: string, velikost: Vector3, misto: CFrame, barva: Colo
 	return cast
 end
 
--- Strom ve studs stylu. druh 1 = listnaty se svetlym trsem, 2 = jehlican, 3 = kvetouci.
+-- Strom z drobnych kostek (Shared.Zelen). druh 1 = listnaty, 2 = jehlican, 3 = kvetouci.
+local LISTNATY = Zelen.odstiny(BARVY.LISTI, BARVY.LISTI_SVETLE)
+local JEHLICE = Zelen.odstiny(BARVY.JEHLICI, Color3.fromRGB(68, 150, 88))
 local function strom(misto: CFrame, vyska: number, rodic: Instance, druh: number)
 	local h = math.round(vyska)
+	local nahoda = Random.new(math.floor(math.abs(misto.X) * 7 + math.abs(misto.Z) * 13) + druh)
+	local function poloz(jmeno: string, cf: CFrame, velikost: Vector3, barva: Color3)
+		list(if jmeno == "Tip" then "Koruna" else jmeno, velikost, cf, barva, rodic)
+	end
+	local kmen = if druh == 2 then 5 else h
+	novaCast("Kmen", Enum.PartType.Block, Vector3.new(2, kmen + 1, 2), misto * CFrame.new(0, (kmen - 1) / 2, 0), BARVY.KMEN, Enum.Material.Plastic, rodic)
+	Zelen.kmen(poloz, misto, kmen, 2, BARVY.KMEN, nahoda)
 	if druh == 2 then
-		novaCast("Kmen", Enum.PartType.Block, Vector3.new(2, 4, 2), misto * CFrame.new(0, 1, 0), BARVY.KMEN, Enum.Material.Plastic, rodic)
-		for patro, strana in { 8, 6, 4, 2 } do
-			list("Koruna", Vector3.new(strana, 2, strana), misto * CFrame.new(0, 2 + patro * 2, 0), if patro == 4 then BARVY.LISTI_SVETLE else BARVY.JEHLICI, rodic)
-		end
+		Zelen.jehlican(poloz, "Koruna", misto, 3.8, 3.8, 5, JEHLICE, nahoda)
 		return
 	end
-	novaCast("Kmen", Enum.PartType.Block, Vector3.new(2, h + 1, 2), misto * CFrame.new(0, (h - 1) / 2, 0), BARVY.KMEN, Enum.Material.Plastic, rodic)
-	local sirka = math.round(h * 0.8 / 2) * 2
-	list("Koruna", Vector3.new(sirka, 4, sirka), misto * CFrame.new(0, h + 2, 0), BARVY.LISTI, rodic)
-	list("Koruna", Vector3.new(sirka - 2, 2, sirka - 2), misto * CFrame.new(0, h + 5, 0), BARVY.LISTI, rodic)
-	-- Svetly trs z boku a cepicka nahore, at koruna neni jedna kostka
-	list("Koruna", Vector3.new(2, 2, 4), misto * CFrame.new(sirka / 2 + 1, h + 1.5, 0), BARVY.LISTI_SVETLE, rodic)
-	list("Koruna", Vector3.new(2, 1, 2), misto * CFrame.new(0, h + 6.5, 0), BARVY.LISTI_SVETLE, rodic)
+	local r = h * 0.44
+	Zelen.listnaty(poloz, "Koruna", misto, h, r, LISTNATY, nahoda)
 	if druh == 3 then
-		local kraj = sirka / 2 - 0.5
-		for _, kde in { Vector3.new(kraj, h + 4.5, kraj), Vector3.new(-kraj, h + 4.5, -kraj), Vector3.new(-kraj, h + 4.5, kraj) } do
-			list("Kvet", Vector3.new(1, 1, 1), misto * CFrame.new(kde), BARVY.KVET, rodic).CanQuery = false
+		for i = 1, 6 do
+			local kde = A(0, i * 1.05, 0) * CFrame.new(0, h + 2 + i % 3, -r * (1 - (i % 3) * 0.14))
+			list("Kvet", Vector3.new(0.9, 0.9, 0.9), misto * kde, BARVY.KVET, rodic)
 		end
 	end
 end
@@ -122,15 +126,12 @@ local function palma(misto: CFrame, rodic: Instance)
 end
 
 local function kamen(misto: CFrame, velikost: number, otoceni: CFrame, rodic: Instance)
-	novaCast(
-		"Kamen",
-		Enum.PartType.Block,
-		Vector3.new(velikost * 1.3, velikost * 0.8, velikost),
-		misto * otoceni, -- napul zapichnuty do pisku
-		BARVY.KAMEN,
-		Enum.Material.Slate,
-		rodic
-	)
+	local v = Vector3.new(velikost * 1.3, velikost * 0.8, velikost)
+	local cf = misto * otoceni -- napul zapichnuty do pisku
+	novaCast("Kamen", Enum.PartType.Block, v, cf, BARVY.KAMEN, Enum.Material.Plastic, rodic)
+	Zelen.kamen(function(jmeno: string, kde: CFrame, rozmer: Vector3, barva: Color3)
+		list(jmeno, rozmer, kde, barva, rodic)
+	end, cf, v, BARVY.KAMEN, nil, Random.new(math.floor(velikost * 100)))
 end
 
 -- Sablona "Baseplate" ze Studia ma sedou desku a spawn, ktere by staly uprostred more.
@@ -190,12 +191,7 @@ function Svet.postavitMore()
 	end
 end
 
--- Bod plotu ve smeru `stupne` (jako v Obrysu: 0 = +Z k mostu, 180 = ke clunu)
-local function bodPlotu(stupne: number): Vector2
-	local sx, sz = math.sin(math.rad(stupne)), math.cos(math.rad(stupne))
-	local r = Obrys.polomer(1, sx, sz) - Ploty.OD_BREHU
-	return Vector2.new(sx * r, sz * r)
-end
+local bodPlotu = Ploty.bod
 
 -- Od kolika do kolika stupnu stoji na care plotu hora
 local function uhlyHory(): (number, number)
@@ -209,7 +205,8 @@ local function uhlyHory(): (number, number)
 	return od, po
 end
 
--- Plot kolem Farmlandu (zadani autora 20. 12.). Mezery: branka u mostu, branka u clunu a skala hory, ke ktere
+-- Plot kolem Farmlandu (zadani autora 20. 12.). Mezery: branka u mostu, branka u clunu,
+-- hradba za vezi (Dvur.breh, zadani autora 24. 12.: "vymen plot za kamen hradu") a skala hory, ke ktere
 -- plot z obou stran dobehne. Ploty.obvod umi jen stejne siroke branky, proto se useky skladaji tady.
 local function oplotit(rodic: Instance, povrch: CFrame, horaOd: number, horaPo: number)
 	local model = Instance.new("Model")
@@ -224,6 +221,7 @@ local function oplotit(rodic: Instance, povrch: CFrame, horaOd: number, horaPo: 
 		branka(0, math.max(Ploty.PUL_BRANKY, Obrys.VRCHOL.pul + 1.5)), -- plot konci vedle skaly vrcholu, na vrchol neleze
 		branka(180, Ploty.PUL_BRANKY),
 		{ horaOd + posun, horaPo + posun },
+		{ Dvur.breh() }, -- konce plotu zapadnou do naroznich vezicek
 	}
 	table.sort(mezery, function(a: { number }, b: { number }): boolean
 		return a[1] < b[1]
@@ -361,6 +359,10 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	oplotit(dekorace, povrch, horaOd, horaPo)
 	local branky = { 0, 180 }
 	for stupne = horaOd, horaPo, 8 do
+		table.insert(branky, stupne)
+	end
+	local hradOd, hradPo = Dvur.breh()
+	for stupne = hradOd + 8, hradPo - 8, 8 do
 		table.insert(branky, stupne)
 	end
 

@@ -394,7 +394,7 @@ local Texty = {
 	SLEPICE_KLOV = "Peck!",
 	SLEPICE_VZALY = "They took the egg back!",
 	SLEPICE_ZNOVU = "Dig it up and run again.",
-	SLEPICE_BEZPECI = "Safe!",
+	SLEPICE_BEZPECI = "Safe! They gave up.",
 	PODRZ_STAVBU = "Hold to move",
 	BLACKWAKE = {
 		rule = "Stay dry. The captain is watching!",
@@ -663,6 +663,7 @@ local Texty = {
 	NEJDE_OBSAZENO = "Something already stands here.",
 	NEJDE_TERASA = "Too close to the cliff. Build on one level.",
 	NEJDE_DVERE = "The door would face the cliff. Rotate it.",
+	NEJDE_TESNE = "Too close to another building. Leave a small gap.",
 	NEJDE_RUINA = "Old ruins stand here. Clear and rebuild them first.",
 	NEJDE_ZLATO = "Not enough gold.",
 	NEJDE_ZIVEL = "Build a habitat for your egg first.",
@@ -1002,6 +1003,21 @@ Texty.PETS_VSE = "All"
 Texty.PETS_NAJIT = "Find"
 Texty.PETS_VZIT = "Take along"
 Texty.PETS_DOMU = "Send home"
+-- Karta v okne My Pets: k cemu je mazlicek, kdyz jde s hracem (cisla jsou v Shared.Partak)
+Texty.PETS_SEBOU = {
+	kdyby = "When it walks with you",
+	jde = "Walking with you!",
+	odznak = "With you",
+	utok = function(kolik: number): string
+		return `Hits {kolik}`
+	end,
+	mec = function(kolik: number): string
+		return `+{kolik} sword`
+	end,
+	srdce = function(kolik: number, odUrovne: number): string
+		return if kolik <= 0 then `+1 at Lv {odUrovne}` elseif kolik == 1 then "+1 heart" else `+{kolik} hearts`
+	end,
+}
 Texty.PETS_MAX = "Max level"
 Texty.PETS_VEJCE = "Hatch an egg"
 Texty.PETS_ZADNY = "Your pets will show up here."
@@ -1026,7 +1042,7 @@ function Texty.petsFaze(faze: string, uroven: number): string
 end
 -- Co chybi do dalsi urovne (client/PraniMazlicka)
 function Texty.petsDavek(davek: number, uroven: number): string
-	return `{davek} {if davek == 1 then "feed" else "feeds"} to Lv {uroven}`
+	return `{davek} {if davek == 1 then "throw" else "throws"} to Lv {uroven}`
 end
 function Texty.petsChybiJidlo(jidlo: string): string
 	return `Need {jidlo} food`
@@ -1095,11 +1111,6 @@ end
 Texty.ODVETA_HOTOVO = "You wear every crown! The Ember King still loves a duel."
 function Texty.korunaZiskana(koruna: number, celkem: number): string
 	return `Crown {koruna} of {celkem} is yours!`
-end
-
--- Pruh do dalsi urovne: "120 / 180 XP"
-function Texty.xp(mam: number, treba: number): string
-	return `{mam} / {treba} XP`
 end
 
 -- Radek pod jmenem v panelu vybehu: "Lv 6 · 1 level to Adult"
@@ -1386,16 +1397,17 @@ Texty.DOJO = {
 Texty.PRANI = {
 	pohladit = "Pet me!",
 	svacina = "Snack?",
-	beh = "Run with me!",
+	vzit = "Take me along!",
 	trik = "Watch this!",
 	hladit = "Pet",
 	nakrmit = "Give snack",
 	tancovat = "Do a trick",
+	vzitSebou = "Take along",
 	cizi = function(majitel: string, mazlicek: string): string
 		return `{majitel}'s {mazlicek}`
 	end,
-	odmena = function(xp: number, zlato: number): string
-		return if xp <= 0 then `+{zlato} gold` elseif zlato <= 0 then `+{xp} XP` else `+{xp} XP  +{zlato} gold`
+	odmena = function(jidlo: number, zlato: number): string
+		return if jidlo <= 0 then `+{zlato} gold` elseif zlato <= 0 then `+{jidlo} food` else `+{jidlo} food  +{zlato} gold`
 	end,
 } :: any
 
@@ -1551,7 +1563,6 @@ Texty.RADY = {
 	HOTOVO = "Done!",
 	-- Predstaveni jedne nove veci, kdyz hrac zrovna ceka (client/RadyNovinek)
 	PARTAK = "Take a buddy along\nOpen Pets, tap Take along.\npartak",
-	UKOLY = "Try the daily tasks\nTap the check mark on the right.\nukoly",
 	OZDOBY = "Decorate your island\nOpen Build and pick a decoration.\nozdob",
 	POZDRAVY = "Someone is here!\nTap the hand on the right to wave.\n",
 	-- Po prvnim souboji: dalsi cil pribehu a co delat, kdyz je vsechno ostatni hotove
@@ -1632,6 +1643,14 @@ Texty.RADY = {
 	end,
 }
 
+-- Panel ukolu vlevo (client/HudRada)
+Texty.UKOLY_PANEL = {
+	nadpis = "Quests",
+	novy = "New quest!",
+	splneno = "Quest done!",
+	pata = "Tap a quest to follow it",
+}
+
 -- Prisery na Farmlandu (Systems/Prisery, Controllers/Prisery)
 Texty.PRISERY = {
 	utok = "Attack",
@@ -1640,6 +1659,7 @@ Texty.PRISERY = {
 	end,
 	rada = "Hit them, or hide in your tower yard!",
 	omdlel = "You are safe in your yard.",
+	vzdaly = "Safe! They gave up.",
 	odmena = function(zlato: number, jidlo: number): string
 		return `+{zlato} gold` .. (if jidlo > 0 then ` and +{jidlo} food` else "")
 	end,
@@ -1711,10 +1731,21 @@ Texty.KRMENI = {
 	end,
 	radky = { sila = "Attack", zivoty = "Health", zlato = "Gold/min" },
 	hodit = "Throw",
+	kolikaty = function(hod: number, celkem: number): string
+		return `Throw {hod} of {celkem}`
+	end,
+	-- Dilek hodu je uzky: tisice se vejdou jen bez XP
+	dilek = function(xp: number): string
+		return if xp < 1000 then `+{xp} XP` else `+{xp // 1000},{string.format("%03d", xp % 1000)}`
+	end,
 	rada = "Drag food and flick it, or just tap!",
 	hladit = "Tap your pet to cuddle it.",
-	dojedl = "The crate is empty. Harvest more food on your farm!",
-	bezFarmy = "The crate is empty. Build a farm to grow food!",
+	dojedl = function(chybi: string): string
+		return `{chybi} more food for a throw. Harvest your farm!`
+	end,
+	bezFarmy = function(chybi: string): string
+		return `{chybi} more food for a throw. Build a farm!`
+	end,
 	naFarmu = "Go to Farm",
 	postavitFarmu = "Build a farm",
 	hotovo = "Fully trained! Nothing left to learn from food.",
