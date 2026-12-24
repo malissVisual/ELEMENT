@@ -51,6 +51,7 @@ local startHotov: boolean? = nil
 local pokus = 0
 local honi: { od: number, klovnuti: number, dalsi: number, vypad: number }? = nil
 local bezpecne = false
+local vraceno: number? = nil -- kdy hejno vejce vzalo; z rukou zmizi az s odpovedi serveru
 local nahoda = Random.new()
 
 local function ptak(kohout: boolean, barva: Color3): (Model, { { dil: BasePart, posun: CFrame, strana: number } })
@@ -222,6 +223,7 @@ local function klovnout(p: Ptak, h: { od: number, klovnuti: number, dalsi: numbe
 	if h.klovnuti >= KLOVNUTI then
 		pokus += 1
 		honi = nil
+		vraceno = ted
 		napsat(kde + Vector3.new(0, 4, 0), Texty.SLEPICE_VZALY, rgb(255, 120, 110), 2.4)
 		task.delay(0.9, napsat, kde + Vector3.new(0, 6.5, 0), Texty.SLEPICE_ZNOVU, Color3.new(1, 1, 1), 2.6)
 		Zvuky.hrat("prohra")
@@ -243,8 +245,12 @@ local function krok(dt: number)
 	local dvorek = Vector3.new(Stavby.DVOREK.x, 0, Stavby.DVOREK.z)
 	local dosah = ((ja - dvorek) * VODOROVNE).Magnitude < ZTRATA
 	local vBezpeci = Dvur.bezpeci(ja)
+	-- Dokud server vejce nevezme, nova honicka nezacne (kohout by zakokrhal podruhe). Kdyz neodpovi, po 2 s ano.
+	if vraceno and (not nese or ted - vraceno > 2) then
+		vraceno = nil
+	end
 	local h = honi
-	if nese and dosah and not h and not vBezpeci then
+	if nese and dosah and not h and not vBezpeci and not vraceno then
 		h = { od = ted, klovnuti = 0, dalsi = 0, vypad = ted + 3 }
 		honi = h
 		bezpecne = false
