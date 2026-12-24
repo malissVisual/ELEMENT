@@ -41,6 +41,6 @@
 - Samovolná sklizeň z 20. 12. se nikdy nezopakovala a příčina není doložená. Nejspíš to byl klik, kterým se hráč vrátil do okna hry. Takový klik teď nesklidí, v Play to ale ověřené není.
 
 ## Další krok
-1. Vzhled UI znovu: autor 24. 12. řekl, že ikony jsou lepší, ale světlá okna působí jako omalovánka a chybí jim živly. Vybírá ze tří návrhů A, B, C v `builds/ui/Tri_smery.png`. Do kódu nic, dokud nevybere.
+1. Vzhled UI znovu: autor vybral směr **A – živly** a chce ho opravdu detailní. Díly jsou hotové v `art/ui-zivly` (vyrábí je `tools/blender/ui_zivly.py`, `ui_ram.py` a `tools/ui_dily.py`), náhled je `builds/ui/A_detailni.png`. Zbývá nahrát je se souhlasem autora na Roblox a předělat hlavní obrazovku, Battle a načítací obrazovku (`client/Uvod.luau`), potom ostatní okna. Text na kartách ve hře musí být větší než v náhledu.
 2. Postavit tři dungeony podle [[Dungeony]] (autor je schválil, kód ještě není).
 3. [[Testy]] T68 kroky 14 a 15, T69 kroky 13 až 16, T70 kroky 7 a 8, T71 krok 9, T72 kroky 9 a 10.

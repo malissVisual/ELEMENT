@@ -2040,3 +2040,10 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Důkaz:** kontrola zdroje `279 souboru, 0 nalezu`, build `LocalTest-223353`. V Play na PC používá atlas všech 380 obrázků v UI a jeho načtení hlásí `Success`, prošlo deset obrazovek. Na simulovaném iPhonu 16 čtyři obrazovky. V Output žádná chyba skriptů hry.
 - **Neověřeno:** skutečný telefon, okno Farm s ikonami, dva hráči. Koruna krále v cestě okna Battle je nahoře kousek uříznutá, okno se u dungeonů předělává.
 - **První další krok:** tři dungeony podle [[Dungeony]].
+
+## 2026-12-24 · Směr A s detailními živly (23:20)
+
+- **Výsledek:** autor vybral vzhled A a chce detailní živly. V Blenderu vznikl zlatý rám s medailony, tlačítka, lišty a pozadí lávy, vody, lesa a nebe, k tomu návrh načítací obrazovky. Přibyl návod [[Druhý počítač]] a skript `tools/sestavit.sh`.
+- **Důkaz:** obrázky v `art/ui-zivly`, náhled `builds/ui/A_detailni.png`. `tools/sestavit.sh` prošel: `279 souboru, 0 nalezu`, build `LocalTest-231950`.
+- **Neověřeno:** nic z nového vzhledu ještě není ve hře a obrázky nejsou nahrané. Přenos na druhý počítač nikdo nezkusil.
+- **První další krok:** nahrát obrázky se souhlasem autora a předělat hlavní obrazovku, Battle a načítání.
