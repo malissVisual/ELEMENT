@@ -78,6 +78,8 @@ vzory.Mavani = "....#.#.#/c..#w#w#w#/.c.#w#w#w#/c..#w#w#w#/.#.#wwwww#c/#w##wwwww
 vzory.Jasot = "........##.y/......##o#/...###ooo#.y/####ooyoo#/#ww#oyyoo#yy/#ww#oyyoo#/#ww#ooooo#yy/####ooooo#/.#s###ooo#.y/.#s#..##o#/.#ss#...##.y/..##"
 vzory.Sednout = "...###/..#yyy#/..#yyy#/..#yyy#/...###/..#bbb#/..#bbbb#/..#bbb#b#/..#bbb#####/..#kkkkkkk#/..#kkkkk#ww#/...########"
 vzory.Petka = "..y...y...y/...y.....y/.##......##/#ww##..##cc#/#wwww##cccc#/.#wwww#cccc#/.#wwww#ccc#/..#www#ccc#/..#wws#ccb#/..#rr##.#b#/.#rrr#.#bbb#/.#####.#####"
+-- Rybareni (24. 12.): ryba, ktera kouka doleva
+vzory.Ryba = "/...####/..#oooo#..##/.#yyyyyy##o#/#wyyoyyyyoo#/#kyyyoyyyoo#/#yyyoyyyyoo#/.#yyyyyy##o#/..#aaaa#..##/...####"
 -- Hvezda urovne, kterou dum farmy jeste nema (stejny tvar jako Passy, jen seda)
 local seda = string.gsub(vzory.Passy, "[wyo]", "n")
 vzory.HvezdaNe = seda

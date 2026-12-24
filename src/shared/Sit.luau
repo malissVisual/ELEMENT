@@ -45,6 +45,7 @@ local JMENA = {
 	"Pozdravy", -- klient -> server: (id pozdravu ze Shared.Pozdravy); server -> klient: { akce = "pozdrav" | "placnuti", ... } (Systems/Pozdravy)
 	"Ozdoba", -- klient -> server: ("schovat", poradi) ozdobu do zasoby; server -> klient: seznam ozdob hrace, posila se pri zmene (Systems/Dekorace)
 	"Objeveno", -- server -> vsichni klienti: { majitel, ostrov, typ, misto } hrac odkryl ruinu a ta se probudila jako arena nebo chovna (Controllers/Objev)
+	"Rybareni", -- klient -> server: ("nahodil", id mista), "sekl", "vytahl" nebo "dost"; server -> klient: { akce = "hod" | "zaber" | "tah" | "brzy" | "utekla" | "ulovek", hrac, ... } (Systems/Rybareni)
 }
 
 local Sit = {}

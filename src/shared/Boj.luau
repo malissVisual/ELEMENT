@@ -12,12 +12,13 @@ Boj.CENA_KRIZENI = 200
 -- strazci jsou navic. Postup je dal v profilu jako data.patro (cislo posledni vyhrane etapy);
 -- profil z doby veze se pri nacteni prepocita pres Boj.PREVOD_VEZE.
 -- zivoty = nasobek zivotu proti stejnemu druhu na stejnem levelu. Zkouska ma 0.8 (prvni 0.5, je na
--- rozehrati: s 0.8 ji vodni mazlicek na levelu 1 vyhral jen v 1 pokusu z 10). Kral ma 1.3: s 2 nesel
--- porazit ani na levelu 10 (0 % ze 20 000 pokusu), s 1.3 ho nejlepsi krizenci porazi asi ve 2 ze 3.
+-- rozehrati: s 0.8 ji vodni mazlicek na levelu 1 vyhral jen v 1 pokusu z 10). Od 24. 12.
+-- rostou zivoty az ke krali (1.55), aby pribeh neskoncil driv nez stavba ostrovu: bez naucenych utoku
+-- ho krizenec na levelu 10 porazi nejvys ve 14 % pokusu, s beznou dvojici utoku urovne 2 v 8 az 74 %.
 -- Strazci (simulace 1500 pokusu na dvojici, hrac voli lepsi utok): Old Thornback pada pred
 -- ohnivym na levelu 4 v 81 % a pred vzdusnym vzdy, vodni na nej nestaci (0 % na levelu 4, 32 % na 6);
--- Lady Petalwing chce krizence na levelu 7 (91 az 100 %) nebo zemniho ci vzdusneho na 8 (71 a 79 %);
--- Frostjaw krizence na levelu 10 (79 az 100 %).
+-- Lady Petalwing chce krizence na levelu 8 (72 az 100 %, Vapurr nestaci);
+-- Frostjaw krizence na levelu 10 (43 az 92 %, Frostnip 20 %), nebo s utoky z dojo.
 export type Etapa = {
 	druh: string,
 	level: number,
@@ -45,14 +46,14 @@ local ETAPY: { Etapa } = {
 	{ druh = "vodni", level = 3, zivoty = 0.8, kapitola = 1, strazce = false, zlato = 180, uvod = "A Puddlefin splashes everyone who walks by." },
 	{ druh = "zemni", level = 4, zivoty = 1, kapitola = 1, strazce = true, zlato = 300, jmeno = "Old Thornback", uvod = "Old Thornback has guarded Farmland for a hundred years. Air pets shake him.", porazen = "Old Thornback bows!" },
 	{ druh = "vzdusny", level = 4, zivoty = 0.8, kapitola = 2, strazce = false, zlato = 300, uvod = "Petals swirl. A Zephyrl wants a race." },
-	{ druh = "pisek", level = 5, zivoty = 0.8, kapitola = 2, strazce = false, zlato = 360, uvod = "A Dunerake buried the bridge in sand." },
-	{ druh = "para", level = 6, zivoty = 0.8, kapitola = 2, strazce = false, zlato = 420, uvod = "Warm mist hides the blossom trees." },
-	{ druh = "priroda", level = 7, zivoty = 1.1, kapitola = 2, strazce = true, zlato = 700, jmeno = "Lady Petalwing", uvod = "Lady Petalwing rules the Petal Court. Earth and Air break her guard.", porazen = "Lady Petalwing yields!" },
-	{ druh = "led", level = 8, zivoty = 0.8, kapitola = 3, strazce = false, zlato = 540, uvod = "The first frost bites." },
-	{ druh = "blesk", level = 9, zivoty = 0.8, kapitola = 3, strazce = false, zlato = 600, uvod = "Lightning dances over the ice." },
-	{ druh = "lava", level = 10, zivoty = 0.8, kapitola = 3, strazce = false, zlato = 660, uvod = "The ice is melting. Something hot waits ahead." },
-	{ druh = "led", level = 10, zivoty = 1.15, kapitola = 3, strazce = true, zlato = 1100, jmeno = "Frostjaw", uvod = "Frostjaw sleeps under the glacier. Fire and Earth wake him.", porazen = "Frostjaw melts away!" },
-	{ druh = "lava", level = 10, zivoty = 1.3, kapitola = 4, strazce = true, kral = true, zlato = 1500, jmeno = "The Ember King", uvod = "The Ember King waits in the heart of the old tower. Bring Water and Air.", porazen = "The Ember King kneels!" },
+	{ druh = "pisek", level = 5, zivoty = 0.9, kapitola = 2, strazce = false, zlato = 360, uvod = "A Dunerake buried the bridge in sand." },
+	{ druh = "para", level = 6, zivoty = 1, kapitola = 2, strazce = false, zlato = 420, uvod = "Warm mist hides the blossom trees." },
+	{ druh = "priroda", level = 7, zivoty = 1.3, kapitola = 2, strazce = true, zlato = 700, jmeno = "Lady Petalwing", uvod = "Lady Petalwing rules the Petal Court. Earth and Air break her guard.", porazen = "Lady Petalwing yields!" },
+	{ druh = "led", level = 8, zivoty = 1.2, kapitola = 3, strazce = false, zlato = 540, uvod = "The first frost bites." },
+	{ druh = "blesk", level = 9, zivoty = 1.1, kapitola = 3, strazce = false, zlato = 600, uvod = "Lightning dances over the ice." },
+	{ druh = "lava", level = 10, zivoty = 1.05, kapitola = 3, strazce = false, zlato = 660, uvod = "The ice is melting. Something hot waits ahead." },
+	{ druh = "led", level = 10, zivoty = 1.25, kapitola = 3, strazce = true, zlato = 1100, jmeno = "Frostjaw", uvod = "Frostjaw sleeps under the glacier. Fire and Earth wake him.", porazen = "Frostjaw melts away!" },
+	{ druh = "lava", level = 10, zivoty = 1.55, kapitola = 4, strazce = true, kral = true, zlato = 1500, jmeno = "The Ember King", uvod = "The Ember King waits in the heart of the old tower. Bring Water and Air.", porazen = "The Ember King kneels!" },
 }
 
 Boj.POCET_PATER = #ETAPY -- 13 etap; jmeno zustalo z doby veze
@@ -109,16 +110,16 @@ end
 
 -- Odveta krale (T42): po prvni vyhre nad kralem ho hrac muze vyzvat znovu. Kazda poprve vyhrana odveta
 -- da korunu (data.kral, 0 az Boj.KORUN) a pristi kral ma vic zivotu. Mazlicci konci na levelu 10, proto
--- zivoty rostou jen malo. Od 24. 12. pocitaji s utoky z Training Dojo: s puvodnimi (1,33 az 1,55) vyhral krizenec
--- se dvema utoky urovne 3 i patou korunu skoro vzdy. Ted (prepis do Pythonu, 200 souboju na dvojici) dava bezna
--- dvojice utoku urovne 3 u pate koruny asi 3 az 35 % (Magmaw 70 %), dobre zvolena 60 az 100 %. Bez dojo
--- (PROTOTYP.UTOKY = false) by posledni koruny skoro nesly: pak vratit 1,33 1,36 1,39 1,45 1,55.
+-- zivoty rostou jen malo. Od 24. 12. pocitaji s utoky z Training Dojo: kral sam ma 1,55, proto koruny
+-- zacinaji na 1,6. Ted (prepis do Pythonu, 100 souboju na dvojici) dava bezna
+-- dvojice utoku urovne 3 u pate koruny asi 3 az 31 % (Magmaw 64 %), dobre zvolena 41 az 95 %. Bez dojo
+-- (PROTOTYP.UTOKY = false) by kral ani koruny skoro nesly: pak vratit krali 1,3 a korunam 1,33 1,36 1,39 1,45 1,55.
 export type Odveta = { zivoty: number, zlato: number, gemy: number }
 local ODVETY: { Odveta } = {
-	{ zivoty = 1.33, zlato = 1600, gemy = 2 },
-	{ zivoty = 1.4, zlato = 1700, gemy = 2 },
-	{ zivoty = 1.5, zlato = 1800, gemy = 3 },
-	{ zivoty = 1.62, zlato = 2000, gemy = 3 },
+	{ zivoty = 1.6, zlato = 1600, gemy = 2 },
+	{ zivoty = 1.64, zlato = 1700, gemy = 2 },
+	{ zivoty = 1.68, zlato = 1800, gemy = 3 },
+	{ zivoty = 1.73, zlato = 2000, gemy = 3 },
 	{ zivoty = 1.78, zlato = 2500, gemy = 5 },
 }
 Boj.KORUN = #ODVETY

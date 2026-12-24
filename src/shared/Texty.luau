@@ -1376,6 +1376,42 @@ Texty.POZDRAVY = {
 	zkusebni = "Test Friend",
 } :: any
 
+-- Rybareni (24. 12., jmena ryb jsou v Shared.Ryby)
+Texty.RYBARENI = {
+	vyzva = "Fish",
+	ceka = "Wait for a bite...",
+	zaber = "NOW! Tap!",
+	drz = "Hold to reel!",
+	velka = "Big one! Hold!",
+	brzy = "Too early! Wait...",
+	utekla = "It got away!",
+	spolu = "Fishing together: faster bites!",
+	odejit = "Walk away to stop",
+	chytil = function(jmeno: string): string
+		return `{jmeno} caught`
+	end,
+	delka = function(cm: number): string
+		return `{cm} cm`
+	end,
+	jidlo = function(kolik: number): string
+		return `+{kolik} food`
+	end,
+	zlato = function(kolik: number): string
+		return `+{kolik} gold`
+	end,
+	mapa = "A piece of treasure map!",
+	bota = "Who lost this?",
+	prvni = "First one!",
+	rekord = "Your new best!",
+	nej = "Biggest catch here!",
+	tabule = "BIGGEST CATCH",
+	prazdna = "Nobody yet",
+	prazdna2 = "Grab a rod!",
+	naTabuli = function(ryba: string, cm: number): string
+		return `{ryba}, {cm} cm`
+	end,
+} :: any
+
 -- Ozdoby ostrova (24. 12., Shared.Dekorace; jmena a popisy druhu jsou tam)
 Texty.OZDOBY = {
 	karta = "Decor",

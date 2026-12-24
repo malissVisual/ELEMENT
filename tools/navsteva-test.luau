@@ -17,7 +17,7 @@ client.Source = [==[
 local me, RS = game.Players.LocalPlayer, game.ReplicatedStorage
 local probe, net = RS:WaitForChild("VisitProbe"), RS:WaitForChild("Zpravy")
 game:GetService("LogService").MessageOut:Connect(function(msg, kind)
-	if kind == Enum.MessageType.MessageError and not msg:find("Kick Message") and not msg:find("Requested module") and not msg:find("StarterScript") then probe:FireServer("ERROR " .. msg:sub(1, 180)) end
+	if kind == Enum.MessageType.MessageError and not msg:find("Kick Message") and not msg:find("CoreGuiChatConnections") and not msg:find("Requested module") and not msg:find("StarterScript") then probe:FireServer("ERROR " .. msg:sub(1, 180)) end
 end)
 net:WaitForChild("Navsteva").OnClientEvent:Connect(function(z) probe:FireServer("got " .. z.akce) end)
 probe.OnClientEvent:Connect(function(what, id, extra)

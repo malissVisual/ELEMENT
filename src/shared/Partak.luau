@@ -14,16 +14,16 @@ Partak.VODA_PLAVANI = 0.4 -- o kolik rychleji hrac plave
 Partak.VZDUCH_SKOK = 0.08 -- o kolik vetsi odraz (asi o 17 % vyssi skok)
 
 -- XP za to, co hrac dela s partakem (na urovni 1; kazda dalsi uroven pridava XP_ZA_UROVEN).
--- Krmeni na zacatku hry da asi 50 XP za minutu, aktivni hrac s partakem dostane zhruba tolik navic.
+-- Krmeni na zacatku hry da asi 50 XP za minutu, aktivni hrac s partakem dostane navic asi petinu.
 Partak.XP = {
-	uklid = 8, -- odklizena prekazka (i u jineho hrace)
-	sklizen = 10, -- jedna farma
+	uklid = 5, -- odklizena prekazka (i u jineho hrace)
+	sklizen = 3, -- jedna farma
 	lov = 60, -- dobehnuty Egg Hunt
 	hnizdo = 25, -- vejce ze skalky v mori
 	vyhra = 20, -- vyhrany souboj, at bojoval kdokoli
-	chuze = 4, -- za CHUZE_STUDU, nejvys jednou za CHUZE_SEKUND (12 za minutu)
+	chuze = 2, -- za CHUZE_STUDU, nejvys jednou za CHUZE_SEKUND (6 za minutu)
 }
-Partak.XP_ZA_UROVEN = 0.25
+Partak.XP_ZA_UROVEN = 0.1
 Partak.CHUZE_STUDU = 240
 Partak.CHUZE_SEKUND = 20
 -- Nejkratsi doba mezi dvema odmenami za totez (jen kde by slo odmenu opakovat na miste)

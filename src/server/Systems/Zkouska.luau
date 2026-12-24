@@ -147,6 +147,8 @@ function Zkouska.start()
 			zavolat("Dojo", hrac)
 		elseif co == "hnizdo" then
 			zavolat("Skalky", hrac)
+		elseif co == "ryba" then
+			zavolat("Rybareni", hrac)
 		elseif co == "more" then
 			workspace:SetAttribute("MoreTed", workspace:GetServerTimeNow())
 		elseif co == "ostrovy" and (hodnota == "2" or hodnota == "3") then

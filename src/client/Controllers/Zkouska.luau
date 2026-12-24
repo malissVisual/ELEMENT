@@ -32,6 +32,7 @@ local PRIKAZY: { { text: string, co: string, hodnota: string?, barva: Color3 } }
 	{ text = "Finish daily tasks", co = "ukoly", barva = Color3.fromHex("B85AC0") },
 	{ text = "Sea nest: next rock", co = "hnizdo", barva = Styl.MODRA },
 	{ text = "Dolphins and whale", co = "more", barva = Styl.MODRA },
+	{ text = "Fishing: rare bite", co = "ryba", barva = Styl.MODRA },
 	{ text = "Go to Blossom", co = "ostrovy", hodnota = "2", barva = Color3.fromHex("D9507A") },
 	{ text = "Go to Frost", co = "ostrovy", hodnota = "3", barva = Styl.MODRA },
 }

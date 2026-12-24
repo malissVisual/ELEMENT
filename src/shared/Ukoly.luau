@@ -70,15 +70,15 @@ end
 
 function Ukoly.odmena(trida: number, prijem: number): Odmena
 	if trida == 1 then
-		return { zlato = zlato(prijem, 8, 40), jidlo = 20, gemy = 0 }
+		return { zlato = zlato(prijem, 4, 40), jidlo = 20, gemy = 0 }
 	elseif trida == 2 then
-		return { zlato = zlato(prijem, 15, 100), jidlo = 40, gemy = 0 }
+		return { zlato = zlato(prijem, 8, 100), jidlo = 40, gemy = 0 }
 	end
-	return { zlato = zlato(prijem, 20, 150), jidlo = 0, gemy = 1 }
+	return { zlato = zlato(prijem, 10, 150), jidlo = 0, gemy = 1 }
 end
 
 function Ukoly.truhla(prijem: number): Odmena
-	return { zlato = zlato(prijem, 40, 300), jidlo = 100, gemy = 2 }
+	return { zlato = zlato(prijem, 20, 300), jidlo = 100, gemy = 2 }
 end
 
 -- Darek za razitko: 7. den je vejce nahodneho druhu Uncommon nebo lepsiho

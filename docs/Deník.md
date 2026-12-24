@@ -1861,3 +1861,12 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Ověřeno v Play, 1 klient:** přílet, vejce do věže, Build, a po etapách nastavený profil až po první výhru na PC; kartičky a lišta i na simulovaném iPhonu 16. Celou cestu vlastním hraním bez zkušebního profilu nikdo neprošel.
 - **Neověřeno:** přechod mezi dvěma skutečnými servery, uložení na testovacím účtu, skutečný telefon, nápis nad věží po posunutí.
 - **První další krok:** kolo 6 (rybaření v přístavu, tempo celé hry výpočtem).
+
+### 24. 12. 2026 06:15 · Claude a dvě pomocné relace · 0.40.0 Gone Fishing (noční smyčka, kolo 6)
+
+- **Hráč uvidí:** rybaření u vody v přístavu (6 míst) a na molu doma (2 místa). Sedne si, nahodí, při záběru klepne a rybu vytáhne. Je tu 11 druhů ryb, bota a láhev s kouskem mapy, tabule největšího úlovku a rychlejší braní ve skupině. O záběru, úlovku i odměně rozhoduje server (`Systems/Rybareni`, `shared/Ryby`).
+- **Tempo:** Blossom 18 000 a Frost 40 000 zlata, dražší 3. a 4. farma a vylepšení, levnější a méně výnosné velké plodiny, silnější soupeři od šestého patra, od úrovně 3 pomalejší růst mazlíčků. Král vychází výpočtem aktivnímu hráči na 142 minut místo 85 ([[Tempo a souboje]]). Je to simulace, ne měření hráčů.
+- **Ověřeno v Play, 1 klient, zprávami bez obrazu:** všech sedm zkušebních úlovků a jejich připsání, odmítnuté vytažení hned po záběru, odmítnuté sednutí z dálky, konec po třech propásnutých záběrech a po odplutí. Podle souřadnic postava sedí na hraně mola a prut má v ruce. Ceny úseků 1 až 6 se strhly přesně, úsek 3 s 8 999 a úsek 7 se 7 000 zlata server odmítl.
+- **Ověřeno robotem:** `tools/navsteva-test.luau` se dvěma klienty na sestavení 061323, všech 21 kontrol PASS. V prvním běhu (060849) hlásil FAIL jen chybu chatu Studia (`CoreGuiChatConnections`), tu test teď přeskakuje.
+- **Neověřeno:** vzhled rybaření, vlastní stisk E a tlačítko na telefonu, dva rybáři vedle sebe, tratě robotem na této verzi, nové tempo s člověkem. Monitor počítače od 05:53 spal a Studio nekreslilo.
+- **První další krok:** T63 kroky 1 až 4 na obrazovce.

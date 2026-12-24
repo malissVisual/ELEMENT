@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.39.0",
+	VERZE = "0.40.0",
 
 	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
 	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
@@ -17,6 +17,7 @@ local Config = {
 		NAVSTEVY = true, -- okno s ostrovy hracu, srdce ostrova a uvitani hosta (Systems/Navstevy)
 		OZDOBY = true, -- ozdoby ostrova v Build (Shared.Dekorace, Systems/Dekorace)
 		POZDRAVY = true, -- kolo pozdravu a placnuti dvou hracu (Systems/Pozdravy)
+		RYBARENI = true, -- rybareni v pristavu a na mole u clunu doma (Shared.Ryby, Systems/Rybareni)
 	},
 
 	ZLATO = {
@@ -51,8 +52,8 @@ local Config = {
 		-- a jsou k nemu natocene (Pozemky.stred). Kazdy most z rozcesti meri asi 59 studu (Mosty.delka).
 		-- Do 20. 12. lezely v rade za sebou, 165 a 321 studu od domovskeho.
 		{ jmeno = "Farmland", cena = 0, x = 0, z = 0 },
-		{ jmeno = "Blossom", cena = 500, x = -85, z = 153 },
-		{ jmeno = "Frost", cena = 2000, x = 85, z = 153 },
+		{ jmeno = "Blossom", cena = 18000, x = -85, z = 153 },
+		{ jmeno = "Frost", cena = 40000, x = 85, z = 153 },
 	},
 
 	-- Zony (zadani autora 19. 12.): ctyri mista vedle sebe plna neporadku.
@@ -71,7 +72,7 @@ local Config = {
 	-- zaplaceni postavi sam; po poslednim useku se ostrov odemkne.
 	-- Soucet cen useku je cena ostrova (OSTROVY[i].cena). Pravidla jsou v Shared.Mosty.
 	MOSTY = {
-		CENY = { {}, { 100, 150, 250 }, { 300, 400, 550, 750 } }, -- radek = ostrov, ke kteremu most vede
+		CENY = { {}, { 3000, 6000, 9000 }, { 5000, 8000, 11000, 16000 } }, -- radek = ostrov, ke kteremu most vede
 	},
 
 	-- Zacatek: novy hrac si u brehu vybere jedno z techto vajec zdarma a donese ho do hradu lihne
@@ -121,7 +122,7 @@ local Config = {
 	-- Budovy, ktere si hrac po uklidu prvni zony postavi (zadani autora 19. 12.). Ceny jsou pracovni navrh.
 	BUDOVY = {
 		LIHEN = 0, -- hrad lihne stoji od zacatku (0.28.0), cena se uz nepouziva
-		ZAHONY = { 0, 40, 120, 300 }, -- cena prvni az ctvrte farmy
+		ZAHONY = { 0, 40, 800, 6000 }, -- cena prvni az ctvrte farmy
 		ARENA = 300, -- arena (zadani autora 20. 12.): jedna na hrace, bez ni se ve vezi nebojuje
 		CHOVNA = 300, -- chovna (zadani autora 20. 12.): jedna na hrace, bez ni se nekrizi
 		DOJO = 200, -- Training Dojo (24. 12.): jedno na hrace, jde postavit s prvnim mazlickem
@@ -130,13 +131,13 @@ local Config = {
 	-- Farma je domecek s polem (zadani autora 20. 12.). Od 24. 12. ma pet urovni a kazda odemkne dalsi plodinu
 	-- (pole `uroven` v Plodiny.SEZNAM). Nova farma ma uroven 1.
 	FARMA = {
-		VYLEPSENI = { 150, 600, 2000, 6000 }, -- zlato za uroven 2, 3, 4 a 5
+		VYLEPSENI = { 150, 1500, 8000, 30000 }, -- zlato za uroven 2, 3, 4 a 5
 		STARA_UROVEN = 3, -- farma ulozena pred urovnemi: umi vsechno, co se na ni tehdy dalo sazet
 		-- Vybava jedne farmy (24. 12.). Kazda ma tri stupne a stupen n potrebuje domek aspon urovne n.
 		-- CENY = zlato za stupen 1, 2 a 3, dalsi seznam je ucinek po stupnich.
-		KROPENI = { CENY = { 200, 900, 3000 }, CAS = { 0.85, 0.7, 0.55 } }, -- kolik casu rustu zbyde
-		PUDA = { CENY = { 250, 1000, 3500 }, JIDLO = { 1.25, 1.5, 2 } }, -- nasobek jidla ze sklizne
-		STRASAK = { CENY = { 300, 1200, 4000 }, SANCE = { 0.1, 0.2, 0.3 } }, -- sance na dvojitou sklizen
+		KROPENI = { CENY = { 400, 1800, 6000 }, CAS = { 0.9, 0.8, 0.7 } }, -- kolik casu rustu zbyde
+		PUDA = { CENY = { 500, 2000, 7000 }, JIDLO = { 1.15, 1.3, 1.5 } }, -- nasobek jidla ze sklizne
+		STRASAK = { CENY = { 600, 2400, 8000 }, SANCE = { 0.08, 0.14, 0.2 } }, -- sance na dvojitou sklizen
 		-- Vzacna uroda (24. 12.): server ji vylosuje pri zasazeni. V prumeru +10 % jidla (0,03 x 2 + 0,01 x 4).
 		VZACNE = { obri = { SANCE = 0.03, NASOBEK = 3 }, zlata = { SANCE = 0.01, NASOBEK = 5 } },
 	},

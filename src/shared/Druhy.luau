@@ -76,7 +76,8 @@ end
 
 -- Kolik XP je potreba z daneho levelu na dalsi
 function Druhy.xpNaDalsi(level: number): number
-	return 20 * level * level
+	-- Do urovne 3 jako driv, pak rychleji: kral vychazi asi po 2,5 hodine misto 1,8 (docs/Tempo a souboje)
+	return math.floor(20 * level * level * math.max(1, level / 3))
 end
 
 -- Faze rustu podle urovne: 1 mlade, 2 junior, 3 dospely (hranice v Config.TVOROVE.FAZE)

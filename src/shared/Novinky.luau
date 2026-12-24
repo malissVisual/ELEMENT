@@ -6,6 +6,18 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.40.0",
+		nazev = "Gone Fishing",
+		den = "Dec 24",
+		zmeny = {
+			{ ikona = "Ryba", nazev = "Go fishing!", popis = "Sit by the water, wait for a bite and reel it in. Friends make fish bite faster!" },
+			{ ikona = "Kniha", nazev = "11 kinds of fish", popis = "Rare ones bite too. The harbor board shows the biggest catch." },
+			{ ikona = "Most", nazev = "Islands worth the trip", popis = "Blossom and Frost are bigger goals now. Your finished bridges stay yours." },
+			{ ikona = "Souboj", nazev = "A longer adventure", popis = "Pets grow slower after level 3 and late bosses are tougher. Train at the Dojo!" },
+			{ ikona = "Farma", nazev = "Fairer farms", popis = "Bigger crops cost less, give less food and save you clicks." },
+		},
+	},
+	{
 		verze = "0.39.0",
 		nazev = "First Steps",
 		den = "Dec 24",

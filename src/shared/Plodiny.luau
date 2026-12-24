@@ -18,10 +18,10 @@ Plodiny.POCET_POLI = 4
 
 Plodiny.SEZNAM = {
 	{ id = "bobule", jmeno = "Berries", barva = Color3.fromRGB(200, 60, 110), cena = 10, cas = 20, jidlo = 25, uroven = 1 },
-	{ id = "meloun", jmeno = "Melon", barva = Color3.fromRGB(90, 190, 90), cena = 40, cas = 90, jidlo = 150, uroven = 2 },
-	{ id = "dyne", jmeno = "Pumpkin", barva = Color3.fromRGB(240, 150, 40), cena = 150, cas = 300, jidlo = 700, uroven = 3 },
-	{ id = "kukurice", jmeno = "Corn", barva = Color3.fromRGB(250, 208, 64), cena = 400, cas = 600, jidlo = 2100, uroven = 4 },
-	{ id = "hvezda", jmeno = "Starfruit", barva = Color3.fromRGB(176, 120, 255), cena = 1000, cas = 1200, jidlo = 6000, uroven = 5 },
+	{ id = "meloun", jmeno = "Melon", barva = Color3.fromRGB(90, 190, 90), cena = 25, cas = 90, jidlo = 55, uroven = 2 },
+	{ id = "dyne", jmeno = "Pumpkin", barva = Color3.fromRGB(240, 150, 40), cena = 70, cas = 300, jidlo = 140, uroven = 3 },
+	{ id = "kukurice", jmeno = "Corn", barva = Color3.fromRGB(250, 208, 64), cena = 180, cas = 600, jidlo = 270, uroven = 4 },
+	{ id = "hvezda", jmeno = "Starfruit", barva = Color3.fromRGB(176, 120, 255), cena = 450, cas = 1200, jidlo = 560, uroven = 5 },
 } :: { Plodina }
 
 -- Urovne farmy (zadani autora 20. 12.): farma je domecek, vylepsenim odemyka dalsi plodiny

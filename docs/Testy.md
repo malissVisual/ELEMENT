@@ -906,3 +906,13 @@ Místní sestavení, tlačítko **TEST**.
 5. **Odplutí vsedě:** sedni si na houpačku, vypluj do přístavu a zpátky. Postava zůstane v cíli.
 6. **Posádka:** dva hráči doběhnou stejný lov, oba dostanou zlato. Na jiném serveru ve stejném lovu už zlato nepřijde.
 7. **Světla:** `workspace:SetAttribute("DobaTed", "vecer")` a TEST → **Decorate island**. Lampy při chůzi nesmějí rušivě blikat, hlavně na telefonu.
+
+## T63 Gone Fishing (0.40.0)
+
+1. **Sednutí:** v přístavu vlevo vzadu nebo na molu u domácího člunu stiskni E u „Fish“. Postava sedí na hraně, prut drží v pravé ruce, splavek letí na vodu.
+2. **Záběr:** splavek se potopí a ukáže se vykřičník. Jedno klepnutí (tlačítko, E, myš), potom držet nebo klepat. Ryba přiletí do rukou s kartou.
+3. **Rychlá zkouška:** TEST → **Fishing: rare bite** dá pokaždé jiný vzácný úlovek, sedmý je bota.
+4. **Vzhled:** zkontroluj posed, ryby v rukou, tabuli Biggest catch, vlajky nad hlavou a tlačítko na telefonu.
+5. **Konec:** krok, skok, otevřené okno, odplutí i tři propásnuté záběry rybaření ukončí a ovládání se vrátí.
+6. **Dva hráči:** jedno místo obsadí jen jeden. Vedle sebe berou ryby rychleji.
+7. **Tempo:** úseky k Blossomu stojí 3000, 6000 a 9000, k Frostu 5000, 8000, 11000 a 16000. Starý profil s hotovým mostem o nic nepřijde.

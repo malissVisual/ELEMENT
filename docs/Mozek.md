@@ -31,6 +31,8 @@ aliases: [Start, Dokončení hry]
 
 ## Teď
 
+**24. 12. 2026 · 0.40.0 Gone Fishing (Claude, noční smyčka, kolo 6)** · Navazuje na odstavec níže. Nové: rybaření v přístavu a na domácím molu, nové tempo hry (ostrovy, farmy, růst mazlíčků, pozdní soupeři). **Vzhled rybaření ještě nikdo neviděl**, monitor počítače spal a Studio nekreslilo. Stav a důkazy: [[Deník]] 24. 12. 06:15, scénář [[Testy]] T63, čísla [[Tempo a souboje]]. **První další krok:** T63 kroky 1 až 4 na obrazovce, potom ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl`.
+
 **24. 12. 2026 · 0.39.0 First Steps (Claude, noční smyčka, kolo 5)** · Navazuje na odstavec níže. Nové: tlačítka se odemykají postupně, zlatá stopa k dalšímu kroku, rady i po první výhře, strop světel. Opravené: zlato posádky dvakrát přes jiný server, odplutí vsedě, obrácené šipky. Stav a důkazy: [[Deník]] 24. 12. 05:50, scénář [[Testy]] T62. **První další krok:** kolo 6 (rybaření, tempo hry), potom ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl`.
 
 **24. 12. 2026 · 0.38.0 Say Hi! (Claude, noční smyčka, kolo 4)** · Navazuje na odstavec níže. Nové: pozdravy a plácnutí, ozdoby ostrova v Build, hlídači mořských hnízd, delfíni a velryba, živý Blossom a Frost, nejkratší čas tratě. Tratě i návštěvy prošly robotem se dvěma klienty. Stav a důkazy: [[Deník]] 24. 12. 05:25, scénář [[Testy]] T61. **První další krok:** kolo 5 (první minuty nového hráče, nezávislá kontrola nočního kódu, výkon), potom ať si autor zahraje nejnovější `builds/zivot/LocalTest-*.rbxl`.
