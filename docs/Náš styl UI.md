@@ -14,7 +14,7 @@ Zpět na [[Mozek]] · Zkouška: [[Testy#T76 Nové UI (0.46.0)|T76]] · Svět a k
 4. **Mřížka:** okraj okna 16, mezera mezi bloky 12, mezi kartami 8. Bloky jsou zarovnané na stejné hrany. Žádné prázdné půlky a nic, co visí přes okraj.
 5. Nejvýš dvě úrovně ploch: okno `PANEL`, v něm karty `KARTA` nebo zapuštěná plocha `VNITREK`. Rámeček v rámečku ne.
 6. Okno má 760 × 400 bodů, titulek a křížek leží nad ním. Širší (do 960) jen když to obsah využije: poslední parametr `Okna.nove`. Obsah nesmí pod křížek (posledních 60 bodů šířky nahoře).
-7. Když je okno otevřené, hlavní obrazovka pod ním ztmavne. Okno si proto ukazuje vlastní zlato, jídlo nebo gemy, ale jen ty, které se v něm utrácejí.
+7. Když je okno otevřené, svět pod ním ztmavne a hlavní obrazovka se celá schová. Okno si proto ukazuje vlastní zlato, jídlo nebo gemy, ale jen ty, které se v něm utrácejí.
 
 ## Tlačítka
 
@@ -46,7 +46,9 @@ Zpět na [[Mozek]] · Zkouška: [[Testy#T76 Nové UI (0.46.0)|T76]] · Svět a k
 ## Živly
 
 - Karta mazlíčka má pozadí jeho živlu (`Zivly.karta`), 3D scénka stojí před obrázkem živlu (`Zivly.jeviste`). Žádný rám kolem, vybranou kartu označí jen okraj `VYBER`.
-- Cedulky mazlíčků ve světě řídí `client/Jmenovky`: nejvýš čtyři u hráče a nikdy přes sebe. `AlwaysOnTop` u tabule zavěšené ve světě se nevykreslilo, nepoužívej ho tam.
+- Cedulky mazlíčků ve světě řídí `client/Jmenovky`: nejvýš čtyři u hráče a nikdy přes sebe. `AlwaysOnTop` u tabule ve světě nekreslí nástroj na snímky ze Studia, ve hře ho ověř snímkem okna Studia.
+- 3D jeviště širší než 3 : 1 má zorný úhel kamery nejvýš 10 stupňů a kameru daleko, jinak se kraje natahují. Neon ve `ViewportFrame` je bílý flek, použij SmoothPlastic.
+- Text přímo na obrázku živlu patří na tmavý štítek (`Styl.DRAHA`), pak si `Styl` sám pohlídá kontrast. Zásobu na štítku okna piš přes `Styl.zasoba`.
 
 ## Hlavní obrazovka
 

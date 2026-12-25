@@ -1,7 +1,7 @@
 --!strict
 -- Okno Pet Training u krystaloveho oltare v jeskyni (zadani autora 24. 12.: "vylepseni zivotu, zlata a sily").
 -- Vlevo zivy mazlicek a pod nim karty vsech mazlicku, vpravo tri vlastnosti: kolik je ted, kolik bude, kolik
--- stupnu z peti maji a tlacitko s cenou v krystalech. Jedno klepnuti trenuje. Cenu i vysledek urcuje server
+-- stupnu z peti maji, cena v krystalech a pod ni tlacitko Train. Jedno klepnuti trenuje. Cenu i vysledek urcuje server
 -- (Systems/Trenink), cisla jsou ze stejnych vzorcu jako v souboji (Shared.Boj, Shared.Druhy, Shared.Trenink).
 -- Vyzvu Train si dava klient na dil AltarSpot vlastniho oltare (stejne jako Controllers/Dojo).
 local Players = game:GetService("Players")
@@ -76,7 +76,7 @@ end
 -- Okno
 ---------------------------------------------------------------------------------------------------
 
-type Radek = { karta: Frame, bonus: TextLabel, cislo: TextLabel, dilky: { Frame }, b: Styl.Tlacitko }
+type Radek = { karta: Frame, bonus: TextLabel, cislo: TextLabel, dilky: { Frame }, cena: Frame, cenaText: TextLabel, b: Styl.Tlacitko }
 type Karta = { t: TextButton, portret: Frame, uroven: TextLabel, obtah: UIStroke, id: number }
 
 -- Rozvrzeni v bodech navrhu: vlevo jeviste a karty mazlicku, vpravo tri vlastnosti a jedna veta
@@ -210,7 +210,11 @@ local function postavit()
 		for d = 1, Pravidla.STUPNU do
 			dilky[d] = Styl.ram(karta, "Stage" .. d, 12 + (d - 1) * 52, 78, 48, 12, Styl.DRAHA, 5)
 		end
-		local b = Styl.tlacitko(karta, "Train", PRAVY_W - 124, (RADEK_H - 40) / 2, 112, 40, Styl.VYLEPSENI, 19, "Krystal", 24)
+		local cenaRada = Styl.ram(karta, "Price", PRAVY_W - 124, 16, 112, 24)
+		Styl.rada(cenaRada, 6)
+		Styl.znak(cenaRada, "Krystal", 22, 1)
+		local cenaText = Styl.volnyText(cenaRada, "Cost", 24, 19, nil, 2)
+		local b = Styl.tlacitko(karta, "Train", PRAVY_W - 124, 48, 112, 40, Styl.VYLEPSENI, 19)
 		prst(b.t, function()
 			local tvor, s = najitTvora(vybrany), stav
 			local cena = if tvor then Pravidla.cena(tvor.trenink, r.klic) else nil
@@ -220,7 +224,7 @@ local function postavit()
 			ceka = os.clock()
 			Sit.zprava("Trenink"):FireServer(tvor.id, r.klic)
 		end)
-		radky[i] = { karta = karta, bonus = bonus, cislo = cislo, dilky = dilky, b = b }
+		radky[i] = { karta = karta, bonus = bonus, cislo = cislo, dilky = dilky, cena = cenaRada, cenaText = cenaText, b = b }
 	end
 
 	local function prekreslit()
@@ -261,18 +265,16 @@ local function postavit()
 			if cena then
 				local pak = hodnota(druh, tvor.level, vylepseny(tvor.trenink, popis.klic), popis.klic)
 				r.cislo.Text = `{Styl.sCarkami(ted)} → {Styl.sCarkami(pak)}`
-				r.b.napis.Text = tostring(cena)
+				r.cenaText.Text = tostring(cena)
 				nejlevnejsi = math.min(nejlevnejsi, cena)
 			else
 				r.cislo.Text = Styl.sCarkami(ted)
-				r.b.napis.Text = T.hotovo
 			end
-			if r.b.znak then
-				r.b.znak.Visible = cena ~= nil
-			end
+			r.cena.Visible = cena ~= nil
+			r.b.napis.Text = if cena then T.trenovat else T.hotovo
 			local jde = cena ~= nil and mam >= cena
 			Styl.zapnout(r.b, jde, Styl.VYLEPSENI)
-			r.b.napis.TextColor3 = if cena and not jde then Styl.CHYBI else Styl.TEXT
+			r.cenaText.TextColor3 = if jde then Styl.TEXT else Styl.CHYBI
 		end
 		napoveda.Text = if nejlevnejsi == math.huge then T.plny elseif mam < nejlevnejsi then T.chybi(nejlevnejsi - mam) else T.rada
 	end

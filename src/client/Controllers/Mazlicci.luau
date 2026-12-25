@@ -186,7 +186,7 @@ end
 
 ---------------------------------------------------------------------------------------------------
 -- Okno. Rozmery jsou v bodech navrhu 760 x 400:
---   hlavicka y -16 az 24     jidlo 276 az 380, Collection 392 az 540, Breed 548 az 696, krizek
+--   hlavicka y -16 az 24     jidlo 276 az 380, Collection 392 az 552, Breed 560 az 696, krizek
 --   vlevo x 8 az 296         jeviste 36 az 250, uroven 262, pruh rustu 286, cisla 304, tlacitka 336 az 392
 --   vpravo x 308 az 752      filtry a razeni 36 az 68, karty 76 az 392 (tri rady po ctyrech)
 ---------------------------------------------------------------------------------------------------
@@ -245,22 +245,17 @@ local function pruhJeviste(jeviste: GuiObject): (tvor: Tvor?, jde: boolean) -> (
 	pas.ZIndex = 3
 	pas.Visible = false
 	Styl.nastred(pas)
+	-- Pevna mista a Styl.text: volna rada se na telefonu (vetsi pismo) do stitku nevesla
 	local bonus = Styl.ram(pas, "Buddy", 0, 0, 272, 30)
-	Styl.rada(bonus, 10)
-	local function dilek(poradi: number, klic: string?, barva: Color3?): (Frame, TextLabel)
-		local d = Styl.ram(bonus, "Perk" .. poradi, 0, 0, 0, 30)
-		d.AutomaticSize = Enum.AutomaticSize.X
-		d.LayoutOrder = poradi
-		Styl.rada(d, 4)
-		if klic then
-			Styl.znak(d, klic, 18, 1)
-		end
-		return d, Styl.volnyText(d, "Value", 30, 15, barva, 2)
+	local nadpis = Styl.text(bonus, "Title", 10, 4, 62, 22, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local function dilek(jmeno: string, klic: string, x: number): (Frame, TextLabel)
+		local d = Styl.ram(bonus, jmeno, x, 0, 44, 30)
+		Obrazky.ikona(d, klic, UDim2.fromOffset(9, 15), 18)
+		return d, Styl.text(d, "Value", 22, 4, 22, 22, 15, nil, Enum.TextXAlignment.Left)
 	end
-	local _, nadpis = dilek(1, nil, Styl.TLUMENA)
-	local _, mec = dilek(2, "Souboj")
-	local srdceDilek, srdce = dilek(3, "Krizeni")
-	local _, umi = dilek(4)
+	local mecDilek, mec = dilek("Sword", "Souboj", 80)
+	local srdceDilek, srdce = dilek("Hearts", "Krizeni", 126)
+	local umi = Styl.text(bonus, "Skill", 172, 4, 90, 22, 15, nil, Enum.TextXAlignment.Right)
 	local prosba = Styl.ram(pas, "Wish", 0, 0, 272, 30)
 	Styl.rada(prosba, 6)
 	local znak = Styl.znak(prosba, "Krizeni", 22, 1)
@@ -283,6 +278,7 @@ local function pruhJeviste(jeviste: GuiObject): (tvor: Tvor?, jde: boolean) -> (
 			mec.Text = `+{s.mec}`
 			srdce.Text = `+{s.srdce}`
 			srdceDilek.Visible = s.srdce > 0 -- mlade srdce navic nedava
+			mecDilek.Position = UDim2.fromOffset(if s.srdce > 0 then 80 else 103, 0)
 			umi.Text = PravidlaPartaka.schopnost(tvor.druh)
 		end
 		local ted = `{tvor.id}:{prani or ""}:{jde}`
@@ -310,8 +306,8 @@ local function postavit()
 
 	-- Hlavicka
 	local jidlo = Styl.cip(hlavni, "Food", 276, -12, 104, 32, Styl.VNITREK, "bobule", 17)
-	local sbirka = Styl.tlacitko(hlavni, "BookButton", 392, -16, 148, 40, Styl.MODRA, 19)
-	local krizit = Styl.tlacitko(hlavni, "Breed", 548, -16, 148, 40, Styl.MODRA, 19)
+	local sbirka = Styl.tlacitko(hlavni, "BookButton", 392, -16, 160, 40, Styl.MODRA, 19)
+	local krizit = Styl.tlacitko(hlavni, "Breed", 560, -16, 136, 40, Styl.MODRA, 19)
 	sbirka.napis.Text = Texty.KNIHA
 	krizit.napis.Text = Texty.PETS_KRIZIT
 	local function odznak(b: Styl.Tlacitko, popis: string, w: number): Frame
@@ -354,12 +350,12 @@ local function postavit()
 	local vzit = Styl.tlacitko(detail, "TakeAlong", 164, 74, 124, 56, Styl.MODRA, 19)
 	local vzitHlavni = Styl.tlacitko(detail, "TakeAlongMain", 0, 74, 288, 56, Styl.ZELENA, 26)
 
-	-- Bez mazlicka: jedina cesta dal je vylihnout vejce
-	local prazdno = Scenka.napis(jeviste, "Empty", 24, 77, 240, 60, 19, Styl.TLUMENA)
-	prazdno.TextWrapped = true
-	prazdno.Text = Texty.PETS_ZADNY
+	-- Bez mazlicka: jedna karta pres cele okno a jedina cesta dal, vylihnout vejce
+	local prazdno = Styl.ram(hlavni, "Empty", 8, 36, 744, 288, Styl.KARTA, Styl.ROH)
+	Obrazky.ikona(prazdno, "Hnizdo", UDim2.fromOffset(372, 112), 96)
+	Styl.text(prazdno, "Text", 40, 176, 664, 30, 22).Text = Texty.PETS_ZADNY
 	prazdno.Visible = false
-	local lihnout = Styl.tlacitko(hlavni, "HatchFirst", 8, 336, 288, 56, Styl.ZELENA, 26)
+	local lihnout = Styl.tlacitko(hlavni, "HatchFirst", 464, 336, 288, 56, Styl.ZELENA, 26)
 	lihnout.napis.Text = Texty.PETS_VEJCE
 	lihnout.t.Visible = false
 	prst(lihnout.t, function()
@@ -386,7 +382,6 @@ local function postavit()
 		local druh = if tvor then Druhy.najit(tvor.druh) else nil
 		local jde = tvor ~= nil and Partak.zvoleny() == tvor.id
 		detail.Visible = druh ~= nil
-		prazdno.Visible, lihnout.t.Visible = druh == nil, druh == nil
 		najit.t.Visible = tvor ~= nil and modelTvora(tvor) ~= nil -- partak ve vybehu neni
 		pruh(if druh then tvor else nil, jde)
 		if not s or not tvor or not druh then
@@ -482,10 +477,10 @@ local function postavit()
 		prani.ZIndex = 4
 		prani.Visible = false
 		local praniZnak = Obrazky.misto(prani, UDim2.fromScale(0.5, 0.5), 18)
-		local sHracem = Styl.ram(zaklad.b, "WithYou", 5, 55, 64, 20, Styl.DRAHA, 6)
+		local sHracem = Styl.ram(zaklad.b, "WithYou", 5, 55, 76, 20, Styl.DRAHA, 6)
 		sHracem.ZIndex = 4
 		sHracem.Visible = false
-		Scenka.napis(sHracem, "Text", 0, 0, 64, 20, 15).Text = Texty.PETS_SEBOU.jde
+		Scenka.napis(sHracem, "Text", 0, 0, 76, 20, 15).Text = Texty.PETS_SEBOU.jde
 		local k: Karta = { k = zaklad, prani = prani, praniZnak = praniZnak, sHracem = sHracem, tvor = 0, kde = 0, podpis = "" }
 		prst(zaklad.b, function()
 			if k.tvor ~= 0 and k.tvor ~= vybrany then
@@ -508,9 +503,7 @@ local function postavit()
 	vejce.Parent = seznam
 	Styl.zaoblit(vejce, Styl.ROH)
 	Scenka.napis(vejce, "Plus", 0, 14, Scenka.KARTA_W, 36, 36, Styl.TLUMENA).Text = "+"
-	local vejceText = Scenka.napis(vejce, "Caption", 12, 52, Scenka.KARTA_W - 24, 38, 15, Styl.TLUMENA)
-	vejceText.TextWrapped = true
-	vejceText.Text = Texty.PETS_VEJCE
+	Styl.text(vejce, "Caption", 4, 58, Scenka.KARTA_W - 8, 24, 15, Styl.TLUMENA).Text = Texty.PETS_VEJCE
 	prst(vejce, function()
 		sluzby.otevrit("Hrad")
 	end)
@@ -596,7 +589,7 @@ local function postavit()
 			poradi[i] = tvor.id
 		end
 		if not najitTvora(vybrany) then
-			vybrany = poradi[1] or 0
+			vybrany = poradi[1] or (if s and s.tvorove[1] then s.tvorove[1].id else 0)
 		end
 	end
 	local pocet = -1
@@ -615,9 +608,13 @@ local function postavit()
 			pocet = #s.tvorove
 			seradit()
 		end
-		jidlo.Text = Styl.sCarkami(s.jidlo)
+		jidlo.Text = Styl.zasoba(s.jidlo)
+		local je = #s.tvorove > 0
+		prazdno.Visible, lihnout.t.Visible = not je, not je
+		jeviste.Visible, seznam.Visible, razeniB.t.Visible = je, je, je
 		razeniB.napis.Text = Texty.PETS_RAZENI[razeni]
 		for _, f in tlacitkaFiltru do
+			f.b.t.Visible = je
 			f.b.t.BackgroundColor3 = if f.zivel == filtr then Styl.ZALOZKA else Styl.KARTA
 		end
 		kreslitDetail()

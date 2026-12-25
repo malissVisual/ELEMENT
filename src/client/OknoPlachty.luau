@@ -21,7 +21,7 @@ local Zivly = require(script.Parent.Zivly)
 local OknoPlachty = {}
 
 local hrac = Players.LocalPlayer
-local BUNKA_W, BUNKA_H, MEZERA = 128, 69, 8
+local BUNKA_W, BUNKA_H, MEZERA = 132, 76, 8
 -- Vlajka, kterou hrac jeste nema, je ztmavena; pristi cil o neco min
 local TMAVA, CIL = Color3.fromHex("4A5A78"), Color3.fromHex("9AA6C4")
 
@@ -40,12 +40,12 @@ function OknoPlachty.postavit()
 	local vybrany = vsechny[1]
 
 	-- Kolik plachet uz hrac ma: nad pravym sloupcem, vedle krizku
-	local pocet = Styl.text(panel, "Count", 632, -7, 60, 22, 19, Styl.TEXT, Enum.TextXAlignment.Right)
-	local zlab = Styl.ram(panel, "Track", 344, -1, 276, 10, Styl.KARTA, 5)
+	local pocet = Styl.text(panel, "Count", 628, -7, 68, 22, 19, Styl.TEXT, Enum.TextXAlignment.Right)
+	local zlab = Styl.ram(panel, "Track", 340, -1, 276, 10, Styl.KARTA, 5)
 	local vypln = Styl.ram(zlab, "Fill", 0, 0, 0, 10, Styl.ZELENA, 5)
 
 	-- Vlevo lod s vybranou vlajkou
-	local scena = Styl.ram(panel, "Ship", 16, 48, 316, 336, Styl.BILA, 10)
+	local scena = Styl.ram(panel, "Ship", 8, 40, 320, 352, Styl.BILA, 10)
 	scena.ClipsDescendants = true
 	Zivly.jeviste(scena, "Vzduch", 10)
 	local pohled, kamera = Scenka.pohled(scena, 24)
@@ -57,7 +57,7 @@ function OknoPlachty.postavit()
 	local prekreslit: () -> ()
 
 	for i, deska in Molo.DESKY do
-		local z = Styl.tlacitko(panel, "Tab_" .. deska.id, 344 + (i - 1) * 102, 48, 94, 32, Styl.KARTA, 16)
+		local z = Styl.tlacitko(panel, "Tab_" .. deska.id, 340 + (i - 1) * 105, 40, 97, 32, Styl.KARTA, 16)
 		zalozky[deska.id] = z
 		okno.prst(z.t, function()
 			stranka = deska.id
@@ -79,14 +79,14 @@ function OknoPlachty.postavit()
 		t.Text = ""
 		t.AutoButtonColor = false
 		t.BorderSizePixel = 0
-		t.Position = UDim2.fromOffset(344 + (i - 1) % 3 * (BUNKA_W + MEZERA), 92 + (i - 1) // 3 * (BUNKA_H + MEZERA))
+		t.Position = UDim2.fromOffset(340 + (i - 1) % 3 * (BUNKA_W + MEZERA), 80 + (i - 1) // 3 * (BUNKA_H + MEZERA))
 		t.Size = UDim2.fromOffset(BUNKA_W, BUNKA_H)
 		t.Parent = panel
 		Styl.zaoblit(t, 10)
 		local okraj = Styl.obtah(t, Styl.OKRAJ, 3, true)
 		local mala, kameraMala = Scenka.pohled(t, 20)
 		-- Jen latka vlajky, bez stozaru
-		kameraMala.CFrame = CFrame.lookAt(Vector3.new(-2.8, 5.39, -10.4), Vector3.new(-2.8, 5.39, 0))
+		kameraMala.CFrame = CFrame.lookAt(Vector3.new(-2.8, 5.39, -11.2), Vector3.new(-2.8, 5.39, 0))
 		-- Zamek, cil nebo fajfka lezi uvnitr karty vpravo nahore
 		local znak = Obrazky.misto(t, UDim2.fromOffset(BUNKA_W - 16, 16), 22)
 		znak.ZIndex = 4
@@ -100,9 +100,9 @@ function OknoPlachty.postavit()
 		end)
 	end
 	-- Dole vlevo proc a jak, vpravo jedina akce
-	local stavText = Styl.text(panel, "Status", 344, 328, 188, 56, 16, Styl.TEXT, Enum.TextXAlignment.Left)
+	local stavText = Styl.text(panel, "Status", 340, 336, 200, 56, 16, Styl.TEXT, Enum.TextXAlignment.Left)
 	stavText.TextWrapped = true
-	local akce = Styl.tlacitko(panel, "Action", 544, 328, 200, 56, Styl.ZELENA, 26)
+	local akce = Styl.tlacitko(panel, "Action", 552, 336, 200, 56, Styl.ZELENA, 26)
 	okno.prst(akce.t, function()
 		Sit.zprava("Plachta"):FireServer(if table.find(OknoPlachty.mam(), vybrany) then "vzor" else "cil", vybrany)
 	end)

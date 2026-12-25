@@ -18,9 +18,10 @@ local Zvuky = require(script.Parent.Zvuky)
 
 local Novinky = {}
 
-local SIRKA, RADEK, MEZERA = 284, 60, 8 -- radek seznamu: s mezerou 68 bodu, na telefonu 44 px
+local SIRKA, RADEK, MEZERA = 292, 60, 8 -- radek seznamu: s mezerou 68 bodu, na telefonu 44 px
+local RADEK_NEJVIC = 70 -- kratky seznam radky zvetsi, ctyri novinky vyplni celou vysku
 local OKRAJ = 3 -- okraj vybraneho radku se musi vejit do posuvneho seznamu
-local VYSKA = 298 -- posuvny seznam
+local VYSKA = 304 + 2 * OKRAJ -- posuvny seznam
 local STRIDAT = 7 -- po kolika sekundach prijde dalsi ukazka
 
 type Radek = { t: TextButton, okraj: UIStroke, znak: Frame, nazev: TextLabel }
@@ -33,14 +34,14 @@ function Novinky.start()
 	local odkdy = 0
 	local hybat: ((t: number) -> ())? = nil
 
-	-- Vlevo verze (y 44 az 84) a jeji novinky (y 92 az 384)
-	local starsi = Styl.tlacitko(okno.panel, "Older", 16, 44, 40, 40, Styl.MODRA, 19, "Vlevo", 20)
-	local novejsi = Styl.tlacitko(okno.panel, "Newer", 260, 44, 40, 40, Styl.MODRA, 19, "Vpravo", 20)
-	local jmenoVerze = Styl.text(okno.panel, "Name", 64, 42, 188, 24, 19, Styl.TEXT)
-	local cisloVerze = Styl.text(okno.panel, "Number", 64, 66, 188, 19, 15, Styl.TLUMENA)
+	-- Vlevo verze (y 40 az 80) a jeji novinky (y 88 az 392)
+	local starsi = Styl.tlacitko(okno.panel, "Older", 8, 40, 40, 40, Styl.MODRA, 19, "Vlevo", 20)
+	local novejsi = Styl.tlacitko(okno.panel, "Newer", 260, 40, 40, 40, Styl.MODRA, 19, "Vpravo", 20)
+	local jmenoVerze = Styl.text(okno.panel, "Name", 56, 38, 196, 24, 19, Styl.TEXT)
+	local cisloVerze = Styl.text(okno.panel, "Number", 56, 62, 196, 19, 15, Styl.TLUMENA)
 	local posuv = Instance.new("ScrollingFrame")
 	posuv.Name = "List"
-	posuv.Position = UDim2.fromOffset(16 - OKRAJ, 92 - OKRAJ)
+	posuv.Position = UDim2.fromOffset(8 - OKRAJ, 88 - OKRAJ)
 	posuv.Size = UDim2.fromOffset(SIRKA + 2 * OKRAJ, VYSKA)
 	posuv.BackgroundTransparency = 1
 	posuv.BorderSizePixel = 0
@@ -49,10 +50,10 @@ function Novinky.start()
 	posuv.ScrollingDirection = Enum.ScrollingDirection.Y
 	posuv.Parent = okno.panel
 
-	-- Vpravo ukazka 432 x 256 a popis
-	local scena = Styl.ram(okno.panel, "Stage", 312, 44, 432, 256, Styl.VNITREK, 10)
+	-- Vpravo ukazka 440 x 284 a popis
+	local scena = Styl.ram(okno.panel, "Stage", 312, 40, 440, 284, Styl.VNITREK, 10)
 	scena.ClipsDescendants = true
-	local popis = Styl.text(okno.panel, "Text", 312, 312, 432, 72, 19, Styl.TEXT, Enum.TextXAlignment.Left)
+	local popis = Styl.text(okno.panel, "Text", 312, 336, 440, 56, 19, Styl.TEXT, Enum.TextXAlignment.Left)
 	popis.TextWrapped = true
 	popis.TextYAlignment = Enum.TextYAlignment.Top
 
@@ -115,16 +116,19 @@ function Novinky.start()
 		local vydani = Seznam[verze]
 		jmenoVerze.Text = vydani.nazev
 		cisloVerze.Text = `{vydani.verze}  ·  {vydani.den}`
-		local vyska = #vydani.zmeny * (RADEK + MEZERA) - MEZERA + 2 * OKRAJ
+		local radek = math.clamp(math.floor((VYSKA - 2 * OKRAJ + MEZERA) / #vydani.zmeny) - MEZERA, RADEK, RADEK_NEJVIC)
+		local vyska = #vydani.zmeny * (radek + MEZERA) - MEZERA + 2 * OKRAJ
 		local sirka = if vyska > VYSKA then SIRKA - 10 else SIRKA -- vedle dlouheho seznamu je posuvnik
-		for i, radek in radky do
+		for i, r in radky do
 			local zmena = vydani.zmeny[i]
-			radek.t.Visible = zmena ~= nil
+			r.t.Visible = zmena ~= nil
 			if zmena then
-				Obrazky.nastav(radek.znak, zmena.ikona)
-				radek.nazev.Text = zmena.nazev
-				radek.nazev.Size = UDim2.fromOffset(sirka - 68, RADEK - 12)
-				radek.t.Size = UDim2.fromOffset(sirka, RADEK)
+				Obrazky.nastav(r.znak, zmena.ikona)
+				r.znak.Position = UDim2.fromOffset(30, radek / 2)
+				r.nazev.Text = zmena.nazev
+				r.nazev.Size = UDim2.fromOffset(sirka - 68, radek - 12)
+				r.t.Position = UDim2.fromOffset(OKRAJ, OKRAJ + (i - 1) * (radek + MEZERA))
+				r.t.Size = UDim2.fromOffset(sirka, radek)
 			end
 		end
 		posuv.CanvasSize = UDim2.fromOffset(0, vyska)

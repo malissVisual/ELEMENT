@@ -26,7 +26,7 @@ export type Sluzby = {
 	zlato: () -> number,
 	vybratMisto: (hnizdo: number) -> (),
 	hnizda: () -> (), -- otevre okno Nests
-	stavet: () -> (), -- otevre Build
+	stavet: (zivel: string) -> (), -- otevre Build rovnou s habitatem tohoto zivlu
 }
 
 type Karta = { b: TextButton, obtah: UIStroke, vejce: Frame, cena: TextLabel, druh: Druhy.Druh }
@@ -46,10 +46,10 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 
 	-- Pult s vejcem a mazlickem pred obrazkem jeho zivlu
 	local jeviste = Styl.ram(panel, "Stage", VPRAVO_X, 36, VPRAVO_W, 200, Styl.VNITREK, 10)
-	local pohled, kamera = Scenka.pohled(jeviste, 26)
+	local pohled, kamera = Scenka.pohled(jeviste, 22)
 	Scenka.kvadr(pohled, "Counter", 0, -PULT / 2, 0, 10, PULT, 2.6, Color3.fromHex("A5663A"))
 	Scenka.kvadr(pohled, "Top", 0, -0.12, 0, 10.4, 0.36, 3, Color3.fromHex("D39A5E"))
-	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 2.6, -12.4), Vector3.new(0, 1.35, 0))
+	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 2.7, -12.4), Vector3.new(0, 1.5, 0)) -- z pultu je videt jen deska, ne prazdny bok
 
 	local jmeno = Styl.text(panel, "Name", VPRAVO_X, 244, 130, 32, 26, nil, Enum.TextXAlignment.Left)
 	local proc = Styl.text(panel, "Reason", VPRAVO_X + 136, 248, VPRAVO_W - 136, 24, 16, Styl.TLUMENA, Enum.TextXAlignment.Right) -- proc koupit nejde
@@ -136,7 +136,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		Styl.zaoblit(b, 10)
 		local obrazek = Obrazky.misto(b, UDim2.fromOffset(29, 32), 44)
 		local napis = Styl.text(b, "State", 60, 18, 70, 28, 19, nil, Enum.TextXAlignment.Left)
-		local akce = Styl.tlacitko(b, "Hatch", 54, 16, 76, 32, Styl.ZELENA, 16)
+		local akce = Styl.tlacitko(b, "Hatch", 54, 16, 76, 32, Styl.MODRA, 16) -- zelene je v okne jen velke tlacitko
 		akce.napis.Text = Texty.VYLIHNOUT
 		local function stisk()
 			local druh, zbyva = sluzby.vejceV(n)
@@ -168,7 +168,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			return
 		end
 		local mam = sluzby.zlato()
-		penize.Text = Styl.kratce(mam)
+		penize.Text = Styl.zasoba(mam)
 		if naPultu ~= druh.id then
 			naPultu = druh.id
 			vykoukl = os.clock()
@@ -225,10 +225,15 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 				Obrazky.nastav(m.obrazek, if zamcene then "Zamek" else "Hnizdo")
 				m.napis.Text = if zamcene then Texty.HNIZDO_ZAMCENE else Texty.HNIZDO_PRAZDNE
 				m.napis.TextColor3 = Styl.TLUMENA
+				-- Obrazek hnizda ma v sobe vejce. V prazdnem je proto jen naznaceny, aby nevypadal jako skutecne.
+				local obraz = m.obrazek:FindFirstChild("Obrazek")
+				if obraz and obraz:IsA("ImageLabel") then
+					obraz.ImageTransparency = if zamcene then 0 else 0.6
+				end
 			end
 			-- Nove vejce prileti z pultu do hnizda
 			if id and not prvni and minule[n] ~= id then
-				local let = Obrazky.misto(panel, UDim2.fromOffset(VPRAVO_X + 106, 131), 110)
+				local let = Obrazky.misto(panel, UDim2.fromOffset(VPRAVO_X + 97, 142), 130)
 				let.ZIndex = 12
 				Obrazky.portret(let, id, true)
 				m.obrazek.Visible = false
@@ -251,7 +256,8 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		if duvod == "hnizda" then
 			sluzby.hnizda()
 		elseif duvod == "stavet" then
-			sluzby.stavet()
+			local druh = Druhy.najit(vybrany)
+			sluzby.stavet(if druh then druh.elementy[1] else "Zeme")
 		else
 			Sit.zprava("KoupitVejce"):FireServer(vybrany)
 		end

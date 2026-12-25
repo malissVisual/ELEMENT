@@ -128,6 +128,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 	Styl.nastred(tip)
 	local tipMera = mera(tip)
 	local tipDlazdice = Styl.ram(tip, "Icon", 16, 16, 72, 72, Styl.VNITREK, 8)
+	tipDlazdice.ClipsDescendants = true -- portret ma kolem mazlicka volny okraj, proto je vetsi nez dlazdice
 	local tipObrazek = Obrazky.misto(tipDlazdice, UDim2.fromOffset(36, 36), 64)
 	local tipNadpis = Styl.text(tip, "Label", 100, 10, 116, 20, 16, Styl.TLUMENA, vlevo)
 	tipNadpis.Text = T.zkus
@@ -140,7 +141,8 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 	-- Vpravo: kdo prijde priste a jedine tlacitko
 	local dalsi = Styl.ram(panel, "Next", 656, OKRAJ, 192, 40)
 	local dalsiDlazdice = Styl.ram(dalsi, "Icon", 0, 0, 40, 40, Styl.KARTA, 8)
-	local dalsiPortret = Obrazky.misto(dalsiDlazdice, UDim2.fromOffset(20, 20), 40)
+	dalsiDlazdice.ClipsDescendants = true
+	local dalsiPortret = Obrazky.misto(dalsiDlazdice, UDim2.fromOffset(20, 20), 52)
 	local dalsiJmeno = Styl.text(dalsi, "Name", 48, 0, 144, 21, 17, nil, vlevo)
 	local dalsiPopis = Styl.text(dalsi, "Label", 48, 20, 144, 20, 16, Styl.TLUMENA, vlevo)
 	local dal = Styl.tlacitko(panel, "Continue", 656, 64, 192, 56, Styl.ZELENA, 26)
@@ -247,10 +249,10 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		local koruna = if tahle.kral and not kam then Boj.koruna(true, korun) else 0
 		local souper = Boj.souper(dalsiPatro, if koruna > 0 then koruna else nil)
 		local etapa, druh = Boj.etapa(dalsiPatro), Druhy.najit(souper.druh)
-		Zivly.karta(dalsiDlazdice, if druh then druh.elementy[1] else "Voda", 8)
+		Zivly.karta(dalsiDlazdice, if druh then druh.elementy[1] else "Voda", 8).ImageColor3 = Styl.TLUMENA:Lerp(Styl.INK, 0.25) -- jako v pruhu souboje
 		Obrazky.portret(dalsiPortret, souper.druh, false, if etapa.strazce then math.max(3, Druhy.faze(souper.level)) else Druhy.faze(souper.level))
 		dalsiJmeno.Text = if zamcene then Texty.ZRICENINY[etapa.dungeon] else etapa.jmeno or (if druh then druh.jmeno else "?")
-		dalsiPopis.Text = if zamcene then T.dalsi else `{T.dalsi} · Lv {souper.level}`
+		dalsiPopis.Text = if zamcene then `{T.dalsi} · {Texty.DUNGEON.zamceno}` else `{if k.vyhra then T.dalsi else T.odveta} · Lv {souper.level}`
 	end
 
 	local function kreslitRadu(k: Konec)
@@ -278,7 +280,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		end
 		local druh = Druhy.najit(r.druh)
 		Zivly.karta(tipDlazdice, if druh then druh.elementy[1] else "Voda", 8)
-		tipObrazek.Size = UDim2.fromOffset(72, 72)
+		tipObrazek.Size = UDim2.fromOffset(90, 90)
 		local krmi = r.co == "krmit" or r.co == "rust"
 		Obrazky.portret(tipObrazek, r.druh, false, if krmi or r.co == "jiny" or r.co == "doplnit" or r.co == "znovu" then Druhy.faze(r.level) else 3)
 		if krmi then

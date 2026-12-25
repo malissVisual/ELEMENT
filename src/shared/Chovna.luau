@@ -103,7 +103,7 @@ function Chovna.postavit(rodic: Instance, misto: CFrame): Model
 		ozdoba(model, "Petal", misto, s * 3.7 - 0.5, 2.2, 0.06, 0.5, 0.4, 0.4, KVET)
 		ozdoba(model, "Petal", misto, s * 3.7 + 0.4, 2.2, 0.06, 0.5, 0.35, 0.4, KVET_BILY)
 	end
-	srdce(model, misto, 0, 5.5, 0.22, 1.3, false)
+	srdce(model, misto, 0, 5.15, -0.44, 1.3, false) -- pred okrajem strechy, jinak kouka jen spicka
 	local svetlo = Instance.new("PointLight")
 	svetlo.Color = SVETLO
 	svetlo.Range = 12

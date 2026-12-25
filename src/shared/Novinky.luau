@@ -6,6 +6,17 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.46.0",
+		nazev = "Clean and Clear",
+		den = "Dec 25",
+		zmeny = {
+			{ ikona = "Hvezda", nazev = "Every window is new", popis = "Big pictures, calm colors and one clear green button that shows what to do next." },
+			{ ikona = "Souboj", nazev = "See the whole fight", popis = "Pick a dungeon on the left, watch both teams face off and see every prize before you fight." },
+			{ ikona = "Sbirka", nazev = "Pets in one place", popis = "Your pet, its stats and all the others share one screen. Feed or take it along with one tap." },
+			{ ikona = "Ryba", nazev = "Fish bite again", popis = "We fixed fishing. Watch for Pull now!, then hold to reel in your catch." },
+		},
+	},
+	{
 		verze = "0.45.0",
 		nazev = "Three Dungeons",
 		den = "Dec 25",

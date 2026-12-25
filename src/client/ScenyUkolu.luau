@@ -1,6 +1,6 @@
 --!strict
 -- Zive scenky na kartach Captain's Board (24. 12.): co ukol chce, predvede hracuv vlastni mazlicek.
--- Jeviste v radku ukolu je 150 x 66, kamera proto stoji blizko a vsechno je v jedne rade (X zhruba -5 az 5).
+-- Jeviste v radku ukolu je 150 x 68, kamera proto stoji blizko a vsechno je v jedne rade (X zhruba -5 az 5).
 -- Kamera je na strane -Z (viz Scenka), kladne X je na obrazovce VLEVO: mazlicek stoji vlevo, rekvizita vpravo.
 -- Otoceni s kladnym uhlem kouka doprava, se zapornym doleva.
 -- Kresli jen Controllers/Ukoly, a jen kdyz je okno otevrene.
@@ -235,7 +235,7 @@ local SCENY: { [string]: (j: Jeviste) -> Hra } = {
 			if krok == 0 then
 				od = 6.4
 			end
-			return kde(od + (kam - od) * u, dole + 1.3 * oblouk(u), if c > 2.8 then 0.5 else 1.1), Pohyb.nalada(if u < 1 then "leti" else "radost", t)
+			return kde(od + (kam - od) * u, dole + 0.7 * oblouk(u), if c > 2.8 then 0.5 else 1.1), Pohyb.nalada(if u < 1 then "leti" else "radost", t)
 		end
 	end,
 }
@@ -262,7 +262,9 @@ function ScenyUkolu.postavit(ram: GuiObject, ukol: string, hrdina: Tvor, druhy: 
 		end
 	end
 	local hra = (SCENY[ukol] or SCENY.coins)({ ram = ram, pohled = pohled, druhy = druhy })
-	local herec = Scenka.tvor(pohled, hrdina.druh, hrdina.faze, 1.9 + 0.25 * hrdina.faze)
+	-- Na plosinach stoji vys a jeste skace: velky mazlicek by mel hlavu za hornim okrajem
+	local vyska = 1.9 + 0.25 * hrdina.faze
+	local herec = Scenka.tvor(pohled, hrdina.druh, hrdina.faze, if ukol == "hunt" then math.min(vyska, 2.2) else vyska)
 	return function(t: number, hotovo: boolean)
 		local misto, poza = hra(t)
 		if herec then

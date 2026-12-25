@@ -158,7 +158,7 @@ local Texty = {
 	pripraveno = function(jmeno: string): string
 		return `{jmeno} egg is ready!`
 	end,
-	zaMinutu = function(zlato: number): string
+	zaMinutu = function(zlato: string): string
 		return `+{zlato}/min`
 	end,
 	level = function(jmeno: string, cislo: number): string
@@ -247,7 +247,7 @@ local Texty = {
 	NOVY_DRUH = "New!", -- scena lihnuti: druh, ktery hrac ve sbirce jeste nemel
 	PRESKOCIT_KLEP = "Tap to skip",
 	PRESKOCIT_KLIK = "Click to skip",
-	ZADNY_TVOR = "Hatch a creature first!",
+	ZADNY_TVOR = "Hatch a pet first!",
 	VYBER_BOJOVNIKA = "Choose your fighter",
 	BOSS = "Guardian",
 	patro = function(cislo: number): string
@@ -326,7 +326,7 @@ local Texty = {
 			then `Your land is full. Walk to a "Buy land" sign, buy the next parcel ({cena} gold) and clear it!`
 			else `Your land is full. Walk to a "Buy land" sign and buy the next parcel ({cena} gold)!`
 	end,
-	STAVBA_PLNO = "No room left. Clear junk or buy land.",
+	STAVBA_PLNO = "Clear junk or buy land to make room.",
 	CIL_MOST = "the first bridge part",
 	CIL_CHOVNA = "a Breeding Den",
 	CIL_KRIZENI = "breeding",
@@ -359,7 +359,7 @@ local Texty = {
 	PLACHTY_CIL = "Set as goal",
 	PLACHTY_CIL_ZRUSIT = "Clear goal",
 	PLACHTY_MAM = "This sail is yours",
-	PLACHTY_CHYBI = "Finish an Egg Hunt to win a sail",
+	PLACHTY_CHYBI = "Win sails in the Egg Hunt",
 	PLACHTY_VLAJKA = "Everybody sees it on your boat",
 	RADA_PRISTAV = "Join the next Egg Hunt at the Harbor for a rare or epic egg and a sail!",
 	krokPrace = function(jmeno: string, krok: number, kroku: number): string
@@ -581,7 +581,6 @@ local Texty = {
 	KRIZENI_BEZ_HNIZDA = "All nests are full. Hatch an egg first.",
 	KRIZENI_VE_SBIRCE = "Breed two pets at your Breeding Den to get a new kind.",
 	-- Okno Breed (client/OknoKrizeni)
-	KRIZENI_MISTO = "Pick a pet",
 	KRIZENI_NOVY = "New!",
 	KRIZENI_MUZE = "Egg can be",
 	KRIZENI_UVNITR = "Inside the egg",
@@ -777,7 +776,7 @@ Texty.NAVSTEVY = {
 	navstivit = "Visit",
 	muj = "My island",
 	druhu = function(mam: number, celkem: number): string
-		return `{mam}/{celkem}`
+		return `{mam}/{celkem} pets`
 	end,
 	nejlepsi = function(jmeno: string, level: number): string
 		return `Lv {level} {jmeno}`
@@ -841,7 +840,7 @@ end
 -- Sber z budov, vyloha farmy a pass Collect All (zadani autora 20. 12.; Controllers/Sber,
 -- Controllers/Vyloha, okno Farm a tlacitko Collect v Hud)
 Texty.PASS_SBER_VSEHO = "Collect All"
-Texty.PASS_SBER_VSEHO_POPIS = "All gold and crops"
+Texty.PASS_SBER_VSEHO_POPIS = "Collect all in one tap"
 Texty.SBER_VEJCE = "Egg ready"
 Texty.VYLOHA_CEKA = "Growing..."
 Texty.VYLOHA_ZAMCENO = "Locked"
@@ -937,6 +936,7 @@ end
 Texty.FARMA_PLODINY = "Crops"
 Texty.FARMA_VYBAVA = "Upgrades"
 Texty.FARMA_TAHLE = "Growing"
+Texty.FARMA_ZRALA = "Ready!"
 Texty.FARMA_DUM = "House"
 Texty.FARMA_NEJLEPSI = "Best"
 Texty.FARMA_VYLEPSIT_DUM = "Upgrade house"
@@ -1057,6 +1057,7 @@ end
 
 -- Dungeony (docs/Dungeony): okno Battle a panel po vyhre. Duvody (most, klice, staviSe) stoji nad tlacitkem Fight.
 Texty.DUNGEON = {
+	znovu = "Fight again",
 	kral = "The King",
 	patro = function(patro: number, celkem: number): string
 		return `Floor {patro} / {celkem}`
@@ -1314,14 +1315,15 @@ Texty.VYSLEDEK = {
 		return `{procent}% health left`
 	end,
 	vejce = function(jmeno: string): string
-		return `{jmeno} egg waits in your nest!`
+		return `{jmeno} egg is in your nest!`
 	end,
 	vejceNese = function(jmeno: string): string
-		return `{jmeno} egg: carry it to the tower!`
+		return `{jmeno} egg is in your arms. Free up a nest!`
 	end,
 	vejceNahrada = "No room for an egg: bonus gems!",
 	vejceNikam = "No room for an egg this time.",
 	dalsi = "Next up",
+	odveta = "Try again",
 	koruny = function(kolik: number, z: number): string
 		return `Crowns {kolik}/{z}`
 	end,

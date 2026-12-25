@@ -770,7 +770,7 @@ local function zasah(s: Souboj, utocnik: Bojovnik, cil: Bojovnik, kolik: number,
 	local nad = (cil.zaklad * CFrame.new(0, cil.vyska * 0.75, 0)).Position
 	poskozeni(nad, if nasobek > 1 or posledni then `-{kolik}!` else `-{kolik}`, barva, sirka)
 	if prvni and nasobek ~= 1 then
-		poskozeni(nad + Vector3.new(0, 1.1, 0), if nasobek > 1 then Texty.BOJ_SUPER else Texty.BOJ_SLABE, if nasobek > 1 then UtokEfekt.LECENI else SEDA, 4.6, 0.16)
+		poskozeni(nad + Vector3.new(0, 1.1, 0), if nasobek > 1 then Texty.BOJ_SUPER else Texty.BOJ_SLABE, if nasobek > 1 then (if s.muj and cil == s.ja then Styl.CHYBI else UtokEfekt.LECENI) else SEDA, 4.6, 0.16)
 	end
 	ukazatZivoty(s, cil, zbyva, false)
 end

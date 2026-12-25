@@ -28,6 +28,7 @@ local StudsPets = require(ReplicatedStorage.Shared.StudsPets)
 local Jmenovky = require(script.Parent.Parent.Jmenovky)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Evoluce = require(script.Parent.Parent.Evoluce)
+local Obrazky = require(script.Parent.Parent.Obrazky)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Okna = require(script.Parent.Parent.Okna)
 local Stavba = require(script.Parent.Parent.Stavba)
@@ -311,14 +312,14 @@ local function srdicko(p: Parta)
 	tabule.Size = UDim2.fromScale(1.3, 1.3)
 	tabule.MaxDistance = 80
 	tabule.Parent = kotva
-	local srdce = Instance.new("TextLabel")
+	local srdce = Instance.new("Frame")
 	srdce.Size = UDim2.fromScale(1, 1)
 	srdce.BackgroundTransparency = 1
-	srdce.TextScaled = true
-	srdce.Text = "❤️"
 	srdce.Parent = tabule
+	Obrazky.nastav(srdce, "Krizeni") -- emoji vypada na kazdem zarizeni jinak
+	local obrazek = srdce:FindFirstChildOfClass("ImageLabel") :: ImageLabel
 	TweenService:Create(tabule, TweenInfo.new(1.4), { StudsOffset = Vector3.new(0, 1.8, 0) }):Play()
-	TweenService:Create(srdce, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+	TweenService:Create(obrazek, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { ImageTransparency = 1 }):Play()
 end
 
 local function trik(p: Parta, ktery: number)

@@ -24,7 +24,7 @@ local Milnik = {}
 
 local ZELENA = Styl.ZELENA
 
-Milnik.SIRKA = 232 -- body navrhu
+Milnik.SIRKA = 276 -- body navrhu, stejne jako karta ukolu (client/HudRada), na jejimz miste stoji
 Milnik.VYSKA = 46
 local KROKY_TRVA = 6 -- jak dlouho je na ocich "First steps done!"
 local HOTOVO_TRVA = 10 -- jak dlouho je videt "All islands unlocked" (sekundy)
@@ -102,7 +102,7 @@ end
 -- Postavi stitek do rodice (plocha HUDu). Vraci ramecek a funkci, ktera ho prepise podle stavu a rekne,
 -- jestli ma co ukazat (false = vsechny ostrovy uz chvili odemcene).
 function Milnik.postavit(rodic: Frame): (Frame, (s: Stav) -> boolean)
-	-- 232 x 46: obrazek 30 vlevo, text a pocet v jednom radku, pod nimi pruh
+	-- 276 x 46: obrazek 30 vlevo, text a pocet v jednom radku, pod nimi pruh
 	local ram = Styl.ram(rodic, "Goal", 0, 0, Milnik.SIRKA, Milnik.VYSKA, nil, Styl.ROH)
 	Styl.podlozka(ram)
 	ram.Active = false -- jen na pohled
@@ -111,9 +111,9 @@ function Milnik.postavit(rodic: Frame): (Frame, (s: Stav) -> boolean)
 	local mera = Instance.new("UIScale")
 	mera.Parent = ram
 	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(25, 23), 30)
-	local napis = Styl.text(ram, "Text", 48, 7, 130, 20, 16, nil, Enum.TextXAlignment.Left)
-	local pocet = Styl.text(ram, "Count", 182, 7, 38, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Right)
-	local pruh = Styl.ram(ram, "Bar", 48, 32, 172, 5, Styl.DRAHA, 2)
+	local napis = Styl.text(ram, "Text", 48, 7, 174, 20, 16, nil, Enum.TextXAlignment.Left)
+	local pocet = Styl.text(ram, "Count", 226, 7, 38, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Right)
+	local pruh = Styl.ram(ram, "Bar", 48, 32, 216, 5, Styl.DRAHA, 2)
 	local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 5, ZELENA, 2)
 	vypln.Size = UDim2.fromScale(0, 1)
 
@@ -132,7 +132,7 @@ function Milnik.postavit(rodic: Frame): (Frame, (s: Stav) -> boolean)
 	-- Bez poctu ma veta celou sirku
 	local function ukazatText(popis: string, kolik: string)
 		napis.Text, pocet.Text = popis, kolik
-		napis.Size = UDim2.fromOffset(if kolik == "" then 172 else 130, 20)
+		napis.Size = UDim2.fromOffset(if kolik == "" then 216 else 174, 20)
 	end
 
 	local function konfety()

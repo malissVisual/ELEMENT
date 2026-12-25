@@ -5,7 +5,7 @@
 --   vlevo       vybrany druh: zivy mazlicek, kolik jich hrac ma, tri cisla a obrazkovy navod, jak ho ziskat
 --               (krizenec = rodic + rodic = vejce, klepnuti na rodice ho vybere)
 --   vpravo      kolik druhu je objeveno, karta kazdeho druhu a za nimi cena za celou sbirku (zlata kniha)
--- Neobjeveny druh je tmava silueta. Kdyz ma hrac vsechny, karta s korunou zezlatne (jen vzhled, zadna odmena).
+-- Neobjeveny druh je tmava silueta. Kdyz ma hrac vsechny, seda koruna zezlatne (jen vzhled, zadna odmena).
 -- Druh objeveny od posledniho otevreni ma odznak NEW!, dokud si ho hrac neprohledne.
 -- Nic se tu neposila: objevene druhy jsou v profilu (data.objevene) a prijdou se zpravou Stav.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -84,7 +84,7 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 	local cela = false -- hrac ma vsechny druhy
 	local vybrat: (id: string) -> ()
 
-	local zpatky = Styl.tlacitko(rodic, "Back", 548, -16, 148, 40, Styl.MODRA, 19)
+	local zpatky = Styl.tlacitko(rodic, "Back", 608, -16, 88, 40, Styl.MODRA, 19)
 	zpatky.napis.Text = Texty.KNIHA_ZPET
 	prst(zpatky.t, zpet, -1)
 
@@ -124,7 +124,7 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 		Zvuky.hrat("klik")
 	end)
 
-	-- Navod: krizenec ma recept (obrazky rodicu jsou tlacitka), zakladni druh obchod a hnizdo v mori
+	-- Navod: krizenec ma recept (obrazky rodicu jsou tlacitka), zakladni druh ve stejne rade obchod a cenu
 	local navod = Styl.ram(rodic, "HowTo", 8, 264, 288, 128, Styl.KARTA, Styl.ROH)
 	Scenka.napis(navod, "Title", 12, 8, 264, 20, 15, Styl.TLUMENA, Enum.TextXAlignment.Left).Text = Texty.KNIHA_JAK
 	local recept = Styl.ram(navod, "Recipe", 0, 34, 288, 60)
@@ -152,18 +152,20 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 	local vejceKrizence = Obrazky.misto(recept, UDim2.fromOffset(208, 30), 58)
 	local sance = Scenka.napis(recept, "Chance", 234, 18, 42, 24, 19, nil, Enum.TextXAlignment.Right)
 	local lov = Styl.ram(navod, "Hunt", 12, 100, 264, 20)
-	Obrazky.ikona(lov, "Pristav", UDim2.fromOffset(10, 10), 20)
-	local lovText = Scenka.napis(lov, "Text", 26, 0, 238, 20, 15, nil, Enum.TextXAlignment.Left)
+	local lovZnak = Obrazky.ikona(lov, "Pristav", UDim2.fromOffset(10, 10), 20)
+	local lovText = Styl.text(lov, "Text", 26, 0, 238, 20, 15, nil, Enum.TextXAlignment.Left)
 
 	local nakup = Styl.ram(navod, "Buy", 0, 46, 288, 60)
-	local vejceObchod = Obrazky.misto(nakup, UDim2.fromOffset(40, 30), 58)
-	Scenka.napis(nakup, "Shop", 74, 7, 66, 20, 16, nil, Enum.TextXAlignment.Left).Text = Texty.KNIHA_VEJCE_OBCHOD
-	Obrazky.ikona(nakup, "Zlato", UDim2.fromOffset(84, 41), 20)
-	local cenaVejce = Scenka.napis(nakup, "Price", 98, 31, 42, 20, 16, nil, Enum.TextXAlignment.Left)
-	local hnizdo = Styl.ram(nakup, "SeaNest", 150, 0, 126, 60)
-	Obrazky.ikona(hnizdo, "Hnizdo", UDim2.fromOffset(28, 30), 52)
-	Scenka.napis(hnizdo, "Label", 62, 20, 64, 20, 16, nil, Enum.TextXAlignment.Left).Text = Texty.KNIHA_HNIZDO
-	hnizdo.Visible = Config.PROTOTYP.SKALKY
+	local function dlazdice(jmeno: string, x: number, klic: string): TextLabel
+		local f = Styl.ram(nakup, jmeno, x, 0, 68, 60, Styl.VNITREK, Styl.ROH)
+		Obrazky.ikona(f, klic, UDim2.fromOffset(34, 22), 32)
+		return Styl.text(f, "Text", 4, 38, 60, 20, 15)
+	end
+	dlazdice("Shop", 12, "Obchod").Text = Texty.KNIHA_VEJCE_OBCHOD
+	Scenka.napis(nakup, "Plus", 80, 12, 28, 36, 26, Styl.TLUMENA).Text = "+"
+	local cenaVejce = dlazdice("Price", 108, "Zlato")
+	Scenka.napis(nakup, "Equals", 176, 12, 28, 36, 26, Styl.TLUMENA).Text = "="
+	local vejceObchod = Obrazky.misto(nakup, UDim2.fromOffset(240, 30), 64)
 
 	---------------------------------------------------------------------------------------------
 	-- Vpravo: postup sbirky 36 az 68, karty 76 az 392
@@ -226,9 +228,12 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 		local matka = if druh.elementy[2] then rodicZivlu(druh.elementy[2]) else nil
 		recept.Visible, nakup.Visible = matka ~= nil, matka == nil
 		local trat = if matka then tratDruhu(druh.id) else nil
-		lov.Visible = trat ~= nil
-		lovText.Text = `{Texty.KNIHA_LOV}: {trat or ""}`
-		recept.Position = UDim2.fromOffset(0, if trat then 34 else 46) -- bez radku o lovu je recept uprostred
+		-- Druhy zpusob, jak ho ziskat: vejce z Egg Huntu, u zakladniho druhu hnizdo v mori
+		lov.Visible = trat ~= nil or (matka == nil and Config.PROTOTYP.SKALKY)
+		Obrazky.nastav(lovZnak, if trat then "Pristav" else "Hnizdo")
+		lovText.Text = if trat then `{Texty.KNIHA_LOV}: {trat}` else Texty.KNIHA_HNIZDO
+		recept.Position = UDim2.fromOffset(0, if lov.Visible then 34 else 46) -- bez radku dole je rada uprostred
+		nakup.Position = recept.Position
 		if otec and matka then
 			for i, d in { otec, matka } do
 				local r = rodice[i]
@@ -247,7 +252,7 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 			end
 		else
 			Obrazky.portret(vejceObchod, druh.id, true)
-			cenaVejce.Text = tostring(druh.cenaVejce or 0)
+			cenaVejce.Text = Styl.sCarkami(druh.cenaVejce or 0)
 		end
 	end
 
@@ -277,7 +282,6 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 		pocitadlo.Text = Texty.knihaObjeveno(n, #karty)
 		vypln.Size = UDim2.fromOffset(444 * n / math.max(#karty, 1), 8)
 		Obrazky.nastav(koruna, if cela then "Koruna" else "KorunaNe")
-		cena.BackgroundColor3 = if cela then Styl.ZLATA else Styl.KARTA
 		cenaPopis.Text = if cela then Texty.KNIHA_ZLATA_HOTOVO else Texty.KNIHA_ZLATA_POPIS
 		kreslitDruh(s)
 	end

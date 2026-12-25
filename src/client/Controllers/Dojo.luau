@@ -106,7 +106,7 @@ local function postavit()
 	local vpravo = Styl.ram(hlavni, "Detail", PRAVY_X, HORE, PRAVY_W, DOLE - HORE)
 	local jeviste = Styl.ram(vpravo, "Stage", 0, 0, PRAVY_W, JEVISTE_H, Styl.VNITREK, Styl.ROH)
 	jeviste.ClipsDescendants = true
-	local ukazka = UkazkaUtoku.nova(Styl.ram(jeviste, "Demo", 0, 0, PRAVY_W, JEVISTE_H))
+	local ukazka = UkazkaUtoku.nova(Styl.ram(jeviste, "Demo", 0, 0, PRAVY_W, JEVISTE_H, nil, Styl.ROH)) -- kulate rohy si prevezme i 3D obraz
 	local stitek = Styl.ram(jeviste, "Pet", 70, JEVISTE_H - 36, PRAVY_W - 140, 28, Styl.DRAHA, 8)
 	stitek.BackgroundTransparency = 0.15
 	stitek.ZIndex = 4
@@ -302,6 +302,9 @@ local function postavit()
 		sl.znak.Visible, sl.jmeno.Visible, sl.prazdny.Visible = plny, plny, not plny
 		-- Pri vymene jdou zmacknout jen naucene utoky
 		Styl.zapnout(sl.b, plny and (vymena == nil or i > 2), Styl.KARTA)
+		if not plny then
+			sl.b.t.BackgroundColor3 = Styl.VNITREK -- prazdne misto je prohluben, ne tlacitko
+		end
 		if plny then
 			sl.jmeno.Text = KartaUtoku.jmeno(sl.id)
 			Obrazky.nastav(sl.znak, KartaUtoku.znak(sl.id, druh))
@@ -425,9 +428,9 @@ local function postavit()
 			vybrany = s.tvorove[1].id
 			vymena = nil
 		end
-		zlato.Text = Styl.sCarkami(cislo("Zlato"))
-		jidlo.Text = Styl.sCarkami(s.jidlo)
-		gemy.Text = Styl.sCarkami(cislo("Gemy"))
+		zlato.Text = Styl.zasoba(cislo("Zlato"))
+		jidlo.Text = Styl.zasoba(s.jidlo)
+		gemy.Text = Styl.zasoba(cislo("Gemy"))
 		local druh = if tvor then Druhy.najit(tvor.druh) else nil
 		local je = tvor ~= nil and druh ~= nil
 		prazdno.Visible = not je

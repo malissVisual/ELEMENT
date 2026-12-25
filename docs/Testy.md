@@ -1225,3 +1225,19 @@ Návrh je v [[Dungeony]], čísla pater v `shared/Boj.luau`. Nahrazuje kroky 1, 
 9. [ ] **Starý profil** (`pribeh = 1`): `patro` 4 → 10/10 na Farmlandu, 6 → 10, 5, 0, 13 → všechno a poražený král, `kral` zůstane. Uložit, odejít, vrátit se: nic se nepřepočítá podruhé.
 10. [ ] **Telefon:** čtyři záložky, cesta deseti pater a věta v pruhu jsou čitelné a jdou trefit prstem.
 11. [ ] **Dva hráči:** host vidí zříceniny, souboj v nich i trofeje.
+
+## T76 Nové UI (0.46.0)
+
+Nahrazuje vzhled z T70, T72 a T73 a popis oken v T31, T35, T57 a T75 (záložky, dvoustrany knihy, zlatý rám). Pravidla jsou v [[Náš styl UI]]. Okno ve Studiu otevře atribut hráče `OtevriOkno` (Souboj, Sbirka, Obchod, Passy, Hrad, Krizeni, Farma, Ostrovy, Ukoly, Novinky, Plachty, Dojo), prázdný text ho zavře. Postup v dungeonech přidají příkazy TEST > `Dungeons: …`.
+
+1. [x] **Rybaření** v přístavu: `Pull now!` se ukáže do několika vteřin, ryba jde vytáhnout, přijde jídlo, zlato a zápis na tabuli. (Od přestavby panelu do 0.45.0 záběr hráč neviděl.)
+2. [x] **Okna na PC:** My Pets, Dojo, Captain's Board, Farm, Breed, Nests, Islands, Battle. Nic se nepřekrývá ani nepřečnívá.
+3. [x] **Vzácnost** mazlíčka má tmavý štítek a jde přečíst na každém živlu.
+4. [x] **Mapa v Build:** karta stavby má Move a panel u přesunu píše správný živel. Na simulovaném iPhonu 13 se ikony nepřekrývají.
+5. [x] **Shop bez volného domova:** `Build home` rovnou začne pokládat habitat správného živlu.
+6. [x] **Souboj s králem:** rána do vlastního mazlíčka je červená, po prohře je u soupeře `Try again` a rada.
+7. [x] **Simulovaný iPhone 13:** hlavní obrazovka, My Pets, Dojo, Breed, Shop a Build jsou čitelné.
+8. [ ] **Breed s hotovým vejcem** bez volného domova: tlačítko vede na stejné místo jako v Shopu.
+9. [ ] **Feeding a Pet Training** po poslední úpravě: hotové úrovně jsou tmavé se zelenou fajfkou, nic nepřečnívá.
+10. [ ] **Farma se zralou plodinou** píše na kartě `Ready!`.
+11. [ ] **Skutečný telefon a ovladač:** všechna okna, zvlášť malé popisky pod 12 bodů.

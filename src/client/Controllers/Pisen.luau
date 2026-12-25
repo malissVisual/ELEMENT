@@ -184,11 +184,11 @@ function Pisen.start()
 	local aktivni: ProximityPrompt? = nil
 	-- Pri rybareni je na stejnem miste tlacitko prutu, vyzva pocka
 	local function srovnat()
-		local ted = if hrac:GetAttribute("Rybari") == true then nil else aktivni
+		local ted = if hrac:GetAttribute("RybarskyPanel") == true then nil else aktivni
 		akce.t.Visible = ted ~= nil
 		ostrovy.t.Visible = ted ~= nil and Config.PROTOTYP.NAVSTEVY and ted.Name == "Visit"
 	end
-	hrac:GetAttributeChangedSignal("Rybari"):Connect(srovnat)
+	hrac:GetAttributeChangedSignal("RybarskyPanel"):Connect(srovnat)
 	ProximityPromptService.PromptShown:Connect(function(prompt)
 		-- Vyzvy z Controllers/Navstevy maji hotovy napis a spousti se samy (Triggered)
 		local vlastni = prompt.Name == "GiveHeart" or prompt.Name == "Islands"

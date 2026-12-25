@@ -15,7 +15,8 @@ CestaPribehu.BARVY = { rgb(96, 190, 104), rgb(240, 138, 186), rgb(112, 200, 240)
 local MALY, VELKY = 32, 42
 
 -- stav = "hotove", "ted" nebo "ceka". Obsah je cislo patra, ikona, nebo hlava mazlicka (druh).
-export type Uzel = { stav: string, cislo: number?, ikona: string?, druh: string? }
+-- znovu = misto je dohrane a prave tenhle souper se opakuje: zeleny ctverec dostane zluty okraj.
+export type Uzel = { stav: string, cislo: number?, ikona: string?, druh: string?, znovu: boolean? }
 
 local function kruh(rodic: Instance, prumer: number, barva: Color3): Frame
 	local f = Instance.new("Frame")
@@ -82,7 +83,7 @@ local function ctverec(pruh: Frame, i: number, u: Uzel, strana: number, stred: n
 		local t = Styl.text(f, "Number", 0, 0, strana, strana, if ted then 24 else 18, if ted then nil else Styl.TLUMENA)
 		t.Text = tostring(u.cislo or i)
 	end
-	if ted and not u.cislo then
+	if (ted or u.znovu) and not u.cislo then
 		Styl.obtah(f, Styl.VYBER, 3) -- koruna by na zlute zanikla
 	end
 	return f
@@ -97,7 +98,7 @@ function CestaPribehu.postavit(pruh: Frame, sirka: number): (jmeno: string, uzly
 	return function(jmeno: string, uzly: { Uzel })
 		local casti = { jmeno }
 		for i, u in uzly do
-			casti[i + 1] = `{u.stav}{u.ikona or ""}`
+			casti[i + 1] = `{u.stav}{u.ikona or ""}{if u.znovu then "+" else ""}`
 		end
 		local novy = table.concat(casti, "|")
 		if novy == otisk then

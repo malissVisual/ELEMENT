@@ -79,7 +79,7 @@ local function prizpusobit(chce: Color3, podklad: Color3, velky: boolean): Color
 	return jiste
 end
 
-type Zapis = { chce: Color3, dal: Color3?, velky: boolean, stin: boolean? }
+type Zapis = { chce: Color3, pise: boolean, velky: boolean, stin: boolean? }
 local zapisy: { [Instance]: Zapis } = setmetatable({}, { __mode = "k" }) :: any
 local naPodkladu: { [Instance]: { [Instance]: boolean } } = setmetatable({}, { __mode = "k" }) :: any
 local cekaji: { [TextLabel | TextButton]: boolean } = {}
@@ -159,8 +159,9 @@ function vyhodnotit(t: TextLabel | TextButton)
 	end
 	local podklad = podTextem(t)
 	local barva = if podklad then prizpusobit(z.chce, podklad, z.velky) elseif z.chce == Styl.TEXT then Styl.BILA else z.chce
-	z.dal = barva
+	z.pise = true
 	t.TextColor3 = barva
+	z.pise = false
 	podleOkna(t)
 	if not podklad and z.stin == nil then
 		-- Pismena primo na obrazku nebo nad svetem maji vzdy tmavy obrys
@@ -181,10 +182,11 @@ function Styl.citelny(t: TextLabel | TextButton, velikost: number)
 	if zapisy[t] then
 		return
 	end
-	local z: Zapis = { chce = t.TextColor3, dal = nil, velky = velikost >= 18 }
+	local z: Zapis = { chce = t.TextColor3, pise = false, velky = velikost >= 18 }
 	zapisy[t] = z
 	t:GetPropertyChangedSignal("TextColor3"):Connect(function()
-		if t.TextColor3 ~= z.dal then
+		-- Kazdy cizi zapis je nova chtena barva, i kdyz se zrovna rovna te doladene
+		if not z.pise then
 			z.chce = t.TextColor3
 			naplanovat(t)
 		end
@@ -214,6 +216,11 @@ function Styl.zaoblit(prvek: GuiObject, polomer: number)
 	roh.Parent = prvek
 end
 
+-- Tween na klidovou barvu nemusi skoncit na chlup presne
+local function skoro(a: Color3, b: Color3): boolean
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
+end
+
 -- Okraj prvku. V klidu (Styl.OKRAJ) jen vlasova linka, barevny (vybrane, vzacnost) je silny.
 -- skryt = v klidu neni videt vubec (tlacitka).
 function Styl.obtah(prvek: GuiObject, barva: Color3, sila: number, skryt: boolean?): UIStroke
@@ -221,7 +228,7 @@ function Styl.obtah(prvek: GuiObject, barva: Color3, sila: number, skryt: boolea
 	cara.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	cara.Color = barva
 	local function podleBarvy()
-		local klid = cara.Color == Styl.OKRAJ or cara.Color == Styl.INK
+		local klid = skoro(cara.Color, Styl.OKRAJ) or skoro(cara.Color, Styl.INK)
 		cara.Thickness = if klid then 1.5 else math.clamp(sila, 2, 3)
 		if skryt then
 			cara.Transparency = if klid then 1 else 0
@@ -505,6 +512,14 @@ function Styl.vyletet(rodic: Instance, x: number, y: number, popis: string, barv
 	t.Text = popis
 	TweenService:Create(t, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(x, y - 30) }):Play()
 	TweenService:Create(t, TweenInfo.new(0.35, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.55), { TextTransparency = 1 }):Play()
+	task.delay(0.55, function()
+		-- Tmavy obrys mizi spolu s pismem, jinak by po nem zustala skvrna
+		for _, obrys in t:GetChildren() do
+			if obrys:IsA("UIStroke") then
+				TweenService:Create(obrys, TweenInfo.new(0.25, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
+			end
+		end
+	end)
 	task.delay(1, function()
 		t:Destroy()
 	end)
@@ -520,6 +535,11 @@ function Styl.kratce(cislo: number): string
 		delit, znak = 1000000, "M"
 	end
 	return (string.gsub(string.format("%.1f", math.floor(cislo / delit * 10) / 10), "%.0$", "")) .. znak
+end
+
+-- Zasoba na stitku okna: cele cislo, od milionu zkracene
+function Styl.zasoba(cislo: number): string
+	return if cislo >= 1000000 then Styl.kratce(cislo) else Styl.sCarkami(cislo)
 end
 
 -- 1234567 -> "1,234,567"

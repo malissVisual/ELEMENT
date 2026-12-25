@@ -124,7 +124,7 @@ function RybarskyPanel.postavit(): Panel
 		videt = function(ano: boolean)
 			if gui.Enabled ~= ano then
 				gui.Enabled = ano
-				hrac:SetAttribute("Rybari", ano) -- vyzva u clunu (Controllers/Pisen) lezi na stejnem miste
+				hrac:SetAttribute("RybarskyPanel", ano) -- vyzva u clunu (Controllers/Pisen) lezi na stejnem miste. "Rybari" patri serveru
 			end
 		end,
 	}

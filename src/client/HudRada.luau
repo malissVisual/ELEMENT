@@ -1,7 +1,8 @@
 --!strict
 -- Ukoly vlevo pod menami. Karta ukazuje ukol, ktery hrac sleduje (vede k nemu cesta ve svete): obrazek, nadpis,
 -- jedna veta a u setreni pruh postupu. Klepnuti nebo klavesa Q pod ni rozbali seznam, ve kterem si hrac muze
--- vzit jiny ukol; druhe klepnuti na stejny vedeni zrusi. Pocet ukolu je u obrazku, u noveho zcervena.
+-- vzit jiny ukol; druhe klepnuti na stejny vedeni zrusi. Vpravo pod Q je, kolik dalsich ukolu ceka ("+3"), u noveho
+-- to zcervena.
 -- Novackovi (Odemceni.prvniKroky) se novy ukol ozve a jednou za cas pripomene. Potom karta mlci a sipky vedou
 -- jen k ukolu, na ktery hrac v seznamu klepne. Splneny se odskrtne a vyleti konfety.
 -- Denni ukoly sem nepatri, maji vlastni nastenku vpravo (Controllers/Ukoly).
@@ -41,6 +42,7 @@ local HLAVA, HLAVA_PRUH = 58, 68 -- vyska karty bez pruhu a s pruhem postupu
 local RADEK, PRST = 50, 44 -- vyska radku seznamu; na telefonu vyroste, aby mel aspon 44 px
 local TEXT_X = 54
 local TEXT_W = W - TEXT_X - 10
+local ODZNAK_W = 28 -- stitek s poctem dalsich ukolu
 local RADKU = 4
 local STABILNI = 0.35 -- tak dlouho musi novy ukol platit, nez vystrida stary (zlato a stav chodi zvlast)
 local OSLAVA = 1.5
@@ -115,9 +117,11 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 	local detail = Styl.text(panel, "Detail", TEXT_X, 30, TEXT_W, 21, 17, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	local zlab = Styl.ram(panel, "Track", TEXT_X, 54, TEXT_W, 6, Styl.DRAHA, 3)
 	local pruh = Styl.ram(zlab, "Fill", 0, 0, 0, 6, Styl.ZELENA, 3)
-	local odznak = Styl.ram(hlava, "Dot", 34, 4, 20, 20, Styl.VYBRANA, 10)
+	-- Stoji stranou od obrazku: u hnizda s vejci by cislo vypadalo jako pocet vajec
+	local odznak = Styl.ram(hlava, "Dot", W - 10, 41, ODZNAK_W, 20, Styl.VYBRANA, 5)
+	odznak.AnchorPoint = Vector2.new(1, 0.5)
 	odznak.ZIndex = 6
-	local pocet = Styl.text(odznak, "Count", 0, 0, 20, 20, 17)
+	local pocet = Styl.text(odznak, "Count", 0, 0, ODZNAK_W, 20, 16)
 	Klavesy.stitek(hlava, "Q", UDim2.fromOffset(W - 19, 18))
 
 	local sledovany: string? = nil
@@ -204,7 +208,8 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 		Obrazky.nastav(ikona, if slavi then "Fajfka" elseif rozbaleno then "Ukol" else ted.obrazek)
 		odznak.Visible = slavi == nil and not rozbaleno and ukolu > 1
 		odznak.BackgroundColor3 = if neprecteno then Styl.CERVENA else Styl.VYBRANA
-		pocet.Text = tostring(ukolu)
+		pocet.Text = `+{ukolu - 1}`
+		detail.Size = UDim2.fromOffset(if odznak.Visible then TEXT_W - ODZNAK_W - 8 else TEXT_W, 21)
 		zlab.Visible = maPruh
 
 		local vyskaHlavy = if maPruh then HLAVA_PRUH else HLAVA
@@ -237,7 +242,7 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 	-- Karta se ozve: obrazek poskoci a okraj na chvili zesvetli
 	local function ozvatSe(barva: Color3, skok: number)
 		obtahKarty.Color = barva
-		TweenService:Create(obtahKarty, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Color = Styl.OKRAJ }):Play()
+		HudLista.zhasnout(obtahKarty, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
 		Styl.poskocit(ikona, skok)
 	end
 

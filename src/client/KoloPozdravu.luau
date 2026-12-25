@@ -104,6 +104,9 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 		end
 	end
 	vedle.Activated:Connect(zavrit)
+	local krizek = Styl.tlacitko(kolo, "Close", SIRKA - 36, -30, 44, 44, Styl.KRIZEK, 23, "Krizek", 18)
+	krizek.t.ZIndex = 6
+	krizek.t.Activated:Connect(zavrit)
 
 	for i, p in Pravidla.SEZNAM do
 		local t = Instance.new("TextButton")
@@ -196,6 +199,7 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 	local function prizpusobit()
 		local v = gui.AbsoluteSize
 		mera.Scale = math.clamp(math.min((v.X - 24) / SIRKA, (v.Y - 24) / VYSKA), 0.4, 1.15)
+		Styl.dorovnat(kolo, mera.Scale) -- pismo roste s nabidkou jako v oknech
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit)
 	gui.Parent = hrac:WaitForChild("PlayerGui")

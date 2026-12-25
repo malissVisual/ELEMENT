@@ -148,6 +148,7 @@ local lista = {
 	proc = "", -- proc vybranou stavbu ted nejde vylepsit
 	pracuje = false, -- nekde se prave stavi
 	sekunda = 0,
+	otevreno = 0, -- os.clock(), kdy se Build otevrel
 	ovladani = nil :: OvladaniStavby.Ovladani?, -- panel u pokladane stavby
 }
 local kartaNahled: KartaStavby.Nahled -- ziva stavba na karte vybrane stavby
@@ -274,7 +275,7 @@ local function rozlozit(vyskaKarty: number)
 	rada.TextXAlignment = if sHlavou or sKartou then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	local limit = rada:FindFirstChildOfClass("UITextSizeConstraint")
 	if limit then
-		limit.MaxTextSize = if telefon then 19 else 17
+		limit.MaxTextSize = if telefon then 19 else math.round(17 * meritkoMenu.Scale) -- roste s listou jako Styl.dorovnat
 	end
 	if sKartou then
 		menu.Size = UDim2.fromOffset(SIRKA_MENU, vyskaKarty)
@@ -939,17 +940,17 @@ local function obnovitKartu(s: Stav, oz: { typ: string, id: number }): (number, 
 		end
 	end
 
-	-- Vpravo dole: Move a Upgrade (u ozdoby Store it). Na mape by presouvana stavba skoncila daleko od hrace.
+	-- Vpravo dole: Move a Upgrade (u ozdoby Store it)
 	local presun, vylepsit = ui.presun, ui.vylepsit
-	local jdePresun, druhe = not shora(), roste or ozdoba ~= nil
+	local druhe = roste or ozdoba ~= nil
 	local y = vyska - OKRAJ_MENU - 56
-	presun.t.Visible = jdePresun
+	presun.t.Visible = true
 	presun.t.Position = UDim2.fromOffset(484, y)
 	presun.t.Size = UDim2.fromOffset(if druhe then 84 else 256, 56)
 	presun.t.BackgroundColor3 = if prace then Styl.VYPNUTA else Styl.MODRA
 	vylepsit.t.Visible = druhe
-	vylepsit.t.Position = UDim2.fromOffset(if jdePresun then 576 else 484, y)
-	vylepsit.t.Size = UDim2.fromOffset(if jdePresun then 164 else 256, 56)
+	vylepsit.t.Position = UDim2.fromOffset(576, y)
+	vylepsit.t.Size = UDim2.fromOffset(164, 56)
 	lista.proc = ""
 	ui.cena.f.Visible = false
 	if ozdoba then
@@ -1281,7 +1282,8 @@ function obnovit()
 		local lze, proc = lzeZde(s, u)
 		local c, zaGemy = cena(s, u)
 		local ozdoba = if u.typ == "ozdoba" then Dekorace.najit(u.element) else nil
-		local jmeno = if ozdoba then ozdoba.jmeno elseif u.typ == "habitat" then Texty.habitatZivlu(Druhy.JMENA_ELEMENTU[(u.element or "Zeme") :: Druhy.Element] or "")
+		local presouvany = if u.typ == "habitat" and u.presun then najitHabitat(s, u.presun) else nil
+		local jmeno = if ozdoba then ozdoba.jmeno elseif u.typ == "habitat" then Texty.habitatZivlu(Druhy.JMENA_ELEMENTU[(u.element or (if presouvany then presouvany.element else "Zeme")) :: Druhy.Element] or "")
 			elseif u.typ == "arena" then Texty.ARENA elseif u.typ == "chovna" then Texty.CHOVNA elseif u.typ == "dojo" then Texty.DOJO.jmeno else Texty.ZAHON
 		local ovladani = lista.ovladani
 		if ovladani then
@@ -1760,9 +1762,16 @@ function Stavba.otevrit(vejce: boolean, ktera: number?)
 	end
 	hud.Enabled = false
 	gui.Enabled = true
+	lista.otevreno = os.clock()
 	ContextActionService:BindActionAtPriority("IslandBuild", function(_, stavVstupu, vstup)
 		local k = vstup.KeyCode
-		if (k == Enum.KeyCode.Return or k == Enum.KeyCode.ButtonY) and not umisteni then
+		if k == Enum.KeyCode.B then
+			-- Klavesa, ktera Build otevrela (Controllers/Hud), ho i zavre. Tentyz stisk ne, a pri pokladani nedela nic.
+			if stavVstupu == Enum.UserInputState.Begin and not umisteni and not VyberDomova.doseda() and os.clock() - lista.otevreno > 0.3 then
+				zavrit()
+			end
+			return Enum.ContextActionResult.Sink
+		elseif (k == Enum.KeyCode.Return or k == Enum.KeyCode.ButtonY) and not umisteni then
 			return Enum.ContextActionResult.Pass
 		elseif stavVstupu == Enum.UserInputState.Begin then
 			if k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonB then
@@ -1774,7 +1783,7 @@ function Stavba.otevrit(vejce: boolean, ktera: number?)
 			end
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, 3000, Enum.KeyCode.Q, Enum.KeyCode.ButtonB, Enum.KeyCode.R, Enum.KeyCode.ButtonX, Enum.KeyCode.Return, Enum.KeyCode.ButtonY)
+	end, false, 3000, Enum.KeyCode.Q, Enum.KeyCode.ButtonB, Enum.KeyCode.R, Enum.KeyCode.ButtonX, Enum.KeyCode.Return, Enum.KeyCode.ButtonY, Enum.KeyCode.B)
 	obnovit()
 end
 
@@ -1786,6 +1795,23 @@ function Stavba.otevritStavbu(typ: string)
 	local s = stav
 	if gui.Enabled and s and cena(s, { typ = typ }) ~= nil then
 		zacitUmisteni({ typ = typ })
+	end
+end
+
+-- Otevre Build rovnou s habitatem daneho zivlu (okna Breed a Shop, kdyz vejci chybi domov). Kdyz na nej hrac
+-- nema zlato, zustane otevreny vyber zivlu s jeho cenou.
+function Stavba.otevritHabitat(zivel: string)
+	Stavba.otevrit(false)
+	local s = stav
+	if not gui.Enabled or not s then
+		return
+	end
+	local c = cena(s, { typ = "habitat", element = zivel })
+	if c and zlato() >= c then
+		zacitUmisteni({ typ = "habitat", element = zivel })
+	else
+		vyberZivlu = true
+		obnovit()
 	end
 end
 
@@ -2231,7 +2257,8 @@ local function kamera(dt: number?)
 		-- Obsazena mista jen tam, kde se vedle obrazku vejdou
 		local sMisty = zaznam.typ == "habitat" and sirka >= 84
 		zaznam.mista.Visible = sMisty
-		zaznam.dil.Size = UDim2.fromOffset(if sMisty then 78 else 40, 40)
+		local v = if telefon then 32 else 40 -- na telefonu jsou stavby tak blizko, ze by se vetsi dilky prekryvaly
+		zaznam.dil.Size = UDim2.fromOffset(if sMisty then 78 else v, v)
 	end
 	for i = 1, videt do
 		local sirka = videtSirka[i]
@@ -2470,13 +2497,9 @@ function Stavba.start(hlavni: ScreenGui)
 		obnovit()
 	end)
 	mapaTl.napis.Text = Texty.STAVBA_UI.mapa
-	-- Krizek zavre celou stavbu, pri pokladani jen zrusi pokladani
+	-- Krizek zavre celou stavbu. Samotne pokladani rusi krizek u pokladane stavby.
 	tlacitko(hlava, "Back", 700, HLAVA_Y, HLAVA, HLAVA, Styl.KRIZEK, 19, "Krizek", 18, -1, function()
-		if umisteni then
-			zrusitUmisteni()
-		else
-			zavrit()
-		end
+		zavrit()
 	end)
 	local rada = Styl.text(menu, "Hint", 156, HLAVA_Y, 336, HLAVA, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	rada.TextWrapped = true

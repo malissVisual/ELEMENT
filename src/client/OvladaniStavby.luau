@@ -244,6 +244,7 @@ function OvladaniStavby.umistit(o: Ovladani, x: number, y: number, od: Vector2, 
 	local m = math.clamp(math.min(po.X - od.X, po.Y - od.Y) * 0.11 / TLACITKO, NEJMENSI, NEJVETSI)
 	if math.abs(o.mera.Scale - m) > 0.001 then
 		o.mera.Scale = m
+		Styl.dorovnat(o.f, m)
 	end
 	rozlozit(o, tahne)
 	local pul = SIRKA * m / 2

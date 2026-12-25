@@ -1,6 +1,6 @@
 # Stav
 
-**25. 12. 2026, verze 0.45.0 „Three Dungeons“, hotová v kódu a commitnutá. Dungeony ještě nikdo nehrál.** Sestavení k hraní: `builds/zivot/LocalTest-014233.rbxl`. Poslední verze ověřená v Play je 0.44.1 (`LocalTest-011446.rbxl`). Rozcestník: [[INDEX]].
+**25. 12. 2026, verze 0.46.0 „Clean and Clear“, commitnutá a projitá v Play (1 hráč na PC a simulovaný iPhone 13).** Sestavení k hraní: `builds/zivot/LocalTest-031237.rbxl`. Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.
@@ -11,15 +11,16 @@
 - Farma s úrovní viditelně roste (pole, domek, plot, brána, vybavení). Než ji stavitel dostaví, je zavřená. Ostatní budovy ve stavbě také nevydělávají.
 - Hrad je jedna stavba v hradbě ostrova, bez vlastního plotu. Slepice se volně pasou, vejce hlídá jen kohout. Kope se dál na místě.
 - Kratší čekání v souboji, krmení, líhnutí a dojo, čísla jsou v [[Deník|Deníku]] 24. 12. 17:30. Hlavní okna prošla i na simulovaném iPhonu 16.
-- Vzhled podle živlů v celé hře ([[Náš styl UI]]): zlatý rám s medailony, pozadí živlů, klidné tmavé plochy, 64 ikon na míru z Blenderu, nová načítací obrazovka. Hlavní obrazovka je bez krabic, zprávy se nehlásí víckrát a večer je modrý místo hnědého.
+- Nové čisté UI v celé hře (0.46.0, [[Náš styl UI]]): tmavé klidné plochy, jeden druh tlačítek, zelená jen pro hlavní akci, písmo roste s oknem. Zlatý rám a medailony jsou pryč, obrázky živlů a vlastní ikony zůstaly.
+- Rybaření zase jde hrát (záběr hráč neviděl, panel přepisoval údaj serveru).
 - Mazlíčci chodí plynule: parťák vedle hráče i na schodech, domácí ve výběhu v každém snímku. Lehají na tlapky, velcí obcházejí domeček. Cedulky se jmény jsou tmavé a nikdy přes sebe (`client/Jmenovky`). Vnitřky oken mají obrázky živlů, láva už v noci nepřesvítí mazlíčky.
 - Starý profil po načtení o nic nepřišel (zkušební profily 0.30 až 0.44, ne skutečné uložení na Roblox).
 
-## Hotové jen ve zdroji (bez Play)
-- Tři dungeony po deseti patrech a král za tři klíče ([[Dungeony]]). Zříceniny stojí na poloostrovech u Blossom a Frost, okno Battle má čtyři záložky. Staré profily se převedou.
+## Hotové, v Play jen z části
+- Tři dungeony po deseti patrech a král za tři klíče ([[Dungeony]]). V Play je ověřené okno Battle, výhra nad bossem na Farmlandu a prohra s králem, souboje ve zříceninách ještě ne. Zříceniny stojí na poloostrovech u Blossom a Frost, okno Battle má čtyři záložky. Staré profily se převedou.
 
 ## Zbývá do vydání
-- **Při zveřejnění 0.45.0 vypnout všechny staré servery** (Creator Dashboard, Shut Down All Servers). Starý server by profil z nové verze přečetl špatně a posunul v něm patra.
+- **Při zveřejnění 0.46.0 vypnout všechny staré servery** (Creator Dashboard, Shut Down All Servers). Starý server by profil z nové verze přečetl špatně a posunul v něm patra.
 - Skutečný telefon, dva hráči, průchod od začátku po krále bez passů (Frost a krále nikdo nedohrál).
 - Neověřeno: ovladač, odchod hráče uprostřed boje, Reduced Motion, křížení a trénink s Max od začátku do konce.
 - ID pro pass Collect All a balíčky gemů, konečný název, ikona a náhledy. Zveřejňuje autor.
@@ -34,7 +35,7 @@
 - **Svačina není jídlo:** kupuje se ve stánku u mola.
 - **Úkoly vlevo nemíchat s denními:** hráč má vidět, co může získat.
 - **Drobnější vzhled z menších kostek:** výstupky Robloxu mají pevnou velikost.
-- **UI podle živlů (směr A):** autor zamítl kostkové UI i světlé UI („omalovánka“). Detail patří do rámu a ikon, plochy mezi tím zůstávají klidné, jinak je to nepřehledné.
+- **Čisté UI (25. 12.):** autor zamítl zlaté rámy a „funny“ tlačítka. Živly patří jen do obrázků, zbytek okna je tmavý a klidný. Dřív zamítl i kostkové a světlé UI.
 - **Další ostrovy přidávají místo, ne sílu. Vejce jen za herní zlato.**
 - **O cenách, odměnách a výsledku boje rozhoduje server.**
 
@@ -46,6 +47,6 @@
 - Samovolná sklizeň z 20. 12. se nikdy nezopakovala a příčina není doložená. Nejspíš to byl klik, kterým se hráč vrátil do okna hry. Takový klik teď nesklidí, v Play to ale ověřené není.
 
 ## Další krok
-1. [[Testy]] T75 kroky 3 až 11: zahrát dungeony v Play, hlavně souboj v obou zříceninách, záložky na telefonu a starý profil.
+1. [[Testy]] T75 kroky 3 až 11: zahrát souboj v obou zříceninách a načíst starý profil. Potom T76 kroky 8 až 11.
 2. [[Testy]] T73 kroky 6 až 8 a T74 kroky 7 až 9 (zbylá okna, skutečný telefon, dva hráči).
 3. [[Testy]] T68 kroky 14 a 15, T69 kroky 13 až 16, T70 kroky 7 a 8, T71 krok 9.

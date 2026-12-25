@@ -1,6 +1,6 @@
 --!strict
 -- Pozvanka na Egg Hunt pro hrace mimo pristav (zadani autora 24. 12.: parkour celoserverove a jednou za cas).
--- Mezi lovy je nahore jen maly stitek s dalsi trati a odpoctem. Jak se u brany zacnou schazet hraci,
+-- Mezi lovy je nahore jen maly stitek: vejce dalsi trati, slova Egg Hunt a odpocet. Jak se u brany zacnou schazet hraci,
 -- prijede karta s vejcem a tlacitkem Join, ktere jede stejnou cestou jako tlacitko Harbor (zprava Cestovat).
 -- Karta jde zavrit, pak do dalsiho lovu zustane jen stitek. V pristavu je misto ni ukazatel lobby (BlackwakeGui).
 -- Kdy se pozvanka a zprava o vitezi vejdou nahoru k ostatnim pruhum, rozhoduje client/Pruhy.
@@ -23,7 +23,7 @@ local Text = Texty.BLACKWAKE
 local Lov = {}
 local hrac = Players.LocalPlayer
 
-local STITEK = 212 -- sirka maleho stitku, vejde se do nej nejdelsi trat i "left"
+local STITEK = 212 -- sirka maleho stitku, vejde se do nej vejce, nazev i cas s "left"
 local PRST = 62 -- pri nejmensim meritku pruhu 0,72 (client/Pruhy) je to na dotyk 44 px
 
 local function karta(rodic: Instance, jmeno: string, w: number, h: number): Frame
@@ -63,7 +63,10 @@ function Lov.start()
 	stitek.AnchorPoint = Vector2.new(0.5, 0)
 	stitek.Visible = false
 	Styl.rada(stitek, 8)
-	local stitekTrat = Styl.volnyText(stitek, "Label", 34, 16, Styl.TLUMENA, 1)
+	-- Samotne jmeno trati novemu hraci nic nerekne, proto stoji na stitku, co se odpocitava
+	local stitekVejce = Obrazky.misto(stitek, UDim2.fromOffset(0, 0), 26)
+	stitekVejce.AnchorPoint = Vector2.zero -- misto mu urcuje rada
+	Styl.volnyText(stitek, "Label", 34, 16, Styl.TLUMENA, 1).Text = Texty.KNIHA_LOV
 	local stitekCas = Styl.volnyText(stitek, "Clock", 34, 16, nil, 2)
 	local stitekMera = Instance.new("UIScale")
 	stitekMera.Parent = stitek
@@ -147,7 +150,7 @@ function Lov.start()
 		end
 		stitekMera.Scale = meritko
 		stitek.Position = UDim2.fromOffset(stred, 18 * meritko) -- uprostred vysky men (12 az 58)
-		stitekTrat.Text = jmeno
+		Obrazky.portret(stitekVejce, trat.egg, true)
 		stitekCas.Text = if stav.phase == "open" then `{cisloCasu} {Text.under.open}` else cisloCasu
 		stitekCas.TextColor3 = if stav.phase == "open" then Styl.ZELENA else Styl.TEXT -- zelena, jen kdyz jde bezet
 

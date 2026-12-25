@@ -2071,3 +2071,11 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Neověřeno:** celé v Play, tedy souboj ve zříceninách, okno na telefonu i převod uloženého profilu. Strict typy nekontroloval žádný nástroj.
 - **Pozor při zveřejnění:** vypnout všechny staré servery, jinak by starý server posunul patra v novém profilu.
 - **První další krok:** [[Testy#T75 Tři dungeony a král (0.45.0)|T75]] kroky 3 až 11.
+
+### Nové čisté UI, 0.46.0 · 25. 12. ~03:15 (Claude a 20 pomocníků, Play na PC a simulovaném iPhonu 13)
+- **Přání autora:** UI bylo „furt příšerné“ a tlačítka „funny“, chtěl kompletní kontrolu a zlepšit všechno.
+- **Výsledek:** všechna okna, hlavní obrazovka, souboj a hlášky mají jeden čistý tmavý vzhled. Kontrola navíc našla, že od přestavby panelu nešlo rybařit: panel na klientovi přepisoval atribut `Rybari`, ve kterém má server id místa. Panel teď používá vlastní atribut `RybarskyPanel`.
+- **Důkaz:** `283 souboru, 0 nalezu`, build `LocalTest-030359`. V Play chycený Golden Koi včetně odměny a tabule, osm oken na PC, přesun z mapy, souboj s králem až po prohru, šest obrazovek na telefonu, cesta ze Shopu k pokládání Fire Habitatu. V konzoli žádná chyba skriptů. Fotky jsou v `builds/fotky-ui`.
+- **Nezávislá kontrola kódu** porovnala zprávy serveru, nákupy a klávesy s verzí před přestavbou a nenašla ztracenou funkci. Nálezy testu ve hře jsou z větší části opravené.
+- **Neověřeno:** skutečný telefon, ovladač, dva hráči, Feeding a Pet Training po poslední úpravě. Strict typy nekontroloval žádný nástroj.
+- **První další krok:** [[Testy#T75 Tři dungeony a král (0.45.0)|T75]], souboj v obou zříceninách.

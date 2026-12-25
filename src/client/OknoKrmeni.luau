@@ -270,8 +270,8 @@ local function postavit(): (Okna.Okno, Ovladani)
 	local o = Okna.nove(JMENO, "Feeding", "bobule", TEXTY.titul, 178)
 	local panel = o.panel
 	-- Jmeno neni "Food": Okna takove cipy v okne ridi sama, a tady ma byt videt vzdy
-	local zasoba = Styl.cip(panel, "Larder", 488, -18, 112, 40, Styl.VNITREK, "bobule", 20)
-	local zpetB = Styl.tlacitko(panel, "Back", 608, -18, 88, 40, Styl.MODRA, 19)
+	local zasoba = Styl.cip(panel, "Larder", 488, -12, 112, 32, Styl.VNITREK, "bobule", 17)
+	local zpetB = Styl.tlacitko(panel, "Back", 608, -16, 88, 40, Styl.MODRA, 19)
 	zpetB.napis.Text = TEXTY.zpet
 
 	local ramec = Styl.ram(panel, "Stage", LX, 40, JW, JH, Styl.VNITREK, 10)
@@ -480,7 +480,8 @@ local function postavit(): (Okna.Okno, Ovladani)
 		local jist = odhad(t, s.jidlo, 0)
 		local vse = odhad(t, s.jidlo, leti)
 		local naMaximu = ukazLevel >= NEJVIC
-		zasoba.Text = Styl.kratce(vse.jidlo)
+		-- Cele cislo: na "13k" by hrac nevidel, ze kazdy hod neco stoji
+		zasoba.Text = Styl.zasoba(vse.jidlo)
 		-- Cekani na nove cislo urovne: cena dalsi urovne se ukaze az s ni
 		local prechod = vse.level > ukazLevel
 		-- Hod, ktery ho promeni, uz leti nebo se ceka na server

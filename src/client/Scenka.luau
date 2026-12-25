@@ -255,7 +255,13 @@ function Scenka.jeviste(plocha: GuiObject, spodek: number): Jeviste
 	local pohled, kamera = Scenka.pohled(plocha, FOV)
 	local jmeno = Scenka.napis(plocha, "Name", 12, 8, 212, 28, 24, nil, Enum.TextXAlignment.Left)
 	jmeno.ZIndex = 3
-	local rada = Styl.ram(plocha, "Kind", 12, 37, 212, 22)
+	-- Vzacnost ma tmavy stitek: primo na obrazku zivlu se jeji barva spatne cetla
+	local rada = Styl.ram(plocha, "Kind", 12, 38, 0, 24, Styl.DRAHA, 6)
+	rada.AutomaticSize = Enum.AutomaticSize.X
+	rada.BackgroundTransparency = 0.15
+	local okraj = Instance.new("UIPadding")
+	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 6), UDim.new(0, 8)
+	okraj.Parent = rada
 	rada.ZIndex = 3
 	Styl.rada(rada, 6, Enum.HorizontalAlignment.Left)
 	local znaky = { Styl.znak(rada, "Ohen", 20, 1), Styl.znak(rada, "Voda", 20, 2) }

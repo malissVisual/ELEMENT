@@ -27,12 +27,14 @@ local KARTA_H = 356
 
 type Hybat = (t: number) -> ()
 
--- Kamera stejna pro vsechny mazlicky: tlapky na radku 204
+-- Kamera stejna pro vsechny mazlicky: tlapky na radku 204. Stin lezi ve scene pod nimi jako v okne My Pets.
 local function jeviste(scena: Frame): ViewportFrame
-	local stin = Styl.ram(scena, "Shadow", W / 2 - 54, 198, 108, 16, Styl.INK, 8)
-	stin.BackgroundTransparency = 0.6
-	stin.ZIndex = 0 -- nad obrazkem zivlu, pod scenkou
 	local pohled, kamera = Scenka.pohled(scena, 26)
+	local stin = Scenka.kvadr(pohled, "Shadow", 0, 0, 0, 0.04, 2.9, 2.9, Styl.INK)
+	stin.Shape = Enum.PartType.Cylinder
+	stin.Material = Enum.Material.SmoothPlastic
+	stin.Transparency = 0.55
+	stin.CFrame = CFrame.Angles(0, 0, math.pi / 2)
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 2.9, -12.6), Vector3.new(0, 2, 0))
 	return pohled
 end
@@ -50,11 +52,11 @@ local function rychle(scena: Frame): Hybat
 	local pohled = jeviste(scena)
 	local vejce = Scenka.vejce(pohled, "blesk", 3.3)
 	local herec = Scenka.tvor(pohled, "blesk", 1, 3.2)
-	local hodiny = Obrazky.ikona(scena, "Cas", UDim2.fromOffset(34, 206), 48)
+	local hodiny = Obrazky.ikona(scena, "Cas", UDim2.fromOffset(W - 32, 34), 44)
 	hodiny.ZIndex = 5
 	return function(t: number)
 		local c = t % 5
-		hodiny.Rotation = (t * 2 % 1) * 360
+		hodiny.Rotation = (t * 0.8 % 1) * 360
 		if vejce then
 			-- Klepe se cim dal vic, pak z nej vyskoci mazlicek
 			local sila = math.clamp(c / 2.2, 0, 1)
@@ -69,7 +71,8 @@ local function rychle(scena: Frame): Hybat
 	end
 end
 
--- Uroda leti mazlickovi do pusy po dvou, z kazde strany jedna
+-- Uroda leti mazlickovi do pusy po dvou, z kazde strany jedna. Nabiha zdola vedle nej, kde nic nezakryva,
+-- a pred oblicejem uz je mala.
 local function dvojite(scena: Frame): Hybat
 	local herec = Scenka.tvor(jeviste(scena), "vodni", 2, 3.3)
 	local kusy: { Frame } = {}
@@ -83,8 +86,8 @@ local function dvojite(scena: Frame): Hybat
 			local par = (i - 1) // 2
 			local u = (t * 0.55 + par * 0.5) % 1
 			local strana = if i % 2 == 0 then 1 else -1
-			local velky = 40 * math.min(1, u * 6, (1 - u) * 4)
-			k.Position = UDim2.fromOffset(W / 2 + strana * (66 - 60 * u * u), 90 + 37 * u - 17 * math.sin(u * math.pi))
+			local velky = 40 * math.min(1, u * 6, (1 - u) * 2.2)
+			k.Position = UDim2.fromOffset(W / 2 + strana * (68 - 62 * u * u), 176 - 45 * u * u)
 			k.Size = UDim2.fromOffset(velky, velky)
 			k.Rotation = strana * u * 120
 		end
@@ -99,7 +102,7 @@ local function dvojite(scena: Frame): Hybat
 	end
 end
 
--- Vedle prvniho hnizda priskoci druhe. Jen misky s vejci: kamenna rimsa z veze by je na male karte zakryla.
+-- Vedle prvniho hnizda priskoci druhe. Obe stoji na terase veze jako v okne Nests, vlastni rimsu proto nemaji.
 local RIMSA: { [string]: boolean } = { Ledge = true, Merlon = true, Moss = true, Ivy = true }
 local function hnizdoNavic(scena: Frame): Hybat
 	local pohled, kamera = Scenka.pohled(scena, 28)
@@ -113,43 +116,49 @@ local function hnizdoNavic(scena: Frame): Hybat
 		m.Parent = pohled
 		return m
 	end
-	local prvni, druhe = hnizdo("vodni"), hnizdo("priroda")
-	local stred, rozmer = prvni:GetBoundingBox()
+	for i = -3, 3 do
+		Scenka.kvadr(pohled, "Floor", i * 4, -4, 0, 4, 8, 13, if i % 2 == 0 then Color3.fromHex("C79A63") else Color3.fromHex("B98B56"))
+		if i % 2 == 0 then
+			Scenka.kvadr(pohled, "Merlon", i * 4, 0.5, 5.9, 2.4, 1, 1.2, Color3.fromHex("DDB57C"))
+		end
+	end
+	local prvni, druhe = hnizdo("vodni"), hnizdo("vzdusny")
+	local _, rozmer = prvni:GetBoundingBox()
 	-- Prvni vlevo vpredu, druhe vpravo o kus vzadu. Obe se vejdou do sirky karty.
-	local krok = rozmer.X * 0.4
-	local cil = Vector3.new(0, stred.Position.Y + rozmer.Y * 0.18, 0)
+	local krok = rozmer.X * 0.36
+	local cil = Vector3.new(0, 2.9, 0)
 	local dalka = (krok + rozmer.X / 2) * (H / W) * 1.08 / math.tan(math.rad(14))
-	kamera.CFrame = CFrame.lookAt(cil + Vector3.new(0, 0.36, -1).Unit * dalka, cil)
+	kamera.CFrame = CFrame.lookAt(cil + Vector3.new(0, 0.42, -1).Unit * dalka, cil)
 	return function(t: number)
 		local c = t % 4.5
 		local u = Scenka.pruzne(c / 0.45)
 		local pryc = if c > 4.2 then (c - 4.2) / 0.3 else 0
-		prvni:PivotTo(CFrame.new(krok, 0, -krok * 0.6) * CFrame.Angles(0, 0, math.sin(t * 2) * 0.02))
-		druhe:PivotTo(CFrame.new(-krok, (1 - u) * 9 + pryc * 12, krok * 0.6) * CFrame.Angles(0, 0, if c > 0.4 and c < 0.9 then math.sin(c * 40) * 0.06 else 0))
+		prvni:PivotTo(CFrame.new(krok, 0, -krok * 0.8))
+		druhe:PivotTo(CFrame.new(-krok, (1 - u) * 9 + pryc * 12, krok * 0.8) * CFrame.Angles(0, 0, if c > 0.4 and c < 0.9 then math.sin(c * 40) * 0.06 else 0))
 	end
 end
 
--- Mince a uroda z obou stran leti k mazlickovi. Uhly: po trech na kazde strane, nad hlavou nic.
+-- Mince a uroda stoji ve dvou sloupcich po stranach a naraz se slitnou k mazlickovi. Leti za nim, takze ho
+-- nikdy nezakryji. strana = -1 vlevo, 1 vpravo, y = radek na karte.
 local SBER = {
-	{ uhel = -48, klic = "Zlato" }, { uhel = -4, klic = "dyne" }, { uhel = 40, klic = "Zlato" },
-	{ uhel = 228, klic = "Zlato" }, { uhel = 184, klic = "bobule" }, { uhel = 140, klic = "Zlato" },
+	{ strana = 1, y = 40, klic = "Zlato" }, { strana = 1, y = 122, klic = "dyne" }, { strana = 1, y = 196, klic = "Zlato" },
+	{ strana = -1, y = 40, klic = "Zlato" }, { strana = -1, y = 122, klic = "bobule" }, { strana = -1, y = 196, klic = "Zlato" },
 }
 local function sberVseho(scena: Frame): Hybat
 	local herec = Scenka.tvor(jeviste(scena), "ohnivy", 2, 3.3)
 	local kusy: { Frame } = {}
 	for i, s in SBER do
-		local k = Obrazky.ikona(scena, s.klic, UDim2.fromOffset(0, 0), 38)
-		k.ZIndex = 5
+		local k = Obrazky.ikona(scena, s.klic, UDim2.fromOffset(0, 0), 36)
+		k.ZIndex = 0 -- nad obrazkem zivlu, za scenkou
 		kusy[i] = k
 	end
 	return function(t: number)
 		local c = t % 3.2
 		for i, k in kusy do
-			local a = math.rad(SBER[i].uhel)
 			local u = math.clamp((c - 1.1 - i * 0.06) / 0.5, 0, 1)
 			local dal = 1 - u * u
 			local houpe = math.sin(t * 3 + i) * 3
-			k.Position = UDim2.fromOffset(W / 2 + math.cos(a) * 66 * dal, 134 + (math.sin(a) * 72 + houpe) * dal)
+			k.Position = UDim2.fromOffset(W / 2 + SBER[i].strana * 68 * dal, 134 + (SBER[i].y - 134 + houpe) * dal)
 			k.Visible = u < 1
 		end
 		if herec then
@@ -179,10 +188,10 @@ function OknoPassy.postavit(): () -> ()
 		Styl.text(karta, "Name", 8, 250, W - 16, 28, 20).Text = pass.jmeno
 		Styl.text(karta, "Info", 8, 276, W - 16, 24, 16, Styl.TLUMENA).Text = pass.popis
 		local kup = Styl.tlacitko(karta, "Buy", 12, 306, W - 24, 40, Styl.ZELENA, 19)
-		-- Co neni na prodej, nema tlacitko, jen obrazek a slovo
+		-- Co neni na prodej, nema tlacitko, jen slovo (koupene i s fajfkou)
 		local stav = Styl.ram(karta, "State", 12, 306, W - 24, 40)
 		Styl.rada(stav, 6)
-		local znak = Styl.znak(stav, "Cas", 24, 1)
+		local znak = Styl.znak(stav, "Fajfka", 24, 1)
 		local slovo = Styl.volnyText(stav, "Value", 40, 16, Styl.TLUMENA, 2)
 
 		local cena: number? = nil
@@ -197,8 +206,7 @@ function OknoPassy.postavit(): () -> ()
 				kup.napis.Text = Texty.cenaPassu(c)
 				return
 			end
-			znak.Visible = mam or brzy or not nacteno
-			Obrazky.nastav(znak, if mam then "Fajfka" else "Cas")
+			znak.Visible = mam
 			slovo.Text = if mam then Texty.PASS_MAM elseif brzy then Texty.PASS_BRZY elseif nacteno then Texty.PASS_NEDOSTUPNY else Texty.PASS_NACITA
 			slovo.TextColor3 = if mam then Styl.TEXT else Styl.TLUMENA
 		end

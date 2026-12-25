@@ -446,7 +446,7 @@ function Pozdravy.start()
 	bunka.kyvat = function(t: number): number
 		return if vyzvaPlati() then 9 * math.sin(t * 12) else 0
 	end
-	Klavesy.stitek(bunka.b.t, "G", UDim2.fromOffset(14, 14))
+	Klavesy.stitek(bunka.b.t, "G", UDim2.fromOffset(11, 11))
 
 	-- Klavesa G a sipka nahoru na ovladaci (Input Action System). B na ovladaci zavira otevrene kolo.
 	local vstupy = Instance.new("InputContext")

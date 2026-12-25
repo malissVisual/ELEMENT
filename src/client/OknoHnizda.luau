@@ -41,7 +41,8 @@ local VLEVO = 8 -- okraj obsahu okna
 local KROK = 12.5 -- vzdalenost hnizd ve scene
 local VEJCE = 1.2 -- kolikrat je vejce v okne vetsi nez ve hnizde na vezi (autor 24. 12.: vetsi vejce)
 local PRUH_W = SLOUPEC - 24
-local DILY_HNIZDA: { [string]: boolean } = { NestBase = true, Hnizdo = true, Rim = true, Twig = true }
+-- Rimsu a zubky ma vez vlastni (jedna terasa pod vsemi hnizdy), z nahledu hnizda zustane jen miska
+local RIMSA: { [string]: boolean } = { Ledge = true, Merlon = true, Moss = true, Ivy = true }
 local hex = Color3.fromHex
 
 type Karta = {
@@ -72,13 +73,19 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	local obloha = Styl.ram(panel, "TowerTop", VLEVO, 36, W, H, nil, 10)
 	obloha.ClipsDescendants = true
 	Zivly.jeviste(obloha, "Vzduch", 10)
-	local pohled, kamera = Scenka.pohled(obloha, 24)
+	-- Jeviste je ctyrikrat sirsi nez vysoke: s beznym zornym uhlem by se krajni hnizda a vejce naklanela a natahovala.
+	-- Proto kamera stoji daleko a uhel ma uzky. Kazde hnizdo je presne nad svou kartou, nahore je misto na poskok.
+	local pohled, kamera = Scenka.pohled(obloha, 7)
 	pohled.ZIndex = 2
-	-- Zed veze pres celou sirku
-	for i = -4, 4 do
-		Scenka.kvadr(pohled, "Wall", i * 4.4, -4.9, 2.6, 4.4, 6, 3, if i % 2 == 0 then hex("C79A63") else hex("B98B56"))
+	local dalka = KROK * H / SLOUPEC_KROK / 2 / math.tan(math.rad(kamera.FieldOfView / 2))
+	local cil = Vector3.new(0, 3.1, 0)
+	kamera.CFrame = CFrame.lookAt(cil + Vector3.new(0, 0.36, -1).Unit * dalka, cil)
+	-- Terasa na vrsku veze pres celou sirku, vzadu nizka zidka se zubky
+	for i = -5, 5 do
+		Scenka.kvadr(pohled, "Floor", i * 4, -1, -0.5, 4, 2, 11, if i % 2 == 0 then hex("C79A63") else hex("B98B56"))
+		Scenka.kvadr(pohled, "Wall", i * 4, 0.45, 4.4, 4, 0.9, 1.2, hex("C08F58"))
 		if i % 2 == 0 then
-			Scenka.kvadr(pohled, "Merlon", i * 4.4, -1.5, 3, 2.6, 1.2, 1.6, hex("DDB57C"))
+			Scenka.kvadr(pohled, "Merlon", i * 4, 1.4, 4.4, 2.4, 1, 1.2, hex("DDB57C"))
 		end
 	end
 
@@ -92,7 +99,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 12, Styl.ZELENA, 6)
 		local duvod = Styl.text(ram, "Reason", 12, 44, PRUH_W, 24, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 		local akce = Styl.tlacitko(ram, "Action", 12, 36, PRUH_W, 40, Styl.ZELENA, 19, "Gemy", 24)
-		local zamek = Obrazky.ikona(obloha, "Zamek", UDim2.fromOffset(x + SLOUPEC / 2, 80), 56)
+		local zamek = Obrazky.ikona(obloha, "Zamek", UDim2.fromOffset(x + SLOUPEC / 2, 116), 64)
 		zamek.ZIndex = 4
 		local k: Karta = {
 			jmeno = jmeno, cas = cas, pruh = pruh, vypln = vypln, akce = akce, duvod = duvod, zamek = zamek,
@@ -113,8 +120,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		end)
 	end
 
-	-- co = "Z" zamcene (hola rimsa), "P" prazdne hnizdo, jinak id druhu
-	local kameraHotova = false
+	-- co = "Z" zamcene (hola terasa), "P" prazdne hnizdo, jinak id druhu
 	local function scena(n: number, k: Karta, co: string)
 		if k.klic == co then
 			return
@@ -124,10 +130,14 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		k.zmena = os.clock()
 		if k.model then
 			k.model:Destroy()
+			k.model = nil
 		end
-		local model = Hrad.nahledHnizda(if co ~= "Z" and co ~= "P" then Druhy.najit(co) else nil, true)
-		for _, dil in model:GetDescendants() do
-			if co == "Z" and (DILY_HNIZDA[dil.Name] or string.sub(dil.Name, 1, 8) == "Crystal_") then
+		if co == "Z" then
+			return
+		end
+		local model = Hrad.nahledHnizda(if co ~= "P" then Druhy.najit(co) else nil, true)
+		for _, dil in model:GetChildren() do
+			if RIMSA[dil.Name] then
 				dil:Destroy()
 			end
 		end
@@ -143,14 +153,6 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		end
 		model.Parent = pohled
 		k.model = model
-		if not kameraHotova then
-			-- Tri hnizda vedle sebe, kazde presne nad svou kartou. Miska sedi na spodni hrane, nahore je misto na poskok.
-			kameraHotova = true
-			local vyskaZaberu = KROK * H / SLOUPEC_KROK
-			local dalka = vyskaZaberu / 2 / math.tan(math.rad(kamera.FieldOfView / 2))
-			local cil = Vector3.new(0, 3.2, 0)
-			kamera.CFrame = CFrame.lookAt(cil + Vector3.new(0, 0.42, -1).Unit * dalka, cil)
-		end
 	end
 
 	-- Rychlost hnizd
@@ -208,7 +210,7 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 			return
 		end
 		local mam, jeskyne = sluzby.gemy(), Gemy.videt()
-		penize.Text = Styl.kratce(if jeskyne then mam else sluzby.zlato())
+		penize.Text = Styl.zasoba(if jeskyne then mam else sluzby.zlato())
 		Obrazky.nastav(mena, if jeskyne then "Gemy" else "Zlato")
 		local prodej = jeskyne and #naProdej > 0
 		for _, t in naProdej do

@@ -69,7 +69,8 @@ local SIRKA, VYSKA = VysledekSouboje.SIRKA, 430
 local NAHORE, BOK, PRUH_X = 60, 320, 52 -- horni pruh: vyska, sirka jedne strany, odkud zacina
 local PODNOS, HLASKA, KONEC = KartaUtoku.H + 24, 32, VysledekSouboje.VYSKA -- vysky dole
 local CELKEM = PODNOS + 8 + HLASKA -- cela spodni cast; vysledek je nizsi
-local NASTUP_W = 640
+local NASTUP_W, NASTUP_UZKY = 640, 420 -- cedule s pribehem soupere; s jednou kratkou vetou
+local LAVICKA = 40 -- portret cekajiciho mazlicka pod pruhem
 local PRST = 44
 local CEKANI = 2 -- s, po kterych jde utok zadat znovu, kdyz server neodpovedel
 
@@ -104,21 +105,27 @@ end
 
 local jmenoUtoku = KartaUtoku.jmeno
 
--- Mazlicek pred obrazkem sveho zivlu, padleho prekryje krizek
-local function novyPortret(rodic: Instance, jmeno: string, x: number, y: number, strana: number): Portret
+-- Mazlicek pred obrazkem sveho zivlu. Portret ma kolem sebe volny okraj, proto je vetsi nez ramecek a ten ho orizne.
+-- lavicka = ceka pod pruhem nad svetem: tmavy okraj a po padu krizek (kdo bojuje, ma misto nej zivoty na nule)
+local function novyPortret(rodic: Instance, jmeno: string, x: number, y: number, strana: number, lavicka: boolean?): Portret
 	local f = Styl.ram(rodic, jmeno, x, y, strana, strana, Styl.KARTA, 8)
-	local portret = Obrazky.misto(f, UDim2.fromOffset(strana / 2, strana / 2), strana)
+	f.ClipsDescendants = true
+	local portret = Obrazky.misto(f, UDim2.fromOffset(strana / 2, strana / 2), math.floor(strana * 1.3))
 	local padl = Styl.ram(f, "Down", 0, 0, strana, strana, Styl.INK, 8)
 	padl.BackgroundTransparency = 0.35
 	padl.ZIndex = 5
 	padl.Visible = false
-	Obrazky.nastav(Obrazky.misto(padl, UDim2.fromOffset(strana / 2, strana / 2), math.floor(strana * 0.55)), "Krizek", Styl.CHYBI)
+	if lavicka then
+		Styl.obtah(f, Styl.PANEL, 2)
+		Obrazky.nastav(Obrazky.misto(padl, UDim2.fromOffset(strana / 2, strana / 2), math.floor(strana * 0.55)), "Krizek", Styl.CHYBI)
+	end
 	return { f = f, portret = portret, padl = padl }
 end
 
 local function nastavPortret(p: Portret, b: Utoky.Bojovnik, strazce: boolean)
 	local druh, faze = Druhy.najit(b.druh), Druhy.faze(b.level)
-	Zivly.karta(p.f, if druh then druh.elementy[1] else "Voda", 8)
+	-- Ztlumene pozadi: v malem ctverecku by v nem mazlicek stejne barvy zanikl
+	Zivly.karta(p.f, if druh then druh.elementy[1] else "Voda", 8).ImageColor3 = Styl.TLUMENA:Lerp(Styl.INK, 0.25)
 	Obrazky.portret(p.portret, b.druh, false, if strazce then math.max(3, faze) else faze)
 end
 
@@ -217,11 +224,11 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		cislo.TextStrokeTransparency = 0.4
 
 		-- Pod pruhem od kraje: zbytek tymu a hned vedle stavy bojujiciho
-		local pod = Styl.ram(ram, "Strip", if zprava then BOK - 384 else 0, NAHORE + 6, 384, 32)
+		local pod = Styl.ram(ram, "Strip", if zprava then BOK - 384 else 0, NAHORE + 6, 384, LAVICKA)
 		Styl.rada(pod, 6, kraj)
 		local tym: { Portret } = {}
 		for i = 1, Boj.TYM do
-			local p = novyPortret(pod, "Team" .. i, 0, 0, 32)
+			local p = novyPortret(pod, "Team" .. i, 0, 0, LAVICKA, true)
 			p.f.LayoutOrder = i
 			tym[i] = p
 		end
@@ -425,7 +432,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 			znakyTymu(z, muj, true, b.zivoty <= 0)
 		end
 		local etapa = Boj.etapa(z.patro)
-		misto.Text = Boj.DUNGEONY[etapa.dungeon].jmeno
+		misto.Text = if etapa.kral then Texty.DUNGEON.kral else Boj.DUNGEONY[etapa.dungeon].jmeno
 		misto.Position = UDim2.fromOffset(BOK + 6, if etapa.kral then 18 else 9)
 		patro.Visible = not etapa.kral
 		patro.Text = Texty.BOJ.patro(etapa.patro)
@@ -445,9 +452,16 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 				else Texty.PRESKOCIT_KLIK)
 			else Boj.etapa(z.patro).uvod
 		elementy(nastupZivel1, nastupZivel2, Druhy.najit(b.druh))
+		-- Pribeh soupere potrebuje dva radky, ostatnim staci uzsi cedule se jmenem a vetou uprostred vysky
+		local pribeh = not muj and not dalsi
+		local w = if pribeh then NASTUP_W else NASTUP_UZKY
+		nastup.Size = UDim2.fromOffset(w, PODNOS)
+		nastupJmeno.Position, nastupJmeno.Size = UDim2.fromOffset(104, if pribeh then 12 else 20), UDim2.fromOffset(w - 264, 32)
+		nastupPopis.Position, nastupPopis.Size = UDim2.fromOffset(104, if pribeh then 48 else 54), UDim2.fromOffset(w - 116, if pribeh then 44 else 24)
+		nastupInfo.Position = UDim2.fromOffset(w - 152, if pribeh then 16 else 24)
 		nastup.Visible = true
 		-- Vjede ze strany, na ktere bojovnik stoji
-		local x = (SIRKA - NASTUP_W) / 2
+		local x = (SIRKA - w) / 2
 		nastup.Position = UDim2.fromOffset(x + (if muj then -300 else 300), CELKEM - PODNOS)
 		TweenService:Create(nastup, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(x, CELKEM - PODNOS) }):Play()
 	end

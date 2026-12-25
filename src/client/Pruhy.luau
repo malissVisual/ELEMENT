@@ -29,6 +29,7 @@ export type Pruh = {
 	chci: boolean,
 	hlaska: boolean, -- prave v nem bezi hlaska
 	videt: boolean,
+	x: number, -- posun od stredu obrazovky
 	y: number,
 	pohyb: Tween?,
 }
@@ -45,7 +46,7 @@ function Pruhy.novy(gui: ScreenGui, ram: GuiObject, priorita: number): Pruh
 	ram.Visible = false
 	local mera = Instance.new("UIScale")
 	mera.Parent = ram
-	local p: Pruh = { ram = ram, gui = gui, mera = mera, priorita = priorita, chci = false, hlaska = false, videt = false, y = 0, pohyb = nil }
+	local p: Pruh = { ram = ram, gui = gui, mera = mera, priorita = priorita, chci = false, hlaska = false, videt = false, x = 0, y = 0, pohyb = nil }
 	table.insert(pruhy, p)
 	return p
 end
@@ -123,30 +124,50 @@ local function cizi(gui: ScreenGui): (number, number)
 end
 
 -- Panel vybehu nebo jine okno pres stred obrazovky: pruh by pod nim jen prekazel
-local function zakryto(gui: ScreenGui, sirka: number, vyska: number, y: number): boolean
+local function zakryto(gui: ScreenGui, stred: number, sirka: number, vyska: number, y: number): boolean
 	local panel = hrac:GetAttribute("PanelVybehu")
 	if typeof(panel) ~= "Rect" then
 		return false
 	end
-	local vlevo = gui.AbsolutePosition.X + (gui.AbsoluteSize.X - sirka) / 2
+	local vlevo = gui.AbsolutePosition.X + stred - sirka / 2
 	local nahore = gui.AbsolutePosition.Y + y
 	return vlevo < panel.Max.X and vlevo + sirka > panel.Min.X and nahore < panel.Max.Y and nahore + vyska > panel.Min.Y
 end
 
-local function posunout(p: Pruh, y: number)
-	local cil = UDim2.new(0.5, 0, 0, y)
+-- Kde v dane vysce konci levy sloupec pod menami (Collect, ukol, milnik), 0 = nic tam nestoji
+local function levySloupec(gui: ScreenGui, y: number, vyska: number): number
+	local plocha = hrac:FindFirstChildOfClass("PlayerGui")
+	local hud = plocha and plocha:FindFirstChild("Hud")
+	if not hud or not hud:IsA("ScreenGui") or not hud.Enabled then
+		return 0
+	end
+	local kraj = 0
+	for _, jmeno in { "Vybrat", "Rada", "Goal" } do
+		local o = hud:FindFirstChild(jmeno, true)
+		if o and o:IsA("GuiObject") and o.Visible then
+			local roh = o.AbsolutePosition - gui.AbsolutePosition
+			if roh.Y < y + vyska and roh.Y + o.AbsoluteSize.Y > y then
+				kraj = math.max(kraj, roh.X + o.AbsoluteSize.X)
+			end
+		end
+	end
+	return kraj
+end
+
+local function posunout(p: Pruh, x: number, y: number)
+	local cil = UDim2.new(0.5, x, 0, y)
 	local popis: TweenInfo
 	if not p.videt then
 		p.videt = true
 		p.ram.Position = cil - UDim2.fromOffset(0, 28)
 		p.ram.Visible = true
 		popis = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	elseif math.abs(p.y - y) > 1 then
+	elseif math.abs(p.y - y) > 1 or math.abs(p.x - x) > 1 then
 		popis = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	else
 		return
 	end
-	p.y = y
+	p.x, p.y = x, y
 	if p.pohyb then
 		p.pohyb:Cancel()
 	end
@@ -231,8 +252,13 @@ local function rozhodnout(dt: number)
 			if stred - pul < vlevo or stred + pul > vpravo then
 				y = math.max(y, POD_RADOU * BlackwakeGui.meritkoHudu(gui))
 			end
+			-- Na uzke obrazovce (tablet, male okno) by pruh pod menami prekryl ukol vlevo: uhne doprava
+			local function kam(): number
+				local kraj = levySloupec(gui, y, p.ram.Size.Y.Offset * m)
+				return if kraj > 0 then math.max(stred, math.min(kraj + 8 + pul, vpravo - pul)) else stred
+			end
 			if h and not h.bezi then
-				if zakryto(gui, p.ram.Size.X.Offset * m, p.ram.Size.Y.Offset * m, y) then
+				if zakryto(gui, kam(), 2 * pul, p.ram.Size.Y.Offset * m, y) then
 					continue
 				end
 				h.bezi = true
@@ -240,14 +266,15 @@ local function rozhodnout(dt: number)
 				h.priprav()
 			end
 			local vyska = p.ram.Size.Y.Offset * m
-			if zakryto(gui, p.ram.Size.X.Offset * m, vyska, y) then
+			local x = kam()
+			if zakryto(gui, x, p.ram.Size.X.Offset * m, vyska, y) then
 				continue
 			end
 			if h then
 				h.zbyva -= dt
 			end
 			p.mera.Scale = m
-			posunout(p, y)
+			posunout(p, x - stred, y)
 			videt[p] = true
 			y += vyska + MEZERA
 		end

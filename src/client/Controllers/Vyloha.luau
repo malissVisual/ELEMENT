@@ -627,7 +627,7 @@ local function postavit()
 		end
 		local nejlepsi = Styl.text(r.b, "Best", 214, 30, 68, 20, 16, Styl.TEXT, Enum.TextXAlignment.Right)
 		nejlepsi.Text = Texty.FARMA_NEJLEPSI
-		local potreba = udaj("Needs", 142, 140)
+		local potreba = udaj("Needs", 150, 132)
 		potreba.Text = Texty.farmaPotrebuje(plodina.uroven)
 		plodiny[plodina.id] = {
 			r = r, misto = misto, zamek = zamek, pohled = nil, model = nil, klic = "",
@@ -823,7 +823,7 @@ local function postavit()
 		end)
 	end
 
-	local function kreslitPlodiny(s: Stav, kde: Farma, uroven: number, naFarme: string?, vybranaId: string?)
+	local function kreslitPlodiny(s: Stav, kde: Farma, uroven: number, naFarme: string?, vybranaId: string?, zrala: boolean)
 		for _, p in Plodiny.SEZNAM do
 			local k = plodiny[p.id]
 			local odemcena = jdeSazet(s, kde, p)
@@ -841,7 +841,7 @@ local function postavit()
 			k.cas.Text = casem(Plodiny.cas(p, kde))
 			k.nejlepsi.Visible = odemcena and not tahle and uroven > 1 and p.uroven == uroven
 			if tahle then
-				ukazCenu(k.r, nil, Texty.FARMA_TAHLE, Styl.TEXT)
+				ukazCenu(k.r, nil, if zrala then Texty.FARMA_ZRALA else Texty.FARMA_TAHLE, Styl.TEXT)
 			elseif not odemcena then
 				ukazCenu(k.r, nil, "", Styl.TLUMENA)
 			else
@@ -898,7 +898,7 @@ local function postavit()
 		end
 		local stoji = math.min(#s.zahony, Plodiny.POCET_POLI)
 		local ubehlo = os.clock() - stavPrijat
-		penize.Text = Styl.sCarkami(zlato())
+		penize.Text = Styl.zasoba(zlato())
 		for i, z in zalozky do
 			local pole = s.farma[i]
 			local ma = i <= stoji
@@ -959,7 +959,7 @@ local function postavit()
 
 		local sazi = vsechny or prazdna
 		local p = if sazi then vybranaPlodina(s, kde) else nil
-		kreslitPlodiny(s, kde, uroven, if roste and not vsechny then roste.id else nil, if p then p.id else nil)
+		kreslitPlodiny(s, kde, uroven, if roste and not vsechny then roste.id else nil, if p then p.id else nil, zrala)
 		kreslitVybavu(kde, uroven)
 
 		-- Radek stavu a velke tlacitko

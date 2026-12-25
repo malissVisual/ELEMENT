@@ -55,10 +55,10 @@ Utoky.SEZNAM = {
 	{ id = "quake_slam", jmeno = "Quake Slam", popis = "Shakes the ground. May stun.", ucinek = "May stun", znak = "Omraceni", jak = "omraceni", zivel = "Zeme", zasahy = { 1.1 }, ceka = 3, omraceni = 0.4, od = 4, cena = 320 },
 	{ id = "gale_flurry", jmeno = "Gale Flurry", popis = "Four quick cuts of wind.", ucinek = "4 hits", znak = "Kombo", jak = "vic", zivel = "Vzduch", zasahy = { 0.37, 0.37, 0.37, 0.37 }, ceka = 2, od = 2, cena = 160 },
 	{ id = "thunder_clap", jmeno = "Thunder Clap", popis = "A loud clap. Often stuns.", ucinek = "Often stuns", znak = "Omraceni", jak = "omraceni", zivel = "Vzduch", zasahy = { 1 }, ceka = 3, omraceni = 0.5, od = 4, cena = 320 },
-	{ id = "double_tap", jmeno = "Double Tap", popis = "Two fast hits, ready again soon.", ucinek = "2 hits", znak = "Kombo", jak = "vic", zasahy = { 0.78, 0.78 }, ceka = 1, od = 1, cena = 100 },
-	{ id = "snack_break", jmeno = "Snack Break", popis = "Munch a berry, restore 20% health.", ucinek = "Heals you", znak = "Lek", jak = "leceni", zasahy = {}, ceka = 3, leceni = 0.2, od = 2, cena = 140 },
+	{ id = "double_tap", jmeno = "Double Tap", popis = "Two fast hits, ready again soon.", ucinek = "2 hits", znak = "Petka", jak = "vic", zasahy = { 0.78, 0.78 }, ceka = 1, od = 1, cena = 100 },
+	{ id = "snack_break", jmeno = "Snack Break", popis = "Munch a berry, restore 20% health.", ucinek = "Heals you", znak = "susenka", jak = "leceni", zasahy = {}, ceka = 3, leceni = 0.2, od = 2, cena = 140 },
 	{ id = "focus", jmeno = "Focus", popis = "Next attack hits twice as hard.", ucinek = "Next hit x2", znak = "Posila", jak = "posila", zasahy = {}, ceka = 2, posila = 2.3, od = 3, cena = 240 },
-	{ id = "head_bonk", jmeno = "Head Bonk", popis = "A mighty bonk. Slow to recharge.", ucinek = "Strong hit", znak = "Meteor", jak = "silny", zasahy = { 1.9 }, ceka = 3, od = 3, cena = 240 },
+	{ id = "head_bonk", jmeno = "Head Bonk", popis = "A mighty bonk. Slow to recharge.", ucinek = "Strong hit", znak = "Krumpac", jak = "silny", zasahy = { 1.9 }, ceka = 3, od = 3, cena = 240 },
 } :: { Utok }
 
 -- Utoky strazcu ostrovu: naucit se nedaji

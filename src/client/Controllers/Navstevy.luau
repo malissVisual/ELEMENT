@@ -28,7 +28,7 @@ local Navstevy = {}
 local hrac = Players.LocalPlayer
 local T = Texty.NAVSTEVY
 local RUZOVA, RUZOVA_SVETLA = Color3.fromHex("FF5C84"), Color3.fromHex("FFD0DC")
-local PRUH_W, PRUH_H = 412, 56
+local PRUH_W, PRUH_H = 480, 56 -- vejde se i ostrov hrace s nejdelsim jmenem (20 znaku)
 local VYDRZI = 5 -- sekund jeden pruh nahore
 local DOHLED = 260 -- dal od kamery se srdce nestavi
 local LETI, SRDCI = 1.7, 6
@@ -168,8 +168,8 @@ function Navstevy.start()
 	local mera = Instance.new("UIScale")
 	mera.Parent = lista
 	local srdicko = Obrazky.ikona(lista, "Krizeni", UDim2.fromOffset(30, 28), 36)
-	local jmenoOstrova = Styl.text(lista, "Island", 58, 6, 150, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left)
-	local pocet = Styl.text(lista, "Hearts", 58, 30, 150, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local jmenoOstrova = Styl.text(lista, "Island", 58, 6, 218, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left)
+	local pocet = Styl.text(lista, "Hearts", 58, 30, 218, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	local function tlacitkoCesty(jmeno: string, x: number, w: number, barva: Color3, napis: string, kam: string)
 		local tl = Styl.tlacitko(lista, jmeno, x, 8, w, 40, barva, 19)
 		tl.napis.Text = napis
@@ -191,8 +191,8 @@ function Navstevy.start()
 		plocha.Parent = tl.t
 		plocha.Activated:Connect(plout)
 	end
-	tlacitkoCesty("Harbor", 220, 92, Styl.MODRA, T.doPristavu, "pristav")
-	tlacitkoCesty("Home", 320, 84, Styl.ZELENA, T.domu, "domov")
+	tlacitkoCesty("Harbor", 288, 92, Styl.MODRA, T.doPristavu, "pristav")
+	tlacitkoCesty("Home", 388, 84, Styl.ZELENA, T.domu, "domov")
 
 	------------------------------------------------------------------------
 	-- Vyzvy

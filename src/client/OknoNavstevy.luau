@@ -156,15 +156,15 @@ local function postavitScenu(jeviste: GuiObject): Scena
 	}
 end
 
--- Kolik srdci chybi k dalsimu ramu a jak je pruh plny
-local function kRamu(h: Hostitel, muj: boolean): (string, number)
+-- Kolik srdci chybi k dalsimu ramu a kolik jich ten ram stoji (nil = ostrov uz ma nejvyssi)
+local function kRamu(h: Hostitel, muj: boolean): (string, number?)
 	local T = Texty.NAVSTEVY
 	if h.srdci >= ZLATY then
-		return if muj then T.ramNejvyssi else T.ramy.zlaty, 1
+		return if muj then T.ramNejvyssi else T.ramy.zlaty, nil
 	elseif h.srdci >= STRIBRNY then
-		return T.kRamu(ZLATY - h.srdci, T.ramy.zlaty), (h.srdci - STRIBRNY) / (ZLATY - STRIBRNY)
+		return T.kRamu(ZLATY - h.srdci, T.ramy.zlaty), ZLATY
 	end
-	return T.kRamu(STRIBRNY - h.srdci, T.ramy.stribrny), h.srdci / STRIBRNY
+	return T.kRamu(STRIBRNY - h.srdci, T.ramy.stribrny), STRIBRNY
 end
 
 function OknoNavstevy.postavit()
@@ -176,9 +176,9 @@ function OknoNavstevy.postavit()
 	local prekreslit: () -> ()
 
 	------------------------------------------------------------------------
-	-- Vlevo seznam (x 16 az 280), pod nim pristav
+	-- Vlevo seznam (x 8 az 272), pod nim pristav
 	------------------------------------------------------------------------
-	local deska = Styl.ram(panel, "Islands", 16, 48, SEZNAM_W, 284, Styl.VNITREK, 10)
+	local deska = Styl.ram(panel, "Islands", 8, 40, SEZNAM_W, 300, Styl.VNITREK, 10)
 	local posuv = Instance.new("ScrollingFrame")
 	posuv.Name = "List"
 	posuv.Size = UDim2.fromScale(1, 1)
@@ -205,7 +205,7 @@ function OknoNavstevy.postavit()
 		t.BorderSizePixel = 0
 		t.BackgroundColor3 = Styl.KARTA
 		t.Position = UDim2.fromOffset(8, 8 + (i - 1) * (RADEK_H + 8))
-		t.Size = UDim2.fromOffset(SEZNAM_W - 24, RADEK_H)
+		t.Size = UDim2.fromOffset(SEZNAM_W - 16, RADEK_H)
 		t.Parent = posuv
 		Styl.zaoblit(t, 10)
 		local misto = Styl.ram(t, "Face", 8, 8, 44, 44, Styl.VNITREK, 8)
@@ -219,8 +219,8 @@ function OknoNavstevy.postavit()
 		local r: Radek = {
 			t = t, obtah = Styl.obtah(t, Styl.OKRAJ, 3, true), tvar = tvar,
 			znak = Obrazky.ikona(misto, "Pristav", UDim2.fromScale(0.5, 0.5), 30),
-			jmeno = Styl.text(t, "Name", 61, 7, 171, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left),
-			srdci = Styl.text(t, "Hearts", 86, 33, 146, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left),
+			jmeno = Styl.text(t, "Name", 61, 7, 179, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left),
+			srdci = Styl.text(t, "Hearts", 86, 33, 154, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left),
 			id = 0,
 		}
 		okno.prst(t, function()
@@ -230,7 +230,7 @@ function OknoNavstevy.postavit()
 		return r
 	end
 
-	local pristav = Styl.tlacitko(panel, "Harbor", 16, 344, SEZNAM_W, 40, Styl.MODRA, 19)
+	local pristav = Styl.tlacitko(panel, "Harbor", 8, 352, SEZNAM_W, 40, Styl.MODRA, 19)
 	pristav.napis.Text = T.doPristavu
 	okno.prst(pristav.t, function()
 		okno.zavrit()
@@ -238,26 +238,28 @@ function OknoNavstevy.postavit()
 	end)
 
 	------------------------------------------------------------------------
-	-- Vpravo vybrany ostrov (x 292 az 744): jeviste, pod nim srdce k ramu a hlavni akce
+	-- Vpravo vybrany ostrov (x 284 az 752): jeviste, pod nim srdce k ramu a hlavni akce
 	------------------------------------------------------------------------
-	local jeviste = Styl.ram(panel, "Stage", 292, 48, 452, 268, Styl.BILA, 10)
+	local jeviste = Styl.ram(panel, "Stage", 284, 40, 468, 284, Styl.BILA, 10)
 	jeviste.ClipsDescendants = true
 	Zivly.jeviste(jeviste, "Vzduch", 10)
 	local scena: Scena? = nil
-	local nadpis = Styl.text(jeviste, "Title", 190, 10, 250, 30, 20, Styl.TEXT, Enum.TextXAlignment.Right)
+	local nadpis = Styl.text(jeviste, "Title", 206, 10, 250, 30, 20, Styl.TEXT, Enum.TextXAlignment.Right)
 	nadpis.ZIndex = 3
-	local druhu = Styl.cip(jeviste, "Species", 12, 228, 84, 28, Styl.DRAHA, "Kniha", 16)
-	local nej = Styl.cip(jeviste, "Best", 286, 228, 154, 28, Styl.DRAHA, "Hnizdo", 16)
+	local druhu = Styl.cip(jeviste, "Species", 12, 244, 124, 28, Styl.DRAHA, "Kniha", 16)
+	local nej = Styl.cip(jeviste, "Best", 302, 244, 154, 28, Styl.DRAHA, "Hnizdo", 16)
 	local nejStitek = nej.Parent :: Frame
 	nejStitek.ZIndex = 3;
 	(druhu.Parent :: Frame).ZIndex = 3
 	local nejZnak = nejStitek:FindFirstChild("Art") :: Frame
 
-	local kolik = Styl.text(panel, "Next", 292, 334, 240, 22, 16, Styl.TEXT, Enum.TextXAlignment.Left)
-	local draha = Styl.ram(panel, "Bar", 292, 364, 240, 10, Styl.KARTA, 5)
+	local kolik = Styl.text(panel, "Next", 284, 340, 256, 22, 16, Styl.TEXT, Enum.TextXAlignment.Left)
+	kolik.TextWrapped = true
+	local draha = Styl.ram(panel, "Bar", 284, 373, 196, 10, Styl.KARTA, 5)
+	local pocet = Styl.text(panel, "Count", 484, 368, 56, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Right)
 	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 10, Styl.AKCENT.Krizeni, 5)
 
-	local hlavni = Styl.tlacitko(panel, "Visit", 544, 328, 200, 56, Styl.ZELENA, 26)
+	local hlavni = Styl.tlacitko(panel, "Visit", 552, 336, 200, 56, Styl.ZELENA, 26)
 	local zveSe = false
 	local function pozvat()
 		if zveSe then
@@ -303,7 +305,7 @@ function OknoNavstevy.postavit()
 
 		local vPristavu = hrac:GetAttribute("VPristavu") == true
 		pristav.t.Visible = not vPristavu
-		deska.Size = UDim2.fromOffset(SEZNAM_W, if vPristavu then 336 else 284)
+		deska.Size = UDim2.fromOffset(SEZNAM_W, if vPristavu then 352 else 300)
 		posuv.CanvasSize = UDim2.fromOffset(0, 8 + #seznam * (RADEK_H + 8))
 		prazdno.Visible = #seznam == 1
 		for i, jeden in seznam do
@@ -334,11 +336,17 @@ function OknoNavstevy.postavit()
 		local druh = if h.druh then Druhy.najit(h.druh) else nil
 		nej.Text = if druh then T.nejlepsi(druh.jmeno, h.level) else T.zacina
 		Obrazky.nastav(nejZnak, if druh then druh.elementy[1] else "Hnizdo")
-		local popis, podil = kRamu(h, muj)
+		local popis, cil = kRamu(h, muj)
 		local nejde = muj and os.clock() < nejdeDo
 		kolik.Text = if nejde then T.pozvatNejde else popis
-		vypln.Visible = podil > 0
-		vypln.Size = UDim2.new(math.max(podil, 0.05), 0, 1, 0)
+		-- S nejvyssim ramem uz neni co plnit: zustane jen veta uprostred radku
+		kolik.Position, kolik.Size = UDim2.fromOffset(284, if cil then 340 else 336), UDim2.fromOffset(256, if cil then 22 else 56)
+		draha.Visible, pocet.Visible = cil ~= nil, cil ~= nil
+		if cil then
+			pocet.Text = `{h.srdci}/{cil}`
+			vypln.Visible = h.srdci > 0
+			vypln.Size = UDim2.fromScale(math.max(h.srdci / cil, 0.05), 1)
+		end
 		hlavni.napis.Text = if muj then T.pozvat else T.navstivit
 		Styl.zapnout(hlavni, not nejde, Styl.ZELENA)
 		if not scena then

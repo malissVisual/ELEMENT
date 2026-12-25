@@ -57,7 +57,7 @@ local function postavaNova(rodic: Instance, kdo: string, kde: CFrame, meritko: n
 	local kotva = Sceny.kotva(rodic, "Speech", kde.Position + v(0, vyskaTextu, 0))
 	local bublina = Instance.new("BillboardGui")
 	bublina.Name = "Line"
-	bublina.Size = UDim2.fromScale(9, 2)
+	bublina.Size = UDim2.fromOffset(260, 58) -- v bodech: ve studech pri rybareni zakryla pul obrazovky
 	bublina.MaxDistance = 70
 	bublina.Enabled = false
 	bublina.Parent = kotva
@@ -329,7 +329,7 @@ function Zivot.start()
 			elseif not blizko and ted > p.mluviDo + 4 then
 				p.zdravil = false
 			end
-			local mluvi = ted < p.mluviDo
+			local mluvi = ted < p.mluviDo and hrac:GetAttribute("Rybari") == nil -- pri rybareni by lezela pres prut
 			if p.bublina.Enabled ~= mluvi then p.bublina.Enabled = mluvi end
 			local nalada = if boji then "strach" elseif ted < oslava then "radost" elseif blizko and mluvi then "mava"
 				elseif p.kdo == "kostlivec" and lov.phase == "open" then "mava" elseif p.kdo == "krab" and (ted + i * 5) % 14 < 5 then "maka" else "klid"

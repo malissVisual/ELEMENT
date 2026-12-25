@@ -38,9 +38,9 @@ local PRIKAZY: { { text: string, co: string, hodnota: string? } } = {
 	{ text = "Mood: dawn, day, sunset, night", co = "nalada" },
 	{ text = "Dolphins and whale", co = "more" },
 	{ text = "Fishing: rare bite", co = "ryba" },
-	{ text = "Dungeons: one boss next", co = "dungeony", hodnota = "boss", barva = Styl.CERVENA },
-	{ text = "Dungeons: three keys", co = "dungeony", hodnota = "klice", barva = Styl.CERVENA },
-	{ text = "Dungeons: King beaten", co = "dungeony", hodnota = "kral", barva = Styl.CERVENA },
+	{ text = "Dungeons: one boss next", co = "dungeony", hodnota = "boss" },
+	{ text = "Dungeons: three keys", co = "dungeony", hodnota = "klice" },
+	{ text = "Dungeons: King beaten", co = "dungeony", hodnota = "kral" },
 	{ text = "Go to Blossom", co = "ostrovy", hodnota = "2" },
 	{ text = "Go to Frost", co = "ostrovy", hodnota = "3" },
 }

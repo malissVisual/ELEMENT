@@ -42,6 +42,18 @@ local function rychle(prvek: Instance, cas: number, styl: Enum.EasingStyle, kam:
 	TweenService:Create(prvek, TweenInfo.new(cas, styl, Enum.EasingDirection.Out), kam):Play()
 end
 
+-- Zvyrazneny okraj dohasne. Tween konci jen priblizne na barve Styl.OKRAJ, Styl.obtah by v ni klid nepoznal
+-- a silny okraj by zustal svitit. Styl.INK je taky klid a od konce tweenu se lisi, okraj tedy vzdy zmizi.
+function HudLista.zhasnout(cara: UIStroke, popis: TweenInfo)
+	local t = TweenService:Create(cara, popis, { Color = Styl.OKRAJ })
+	t.Completed:Connect(function(stav: Enum.PlaybackState)
+		if stav == Enum.PlaybackState.Completed then
+			cara.Color = Styl.INK
+		end
+	end)
+	t:Play()
+end
+
 -- Meritko bunky. Jmenuje se jako u Styl.poskocit, aby na bunce bylo jen jedno.
 local function meritko(t: GuiObject): UIScale
 	local m = t:FindFirstChild("Pop")
@@ -251,7 +263,7 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 			m.Scale = 0
 			TweenService:Create(m, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.12), { Scale = 1 }):Play()
 			d.obtah.Color = Styl.VYBER
-			rychle(d.obtah, 3, Enum.EasingStyle.Quint, { Color = Styl.OKRAJ })
+			HudLista.zhasnout(d.obtah, TweenInfo.new(3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
 			poskokIkony(d)
 		end,
 		zamknout = function(jmeno: string, ano: boolean)
@@ -278,7 +290,7 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 				Styl.poskocit(d.t, 1.15)
 				poskokIkony(d)
 				d.obtah.Color = Styl.VYBER
-				rychle(d.obtah, 1.4, Enum.EasingStyle.Quad, { Color = Styl.OKRAJ })
+				HudLista.zhasnout(d.obtah, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
 			end
 		end,
 		radit = function(jmeno: string?)

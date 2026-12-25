@@ -25,7 +25,7 @@ export type Karta = {
 	clona: Frame, -- ztmavi znak, kdyz utok zrovna nejde pouzit
 }
 
-KartaUtoku.W, KartaUtoku.H = 196, 80
+KartaUtoku.W, KartaUtoku.H = 204, 80 -- ctyri karty prave vyplni sirku pruhu souboje (864)
 
 function KartaUtoku.jmeno(id: string?): string
 	local u = if id then Utoky.najit(id) else nil
@@ -68,7 +68,7 @@ function KartaUtoku.nova(rodic: Instance, jmenoKarty: string): Karta
 	local jmeno = Styl.text(radky, "Title", 0, 0, sirka, 22, 18, nil, Enum.TextXAlignment.Left)
 	local ucinek = Styl.text(radky, "Effect", 0, 0, sirka, 19, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	local stitek = Styl.ram(radky, "Edge", 0, 0, sirka, 22, Styl.DRAHA, 6)
-	local stitekText = Styl.text(stitek, "Text", 4, 1, sirka - 8, 20, 16)
+	local stitekText = Styl.text(stitek, "Text", 7, 1, sirka - 14, 20, 16)
 	jmeno.LayoutOrder, ucinek.LayoutOrder, stitek.LayoutOrder = 1, 2, 3
 	return { t = t, obtah = obtah, dlazdice = dlazdice, znak = znak, jmeno = jmeno, ucinek = ucinek, stitek = stitek, stitekText = stitekText, clona = clona }
 end

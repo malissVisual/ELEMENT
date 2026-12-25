@@ -465,7 +465,7 @@ local function postavitZlato(gui: Frame)
 	table.insert(obnovovace, function()
 		local s = stav
 		local ceka = if s then cekaZlata(s) else 0
-		mince.pod(if s and s.prijem > 0 then Texty.zaMinutu(math.floor(s.prijem * 60 + 0.5)) else "")
+		mince.pod(if s and s.prijem > 0 then Texty.zaMinutu(Styl.kratce(math.floor(s.prijem * 60 + 0.5))) else "")
 		if not s or (s.prijem <= 0 and ceka <= 0) or podPanelem(vyber.t) then
 			vyber.t.Visible = false
 			return
@@ -621,9 +621,9 @@ local function postavitMenu(gui: Frame)
 		zlato = zlato,
 		vybratMisto = vybratDomov,
 		hnizda = otevriJine("Hrad"),
-		stavet = function()
+		stavet = function(zivel: string)
 			prepnout(nil)
-			Stavba.otevrit(false)
+			Stavba.otevritHabitat(zivel)
 		end,
 	})
 	local kreslitHnizda = OknoHnizda.postavit({
@@ -658,9 +658,9 @@ local function postavitMenu(gui: Frame)
 			prepnout(nil)
 			Stavba.otevritStavbu("chovna")
 		end,
-		stavet = function()
+		stavet = function(zivel: string)
 			prepnout(nil)
-			Stavba.otevrit(false)
+			Stavba.otevritHabitat(zivel)
 		end,
 		hnizda = otevriJine("Hrad"),
 	})

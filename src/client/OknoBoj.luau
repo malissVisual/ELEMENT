@@ -1,7 +1,7 @@
 --!strict
 -- Okno Battle (prestavene 25. 12. podle navrhu 1, docs/Nas styl UI): vlevo karty mist (tri dungeony a kral,
 -- docs/Dungeony), nahore cesta pater, pod ni scena obou tymu. Dole vlevo rada mazlicku: klepnuti prida nebo vynda,
--- zluty okraj a cislo = v tymu, zelena sipka nahoru = vyhoda zivlu, cervena dolu = nevyhoda (vypocet serveru).
+-- zluty okraj a cislo = v tymu, stitek Strong nebo Weak = jeho zivel proti souperum (stejne slovo jako na karte utoku).
 -- Vpravo dole odmena, duvod nebo sance, a Fight. Kazdy mazlicek je na scene jednou, klepnuti na nej ho vynda.
 -- Tym plati, jak ho potvrdi server: atribut hrace Tym (Systems/Souboje).
 -- Samotny souboj se ovlada kartami pres obrazovku (client/PruhSouboje) a hraje v arene (Controllers/Zapas).
@@ -38,7 +38,7 @@ export type Stav = {
 	tvorove: { { id: number, druh: string, level: number, utoky: { [string]: number }?, sloty: { string }?, trenink: Trenink.Stupne? } },
 	dojo: unknown, -- Training Dojo (nil = nestoji)
 }
-type Karta = { b: TextButton, obtah: UIStroke, uroven: TextLabel, portret: Frame, poradi: Frame, cislo: TextLabel, vyhoda: Frame, sipka: Frame }
+type Karta = { b: TextButton, obtah: UIStroke, uroven: TextLabel, portret: Frame, poradi: Frame, cislo: TextLabel, vyhoda: Frame, slovo: TextLabel }
 type KartaMista = { b: TextButton, obtah: UIStroke, obrazek: ImageLabel, stav: TextLabel, zamek: Frame, draha: Frame, pruh: Frame, klice: Frame }
 type Stitek = { f: GuiObject, stitek: Frame, klic: string }
 
@@ -237,7 +237,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 				prvek:Destroy()
 			end
 		end
-		local sirka = if #druh.elementy > 1 then 108 else 84
+		local sirka = if #druh.elementy > 1 then 98 else 84
 		m.stitek.Position, m.stitek.Size = UDim2.fromOffset((108 - sirka) / 2, 150), UDim2.fromOffset(sirka, 26)
 		for k, zivel in druh.elementy do
 			Styl.znak(m.stitek, zivel, 18, k)
@@ -260,6 +260,12 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	local volna: { Frame } = {}
 	for i = 1, MIST_V_RADE do
 		volna[i] = Styl.ram(seznam, "Free" .. i, 3 + (i - 1) * KROK, 3, KARTA_W, KARTA_H, Styl.VNITREK, 10)
+	end
+	-- Hnizdo v prvnim volnem poli: sem patri dalsi vylihnuty mazlicek
+	local dalsiMazlicek = Obrazky.ikona(seznam, "Hnizdo", UDim2.new(), 44)
+	local obrazekHnizda = dalsiMazlicek:FindFirstChildOfClass("ImageLabel")
+	if obrazekHnizda then
+		obrazekHnizda.ImageTransparency = 0.55
 	end
 
 	-- Arena jeste nestoji: na scene je zarostla ruina, kterou prohledava hracuv mazlicek, misto rady vysvetleni
@@ -411,7 +417,8 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		Styl.zaoblit(b, 10)
 		local obtah = Styl.obtah(b, Styl.OKRAJ, 3, true)
 		Zivly.karta(b, druh.elementy[1], 10)
-		local portret = Obrazky.misto(b, UDim2.fromOffset(KARTA_W / 2, 58), 80)
+		-- Portret ma kolem mazlicka volny okraj, proto smi byt o kus sirsi nez karta
+		local portret = Obrazky.misto(b, UDim2.fromOffset(KARTA_W / 2, 61), 100)
 		local dole = Styl.ram(b, "Level", 0, 98, KARTA_W, 22)
 		dole.ZIndex = 3
 		Styl.rada(dole, 2)
@@ -422,13 +429,13 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		local poradi = Styl.ram(b, "Order", 0, 0, 26, 26, Styl.VYBER, 10)
 		poradi.ZIndex = 4
 		local cislo = Styl.text(poradi, "Text", 0, 0, 26, 26, 18)
-		local vyhoda = Styl.ram(b, "Edge", KARTA_W - 26, 4, 22, 22, Styl.ZELENA, 11)
+		local vyhoda = Styl.ram(b, "Edge", KARTA_W - 56, 4, 52, 20, Styl.ZELENA, 6)
 		vyhoda.ZIndex = 4
-		local sipka = Obrazky.ikona(vyhoda, "Vlevo", UDim2.fromOffset(11, 11), 14)
+		local slovo = Styl.text(vyhoda, "Text", 3, 0, 46, 20, 15)
 		prst(b, function()
 			klepnout(id, b)
 		end)
-		return { b = b, obtah = obtah, uroven = uroven, portret = portret, poradi = poradi, cislo = cislo, vyhoda = vyhoda, sipka = sipka }
+		return { b = b, obtah = obtah, uroven = uroven, portret = portret, poradi = poradi, cislo = cislo, vyhoda = vyhoda, slovo = slovo }
 	end
 
 	-- Jedna vec v odmene: obrazek a pripadne cislo
@@ -528,7 +535,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		if dungeon == Boj.KRAL and s.kralPadl then
 			local korun = s.kral or 0
 			for i = 1, Boj.KORUN do
-				uzly[i] = { stav = stavUzlu(i <= korun, i == korun + 1), ikona = if i <= korun then "Koruna" else "KorunaNe" }
+				uzly[i] = { stav = stavUzlu(i <= korun, i == korun + 1), ikona = if i <= korun then "Koruna" else "KorunaNe", znovu = korun >= Boj.KORUN and i == Boj.KORUN }
 			end
 			ukazCestu("koruny", uzly)
 		elseif dungeon == Boj.KRAL then
@@ -541,7 +548,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			local vyhrano = s.dungeony[dungeon] or 0
 			for i = 1, Boj.PATER do
 				local posledni = i == Boj.PATER
-				uzly[i] = { stav = stavUzlu(i <= vyhrano, i == vyhrano + 1), cislo = if posledni then nil else i, ikona = if posledni then "Koruna" else nil }
+				uzly[i] = { stav = stavUzlu(i <= vyhrano, i == vyhrano + 1), cislo = if posledni then nil else i, ikona = if posledni then "Koruna" else nil, znovu = posledni and otevreno and vyhrano >= Boj.PATER }
 			end
 			ukazCestu("misto" .. dungeon, uzly)
 		end
@@ -679,11 +686,13 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			local prevaha = bilance(radek.druh, souperi)
 			k.vyhoda.Visible = prevaha ~= 0
 			k.vyhoda.BackgroundColor3 = if prevaha > 0 then Styl.ZELENA else Styl.CERVENA
-			k.sipka.Rotation = if prevaha > 0 then 90 else -90 -- znak miri vlevo
+			k.slovo.Text = if prevaha > 0 then Texty.BOJ_VYHODA else Texty.BOJ_NEVYHODA
 		end
 		for i, f in volna do
 			f.Visible = i > #rada
 		end
+		dalsiMazlicek.Visible = #rada > 0 and #rada < MIST_V_RADE
+		dalsiMazlicek.Position = UDim2.fromOffset(3 + #rada * KROK + KARTA_W / 2, 3 + KARTA_H / 2)
 		seznam.CanvasSize = UDim2.fromOffset(if #rada > MIST_V_RADE then 6 + #rada * KROK - (KROK - KARTA_W) else 0, 0)
 
 		-- Muj tym na scene
@@ -720,10 +729,15 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			elseif #tym < Boj.TYM and #rada > #tym then Texty.TYM.pridej
 			elseif odhad >= -0.2 then Texty.TYM.tesny
 			else Texty.TYM.tezky
-		duvod.TextColor3 = if not jde then Styl.TEXT elseif odhad >= 0.1 then Styl.ZELENA elseif odhad >= -0.2 then Styl.TEXT else Styl.CHYBI
+		duvod.TextColor3 = if not jde then Styl.TEXT elseif odhad >= 0.1 then Styl.ZELENA elseif odhad >= -0.2 or duvod.Text == Texty.TYM.pridej then Styl.TEXT else Styl.CHYBI
 		duvod.Size = UDim2.fromOffset(if jde then 104 else PRAVO_W, 32)
 		nejlepsi.t.Visible = jde and table.concat(tym, ",") ~= table.concat(nejlepsiIds, ",")
-		bojovat.napis.Text = if not otevreno then Texty.DUNGEON.zamceno elseif hotova then Texty.BOJOVAT else Texty.STAVENISTE.stavi
+		-- Dohrane misto opakuje posledniho soupere za mensi odmenu: tlacitko to rekne ("Fight again")
+		local znovu = Boj.dohrany(dungeon, s) and (koruna == 0 or (s.kral or 0) >= Boj.KORUN)
+		bojovat.napis.Text = if not otevreno then Texty.DUNGEON.zamceno
+			elseif not hotova then Texty.STAVENISTE.stavi
+			elseif znovu then Texty.DUNGEON.znovu
+			else Texty.BOJOVAT
 		Styl.zapnout(bojovat, jde, Styl.ZELENA)
 	end
 

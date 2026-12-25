@@ -125,15 +125,15 @@ end
 -- rodic = ramecek s pevnou velikosti (Styl.ram). Nic nebezi, dokud okno nevola krok.
 function UkazkaUtoku.nova(rodic: Frame): Ukazka
 	local W, H = rodic.Size.X.Offset, rodic.Size.Y.Offset
-	local FOV = 34
+	local FOV = 57
 	local pohled, kamera = Scenka.pohled(rodic, FOV)
-	local stred = Vector3.new(0, 1.7, -0.3)
-	local zaklad = CFrame.lookAt(stred + Vector3.new(-0.85, 0.25, 0.5).Unit * 9.6, stred)
+	-- Cely panak i s hlavou je v zaberu a oba stoji nad stitkem se jmenem mazlicka (Controllers/Dojo)
+	local zaklad = CFrame.lookAt(Vector3.new(-6.3, 3.5, 0.8), Vector3.new(0, 2, 0.1))
 	kamera.CFrame = zaklad
 	local napisy = Styl.ram(rodic, "Numbers", 0, 0, W, H)
 	napisy.ZIndex = 3
 
-	local stoji, panakStoji = Budova.MAZLICEK, Budova.PANAK
+	local stoji, panakStoji = Budova.MAZLICEK * CFrame.new(0, 0, -1.4), Budova.PANAK -- mazlicek bliz, at je v okenku velky
 	local panak: Model? = nil
 	local herec: Scenka.Herec? = nil
 	local kdo = "" -- druh a faze, ktere prave stoji v okenku
@@ -180,7 +180,7 @@ function UkazkaUtoku.nova(rodic: Frame): Ukazka
 			if herec then
 				herec.model:Destroy()
 			end
-			herec = Scenka.tvor(pohled, druhId, faze, 1.75 + 0.3 * faze)
+			herec = Scenka.tvor(pohled, druhId, faze, 2.3 + 0.25 * faze)
 			kdo = klic
 		end
 		local druh, tvor = Druhy.najit(druhId), herec
@@ -214,10 +214,11 @@ function UkazkaUtoku.nova(rodic: Frame): Ukazka
 		for _, zasah in if u then u.zasahy else { 1 } do
 			celkem += zasah
 		end
-		local nasobek = 1
+		local nasobek, strana = 1, 1
 		local function zasah(kolik: number)
 			uder = hodiny.cas
-			napis(hlavaPanaka, `-{math.max(1, math.floor(kolik))}`, Styl.BILA)
+			strana = -strana -- rychle rany po sobe: cisla vedle sebe, ne pres sebe
+			napis(hlavaPanaka + zaklad.RightVector * 0.55 * strana - Vector3.new(0, 0.5, 0), `-{math.max(1, math.floor(kolik))}`, Styl.BILA)
 		end
 		local co: Udalosti = {
 			zasah = function(i: number)
