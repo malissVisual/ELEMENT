@@ -2079,3 +2079,9 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Nezávislá kontrola kódu** porovnala zprávy serveru, nákupy a klávesy s verzí před přestavbou a nenašla ztracenou funkci. Nálezy testu ve hře jsou z větší části opravené.
 - **Neověřeno:** skutečný telefon, ovladač, dva hráči, Feeding a Pet Training po poslední úpravě. Strict typy nekontroloval žádný nástroj.
 - **První další krok:** [[Testy#T75 Tři dungeony a král (0.45.0)|T75]], souboj v obou zříceninách.
+
+### Hranatí mazlíčci a ikony, první ukázka · 25. 12. ~09:30 (Claude, jen modely a obrázky)
+- **Přání autora:** nové UI se líbí, ale mazlíčci a ikony k němu nesedí, předělat celé.
+- **Výsledek:** nová stavebnice ze seříznutých kvádrů (`tools/blender/bloky.py`). Cindrake ve čtyřech podobách, čtyři další mazlíčci a 26 ikon, dosazené do okna My Pets a hlavní obrazovky (`art/navrh-ui/Novi-mazlicci-*.png`). Mazlíčci mají stejné názvy dílů jako dnešní modely, aby seděli na pohyby ve hře.
+- **Důkaz:** vykreslené obrázky. Na Roblox nic nahrané není a ve hře to nikdo neviděl.
+- **První další krok:** souhlas autora se stylem, potom zbylé podoby všech deseti druhů a zbytek ikon.

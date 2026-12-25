@@ -19,6 +19,12 @@
 ## Hotové, v Play jen z části
 - Tři dungeony po deseti patrech a král za tři klíče ([[Dungeony]]). V Play je ověřené okno Battle, výhra nad bossem na Farmlandu a prohra s králem, souboje ve zříceninách ještě ne. Zříceniny stojí na poloostrovech u Blossom a Frost, okno Battle má čtyři záložky. Staré profily se převedou.
 
+## Rozdělané: nový vzhled (25. 12.)
+- Tmavé UI z 0.46.0 autor zamítl. Schválil návrh s pevnými 3D tlačítky (`art/navrh-ui`), ale mazlíčci a ikony k němu neseděli.
+- **Mazlíčci a ikony se dělají znovu** ze seříznutých kvádrů a desek: `tools/blender/bloky.py`, druhy a ikony v `tools/blender/pevni/`, obrázky v `art/ui-bloky`. Hotový je Cindrake (4 podoby), Frostnip Max, Mossback Junior, Zephyrl a Puddlefin Baby a 26 ikon. Ve hře zatím nejsou, čeká se na autora.
+- **Okno Build** se staví do hry podle návrhu (`client/OknoStavby`, `Desky`, `ObrazkyOken`), rozdělané a necommitnuté.
+- **GitHub:** adresa `malissVisual/element-isles` je nastavená, ale repozitář tam není nebo k němu není přístup. Nic nahrané není.
+
 ## Zbývá do vydání
 - **Při zveřejnění 0.46.0 vypnout všechny staré servery** (Creator Dashboard, Shut Down All Servers). Starý server by profil z nové verze přečetl špatně a posunul v něm patra.
 - Skutečný telefon, dva hráči, průchod od začátku po krále bez passů (Frost a krále nikdo nedohrál).
