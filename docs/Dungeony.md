@@ -7,7 +7,7 @@ Autor schválil 24. 12. 2026. V kódu od 0.45.0 (25. 12.), v Play zatím neově�
 - Boss na 10. patře dá vejce, trofej a klíč. První výhra na každém patře dá zlato.
 - Král pustí jen se všemi třemi klíči. Bojuje se s ním v aréně.
 - Po prohře jde bojovat hned znovu.
-- Okno Battle ([[Náš styl UI]]): vlevo čtyři karty míst (král má tři klíče), nahoře cesta deseti pater, uprostřed oba týmy proti sobě, dole výběr týmu, odměna a zelené Fight.
+- Okno Battle ([[Náš styl UI]]): vlevo čtyři karty míst (král má tři klíče), nahoře cesta deseti pater, uprostřed oba týmy proti sobě, dole výběr týmu, odměna a velké Fight.
 
 ## Hotovo, když
 1. Nový hráč vyhraje patra 1–10 v aréně a dostane vejce, trofej a klíč.

@@ -289,6 +289,8 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 	gui.DisplayOrder = 4 -- nad Hud, pod kartou rustu (Krmeni)
 	gui.Enabled = false
 	local panel = Styl.ram(gui, "Panel", 0, 0, w, VYSKA)
+	panel.BackgroundColor3 = Styl.PANEL
+	panel:SetAttribute("Podklad", Styl.PANEL) -- pruhledny, barvu pod textem ma od desky okna
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Active = true -- klik do panelu neprojde do sveta
 	-- Plocha okna presahuje panel, nahore lezi nadpis a krizek

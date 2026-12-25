@@ -2085,3 +2085,11 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Výsledek:** nová stavebnice ze seříznutých kvádrů (`tools/blender/bloky.py`). Cindrake ve čtyřech podobách, čtyři další mazlíčci a 26 ikon, dosazené do okna My Pets a hlavní obrazovky (`art/navrh-ui/Novi-mazlicci-*.png`). Mazlíčci mají stejné názvy dílů jako dnešní modely, aby seděli na pohyby ve hře.
 - **Důkaz:** vykreslené obrázky. Na Roblox nic nahrané není a ve hře to nikdo neviděl.
 - **První další krok:** souhlas autora se stylem, potom zbylé podoby všech deseti druhů a zbytek ikon.
+
+### Pevné 3D UI a hranatí mazlíčci v celé hře, 0.47.0 · 25. 12. ~10:30 (Claude, Play na PC a simulovaném iPhonu 14)
+- **Přání autora:** návrh schválil („wooow yes“), chtěl ho brutálně vyladit: smooth, interaktivní, rychlé a clicky zvuk. Potom hrát na PC a průběžně opravovat.
+- **Výsledek:** celá hra má pevná 3D tlačítka, všech deset druhů ve čtyřech podobách a 64 ikon je z hranatých bloků. Nová je i úvodní obrazovka. Nová okna kreslí `client/Desky`, ostatní stejným vzhledem `Styl.deska`.
+- **Důkaz:** `289 souboru, 0 nalezu`, build `LocalTest-102206`. V Play prošla všechna okna, postavení výběhu, krmení s proměnou, naučení útoku, rybaření, výhra ve zřícenině na Blossom a prohra s bossem na Frost. Dvanáct oken na simulovaném telefonu bez přetečení. V konzoli žádná chyba skriptů.
+- **Nezávislá kontrola kódu** našla jednu chybu: okno Farm padalo při barvení nočního nebe. Opravené a ověřené v Play.
+- **Neověřeno:** zvuk poslechem, ovladač, skutečný telefon, dva hráči.
+- **První další krok:** [[Testy#T77 Pevná tlačítka a hranatí mazlíčci (0.47.0)|T77]] kroky 8 až 11.

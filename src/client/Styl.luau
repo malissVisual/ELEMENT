@@ -336,26 +336,26 @@ function Styl.obtah(prvek: GuiObject, barva: Color3, sila: number, skryt: boolea
 	local cara = Instance.new("UIStroke")
 	cara.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	cara.Color = barva
+	cara.Parent = prvek
+	if skryt or desky[prvek] then
+		-- Tlacitko a karta: misto cary se obarvi obrys desky
+		local oznacit = Styl.deska(prvek, math.clamp(prvek.Size.Y.Offset * 0.2, 6, 14), math.clamp(prvek.Size.Y.Offset * 0.09, 3, 6))
+		cara.Thickness = 0
+		local function podleVyberu()
+			local klid = not cara.Enabled or skoro(cara.Color, Styl.OKRAJ) or skoro(cara.Color, Styl.INK)
+			oznacit(if klid then nil else cara.Color)
+		end
+		cara:GetPropertyChangedSignal("Color"):Connect(podleVyberu)
+		cara:GetPropertyChangedSignal("Enabled"):Connect(podleVyberu)
+		podleVyberu()
+		return cara
+	end
 	local function podleBarvy()
 		local klid = skoro(cara.Color, Styl.OKRAJ) or skoro(cara.Color, Styl.INK)
 		cara.Thickness = if klid then 1.5 else math.clamp(sila, 2, 3)
-		if skryt then
-			cara.Transparency = if klid then 1 else 0
-		end
 	end
 	podleBarvy()
 	cara:GetPropertyChangedSignal("Color"):Connect(podleBarvy)
-	cara.Parent = prvek
-	if skryt then
-		-- Tlacitko a karta: misto cary se obarvi obrys desky
-		local oznacit = Styl.deska(prvek, math.clamp(prvek.Size.Y.Offset * 0.2, 6, 14), math.clamp(prvek.Size.Y.Offset * 0.09, 3, 6))
-		cara.Enabled = false
-		local function podleVyberu()
-			oznacit(if skoro(cara.Color, Styl.OKRAJ) or skoro(cara.Color, Styl.INK) then nil else cara.Color)
-		end
-		cara:GetPropertyChangedSignal("Color"):Connect(podleVyberu)
-		podleVyberu()
-	end
 	return cara
 end
 

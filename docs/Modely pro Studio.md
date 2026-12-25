@@ -1,6 +1,12 @@
 # Modely pro Studio · Element Isles
 
-## Hladcí mazlíčci z Blenderu (od 24. 12. 2026)
+## Hranatí mazlíčci z Blenderu (od 0.47.0, platí)
+
+1. Stavebnice ze seříznutých kvádrů je `tools/blender/bloky.py`, druhy jsou v `tools/blender/pevni/<druh>.py`. Výstup jde do `builds/modely-bloky/<druh>`.
+2. ID nahraných dílů jsou v `tools/blender/nahrane.json`, šablony `src/shared/PetiModely/*.model.json` z nich složí `py -3 -I tools/peti_modely.py`.
+3. Díly mají stejná jména jako u hladkých modelů, proto na ně sedí pohyby ve hře.
+
+## Hladcí mazlíčci z Blenderu (24. 12. 2026, ve hře už nejsou)
 
 1. Tvar druhu je v `tools/blender/peti_<druh>.py`, společné tvary v `mazlici.py` a `pomoc_*.py`. Spuštění: `blender --background --factory-startup -t 6 --python tools/blender/peti_X.py`. Výstup jde do `builds/modely/<druh>`.
 2. Po souhlasu autora se modely nahrají na Roblox. ID a velikosti dílů jsou v `tools/blender/nahrane.json`.

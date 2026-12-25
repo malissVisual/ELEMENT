@@ -80,7 +80,8 @@ local PRICHOD = 0.5 -- jak dlouho prileti nova vec
 local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 	local obloha = Styl.ram(rodic, "Sky", 0, 0, w, h, nil, Styl.ROH)
 	obloha.ClipsDescendants = true
-	local nebe = Zivly.jeviste(obloha, "Vzduch", Styl.ROH)
+	local obzor = Zivly.jeviste(obloha, "Vzduch", Styl.ROH)
+	local nebeVeDne = obloha.BackgroundColor3
 	local pohled, kamera = Scenka.pohled(obloha, 28)
 	pohled.ZIndex = 2
 	Scenka.kvadr(pohled, "Grass", 0, -0.5, -20, 160, 1, 70, rgb(118, 196, 104))
@@ -280,7 +281,8 @@ local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 		local noc = DenNoc.noc()
 		if math.abs(noc - minulaNoc) > 0.03 then
 			minulaNoc = noc
-			nebe.ImageColor3 = Color3.new(1, 1, 1):Lerp(hex("4A4C96"), noc)
+			obloha.BackgroundColor3 = nebeVeDne:Lerp(hex("4A4C96"), noc)
+			obzor.BackgroundColor3 = obloha.BackgroundColor3:Lerp(Color3.new(0, 0, 0), 0.2)
 			pohled.Ambient = rgb(178, 185, 204):Lerp(rgb(104, 112, 160), noc)
 			pohled.LightColor = rgb(255, 246, 220):Lerp(rgb(150, 160, 215), noc)
 		end

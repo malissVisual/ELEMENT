@@ -1,6 +1,6 @@
 --!strict
 -- Zaklad noveho vzhledu oken (25. 12., navrh builds/navrh-ui): plne barvy, seriznute rohy, tlusta spodni hrana
--- a tmavy obrys. Zadna zare ani prechody. Zatim ho pouziva jen Build (client/OknoStavby), ostatni okna maji Styl.
+-- a tmavy obrys. Zadna zare ani prechody. Pouziva ho Build, My Pets, Battle a hlavni obrazovka, ostatni okna kresli stejny vzhled pres Styl.deska.
 -- Vsechno se kresli na platno s pevnymi body navrhu (1600 x 900). Polohy jsou v podilech rodice, takze se pri
 -- zmene okna prepocitaji samy; pismo, obrysy a seriznuti, ktere se meri v pixelech, srovna Desky.meritko.
 -- Deska je jeden bily obrazek (ObrazkyOken.DESKA) pres 9-slice, naskladany v nekolika barvach na sebe.

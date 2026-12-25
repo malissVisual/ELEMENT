@@ -6,6 +6,17 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.47.0",
+		nazev = "Built From Blocks",
+		den = "Dec 25",
+		zmeny = {
+			{ ikona = "Sbirka", nazev = "All pets rebuilt", popis = "Ten pets in four forms, made of chunky blocks. Every evolution looks different!" },
+			{ ikona = "Build", nazev = "Buttons you can press", popis = "Big, bright 3D buttons in every window. They sink, bounce back and click." },
+			{ ikona = "Hvezda", nazev = "64 new icons", popis = "Eggs, food, tools and elements now match your pets." },
+			{ ikona = "Souboj", nazev = "Pick your team fast", popis = "See your pets face the enemy, spot who is strong and jump right into the fight." },
+		},
+	},
+	{
 		verze = "0.46.0",
 		nazev = "Clean and Clear",
 		den = "Dec 25",

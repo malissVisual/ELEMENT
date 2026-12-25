@@ -3,9 +3,7 @@
 -- zlaty ram a medailony z 24. 12. uz se nepouzivaji. Zdroje jsou v art/ui-zivly.
 local Zivly = {}
 
-Zivly.UVOD_LEVY = "rbxassetid://108317826152858"
-Zivly.UVOD_PRAVY = "rbxassetid://84160166463185"
-Zivly.UVOD_PETI = "rbxassetid://137061106324774" -- nahore logo, pod nim 2 x 2 mazlicci
+Zivly.UVOD_PETI = "rbxassetid://75837878328843" -- nahore logo, pod nim 2 x 2 mazlicci
 
 local function zaoblit(o: Instance, polomer: number)
 	local roh = Instance.new("UICorner")

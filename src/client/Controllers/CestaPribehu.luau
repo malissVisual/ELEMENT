@@ -67,7 +67,7 @@ end
 local function ctverec(pruh: Frame, i: number, u: Uzel, strana: number, stred: number)
 	local ted = u.stav == "ted"
 	local barva = if u.stav == "hotove" then Styl.ZELENA
-		elseif ted then (if u.cislo then Styl.VYBER else Styl.VYBRANA)
+		elseif ted then (if u.cislo then Styl.ZLATA else Styl.VYBRANA)
 		else Styl.KARTA
 	local f = Styl.ram(pruh, "Floor" .. i, stred, pruh.Size.Y.Offset / 2, strana, strana, barva, 8)
 	f.AnchorPoint = Vector2.new(0.5, 0.5)

@@ -1218,7 +1218,7 @@ Návrh je v [[Dungeony]], čísla pater v `shared/Boj.luau`. Nahrazuje kroky 1, 
 2. [x] **Místo pro zříceniny (výpočet):** nejbližší cizí věc je 41 studů od poloostrova.
 3. [ ] **Nový hráč** vyhraje patra 1 až 10 v aréně. Na desátém dostane vejce, trofej a klíč.
 4. [ ] **Zamčené místo:** bez ostrova Blossom je u jeho záložky zámek, tlačítko `Locked` a věta o mostu. Server souboj nezačne.
-5. [ ] **Zřícenina** na Blossom i na Frost: přes plot vede mezera a lávka, u brány svítí výzva `Battle`, okno se otevře na správné záložce a boj proběhne uvnitř. Kameře nic nestojí ve výhledu.
+5. [ ] (Souboj uvnitř i kamera ověřené 25. 12. na obou místech, chybí příchod po lávce.) **Zřícenina** na Blossom i na Frost: přes plot vede mezera a lávka, u brány svítí výzva `Battle`, okno se otevře na správné záložce a boj proběhne uvnitř. Kameře nic nestojí ve výhledu.
 6. [ ] **Král** má v záložce tři klíčové dírky. Bez tří klíčů nejde vyzvat, s nimi bojuje v aréně.
 7. [ ] **Prohra:** jde hned bojovat znovu.
 8. [ ] **Opakování:** po desátém patře se opakuje strážce za desetinu zlata, bez vejce a klíče. Odvety krále dávají koruny jako dřív.
@@ -1241,3 +1241,19 @@ Nahrazuje vzhled z T70, T72 a T73 a popis oken v T31, T35, T57 a T75 (záložky,
 9. [ ] **Feeding a Pet Training** po poslední úpravě: hotové úrovně jsou tmavé se zelenou fajfkou, nic nepřečnívá.
 10. [ ] **Farma se zralou plodinou** píše na kartě `Ready!`.
 11. [ ] **Skutečný telefon a ovladač:** všechna okna, zvlášť malé popisky pod 12 bodů.
+
+## T77 Pevná tlačítka a hranatí mazlíčci (0.47.0)
+
+Nahrazuje vzhled z T76, chování oken platí dál. Pravidla jsou v [[Náš styl UI]].
+
+1. [x] **Úvod:** čtyři barvy živlů, čtyři hranatí Max mazlíčci a jméno hry.
+2. [x] **Build:** vybrat, `Place`, položit, stavba začne a zlato ubude. Mapa a panel výběhu.
+3. [x] **My Pets, Book, Breed, Feeding** včetně čtyř hodů a proměny na Max.
+4. [x] **Battle:** výběr týmu, celý souboj, výhra a zlato.
+5. [x] **Dojo:** naučit útok, film tréninku, nový útok je v řadě a jde vylepšit.
+6. [x] **Shop, Nests, Farm, Passes, Captain's Board, What's New, přístav.**
+7. [x] **Simulovaný iPhone 14:** hlavní obrazovka a dvanáct oken, nic nepřetéká a tlačítka jdou trefit.
+8. [ ] **Skutečný telefon.**
+9. [ ] **Zvuk:** cvaknutí tlačítek poslechem, nesmí otravovat.
+10. [ ] **Ovladač** ve všech oknech.
+11. [ ] **Mrkání, chůze a jídlo** u všech deseti nových druhů.

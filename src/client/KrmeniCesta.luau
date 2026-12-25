@@ -149,7 +149,7 @@ function KrmeniCesta.postavit(rodic: GuiObject, x: number, y: number, sirka: num
 					end
 				else
 					k.titul.Visible = not hotova
-					k.ram.BackgroundColor3 = if ted then Styl.VYBER elseif hotova then Styl.VNITREK elseif dalsi then Styl.VYBRANA else Styl.KARTA
+					k.ram.BackgroundColor3 = if ted then Styl.ZLATA elseif hotova then Styl.VNITREK elseif dalsi then Styl.VYBRANA else Styl.KARTA
 					k.ram.Size = if ted then UDim2.fromOffset(POLE_TED, POLE_TED) else UDim2.fromOffset(POLE, POLE)
 					k.obtah.Enabled = dalsi
 				end

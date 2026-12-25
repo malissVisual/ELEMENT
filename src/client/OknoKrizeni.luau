@@ -458,7 +458,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		popis.Position = UDim2.new(0, 3, 1, -5)
 		popis.TextWrapped = true
 		popis.ZIndex = 4
-		local cislo = Styl.ram(b, "Order", 5, 5, 24, 24, Styl.VYBER, 7)
+		local cislo = Styl.ram(b, "Order", 5, 5, 24, 24, Styl.ZLATA, 7)
 		cislo.ZIndex = 5
 		local cisloText = Styl.text(cislo, "Text", 0, 1, 24, 22, 17)
 		-- S vybranym rodicem vyjde druh, ktery hrac jeste nema

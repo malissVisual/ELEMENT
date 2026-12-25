@@ -2638,7 +2638,7 @@ function Stavba.start(hlavni: ScreenGui)
 		local x = 178 + (i - 1) * 75
 		mista[i] = Styl.ram(karta, "Spot_" .. i, x, 100, 67, 40, Styl.VNITREK, 8)
 		local b: Styl.Tlacitko
-		b = tlacitko(karta, "Pet_" .. i, x, 100, 67, 40, Styl.MODRA, 16, "Domu", 20, 1, function()
+		b = tlacitko(karta, "Pet_" .. i, x, 100, 67, 40, Styl.MODRA, 16, "Domu", 14, 1, function()
 			local id = b.t:GetAttribute("Tvor")
 			if typeof(id) == "number" then
 				presazuji = id
@@ -2646,7 +2646,7 @@ function Stavba.start(hlavni: ScreenGui)
 				obnovit()
 			end
 		end)
-		local portret = Styl.ram(b.obsah, "Portrait", 0, 0, 36, 36)
+		local portret = Styl.ram(b.obsah, "Portrait", 0, 0, 46, 46)
 		portret.LayoutOrder = 0
 		mazlicci[i] = { b = b, portret = portret }
 	end

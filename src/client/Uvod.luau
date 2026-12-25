@@ -55,20 +55,24 @@ type Zed = {
 local zed: Zed? = nil
 local klidOd = os.clock()
 
+local ZIVLY = { "Ohen", "Voda", "Zeme", "Vzduch" }
+
 -- Polovina obrazu a v ni dva mazlicci. Zrcadli se do scale, takze ctvrtiny sedi na kazde obrazovce.
-local function polovina(gui: ScreenGui, jmeno: string, x: number, zdroj: string, prvni: number): Frame
+local function polovina(gui: ScreenGui, jmeno: string, x: number, prvni: number): Frame
 	local f = Styl.ram(gui, jmeno, 0, 0, 0, 0, Styl.INK)
 	f.Position = UDim2.fromScale(x, 0)
 	f.Size = UDim2.new(0.5, 1, 1, 0)
 	f.Active = true -- klepnuti neprojde do sveta
-	local o = Instance.new("ImageLabel")
-	o.Name = "Elements"
-	o.BackgroundTransparency = 1
-	o.Size = UDim2.fromScale(1, 1)
-	o.Image = zdroj
-	o.Parent = f
 	for i = 0, 1 do
 		local pole = prvni + i
+		-- Plna barva zivlu, dole tmavsi zem a mezi poli tmava cara, stejne jako jeviste v oknech
+		local pruh = Styl.ram(f, "Element" .. pole, 0, 0, 0, 0)
+		pruh.Position, pruh.Size = UDim2.fromScale(i * 0.5, 0), UDim2.fromScale(0.5, 1)
+		Zivly.jeviste(pruh, ZIVLY[pole + 1], 0)
+		if pole > 0 then
+			local cara = Styl.ram(f, "Line" .. pole, 0, 0, 0, 0, Styl.INK)
+			cara.Position, cara.Size = UDim2.new(i * 0.5, -4, 0, 0), UDim2.new(0, 8, 1, 0)
+		end
 		local m = Instance.new("ImageLabel")
 		m.Name = "Pet" .. pole
 		m.BackgroundTransparency = 1
@@ -117,8 +121,8 @@ function Uvod.ukazat()
 	gui.ScreenInsets = Enum.ScreenInsets.None -- i za vyrez telefonu a pod horni listu
 	gui.DisplayOrder = 90 -- nad vsim, i nad filmem
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local leva = polovina(gui, "Left", 0, Zivly.UVOD_LEVY, 0)
-	local prava = polovina(gui, "Right", 0.5, Zivly.UVOD_PRAVY, 2)
+	local leva = polovina(gui, "Left", 0, 0)
+	local prava = polovina(gui, "Right", 0.5, 2)
 
 	local nazev = Instance.new("ImageLabel")
 	nazev.Name = "Logo"
@@ -138,6 +142,7 @@ function Uvod.ukazat()
 	-- Karticka: nahore veta, pod ni pruh
 	local pruh = Styl.ram(gui, "Loading", 0, 0, W, H, nil, Styl.ROH)
 	Styl.podlozka(pruh)
+	Styl.deska(pruh, 12, 5)
 	pruh.AnchorPoint = Vector2.new(0.5, 0.5)
 	pruh.Position = UDim2.fromScale(0.5, 0.925)
 	pruh.ZIndex = 4
@@ -149,7 +154,7 @@ function Uvod.ukazat()
 	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 10, Styl.ZELENA, 5)
 	vypln.Size = UDim2.fromScale(0, 1)
 	task.spawn(function()
-		ContentProvider:PreloadAsync({ leva, prava, nazev })
+		ContentProvider:PreloadAsync({ nazev })
 	end)
 
 	local z: Zed = {

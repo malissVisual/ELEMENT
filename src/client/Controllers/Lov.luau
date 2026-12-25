@@ -74,17 +74,17 @@ function Lov.start()
 	Desky.napis(stitek, stitekDeska.lic, "Label", 64, 0, 116, 46, 24, vlevoText).Text = string.upper(Texty.KNIHA_LOV)
 	local stitekCas = Desky.napis(stitek, stitekDeska.lic, "Clock", 188, 0, 98, 46, 24, vlevoText)
 
-	local pruh, pruhPlatno, pruhDeska, pruhMera = karta(gui, "Invite", 412, 82)
+	local pruh, pruhPlatno, pruhDeska, pruhMera = karta(gui, "Invite", 436, 82)
 	local pozvanka = Pruhy.novy(gui, pruh, 80)
 	pruhMera(pozvanka.mera)
 	local vejce = Desky.ram(pruhDeska.lic, "Egg", -8, -10, 98, 98)
 	vejce.ZIndex = 6
-	local nadpis = Desky.napis(pruhPlatno, pruhDeska.lic, "Title", 98, 4, 160, 42, 27, vlevoText)
-	local cas = Desky.drobny(pruhPlatno, pruhDeska.lic, "Clock", 99, 42, 160, 32, 22, vlevoText)
-	local jit = Desky.deska(pruhPlatno, pruhPlatno.f, "Join", 266, 10, 118, 56, Desky.ZLATA, 16, 8, 0.55)
+	local nadpis = Desky.napis(pruhPlatno, pruhDeska.lic, "Title", 98, 4, 180, 42, 27, vlevoText)
+	local cas = Desky.drobny(pruhPlatno, pruhDeska.lic, "Clock", 99, 42, 180, 32, 22, vlevoText)
+	local jit = Desky.deska(pruhPlatno, pruhPlatno.f, "Join", 290, 10, 118, 56, Desky.ZLATA, 16, 8, 0.55)
 	Desky.napis(pruhPlatno, jit.lic, "Caption", 6, 0, 106, 56, 31).Text = string.upper(Text.join)
 	-- Krizek sedi v rohu desky, aby jeho plocha pro prst nelezla na Join
-	local zavrit = Desky.deska(pruhPlatno, pruhPlatno.f, "Close", 396, -14, 36, 34, Desky.CERVENA, 8, 5)
+	local zavrit = Desky.deska(pruhPlatno, pruhPlatno.f, "Close", 420, -14, 36, 34, Desky.CERVENA, 8, 5)
 	local krizek = Desky.ikona(zavrit.lic, "Krizek", 8, 7, 20)
 	krizek.ZIndex = 6
 

@@ -122,8 +122,8 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		b.AutoButtonColor = false
 		b.BorderSizePixel = 0
 		b.Parent = pas
-		Styl.zaoblit(b, 10)
-		local obrazek = Obrazky.misto(b, UDim2.fromOffset(29, 32), 44)
+		Styl.deska(b, 10, 5)
+		local obrazek = Obrazky.misto(b, UDim2.fromOffset(29, 30), 44)
 		local napis = Styl.text(b, "State", 60, 18, 70, 28, 19, nil, Enum.TextXAlignment.Left)
 		local akce = Styl.tlacitko(b, "Hatch", 54, 16, 76, 32, Styl.MODRA, 16) -- zelene je v okne jen velke tlacitko
 		akce.napis.Text = Texty.VYLIHNOUT

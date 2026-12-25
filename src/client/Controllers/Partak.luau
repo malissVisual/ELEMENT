@@ -177,6 +177,7 @@ local function podoba(druh: string, krok: number, faze: number, napis: string, m
 		local vyskaDesky = if moje then 30 else 24
 		local deska = Styl.ram(tabule, "Plate", 0, 0, 0, vyskaDesky, nil, 7)
 		Styl.podlozka(deska)
+		Styl.deska(deska, 7, 3)
 		deska.AnchorPoint = Vector2.new(0.5, 1)
 		deska.Position = UDim2.fromScale(0.5, 1)
 		deska.AutomaticSize = Enum.AutomaticSize.X
