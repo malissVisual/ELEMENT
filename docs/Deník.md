@@ -2093,3 +2093,10 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Nezávislá kontrola kódu** našla jednu chybu: okno Farm padalo při barvení nočního nebe. Opravené a ověřené v Play.
 - **Neověřeno:** zvuk poslechem, ovladač, skutečný telefon, dva hráči.
 - **První další krok:** [[Testy#T77 Pevná tlačítka a hranatí mazlíčci (0.47.0)|T77]] kroky 8 až 11.
+
+### Mazlíčci se nepropadají do země · 25. 12. ~11:50 (Claude, výpočet v editoru, bez Play)
+- **Chyba:** hranatí mazlíčci mají jiné proporce než staří. Při sezení a spánku jim ocas nebo hlava zajely až 6 dílků mřížky (1,5 studu) pod zem, při chůzi tlapky až 1,5 dílku.
+- **Výsledek:** `Pohyb.poza` zastaví tělo, hlavu, klepeta i tlapky o zem a ocas se zvedne od kořene. Platí jen pro modely z Blenderu.
+- **Důkaz:** `289 souboru, 0 nalezu`, build `LocalTest-114524`. Výpočet přes 40 podob, 14 póz, chůzi a běh: nejhlouběji 0,33 dílku, jen otevřený zobák při jídle.
+- **Neověřeno:** jak pózy vypadají, autor právě hrál a okno Studia bylo jeho.
+- **První další krok:** [[Testy#T77 Pevná tlačítka a hranatí mazlíčci (0.47.0)|T77]] krok 11 pohledem.

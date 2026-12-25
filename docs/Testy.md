@@ -1256,4 +1256,4 @@ Nahrazuje vzhled z T76, chování oken platí dál. Pravidla jsou v [[Náš styl
 8. [ ] **Skutečný telefon.**
 9. [ ] **Zvuk:** cvaknutí tlačítek poslechem, nesmí otravovat.
 10. [ ] **Ovladač** ve všech oknech.
-11. [ ] **Mrkání, chůze a jídlo** u všech deseti nových druhů.
+11. [ ] **Mrkání, chůze a jídlo** u všech deseti nových druhů. Výpočtem prošlo všech 40 podob ve 14 pózách a dvou krocích: víčka se zavřou a nic nezajede pod zem. Zbývá pohled ve hře, hlavně spánek a sezení: Cindrake Max a Mossback Max (ocas), třetí podoba Frostnipa (zvednutá hlava) a Magmawa (klepeta).

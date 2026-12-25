@@ -1,6 +1,6 @@
 # Stav
 
-**25. 12. 2026, verze 0.47.0 „Built From Blocks“, commitnutá a projitá v Play (1 hráč na PC a simulovaný iPhone 14).** Sestavení k hraní: `builds/zivot/LocalTest-102206.rbxl`. Rozcestník: [[INDEX]].
+**25. 12. 2026, verze 0.47.0 „Built From Blocks“, commitnutá a projitá v Play (1 hráč na PC a simulovaný iPhone 14).** Sestavení k hraní: `builds/zivot/LocalTest-114524.rbxl` (navíc oprava póz mazlíčků, ta zatím jen spočítaná, ne viděná). Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.

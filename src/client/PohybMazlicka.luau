@@ -289,6 +289,7 @@ export type Figurka = {
 	oci: string,
 	-- O kolik se smi telo sklonit, nez se dotkne zeme (dilky mrizky a stupne)
 	lehnuti: number, skrceni: number, kles: number, sedani: number, predklon: number,
+	opora: { [string]: { Vector3 } }, -- spodni rohy dilu podle skupiny (jen hladky model), at nic nezajede do zeme
 	kyvadlo: CFrame, predek: CFrame, kloubOcasu: CFrame, kloubPravy: CFrame, kloubLevy: CFrame, -- body, kolem kterych se casti otaceji
 }
 
@@ -311,6 +312,19 @@ local function novyDil(model: Model, jmeno: string, zaklad: CFrame, velikost: Ve
 	return { dil = dil, zaklad = zaklad, velikost = velikost, skupina = "hlava" }
 end
 
+-- O kolik je skupina dilu v dane poloze pod zemi, a jak daleko od bodu "od" je ten nejnizsi roh
+local function podZemi(rohy: { Vector3 }?, kde: CFrame, od: Vector3?): (number, number)
+	local dno, rameno = 0, 0
+	for _, roh in rohy or {} do
+		local bod = kde * roh
+		if bod.Y < dno then
+			dno = bod.Y
+			rameno = if od then (bod - od).Magnitude else 0
+		end
+	end
+	return -dno, rameno
+end
+
 -- Model ze StudsPets.create v zakladnim postoji. Pusu a vesele oci si prida sam.
 function Pohyb.figurka(model: Model): Figurka?
 	local s = model:GetAttribute("Krok")
@@ -324,7 +338,7 @@ function Pohyb.figurka(model: Model): Figurka?
 	local krk = kloubDilu(model, "Head") or koren:ToObjectSpace(hlava.CFrame) * CFrame.new(0, -2 * s, 1.6 * s)
 	local hladky = model:GetAttribute("Hladky") == true
 	local kloub, delkaTrupu = naTrupu(model, s)
-	local f: Figurka = { model = model, krok = s, mera = mera, krk = krk, dily = {}, nohy = {}, usta = {}, oblouky = {}, zobak = nil, hladky = hladky, usmev = nil, dvounohy = false, kmit = 1, mavnuti = 1, oci = "", lehnuti = 0, skrceni = 1, kles = 0, sedani = 0, predklon = 0,
+	local f: Figurka = { model = model, krok = s, mera = mera, krk = krk, dily = {}, nohy = {}, usta = {}, oblouky = {}, zobak = nil, hladky = hladky, usmev = nil, dvounohy = false, kmit = 1, mavnuti = 1, oci = "", lehnuti = 0, skrceni = 1, kles = 0, sedani = 0, predklon = 0, opora = {},
 		kyvadlo = kloub(0, 1.2, 4.4), predek = kloub(0, 1.6, -2), kloubOcasu = kloubDilu(model, "Tail") or kloub(0, 3, 4.7), kloubPravy = kloubKridla(model, 1) or kloub(3.2, 4, 1), kloubLevy = kloubKridla(model, -1) or kloub(-3.2, 4, 1) }
 	local kycle, zadniKycle = kloub(0, 0, -1.6).Z, kloub(0, 0, 3.8).Z
 	local vrchTlapky = 0
@@ -337,6 +351,7 @@ function Pohyb.figurka(model: Model): Figurka?
 	local usmev: Kostka? = nil
 	local oci: { Kostka } = {}
 	local spodekTela, spodekHlavy = math.huge, 4 * s
+	local spodekPredku = math.huge -- hlava, zobak a klepeta: co prekazi, kdyz si lehne
 	for _, dil in model:GetChildren() do
 		if not dil:IsA("BasePart") then
 			continue
@@ -367,6 +382,19 @@ function Pohyb.figurka(model: Model): Figurka?
 		end
 		local k: Kostka = { dil = dil, zaklad = misto, velikost = dil.Size, skupina = skupinaDilu(j, misto) }
 		table.insert(f.dily, k)
+		if hladky and j ~= "Eye" and j ~= "Shine" and j ~= "Lid" and j ~= "Smile" then
+			local rohy = f.opora[k.skupina] or {}
+			f.opora[k.skupina] = rohy
+			local v = dil.Size / 2
+			for _, x in { -v.X, v.X } do
+				for _, z in { -v.Z, v.Z } do
+					table.insert(rohy, misto * Vector3.new(x, -v.Y, z))
+				end
+			end
+			if k.skupina ~= "telo" and k.skupina ~= "ocas" then
+				spodekPredku = math.min(spodekPredku, misto.Y - v.Y)
+			end
+		end
 		if j == "Smile" and math.abs(misto.X) < 0.2 * s then
 			usmev = k
 		elseif j == "Eye" then
@@ -386,6 +414,9 @@ function Pohyb.figurka(model: Model): Figurka?
 		spodekTela = 1.6 * s
 	end
 	local volno, podHlavou = math.max(0, spodekTela / s - 0.1), math.max(0, spodekHlavy / s)
+	if hladky then
+		volno = math.min(volno, math.max(0, spodekPredku / s) + 2.2) -- hlavu povysi jen kousek, jinak by se utrhla od krku
+	end
 	f.lehnuti = volno
 	-- Dospeli a Max stoji na dlouhych nohach: pri lehu klesnou stehna s telem a tlapky zustanou na zemi (sfinga).
 	-- Krab (lava) ma nohy rozkrocene, ty zustanou.
@@ -456,6 +487,7 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 		telo = CFrame.new(0, ((p.zdvih or 0) - lezi * f.lehnuti + 0.9 * sed) * s, 0) * vzepreni
 			* otoc(f.predek, CFrame.Angles(math.rad(f.sedani * sed), 0, 0))
 	end
+	telo = CFrame.new(0, podZemi(f.opora.telo, telo), 0) * telo
 	-- Predni tlapky jdou s telem jen pri vzepreni, jinak zustanou na zemi a vysunou se dopredu
 	local predni = if sklon >= 0 then vzepreni else CFrame.identity
 	local vysunuti = 1.3 * lezi + (if sklon < 0 then -sklon / 9 else 0)
@@ -478,6 +510,20 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 		prave = telo * otoc(f.kloubPravy, CFrame.Angles(0, 0, kridla + mavaP)),
 		leve = telo * otoc(f.kloubLevy, CFrame.Angles(0, 0, -kridla - mavaL)),
 	}
+	if f.hladky then
+		for _, skupina in { "hlava", "prave", "leve" } do
+			postoj[skupina] = CFrame.new(0, podZemi(f.opora[skupina], postoj[skupina]), 0) * postoj[skupina]
+		end
+		-- Ocas se o zem opre a zvedne kolem korene, zbytek (kratky ocas) se posune
+		local zvednuti = 0
+		for _ = 1, 3 do
+			local hloubka, rameno = podZemi(f.opora.ocas, postoj.ocas, telo * f.kloubOcasu.Position)
+			if hloubka < 0.05 * s or rameno < 0.1 * s then break end
+			zvednuti = math.min(zvednuti + math.asin(math.min(hloubka / rameno, 0.9)), 1.2)
+			postoj.ocas = telo * otoc(f.kloubOcasu, CFrame.Angles(-zvednuti, 0, 0) * CFrame.Angles(0, ocas, 0))
+		end
+		postoj.ocas = CFrame.new(0, podZemi(f.opora.ocas, postoj.ocas), 0) * postoj.ocas
+	end
 	local function polozit(dil: BasePart, zaklad: CFrame)
 		dil.CFrame = koren * (if m == 1 then zaklad else zaklad.Rotation + zaklad.Position * m)
 	end
@@ -549,7 +595,14 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 			n.stisk = stisk
 			n.dil.Size = n.velikost * Vector3.new(1, stisk, 1) * m
 		end
-		polozit(n.dil, kde * noha * (n.zaklad - Vector3.new(0, n.zaklad.Y * (1 - stisk), 0)))
+		local misto = kde * noha * (n.zaklad - Vector3.new(0, n.zaklad.Y * (1 - stisk), 0))
+		if f.hladky then
+			-- Vykyvnuta tlapka jde patou po zemi, ne pod ni
+			local v = n.velikost * Vector3.new(1, stisk, 1) / 2
+			local dno = misto.Y - math.abs(misto.RightVector.Y) * v.X - math.abs(misto.UpVector.Y) * v.Y - math.abs(misto.LookVector.Y) * v.Z
+			misto += Vector3.new(0, math.max(0, -dno), 0)
+		end
+		polozit(n.dil, misto)
 	end
 end
 
