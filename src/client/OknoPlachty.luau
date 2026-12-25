@@ -41,12 +41,12 @@ function OknoPlachty.postavit()
 
 	-- Kolik plachet uz hrac ma: nad pravym sloupcem, vedle krizku
 	local pocet = Styl.text(panel, "Count", 628, -7, 68, 22, 19, Styl.TEXT, Enum.TextXAlignment.Right)
-	local zlab = Styl.ram(panel, "Track", 340, -1, 276, 10, Styl.KARTA, 5)
+	local zlab = Styl.ram(panel, "Track", 340, -1, 276, 10, Styl.DRAHA, 5)
 	local vypln = Styl.ram(zlab, "Fill", 0, 0, 0, 10, Styl.ZELENA, 5)
 
 	-- Vlevo lod s vybranou vlajkou
-	local scena = Styl.ram(panel, "Ship", 8, 40, 320, 352, Styl.BILA, 10)
-	scena.ClipsDescendants = true
+	local scena = Styl.ram(panel, "Ship", 8, 40, 320, 352, Styl.BILA)
+	Styl.vyrez(scena)
 	Zivly.jeviste(scena, "Vzduch", 10)
 	local pohled, kamera = Scenka.pohled(scena, 24)
 	local lod: Lodka.Lodka? = nil -- postavi se az s prvnim otevrenim

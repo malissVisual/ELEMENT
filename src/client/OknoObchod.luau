@@ -37,7 +37,7 @@ local PULT = 3.3 -- jak vysoky je pult, za kterym se mazlicek schova
 local KARTA_W, KARTA_H = 212, 136
 local HNIZDO_X, HNIZDO_Y, HNIZDO_KROK = 8, 328, 147 -- rada hnizd dole
 local VPRAVO_X, VPRAVO_W = 452, 300
-local VEJCE_X, VEJCE_Y = 60, 56 -- stred vejce na karte
+local VEJCE_X, VEJCE_Y = 60, 54 -- stred vejce na karte
 
 function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 	local okno = Okna.nove("Obchod", "Shop", "Obchod", Texty.OBCHOD, 176)
@@ -45,7 +45,8 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 	local penize = Styl.cip(panel, "Gold", 574, -16, 122, 40, Styl.VNITREK, "Zlato", 19)
 
 	-- Pult s vejcem a mazlickem pred obrazkem jeho zivlu
-	local jeviste = Styl.ram(panel, "Stage", VPRAVO_X, 36, VPRAVO_W, 200, Styl.VNITREK, 10)
+	local jeviste = Styl.ram(panel, "Stage", VPRAVO_X, 36, VPRAVO_W, 200, Styl.VNITREK)
+	Styl.vyrez(jeviste)
 	local pohled, kamera = Scenka.pohled(jeviste, 22)
 	Scenka.kvadr(pohled, "Counter", 0, -PULT / 2, 0, 10, PULT, 2.6, Color3.fromHex("A5663A"))
 	Scenka.kvadr(pohled, "Top", 0, -0.12, 0, 10.4, 0.36, 3, Color3.fromHex("D39A5E"))
@@ -84,9 +85,9 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		b.MouseEnter:Connect(function()
 			Styl.poskocit(b, 1.03)
 		end)
-		local mazlicek = Obrazky.misto(b, UDim2.fromOffset(148, 54), 100)
+		local mazlicek = Obrazky.misto(b, UDim2.fromOffset(150, 53), 112)
 		Obrazky.portret(mazlicek, druh.id, false, 1)
-		local vejce = Obrazky.misto(b, UDim2.fromOffset(VEJCE_X, VEJCE_Y), 92)
+		local vejce = Obrazky.misto(b, UDim2.fromOffset(VEJCE_X, VEJCE_Y), 108)
 		vejce.ZIndex = 3
 		Obrazky.portret(vejce, druh.id, true)
 		Obrazky.ikona(b, zivel, UDim2.fromOffset(21, 118), 22)
@@ -169,7 +170,7 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 			end
 			herec = Scenka.tvor(pohled, druh.id, 1, 2.9)
 			vejceNaPultu = Scenka.vejce(pohled, druh.id, 2.7)
-			Zivly.jeviste(jeviste, druh.elementy[1], 10)
+			Zivly.jeviste(jeviste, druh.elementy[1], 10, 0.45) -- tmavsi, at na nem vejce sve barvy nesplyne
 			jmeno.Text = druh.jmeno
 			cas.Text = Texty.casLihnuti(druh.casLihnuti)
 			prijem.Text = Texty.petsZaMinutu(tostring(druh.prijem))

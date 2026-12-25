@@ -405,20 +405,22 @@ local function prekazka(rodic: Instance, ostrov: Ostrovy.Ostrov, index: number, 
 	})
 end
 
--- Cedule s cenou u parcely nebo useku mostu. kupovat = da se koupit hned: velky napis a vyzva,
--- jinak maly napis, ktery se vidi jen zblizka. Kupuje jen majitel ostrova.
+-- Kupni misto parcely nebo useku mostu. Parcela ma jen vyzvu "Buy land" s cenou (autor 25. 12.), most i napis, protoze
+-- rika, kam vede a co mu brani. kupovat = da se koupit hned. Kupuje jen majitel ostrova.
 -- most = cedule useku mostu: vyzva rika ostrov a cenu a ma vlastni dosah; uzky = cedule stoji na rozcesti
 -- vedle cedule druheho mostu a jeji napis je uzsi, at se oba pri pohledu od schodu neprekryvaji (T47).
 type CeduleMostu = { predmet: string, dosah: number, uzky: boolean }
-local function cedule(rodic: Instance, misto: CFrame, ostrov: Ostrovy.Ostrov, kupovat: boolean, text: string, akce: string, cena: number, koupe: (kdo: Player) -> (), sirka: number?, most: CeduleMostu?)
-	local kul = Krajina.cedule(rodic, misto, sirka)
-	if not kupovat then
+local function cedule(rodic: Instance, misto: CFrame, ostrov: Ostrovy.Ostrov, kupovat: boolean, text: string?, akce: string, cena: number, koupe: (kdo: Player) -> (), most: CeduleMostu?)
+	local kul = Krajina.kupniMisto(rodic, misto)
+	if text and not kupovat then
 		-- Zamcenych mist je vic, jejich napis je mensi a vidi se jen zblizka (kamera stoji 30 studu za
 		-- postavou: z vetsi dalky by drobne napisy zajizdely pod pruh rady nahore, T47)
 		napis(kul, text, UDim2.fromScale(10, 2.4), 4.8, Color3.fromRGB(220, 220, 220)).MaxDistance = 44
 		return
 	end
-	napis(kul, text, if most and most.uzky then UDim2.fromScale(11, 2.5) else UDim2.fromScale(15, 3.4), 5.2, Color3.new(1, 1, 1))
+	if text then
+		napis(kul, text, if most and most.uzky then UDim2.fromScale(11, 2.5) else UDim2.fromScale(15, 3.4), 5.2, Color3.new(1, 1, 1))
+	end
 	local nakup = vyzva(kul, akce, if most then most.predmet else Texty.cenaParcely(cena), 0.6, if most then most.dosah else 12)
 	nakup.Name = "Buy"
 	nakup:SetAttribute("Majitel", ostrov.vlastnik.UserId) -- klient hosta si vyzvu schova
@@ -521,7 +523,7 @@ local function postavitMosty(data: Data.DataHrace, ostrov: Ostrovy.Ostrov, slozk
 			local text = brani or Texty.usekNaProdej(cena, Config.OSTROVY[cil].jmeno)
 			cedule(model, Mosty.cedule(povrch, usek), ostrov, brani == nil, text, Texty.KOUPIT_USEK, cena, function(kdo: Player)
 				koupitUsek(kdo, usek)
-			end, 4, {
+			end, {
 				predmet = Texty.usekVyzva(Config.OSTROVY[cil].jmeno, cena),
 				dosah = Mosty.dosah(usek),
 				uzky = Mosty.poradi(usek) == 1,
@@ -584,19 +586,12 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 			end
 		end
 		if stav == -1 then
-			-- Parcela na prodej: provaz s praporky v rozich a cedule s cenou u cesty.
-			-- Majitel k ceduli prijde a koupi ji vyzvou.
-			local cena = Zony.cena(zona) or 0
-			local text = if kupovat then Texty.zonaNaProdej(cena) else Texty.zonaZamcena(cena)
-			-- Parcela s neobjevenou ruinou to ma na ceduli: hrac vi, proc si ji koupit (N8)
-			for _, typ in Stavby.TYPY_RUIN do
-				if Stavby.zonaRuiny(data :: any, typ) == zona then
-					text = Texty.zonaSRuinou(cena, kupovat)
-				end
+			-- Parcela na prodej: provaz s praporky v rozich a u cesty vyzva, kterou ji majitel koupi
+			if kupovat then
+				cedule(model, Zony.cedule(ostrov.povrch, zona), ostrov, true, nil, Texty.KOUPIT_PARCELU, Zony.cena(zona) or 0, function(kdo: Player)
+					koupit(kdo, zona)
+				end)
 			end
-			cedule(model, Zony.cedule(ostrov.povrch, zona), ostrov, kupovat, text, Texty.KOUPIT_PARCELU, cena, function(kdo: Player)
-				koupit(kdo, zona)
-			end)
 			local _, strana, uvnitr, z0, z1 = Zony.parcela(zona)
 			Ploty.parcela(model, Pozemky.stred(ostrov.povrch, cisloOstrova), cisloOstrova, z0 + 0.75, z1 - 0.75, strana, uvnitr, Ploty.PROVAZ)
 		end

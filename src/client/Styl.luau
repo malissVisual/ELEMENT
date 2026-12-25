@@ -174,7 +174,8 @@ function vyhodnotit(t: TextLabel | TextButton)
 	end
 	for _, obrys in t:GetChildren() do
 		if obrys:IsA("UIStroke") and obrys.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
-			obrys.Enabled = z.velky or podklad == nil
+			-- Tmava pismena na svetlem podkladu (klavesa E) by se s tmavym obrysem slila
+			obrys.Enabled = (z.velky or podklad == nil) and svetlost(barva) > 0.1
 		end
 	end
 	podleOkna(t)
@@ -228,23 +229,92 @@ function Styl.pismo(velikost: number): Font
 	return if velikost <= DROBNE then Styl.PISMO_DROBNE else Styl.PISMO
 end
 
--- Plochy bez desky jsou skoro hranate. Kolecka a tenke pruhy zustavaji kulate.
+-- Tvar kazde plochy: seriznuta deska s tmavym obrysem. Zapustena (VNITREK, DRAHA) nema spodni hranu, clona (INK)
+-- je jen jedna vrstva. Do vysky 16 nebo s polomerem do 4 je to pruh ci dilek: hranaty, draha pruhu ma obrys.
 Styl.ROH, Styl.ROH_OKNA = 5, 5
+local OBRYS = 2 -- tloustka obrysu v bodech navrhu, vsude stejna
 function Styl.zaoblit(prvek: GuiObject, polomer: number)
-	local w, h = prvek.Size.X.Offset, prvek.Size.Y.Offset
-	local kulate = (math.abs(w - h) <= 2 and polomer >= w * 0.45) or h <= 16
-	local nejvic = if kulate then polomer elseif w >= 300 and h >= 150 then Styl.ROH_OKNA else Styl.ROH
-	local roh = prvek:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0, math.min(polomer, nejvic))
-	roh.Parent = prvek
+	local h, barva = prvek.Size.Y.Offset, prvek.BackgroundColor3
+	if polomer <= 4 or (h > 0 and h <= 16) then
+		if barva == Styl.DRAHA then
+			local cara = Instance.new("UIStroke")
+			cara.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			cara.LineJoinMode = Enum.LineJoinMode.Miter
+			cara.Color = Styl.OKRAJ
+			cara.Thickness = OBRYS
+			cara.Parent = prvek
+		end
+		return
+	end
+	local zapustena = barva == Styl.VNITREK or barva == Styl.DRAHA or barva == Styl.INK
+	Styl.deska(prvek, math.clamp(h * 0.2, 6, 14), if zapustena then 0 else math.clamp(h * 0.09, 3, 6))
 end
+
+-- Deska nebo vyrez prvku: funkce, ktera prebarvi jeho obrys (nil = klid)
+local desky: { [Instance]: (obrys: Color3?) -> () } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Cedulka ve svete, ktera roste a zmensuje se s tabuli: rovne rohy a obrys v pomeru k jeji vysce.
+function Styl.hrany(prvek: GuiObject, podil: number)
+	local cara = Instance.new("UIStroke")
+	cara.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	cara.LineJoinMode = Enum.LineJoinMode.Miter
+	cara.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+	cara.Color = Styl.OKRAJ
+	cara.Thickness = podil
+	cara.Parent = prvek
+end
+
+-- Jeviste 3D sceny nebo portret: obsah je oriznuty, proto obrys a seriznute rohy lezi nad nim jako dva obrazky.
+-- Rohy maji barvu toho, co je pod jevistem.
+function Styl.vyrez(prvek: GuiObject)
+	prvek.ClipsDescendants = true
+	local function vrstva(jmeno: string, obrazek: string, z: number): ImageLabel
+		local f = Instance.new("ImageLabel")
+		f.Name = jmeno
+		f.BackgroundTransparency = 1
+		f.Size = UDim2.fromScale(1, 1)
+		f.Image = obrazek
+		f.ScaleType = Enum.ScaleType.Slice
+		f.SliceCenter = ObrazkyOken.RAMEC_STRED
+		f.SliceScale = OBRYS / ObrazkyOken.RAMEC_SILA
+		f.ZIndex = z
+		f.Parent = prvek
+		return f
+	end
+	local rohy = vrstva("StageCorners", ObrazkyOken.ROHY, 18)
+	local ramec = vrstva("StageOutline", ObrazkyOken.RAMEC, 19)
+	ramec.ImageColor3 = Styl.OKRAJ
+	desky[prvek] = function(barva: Color3?) -- vyber (Styl.obtah) jen prebarvi obrys
+		ramec.ImageColor3 = barva or Styl.OKRAJ
+	end
+	local hlidany: RBXScriptConnection? = nil
+	local function podJevistem()
+		if hlidany then
+			hlidany:Disconnect()
+			hlidany = nil
+		end
+		local p = prvek.Parent
+		while p and p:IsA("GuiObject") do
+			local deska = p
+			local barva = deska:GetAttribute("Podklad")
+			if typeof(barva) == "Color3" then
+				rohy.ImageColor3 = barva
+				hlidany = deska:GetAttributeChangedSignal("Podklad"):Connect(podJevistem)
+				return
+			end
+			p = deska.Parent
+		end
+		rohy.ImageColor3 = Styl.PANEL
+	end
+	prvek.AncestryChanged:Connect(podJevistem)
+	podJevistem()
+end
+
+local CERNA = Color3.new(0, 0, 0)
 
 -- Z prvku udela seriznutou desku s tmavym obrysem a spodni hranou. Prvek sam je pruhledny (vrstvy jsou jeho deti
 -- pod nim), barvu a pruhlednost ale vsichni dal nastavuji na nem. Rozmer se nemeni, hrana je uvnitr vysky.
 -- Vrstvy lezi ve slozce, aby si jich nevsimlo UIListLayout prvku. Vraci funkci pro barvu obrysu (vybrana), nil = klid.
-local desky: { [Instance]: (obrys: Color3?) -> () } = setmetatable({}, { __mode = "k" }) :: any
-local CERNA = Color3.new(0, 0, 0)
-
 function Styl.deska(prvek: GuiObject, rez: number, hrana: number): (obrys: Color3?) -> ()
 	local hotova = desky[prvek]
 	if hotova then
@@ -281,7 +351,8 @@ function Styl.deska(prvek: GuiObject, rez: number, hrana: number): (obrys: Color
 		table.insert(vrstvy, v)
 		return v
 	end
-	local obrys = vrstva("PlateOutline", -5, -2, -2, -2, -2, -1.2)
+	local clona = prvek.BackgroundColor3 == Styl.INK
+	local obrys = vrstva("PlateOutline", -5, -OBRYS, -OBRYS, -OBRYS, -OBRYS, -1.2)
 	local strana = vrstva("PlateSide", -4, 0, 0, 0, 0, 0)
 	local svetla = vrstva("PlateLight", -3, 0, 0, 0, hrana, 0)
 	local lic = vrstva("PlateFace", -2, 2, 2, 0, hrana, 1.2)
@@ -297,7 +368,8 @@ function Styl.deska(prvek: GuiObject, rez: number, hrana: number): (obrys: Color
 		local ploche = c == Styl.VYPNUTA
 		obrys.f.ImageColor3 = vybrana or Styl.OKRAJ
 		strana.f.ImageColor3 = c:Lerp(CERNA, 0.42)
-		svetla.f.ImageColor3 = c:Lerp(Styl.BILA, if ploche then 0.12 else 0.34)
+		-- Zapustena plocha ma nahore stin misto svetla
+		svetla.f.ImageColor3 = if hrana == 0 then c:Lerp(CERNA, 0.28) else c:Lerp(Styl.BILA, if ploche then 0.12 else 0.34)
 		lic.f.ImageColor3 = c
 		prvek:SetAttribute("Podklad", c)
 	end
@@ -305,7 +377,8 @@ function Styl.deska(prvek: GuiObject, rez: number, hrana: number): (obrys: Color
 		local v = prvek.BackgroundTransparency
 		if v < 1 then
 			for _, w in vrstvy do
-				w.f.ImageTransparency = if v < 0.1 then 0 else v
+				-- Pres pruhledne lice by prosvitaly spodni vrstvy, proto je videt jen ono
+				w.f.ImageTransparency = if v < 0.1 then 0 elseif w == lic then v else 1
 			end
 			prvek.BackgroundTransparency = 1
 		end
@@ -313,10 +386,21 @@ function Styl.deska(prvek: GuiObject, rez: number, hrana: number): (obrys: Color
 	prvek:GetPropertyChangedSignal("BackgroundColor3"):Connect(obarvit)
 	prvek:GetPropertyChangedSignal("BackgroundTransparency"):Connect(pruhlednost)
 	obarvit()
+	if clona then
+		obrys.f.Visible, strana.f.Visible, svetla.f.Visible = false, false, false
+		lic.vlevo, lic.nahore = 0, 0
+		rozlozit()
+	end
+	if prvek.BackgroundTransparency >= 1 then
+		-- Pruhledny prvek je videt, az kdyz mu nekdo da podklad (Styl.podlozka)
+		for _, w in vrstvy do
+			w.f.ImageTransparency = 1
+		end
+	end
 	pruhlednost()
 	local function oznacit(barva: Color3?)
 		vybrana = barva
-		local o = if barva then -4 else -2
+		local o = if barva then -2 * OBRYS else -OBRYS
 		obrys.vlevo, obrys.nahore, obrys.vpravo, obrys.dole = o, o, o, o
 		rozlozit()
 		obarvit()
@@ -379,9 +463,6 @@ function Styl.ram(rodic: Instance, jmeno: string, x: number, y: number, w: numbe
 		Styl.zaoblit(f, polomer)
 	end
 	f.Parent = rodic
-	if barva == Styl.KARTA and polomer and h >= 40 then
-		Styl.deska(f, if h >= 100 then 12 else 9, 4)
-	end
 	return f
 end
 
@@ -532,9 +613,13 @@ function Styl.tlacitko(rodic: Instance, jmeno: string, x: number, y: number, w: 
 	local obtah = Styl.obtah(t, Styl.OKRAJ, 3, true)
 	local obsah = Styl.ram(t, "Content", 0, 0, w, h - math.clamp(h * 0.09, 3, 6)) -- nad spodni hranou
 	Styl.rada(obsah, 6)
-	local znak = if klic then Styl.znak(obsah, klic, znakVelky or 24, 1) else nil
-	local napis = Styl.volnyText(obsah, "Caption", h, velikost, nil, 2)
+	local krizek = klic == "Krizek" -- krizek je vsude stejne pismeno s obrysem jako v client/Desky
+	local znak = if klic and not krizek then Styl.znak(obsah, klic, znakVelky or 24, 1) else nil
+	local napis = Styl.volnyText(obsah, "Caption", h, if krizek then math.round(h * 0.52) else velikost, nil, 2)
 	napis.FontFace = Styl.PISMO
+	if krizek then
+		napis.Text = "X"
+	end
 	-- Bez napisu zustane obrazek presne uprostred
 	local function jeNapis()
 		napis.Visible = napis.Text ~= ""

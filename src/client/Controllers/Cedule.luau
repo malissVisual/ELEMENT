@@ -1,5 +1,5 @@
 --!strict
--- Cedule parcel, mostu a ruin (24. 12.): z dalky jen maly stitek s cenou, zamkem nebo lupou, cely text ma
+-- Napisy mostu a ruin (24. 12., parcely je od 25. 12. nemaji): z dalky jen maly stitek s cenou, zamkem nebo lupou, cely text ma
 -- jedina cedule, a to ta nejblizsi do CTENI studu. Server ke kazde ceduli dava velky napis (Systems/Uklid,
 -- Systems/Budovy); ten se tu mistne vypne a jeho text se pouzije na kartu. Stitky, ktere by se na obrazovce
 -- prekryvaly, se schovaji: prednost ma karta, pak cedule, ktere jde koupit, pak ty blizsi.
@@ -9,8 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
-local Texty = require(ReplicatedStorage.Shared.Texty)
-local Zony = require(ReplicatedStorage.Shared.Zony)
 
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Styl = require(script.Parent.Parent.Styl)
@@ -63,25 +61,6 @@ local function podklad(g: BillboardGui, sirka: number, vyska: number): Frame
 	local f = Styl.ram(g, "Back", 0, 0, sirka, vyska, Styl.PANEL, 10)
 	Styl.podlozka(f)
 	return f
-end
-
--- Obrazek primo na prkne cedule, at neni prazdne
-local function obrazekNaPrkno(prkno: Instance?, ikona: string)
-	if not prkno or not prkno:IsA("BasePart") or prkno:FindFirstChild("SignIcon") then
-		return
-	end
-	local g = Instance.new("SurfaceGui")
-	g.Name = "SignIcon"
-	g.Face = Enum.NormalId.Front
-	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	g.PixelsPerStud = 30
-	g.MaxDistance = 70
-	local f = Instance.new("Frame")
-	f.BackgroundTransparency = 1
-	f.Size = UDim2.fromScale(1, 1)
-	f.Parent = g
-	Obrazky.ikona(f, ikona, UDim2.fromScale(0.5, 0.5), 60)
-	g.Parent = prkno
 end
 
 local function pridat(kotva: BasePart, napis: BillboardGui, ikona: string, cena: number?, dohled: number, prednost: number, vyska: number)
@@ -158,7 +137,7 @@ local function napisServeru(kotva: Instance): BillboardGui?
 	return nil
 end
 
-local function parcelaNeboMost(prvek: Instance, muj: boolean)
+local function most(prvek: Instance, muj: boolean)
 	local kul = prvek:FindFirstChild("SignPost")
 	if not kul or not kul:IsA("BasePart") or zaznamy[kul] then
 		return
@@ -166,20 +145,17 @@ local function parcelaNeboMost(prvek: Instance, muj: boolean)
 	local napis = napisServeru(kul)
 	local druh, cislo = string.match(prvek.Name, "^(%a+)_(%d+)$")
 	local n = tonumber(cislo)
-	if not napis or not napis:FindFirstChildOfClass("TextLabel") or not n then
+	if druh ~= "Bridge" or not napis or not napis:FindFirstChildOfClass("TextLabel") or not n then
 		return -- napis dorazi pozdeji nez kul
 	end
-	local cena = (if druh == "Bridge" then Mosty.cena(n) else Zony.cena(n)) or 0
+	local cena = Mosty.cena(n) or 0
 	local kupovat = prvek:GetAttribute("Kupovat") == true
-	local popis = napis:FindFirstChildOfClass("TextLabel")
-	local ruina = druh == "Zone" and popis ~= nil and popis.Text == Texty.zonaSRuinou(cena, kupovat)
-	local ikona = if ruina then "Najit" elseif kupovat then (if druh == "Bridge" then "Most" else "Zlato") else "Zamek"
+	local ikona = if kupovat then "Most" else "Zamek"
 	if kupovat and muj then
 		pridat(kul, napis, ikona, cena, 110, 1, 3.7)
 	else
 		pridat(kul, napis, ikona, nil, 46, 3, 3.7)
 	end
-	obrazekNaPrkno(prvek:FindFirstChild("SignBoard"), ikona)
 end
 
 local function najit(kde: Vector3)
@@ -196,7 +172,7 @@ local function najit(kde: Vector3)
 		local zony = obsah:FindFirstChild("Zones")
 		if zony then
 			for _, prvek in zony:GetChildren() do
-				parcelaNeboMost(prvek, ostrov.Name == mujOstrov)
+				most(prvek, ostrov.Name == mujOstrov)
 			end
 		end
 		for _, jmeno in { "ArenaRuin", "DenRuin" } do

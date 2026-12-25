@@ -77,8 +77,8 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	local penizeRam = penize.Parent :: Frame
 
 	-- Jeviste: dvorek pred chovnou
-	local jeviste = Styl.ram(panel, "Den", LEVY, HORE, W, H, nil, Styl.ROH)
-	jeviste.ClipsDescendants = true
+	local jeviste = Styl.ram(panel, "Den", LEVY, HORE, W, H, nil)
+	Styl.vyrez(jeviste)
 	Zivly.jeviste(jeviste, "Vzduch", Styl.ROH)
 	local pohled, kamera = Scenka.pohled(jeviste, FOV)
 	pohled.ZIndex = 1
@@ -175,7 +175,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		return { ram = f, jmeno = Styl.volnyText(f, "Name", 28, 16, nil, 3), zivel1 = zivel1, zivel2 = zivel2 }
 	end
 	local jmenovky = { jmenovka("ParentA", 28), jmenovka("ParentB", W - 186) }
-	local zablesk = Styl.ram(jeviste, "Flash", 0, 0, W, H, BILA, Styl.ROH)
+	local zablesk = Styl.ram(jeviste, "Flash", 0, 0, W, H, BILA) -- bez desky: ta by se nerozplynula (Styl.deska)
 	zablesk.BackgroundTransparency = 1
 	zablesk.ZIndex = 6
 

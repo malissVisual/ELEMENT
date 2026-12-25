@@ -242,9 +242,9 @@ local function postavitUdaje(panel: Frame)
 	local kolik = Styl.text(hod, "ThrowCount", PW - 60, 0, 60, 20, 16, nil, Enum.TextXAlignment.Right)
 	local hody: { Dilek } = {}
 	for i = 1, Druhy.HODU do
-		local ram = Styl.ram(hod, "Throw" .. i, (i - 1) * (DILEK + DILEK_MEZERA), 24, DILEK, DILEK_H, Styl.DRAHA, 6)
+		local ram = Styl.ram(hod, "Throw" .. i, (i - 1) * (DILEK + DILEK_MEZERA), 24, DILEK, DILEK_H, Styl.DRAHA, 0)
 		Styl.nastred(ram)
-		hody[i] = { ram = ram, vypln = Styl.ram(ram, "Fill", 0, 0, 0, DILEK_H, Styl.ZELENA, 6), stav = -1, pohyb = nil }
+		hody[i] = { ram = ram, vypln = Styl.ram(ram, "Fill", 0, 0, 0, DILEK_H, Styl.ZELENA), stav = -1, pohyb = nil }
 	end
 
 	local cena = Styl.ram(panel, "Cost", PX, 291, PW, 28)
@@ -274,20 +274,17 @@ local function postavit(): (Okna.Okno, Ovladani)
 	local zpetB = Styl.tlacitko(panel, "Back", 608, -16, 88, 40, Styl.MODRA, 19)
 	zpetB.napis.Text = TEXTY.zpet
 
-	local ramec = Styl.ram(panel, "Stage", LX, 40, JW, JH, Styl.VNITREK, 10)
-	ramec.ClipsDescendants = true
+	local ramec = Styl.ram(panel, "Stage", LX, 40, JW, JH, Styl.VNITREK)
+	Styl.vyrez(ramec)
 	local u = postavitUdaje(panel)
 	local radky, hody = u.radky, u.hody
 	local hodit = Styl.tlacitko(panel, "Throw", PX, 336, PW, 56, Styl.ZELENA, 26)
 	local cesta = KrmeniCesta.postavit(panel, LX, 312, JW)
 
 	-- Rada na jevisti a cedule povyseni
-	local rada = Styl.text(ramec, "Hint", (JW - 208) / 2, 12, 208, 28, 16)
-	rada.BackgroundTransparency = 0.06
-	rada.BackgroundColor3 = Styl.PANEL
+	local rada = Styl.ram(ramec, "Hint", (JW - 208) / 2, 12, 208, 28, Styl.PANEL, 8)
 	rada.ZIndex = 4
-	rada.Text = TEXTY.rada
-	Styl.zaoblit(rada, 8)
+	Styl.text(rada, "Text", 0, 0, 208, 26, 16).Text = TEXTY.rada
 	local cedule = Styl.ram(ramec, "LevelUp", JW / 2, 44, 220, 64, Styl.PANEL, 10)
 	cedule.AnchorPoint = Vector2.new(0.5, 0.5)
 	cedule.ZIndex = 6

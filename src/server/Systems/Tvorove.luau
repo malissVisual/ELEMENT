@@ -277,9 +277,12 @@ local function stitek(text: string, vyska: number, rodic: BasePart)
 	deska.BackgroundTransparency = 0.06
 	deska.BorderSizePixel = 0
 	deska.Parent = tabule
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0, 7)
-	roh.Parent = deska
+	local obrys = Instance.new("UIStroke") -- stejny jako desky oken (client/Styl.OKRAJ)
+	obrys.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	obrys.LineJoinMode = Enum.LineJoinMode.Miter
+	obrys.Color = Color3.fromHex("061A3A")
+	obrys.Thickness = 2
+	obrys.Parent = deska
 	local okraj = Instance.new("UIPadding")
 	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
 	okraj.Parent = deska

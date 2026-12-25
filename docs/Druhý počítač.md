@@ -2,7 +2,7 @@
 
 Zpět na [[Mozek]]
 
-Hra se přenáší přes soukromý repozitář `github.com/malissVisual/element-isles`. Celá se sestaví ze složky `src`, takže soubory `.rbxl` a složku `builds` přenášet netřeba.
+Hra se přenáší přes soukromý repozitář `github.com/malissVisual/ELEMENT`. Celá se sestaví ze složky `src`, takže soubory `.rbxl` a složku `builds` přenášet netřeba.
 
 ## Jednou na Macu
 
@@ -12,7 +12,7 @@ Hra se přenáší přes soukromý repozitář `github.com/malissVisual/element-
 4. Stáhni hru a připrav Rojo:
 
 ```
-git clone https://github.com/malissVisual/element-isles.git SIMULATOR
+git clone https://github.com/malissVisual/ELEMENT.git SIMULATOR
 cd SIMULATOR
 rokit install
 ```

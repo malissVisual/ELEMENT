@@ -10,12 +10,11 @@ local TweenService = game:GetService("TweenService")
 
 local Desky = require(script.Parent.Desky)
 local HudDesky = require(script.Parent.HudDesky)
-local Klavesy = require(script.Parent.Klavesy)
 local Pruzina = require(script.Parent.Pruzina)
 
 local HudLista = {}
 
-export type Polozka = { jmeno: string, text: string, klavesa: string? } -- klavesa = stitek zkratky (client/Klavesy)
+export type Polozka = { jmeno: string, text: string }
 export type Lista = {
 	ram: Frame,
 	ukazat: (videt: boolean) -> (),
@@ -72,9 +71,6 @@ local function postavitBunku(p: Desky.Platno, z: Polozka, klik: (jmeno: string) 
 	local strana = if velka then 128 else 98
 	local ikona = HudDesky.ikona(d.lic, vzhled.ikona, (w - strana) / 2, if velka then -PRECNIVA else -30, strana)
 	Desky.napis(p, d.lic, "Caption", 4, h - 42, w - 8, 38, if velka then 37 else 27).Text = string.upper(z.text)
-	if z.klavesa then
-		Klavesy.stitek(d.lic, z.klavesa, UDim2.fromScale(20 / w, 24 / h))
-	end
 	local zamek = Desky.ikona(d.lic, "Zamek", w - ZAMEK - 8, 6, ZAMEK)
 	zamek.ZIndex = 7
 	zamek.Visible = false

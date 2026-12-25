@@ -1,5 +1,5 @@
 --!strict
--- Vyzvy k akci ("E  Build", "C  Cut") ve stylu hry misto sedeho okenka Robloxu (zadani autora 24. 12.:
+-- Vyzvy k akci ("E  Build", "E  Cut") ve stylu hry misto sedeho okenka Robloxu (zadani autora 24. 12.:
 -- "predelat cele UI vcetne pop-up ikonek, aby melo vlastni styl"). Na pocitaci a ovladaci tmava karticka
 -- s klavesou, na telefonu tlacitko. Visi pod mistem, ke kteremu patri, takze nezakryva hrace ani pruh uderu nad nim
 -- (Controllers/Znacky).
@@ -54,9 +54,8 @@ local function ukazat(vyzva: ProximityPrompt, vstup: Enum.ProximityPromptInputTy
 		return
 	end
 	local dotyk = vstup == Enum.ProximityPromptInputType.Touch
-	local vedlejsi = vyzva.Name == "Trim"
 	local vyska = if dotyk then VYSKA_DOTYK else VYSKA
-	local posun = vyzva.UIOffset.Y + (if vedlejsi then vyska + 8 else 0) -- vyzva na druhe klavese (sekani porostu) visi o radek niz
+	local posun = vyzva.UIOffset.Y
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "ActionPrompt"
@@ -117,9 +116,9 @@ local function ukazat(vyzva: ProximityPrompt, vstup: Enum.ProximityPromptInputTy
 	local function rozlozit()
 		akce.Text = vyzva.ActionText
 		local a = if akce.TextBounds.X > 0 then akce.TextBounds.X else #akce.Text * 9
-		-- Co hrac dela, je velke, u ceho stoji, je jen vedle; stejne slovo se neopakuje. Dlouhe jmeno
-		-- (mazlicek jineho hrace) se zkrati, aby nepreteklo pres okraj.
-		local popis = if vedlejsi or vyzva.ObjectText == vyzva.ActionText then "" else vyzva.ObjectText
+		-- Jen co hrac dela ("Dig"), bez jmena veci (autor 25. 12.). Vedle stoji jen cena nebo pocet, bez nich by hrac
+		-- nevedel, co ho stisk stoji. Prekazky (Work) maji v popisu jen svuj level. Dlouhy popis se zkrati.
+		local popis = if vyzva.Name == "Work" or vyzva.Name == "PetPrompt" or not string.find(vyzva.ObjectText, "%d") then "" else vyzva.ObjectText
 		local vejde = math.max(0, (SIRKA - 8 - textX - a - 8 - OKRAJ) // 9)
 		if (utf8.len(popis) or #popis) > vejde then
 			local konec = utf8.offset(popis, math.max(1, vejde))

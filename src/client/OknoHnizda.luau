@@ -70,8 +70,8 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	local penize = Styl.cip(panel, "Wallet", 574, -16, 122, 40, Styl.VNITREK, "Zlato", 19)
 	local mena = (penize.Parent :: Frame):FindFirstChild("Art") :: Frame
 
-	local obloha = Styl.ram(panel, "TowerTop", VLEVO, 36, W, H, nil, 10)
-	obloha.ClipsDescendants = true
+	local obloha = Styl.ram(panel, "TowerTop", VLEVO, 36, W, H, nil)
+	Styl.vyrez(obloha)
 	Zivly.jeviste(obloha, "Vzduch", 10)
 	-- Jeviste je ctyrikrat sirsi nez vysoke: s beznym zornym uhlem by se krajni hnizda a vejce naklanela a natahovala.
 	-- Proto kamera stoji daleko a uhel ma uzky. Kazde hnizdo je presne nad svou kartou, nahore je misto na poskok.

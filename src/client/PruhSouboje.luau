@@ -106,17 +106,16 @@ end
 local jmenoUtoku = KartaUtoku.jmeno
 
 -- Mazlicek pred obrazkem sveho zivlu. Portret ma kolem sebe volny okraj, proto je vetsi nez ramecek a ten ho orizne.
--- lavicka = ceka pod pruhem nad svetem: tmavy okraj a po padu krizek (kdo bojuje, ma misto nej zivoty na nule)
+-- lavicka = ceka pod pruhem nad svetem: po padu ma krizek (kdo bojuje, ma misto nej zivoty na nule)
 local function novyPortret(rodic: Instance, jmeno: string, x: number, y: number, strana: number, lavicka: boolean?): Portret
-	local f = Styl.ram(rodic, jmeno, x, y, strana, strana, Styl.KARTA, 8)
-	f.ClipsDescendants = true
+	local f = Styl.ram(rodic, jmeno, x, y, strana, strana, Styl.KARTA)
+	Styl.vyrez(f)
 	local portret = Obrazky.misto(f, UDim2.fromOffset(strana / 2, strana / 2), math.floor(strana * 1.3))
-	local padl = Styl.ram(f, "Down", 0, 0, strana, strana, Styl.INK, 8)
+	local padl = Styl.ram(f, "Down", 0, 0, strana, strana, Styl.INK)
 	padl.BackgroundTransparency = 0.35
 	padl.ZIndex = 5
 	padl.Visible = false
 	if lavicka then
-		Styl.obtah(f, Styl.PANEL, 2)
 		Obrazky.nastav(Obrazky.misto(padl, UDim2.fromOffset(strana / 2, strana / 2), math.floor(strana * 0.55)), "Krizek", Styl.CHYBI)
 	end
 	return { f = f, portret = portret, padl = padl }
@@ -190,7 +189,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		local ram = Styl.ram(lista, jmenoRamu, x, 0, BOK, NAHORE)
 		local kraj = if zprava then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left
 		local tvar = novyPortret(ram, "Face", if zprava then BOK - 52 else 8, 8, 44)
-		local blik = Styl.ram(tvar.f, "Flash", 0, 0, 44, 44, Styl.CERVENA, 8)
+		local blik = Styl.ram(tvar.f, "Flash", 0, 0, 44, 44, Styl.CERVENA) -- bez desky: ta by se nerozplynula
 		blik.BackgroundTransparency = 1
 		blik.ZIndex = 4
 
@@ -207,9 +206,9 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 		local zivel1, zivel2 = Styl.znak(info, "Ohen", 20, misto(4)), Styl.znak(info, "Ohen", 20, misto(3))
 
 		-- Souperuv pruh ubyva zrcadlove, oba tedy miri ke stredu
-		local pozadi = Styl.ram(ram, "Bar", od, 32, W, 20, Styl.DRAHA, 6)
+		local pozadi = Styl.ram(ram, "Bar", od, 32, W, 20, Styl.DRAHA, 0)
 		local function vypln(jmeno_: string, barva: Color3): Frame
-			local f = Styl.ram(pozadi, jmeno_, 0, 0, 0, 0, barva, 6)
+			local f = Styl.ram(pozadi, jmeno_, 0, 0, 0, 0, barva)
 			f.AnchorPoint = Vector2.new(if zprava then 1 else 0, 0)
 			f.Position = UDim2.fromScale(if zprava then 1 else 0, 0)
 			f.Size = UDim2.fromScale(1, 1)

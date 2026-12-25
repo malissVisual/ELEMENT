@@ -51,8 +51,8 @@ function Novinky.start()
 	posuv.Parent = okno.panel
 
 	-- Vpravo ukazka 440 x 284 a popis
-	local scena = Styl.ram(okno.panel, "Stage", 312, 40, 440, 284, Styl.VNITREK, 10)
-	scena.ClipsDescendants = true
+	local scena = Styl.ram(okno.panel, "Stage", 312, 40, 440, 284, Styl.VNITREK)
+	Styl.vyrez(scena)
 	local popis = Styl.text(okno.panel, "Text", 312, 336, 440, 56, 19, Styl.TEXT, Enum.TextXAlignment.Left)
 	popis.TextWrapped = true
 	popis.TextYAlignment = Enum.TextYAlignment.Top

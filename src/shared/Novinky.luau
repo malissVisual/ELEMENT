@@ -14,6 +14,8 @@ local Novinky: { Vydani } = {
 			{ ikona = "Build", nazev = "Buttons you can press", popis = "Big, bright 3D buttons in every window. They sink, bounce back and click." },
 			{ ikona = "Hvezda", nazev = "64 new icons", popis = "Eggs, food, tools and elements now match your pets." },
 			{ ikona = "Souboj", nazev = "Pick your team fast", popis = "See your pets face the enemy, spot who is strong and jump right into the fight." },
+			{ ikona = "Farma", nazev = "Farm in one tap", popis = "Plant and Upgrade work right away again, and the Farm window is smaller and easier to read." },
+			{ ikona = "Hvezda", nazev = "Less clutter", popis = "One look for every window, no land signs and short prompts. Walk up, press E and go!" },
 		},
 	},
 	{
@@ -81,7 +83,7 @@ local Novinky: { Vydani } = {
 		den = "Dec 24",
 		zmeny = {
 			{ ikona = "Build", nazev = "Rebuild the ruins", popis = "Clear a ruin, then hammer it back together piece by piece until it levels up!" },
-			{ ikona = "Zeme", nazev = "Wild growth", popis = "Your plots start overgrown. Press C to cut the bushes, some of them hide gold." },
+			{ ikona = "Zeme", nazev = "Wild growth", popis = "Your plots start overgrown. Press E to cut the bushes, some of them hide gold." },
 			{ ikona = "Stit", nazev = "Castle walls", popis = "A crumbling wall guards your tower. The painted line marks the safe yard." },
 			{ ikona = "Hvezda", nazev = "Pets grow up in style", popis = "Your buddy gets its own scene when it reaches a new age." },
 			{ ikona = "Kniha", nazev = "A brand new look", popis = "Windows, pop-ups and buttons are all made of bricks now. Buildings snap together too!" },

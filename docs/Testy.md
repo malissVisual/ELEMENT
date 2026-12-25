@@ -139,6 +139,8 @@ Od 0.31.0, zadání autora z 20. 12. Hrad stojí na kraji ostrova u člunu (`Con
 1. **Příchod:** hráč se objeví u člunu, 53 studů od středu ostrova, čelem k bráně hradu. Před ním stojí dva stojany s vejci, za nimi průjezd. Vezmi vejce a projdi bránou, vejce se přesune do hnízda. Za hradem pokračuje cesta středem ostrova až k mostu.
 2. **Startovní parcela:** parcela 1 leží vpravo od hradu a za ním, patří hráči od začátku a leží na ní šest překážek: čtyři hned vedle hradu a dvě u břehu. Trávník za hradem je volný. V Build jde bez úklidu hned postavit první habitat (kolem X 13 až 31, Z −19 až −13) i záhon vedle něj. Přes překážku stavět nejde a řádek pod náhledem to řekne (`Junk is in the way…`).
 3. **Parcely na prodej:** ostatních sedm parcel ohraničuje provaz na kolících, v rozích stojí vyšší kůl s červeným praporkem. Provaz chůzi nebrání. Na překážkách v nekoupené parcele není výzva.
+*(Od 25. 12. parcely cedule nemají. Kde se níž píše o ceduli parcely, je na stejném místě jen výzva **Buy land** s cenou, zamčené parcely nemají nic.)*
+
 4. **Cedule:** jen další parcela v pořadí má u cesty ceduli `Land for sale · <cena> gold` a výzvu **Buy land**. Ostatní mají menší nápis `Locked plot · <cena> gold`, čitelný jen zblízka, a výzvu nemají.
 5. **Koupě:** dojdi k ceduli, podrž E (na dotyku tlačítko výzvy). Zlato klesne o cenu, provaz a cedule zmizí, na překážkách se objeví výzvy a cedule s výzvou se přesune na další parcelu. Pořadí: 2 vlevo od hradu, pak 3 a 4, 5 a 6, 7 a 8, vždy nejdřív vpravo.
 6. **Málo zlata:** se zlatem pod cenou podrž E u cedule. Zlato ani parcela se nezmění. Zpráva `Zona` s číslem parcely mimo pořadí nebo cizí parcely také nic nezmění.
@@ -1252,6 +1254,7 @@ Nahrazuje vzhled z T76, chování oken platí dál. Pravidla jsou v [[Náš styl
 4. [x] **Battle:** výběr týmu, celý souboj, výhra a zlato.
 5. [x] **Dojo:** naučit útok, film tréninku, nový útok je v řadě a jde vylepšit.
 6. [x] **Shop, Nests, Farm, Passes, Captain's Board, What's New, přístav.**
+   - Od 25. 12. odpoledne platí i: **Farm** jde ovládat hned prvním klepnutím (Plant, Harvest, Upgrade, záložky). Keře se sekají klávesou E a výzva nezmizí, když se u parťáka objeví Pet. Na tlačítkách nejsou klávesy. Parcely nemají cedule, u další parcely je jen `E Buy land` s cenou.
 7. [x] **Simulovaný iPhone 14:** hlavní obrazovka a dvanáct oken, nic nepřetéká a tlačítka jdou trefit.
 8. [ ] **Skutečný telefon.**
 9. [ ] **Zvuk:** cvaknutí tlačítek poslechem, nesmí otravovat.

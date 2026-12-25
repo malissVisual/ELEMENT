@@ -159,9 +159,7 @@ local function novaKarta(kdo: Player, r: Rybar, kde: BasePart): BillboardGui?
 	deska.Size = UDim2.fromScale(1, 1)
 	deska.BorderSizePixel = 0
 	Styl.podlozka(deska)
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0.12, 0)
-	roh.Parent = deska
+	Styl.hrany(deska, 0.04)
 	deska.Parent = g
 	popisek(deska, 0.08, 0.22, if navic then Styl.BILA else Styl.TLUMENA, navic or T.chytil(kdo.DisplayName))
 	popisek(deska, 0.31, 0.36, if ryba.id == "bota" then Styl.BILA else stupen.barva:Lerp(Styl.BILA, 0.2), ryba.jmeno)

@@ -15,7 +15,6 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Desky = require(script.Parent.Desky)
 local HudDesky = require(script.Parent.HudDesky)
 local HudLista = require(script.Parent.HudLista)
-local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
 local Odemceni = require(script.Parent.Odemceni)
 local Pruzina = require(script.Parent.Pruzina)
@@ -103,13 +102,12 @@ function HudRada.postavit(gui: ScreenGui, rodic: Frame, citace: () -> Citace): K
 	hlava.t.ZIndex = 2 -- radky seznamu vyjizdeji zpod karty
 	local vlevo = Enum.TextXAlignment.Left
 	local ikona = HudDesky.ikona(hlava.lic, "Ukol", -12, 0, 96)
-	local nadpis = Desky.napis(p, hlava.lic, "Title", TEXT_X, 4, TEXT_W, 36, 27, vlevo)
+	local nadpis = Desky.napis(p, hlava.lic, "Title", TEXT_X, 4, TEXT_W - 46, 36, 27, vlevo) -- vpravo stoji odznak
 	local detail = Desky.drobny(p, hlava.lic, "Detail", TEXT_X + 1, 40, TEXT_W - 4, 56, 19, vlevo, 2)
 	local zlab = Desky.ram(hlava.lic, "Track", TEXT_X, 92, 210, 7, HudDesky.OBRYS)
 	zlab.ZIndex = 6
 	local pruh = Desky.ram(zlab, "Fill", 0, 0, 0, 7, Desky.ZLATA)
 	local odznak = HudDesky.odznak(p, hlava.lic, "Dot", W + 8, -20)
-	Klavesy.stitek(hlava.lic, "Q", UDim2.fromScale(18 / W, 86 / H))
 
 	local sledovany: string? = nil
 	local ukazana, celyText, citac, obrazekTed = "", "", "", "" -- sledovany ukol, "" = zadny

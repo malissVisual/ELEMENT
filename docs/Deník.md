@@ -2100,3 +2100,12 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Důkaz:** `289 souboru, 0 nalezu`, build `LocalTest-114524`. Výpočet přes 40 podob, 14 póz, chůzi a běh: nejhlouběji 0,33 dílku, jen otevřený zobák při jídle.
 - **Neověřeno:** jak pózy vypadají, autor právě hrál a okno Studia bylo jeho.
 - **První další krok:** [[Testy#T77 Pevná tlačítka a hranatí mazlíčci (0.47.0)|T77]] krok 11 pohledem.
+
+### Jednotný obrys, funkční Farm a méně popisků · 25. 12. ~12:30 (Claude, Play na PC, 1 hráč)
+- **Přání autora:** všude stejný obrys, budovy ne jako LEGO, vejce v Shopu nesmí splývat, sekání mimo C, žádné klávesy na tlačítkách, u kopání jen „Dig“, parcely bez cedulí, menší okno Farm, ve kterém jde klikat, a celý projekt na GitHubu.
+- **Výsledek:** jeden obrys, seříznutý roh a křížek X ve všech oknech, panelech i štítcích. Obrázky budov a výběhů jsou vykreslené znovu s hranatými výstupky. Okno Farm je menší a klepnutí platí hned.
+- **Příčina chyby ve Farm:** kód porovnával popisek tlačítka s jeho textem, který se ale sám přepisuje na velká písmena. Každé překreslení proto znovu spustilo ochranu proti dvojkliku.
+- **Při kontrole nalezené a opravené:** sekání mizelo, když přišel parťák s výzvou Pet. Bílé jeviště v Breed, rudé portréty v souboji a text schovaný pod vlastní deskou (rada v krmení, čísla fází, hláška v úkolech, „+N“ u zlata).
+- **Důkaz:** `289 souboru, 0 nalezu`, build `LocalTest-122017`. V Play skutečnou myší zasazení, sklizeň a vylepšení farmy, klávesou E šest keřů, výhra v souboji. Okna prohlédnutá na snímcích.
+- **Neověřeno:** skutečný telefon, zvuk poslechem, ovladač, dva hráči.
+- **První další krok:** [[Testy#T77 Pevná tlačítka a hranatí mazlíčci (0.47.0)|T77]] kroky 8 až 11.

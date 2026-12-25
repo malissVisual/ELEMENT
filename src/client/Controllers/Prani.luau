@@ -464,7 +464,7 @@ function Prani.start()
 		end
 	end)
 	ProximityPromptService.PromptShown:Connect(function(p: ProximityPrompt)
-		if p ~= vyzva and p.Name ~= "Trim" then -- sekani porostu ma jinou klavesu a hlazeni neprekazi
+		if p ~= vyzva and p.Name ~= "Trim" then -- sekani porostu samo ustoupi
 			ciziVyzvy[p] = true
 		end
 	end)

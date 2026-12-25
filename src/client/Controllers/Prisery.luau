@@ -14,7 +14,6 @@ local Pravidla = require(ReplicatedStorage.Shared.Prisery)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Studs = require(ReplicatedStorage.Shared.Studs)
 local Texty = require(ReplicatedStorage.Shared.Texty)
-local Klavesy = require(script.Parent.Parent.Klavesy)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local Sceny = require(script.Parent.Parent.Sceny)
@@ -326,7 +325,6 @@ local function postavitPanel(): Panel
 	b.napis.Text = T.utok
 	b.t.AnchorPoint = Vector2.new(1, 1)
 	Styl.stin(b.t)
-	Klavesy.stitek(b.t, "F", UDim2.new(0, 18, 0.5, 0))
 	-- Srdce hned nad tlacitkem, delsi rada roste doleva
 	local rada = Styl.ram(gui, "Hearts", 0, 0, 0, 36, nil, Styl.ROH)
 	Styl.podlozka(rada)

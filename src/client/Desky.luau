@@ -349,14 +349,19 @@ function Desky.cuknout(d: Deska)
 	end
 end
 
--- Zapustena tmava plocha
+-- Zapustena tmava plocha, obrys ma stejny jako deska
 export type Jamka = { f: Frame, nastavit: (x: number, y: number, w: number, h: number, barva: Color3) -> () }
 
 function Desky.jamka(p: Platno, rodic: Instance, jmeno: string, x: number, y: number, w: number, h: number, barva: Color3, rez: number): Jamka
 	local f = Desky.ram(rodic, jmeno, x, y, w, h)
-	local stin, dno = vrstva(p, f, "Shade", 1), vrstva(p, f, "Color", 2)
+	local obrys, stin, dno = vrstva(p, f, "Outline", 0), vrstva(p, f, "Shade", 1), vrstva(p, f, "Color", 2)
+	obarvit(obrys, p.obrys)
+	table.insert(p.obrysy, function(c: Color3)
+		obarvit(obrys, c)
+	end)
 	local function nastavit(nx: number, ny: number, nw: number, nh: number, c: Color3)
 		Desky.dat(f, nx, ny, nw, nh)
+		polozit(obrys, -4, -4, nw + 8, nh + 8, rez + 4 * ZKRACENI)
 		polozit(stin, 0, 0, nw, nh, rez)
 		polozit(dno, 3, 3, nw - 3, nh - 3, rez)
 		obarvit(stin, c:Lerp(CERNA, 0.28))

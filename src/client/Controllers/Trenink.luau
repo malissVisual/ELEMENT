@@ -98,9 +98,9 @@ local function postavit()
 	Styl.text(prazdno, "Text", 40, 206, 664, 34, 22).Text = T.zadny
 
 	-- Jeviste s mazlickem
-	local jeviste = Styl.ram(hlavni, "Stage", LEVY, HORE, JW, JH, Styl.VNITREK, Styl.ROH)
-	jeviste.ClipsDescendants = true
-	local zar = Styl.ram(jeviste, "Glow", 0, 0, JW, JH, KRYSTAL, Styl.ROH)
+	local jeviste = Styl.ram(hlavni, "Stage", LEVY, HORE, JW, JH, Styl.VNITREK)
+	Styl.vyrez(jeviste)
+	local zar = Styl.ram(jeviste, "Glow", 0, 0, JW, JH, KRYSTAL)
 	zar.BackgroundTransparency = 1
 	local plocha = Styl.ram(jeviste, "Pet", 0, 0, JW, JH - 36)
 	plocha.ZIndex = 2

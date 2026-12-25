@@ -246,7 +246,7 @@ local function stitek(cil: string, popis: string, barva: Color3, radek: number)
 		Styl.citelny(napis, 18)
 		napis.Text = popis
 		napis.ZIndex = 5
-		Styl.zaoblit(napis, 8)
+		Styl.hrany(napis, 0.08) -- bez desky: ta by text prvku zakryla
 		local okraj = Instance.new("UIPadding")
 		okraj.PaddingLeft = UDim.new(0, 10 * m)
 		okraj.PaddingRight = UDim.new(0, 10 * m)
@@ -256,6 +256,11 @@ local function stitek(cil: string, popis: string, barva: Color3, radek: number)
 		TweenService:Create(napis, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = dolu }):Play()
 		local zmizet = TweenInfo.new(0.3, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.9)
 		TweenService:Create(napis, zmizet, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+		for _, vrstva in napis:GetDescendants() do
+			if vrstva:IsA("UIStroke") then
+				TweenService:Create(vrstva, zmizet, { Transparency = 1 }):Play()
+			end
+		end
 		task.delay(1.3, function()
 			napis:Destroy()
 		end)

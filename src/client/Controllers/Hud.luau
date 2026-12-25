@@ -427,10 +427,10 @@ local function postavitMenu(vrstva: ScreenGui, gui: Frame)
 	-- a Controllers/Mazlicci, ostatni client/OknoObchod, OknoBoj, OknoPassy, OknoHnizda a OknoKrizeni.
 	-- Okno Breed (Krizeni) dlazdici nema: otevira se u chovny a tlacitkem ve sbirce.
 	local zalozky: { HudLista.Polozka } = {
-		{ jmeno = "Build", text = Texty.STAVET, klavesa = "B" },
+		{ jmeno = "Build", text = Texty.STAVET },
 		{ jmeno = "Obchod", text = Texty.OBCHOD },
 		{ jmeno = "Farma", text = Texty.FARMA },
-		{ jmeno = "Sbirka", text = Texty.SBIRKA, klavesa = "P" },
+		{ jmeno = "Sbirka", text = Texty.SBIRKA },
 		{ jmeno = "Souboj", text = Texty.SOUBOJ },
 		{ jmeno = "Hrad", text = Texty.HRAD },
 		{ jmeno = "Passy", text = Texty.PASSY },

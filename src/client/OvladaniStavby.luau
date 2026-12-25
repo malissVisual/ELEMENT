@@ -5,7 +5,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
 local Pruzina = require(script.Parent.Pruzina)
 local Styl = require(script.Parent.Styl)
@@ -126,8 +125,8 @@ end
 export type Pruh = { f: Frame, plneni: Frame, napis: TextLabel }
 
 function OvladaniStavby.pruh(rodic: Instance, jmeno: string, x: number, y: number, w: number): Pruh
-	local f = Styl.ram(rodic, jmeno, x, y, w, 22, Styl.DRAHA, 6)
-	local plneni = Styl.ram(f, "Fill", 0, 0, 0, 22, Styl.VYLEPSENI, 6)
+	local f = Styl.ram(rodic, jmeno, x, y, w, 22, Styl.DRAHA, 0)
+	local plneni = Styl.ram(f, "Fill", 0, 0, 0, 22, Styl.VYLEPSENI)
 	local napis = Styl.text(f, "Label", 0, 0, w, 22, 15)
 	napis.ZIndex = 3
 	return { f = f, plneni = plneni, napis = napis }
@@ -188,10 +187,6 @@ function OvladaniStavby.postavit(rodic: Instance, akce: { zrusit: () -> (), otoc
 	local otocit = tlacitko("Rotate", Styl.MODRA, "Otocit")
 	local ano = tlacitko("Place", Styl.ZELENA)
 	ano.napis.Text = Texty.ZDE
-	-- Klavesy hlida Stavba.otevrit. Stitek stoji v rade za obrazkem nebo napisem, na telefonu z ni zmizi.
-	Klavesy.stitek(ne.obsah, "Q", UDim2.new()).LayoutOrder = 3
-	Klavesy.stitek(otocit.obsah, "R", UDim2.new()).LayoutOrder = 3
-	Klavesy.stitek(ano.obsah, "Enter", UDim2.new()).LayoutOrder = 3
 	local o: Ovladani = {
 		f = f, mera = mera, jmeno = jmeno, duvod = duvod, radek = radek,
 		ne = ne, otocit = otocit, ano = ano, lze = nil, misto = false, podoba = "",

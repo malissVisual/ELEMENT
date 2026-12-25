@@ -104,9 +104,9 @@ local function postavit()
 
 	-- Vpravo nahore: vybrany utok bezi na panakovi porad dokola
 	local vpravo = Styl.ram(hlavni, "Detail", PRAVY_X, HORE, PRAVY_W, DOLE - HORE)
-	local jeviste = Styl.ram(vpravo, "Stage", 0, 0, PRAVY_W, JEVISTE_H, Styl.VNITREK, Styl.ROH)
-	jeviste.ClipsDescendants = true
-	local ukazka = UkazkaUtoku.nova(Styl.ram(jeviste, "Demo", 0, 0, PRAVY_W, JEVISTE_H, nil, Styl.ROH)) -- kulate rohy si prevezme i 3D obraz
+	local jeviste = Styl.ram(vpravo, "Stage", 0, 0, PRAVY_W, JEVISTE_H, Styl.VNITREK)
+	Styl.vyrez(jeviste)
+	local ukazka = UkazkaUtoku.nova(Styl.ram(jeviste, "Demo", 0, 0, PRAVY_W, JEVISTE_H, nil)) -- kulate rohy si prevezme i 3D obraz
 	local stitek = Styl.ram(jeviste, "Pet", 70, JEVISTE_H - 36, PRAVY_W - 140, 28, Styl.DRAHA, 8)
 	stitek.BackgroundTransparency = 0.15
 	stitek.ZIndex = 4

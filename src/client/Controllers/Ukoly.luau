@@ -277,8 +277,8 @@ function Ukoly.start()
 	local radky: { Radek } = {}
 	for i = 1, 3 do
 		local karta = novaKarta(panel, "Task" .. i, 8, 40 + (i - 1) * 76, 468, 68)
-		local scena = Styl.ram(karta.t, "Stage", 6, 6, 142, 52, Styl.VNITREK, 10)
-		scena.ClipsDescendants = true
+		local scena = Styl.ram(karta.t, "Stage", 6, 6, 142, 52, Styl.VNITREK)
+		Styl.vyrez(scena)
 		local text = Styl.text(karta.t, "Name", 162, 8, 294, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left)
 		local zlab = Styl.ram(karta.t, "Track", 162, 45, 96, 8, Styl.DRAHA, 4)
 		local pocet = Styl.text(karta.t, "Count", 266, 39, 44, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
@@ -314,7 +314,8 @@ function Ukoly.start()
 
 	-- Bonusova truhla: 264 x 220
 	local bonus = novaKarta(panel, "Bonus", 488, 40, 264, 220)
-	local bednaRam = Styl.ram(bonus.t, "Chest", 6, 6, 252, 203, nil, 10)
+	local bednaRam = Styl.ram(bonus.t, "Chest", 6, 6, 252, 203)
+	Styl.vyrez(bednaRam)
 	Zivly.jeviste(bednaRam, "Voda", 10)
 	local bedna = truhla(bednaRam)
 	local bonusNadpis = Styl.text(bonus.t, "Title", 12, 8, 160, 28, 20, Styl.TEXT, Enum.TextXAlignment.Left)
@@ -348,10 +349,9 @@ function Ukoly.start()
 	end)
 
 	-- Hrac jeste nema mazlicka, nebo kratka zprava po vyzvednuti
-	local hlaska = Styl.text(panel, "Message", 150, 158, 460, 48, 20, Styl.TEXT)
-	hlaska.BackgroundColor3 = Styl.DRAHA
+	local hlaska = Styl.ram(panel, "Message", 150, 158, 460, 48, Styl.DRAHA, 10)
 	hlaska.ZIndex = 9
-	Styl.zaoblit(hlaska, 10)
+	local hlaskaText = Styl.text(hlaska, "Text", 8, 0, 444, 48, 20, Styl.TEXT)
 	local hlaskaDo = 0
 	-- Bez mazlicka je okno jinak prazdne: nad vetou stoji hnizdo s vejcem
 	local bezMazlicka = Obrazky.ikona(panel, "Hnizdo", UDim2.fromOffset(380, 112), 80)
@@ -419,8 +419,8 @@ function Ukoly.start()
 		dnyNadpis.Visible, bonus.t.Visible, hlavni.t.Visible = z ~= nil, z ~= nil, z ~= nil
 		if not z then
 			naRade.Visible, duvod.Visible = false, false
-			hlaska.Text = Text.zacatek
-			hlaska.BackgroundTransparency = 1
+			hlaskaText.Text = Text.zacatek
+			hlaska.BackgroundTransparency = 0.99 -- vrstvy desky zmizi, prvek uz pruhledny je (Styl.deska)
 			return
 		end
 		hlaska.BackgroundTransparency = 0
@@ -513,7 +513,7 @@ function Ukoly.start()
 
 	local function rict(text: string)
 		if okno.jeOtevrene() then
-			hlaska.Text = text
+			hlaskaText.Text = text
 			hlaskaDo = os.clock() + 2.5
 			Styl.poskocit(hlaska, 0.8)
 		else

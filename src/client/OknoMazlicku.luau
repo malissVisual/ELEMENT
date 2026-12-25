@@ -424,7 +424,8 @@ function OknoMazlicku.postavit(gui: ScreenGui, dilku: number, akce: Akce): Okno
 	okno.t.Active = true -- klepnuti do okna ho nezavre a nepropadne do sveta
 	local nadpis = Desky.deska(p, f, "Header", OKNO_X - 22, OKNO_Y - 36, 360, 86, B.tlacitko, 24, 10)
 	nadpis.t.Active = true
-	local titul = Desky.napis(p, nadpis.lic, "Title", 14, 2, 332, 86, 54)
+	Desky.ikona(nadpis.lic, "Sbirka", 16, 7, 70)
+	local titul = Desky.napis(p, nadpis.lic, "Title", 96, 2, 254, 86, 54, Enum.TextXAlignment.Left)
 	local krizek = Desky.deska(p, f, "Close", OKNO_X + OKNO_W - 62, OKNO_Y - 26, 84, 76, Desky.CERVENA, 18, 10)
 	Desky.napis(p, krizek.lic, "Cross", 0, 0, 84, 76, 42).Text = "X"
 	Desky.klik(p, krizek, akce.zavrit)

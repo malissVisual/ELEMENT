@@ -6,7 +6,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HudLista = require(script.Parent.HudLista)
-local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
 local Styl = require(script.Parent.Styl)
 
@@ -51,13 +50,9 @@ function RybarskyPanel.postavit(): Panel
 	local tl = Styl.tlacitko(drzak, "Pull", 0, Y, W, H, Styl.VYPNUTA, 26)
 	Styl.nastred(tl.t)
 	tl.obsah.ZIndex = 3
-	local plno = Styl.ram(tl.t, "Fill", 0, 0, 0, H, Styl.ZELENA, Styl.ROH)
+	local plno = Styl.ram(tl.t, "Fill", 12, H - 13, 0, 8, Styl.ZELENA)
 	plno.ZIndex = 2
 	plno.Visible = false
-	-- Klavesa je videt, jen kdyz se ma zmacknout: pri cekani by stisk rybu vyplasil
-	local klavesa = Styl.ram(tl.t, "KeyHint", W - 40, 0, 28, H)
-	klavesa.ZIndex = 4
-	Klavesy.stitek(klavesa, "E", UDim2.fromScale(0.5, 0.5))
 
 	local ulovek = Styl.ram(drzak, "Catch", 0, Y, W, H, Styl.PANEL, Styl.ROH)
 	ulovek.Visible = false
@@ -87,7 +82,6 @@ function RybarskyPanel.postavit(): Panel
 			tl.napis.Text = napis
 			tl.napis.TextColor3 = barvaNapisu or Styl.TEXT
 			tl.t.BackgroundColor3 = barva
-			klavesa.Visible = barva ~= Styl.VYPNUTA
 			rada.Visible = popis ~= ""
 			radaText.Text = popis
 		end,
@@ -100,7 +94,7 @@ function RybarskyPanel.postavit(): Panel
 			-- Tlacitko jen zpruhledni: kdyby zmizelo drive, nez ho hrac pusti, zustal by stisk viset
 			tl.t.BackgroundTransparency = 0.99 -- vrstvy desky zmizi, prvek uz pruhledny je (Styl.deska)
 			tl.napis.Text = ""
-			klavesa.Visible, rada.Visible = false, false
+			rada.Visible = false
 			ulovek.Visible = jidlo > 0 or zlato > 0 or slovy ~= ""
 			jidloZnak.Visible, jidloText.Visible = jidlo > 0, jidlo > 0
 			zlatoZnak.Visible, zlatoText.Visible = zlato > 0, zlato > 0
@@ -110,7 +104,7 @@ function RybarskyPanel.postavit(): Panel
 		end,
 		plnit = function(podil: number)
 			plno.Visible = podil > 0
-			plno.Size = UDim2.fromOffset(math.max(2 * Styl.ROH, W * math.clamp(podil, 0, 1)), H)
+			plno.Size = UDim2.fromOffset((W - 24) * math.clamp(podil, 0, 1), 8)
 		end,
 		poskocit = function()
 			Styl.poskocit(tl.t, 1.2)
@@ -146,9 +140,7 @@ function RybarskyPanel.znacka(dil: BasePart): BillboardGui
 	kruh.BackgroundColor3 = Styl.PANEL
 	kruh.BorderSizePixel = 0
 	kruh.Parent = g
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0.2, 0)
-	roh.Parent = kruh
+	Styl.hrany(kruh, 0.06)
 	Obrazky.ikona(kruh, "Ryba", UDim2.fromScale(0.5, 0.5), 10).Size = UDim2.fromScale(0.78, 0.78)
 	g.Parent = dil
 	return g

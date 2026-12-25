@@ -35,6 +35,7 @@ local Vajicko = require(ReplicatedStorage.Shared.Vajicko)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local RychleLihnuti = require(script.Parent.Parent.RychleLihnuti)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Styl = require(script.Parent.Parent.Styl)
 local Prochazka = require(script.Parent.Prochazka)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -291,9 +292,7 @@ local function postavitStitek(s: Scena, misto: Vector3): Part
 		ram.Size = UDim2.fromScale(0.5, vyska * 0.84)
 		ram.BackgroundColor3 = vzacnost.barva
 		ram.Parent = obsah
-		local roh = Instance.new("UICorner")
-		roh.CornerRadius = UDim.new(0.2, 0)
-		roh.Parent = ram
+		Styl.hrany(ram, 0.08)
 		local napis = radek("Rarity", vzacnost.jmeno, BILA, 0.12, 0.76)
 		napis.Parent = ram
 	end

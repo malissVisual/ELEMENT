@@ -5,14 +5,19 @@
 local ObrazkyOken = {}
 
 ObrazkyOken.DESKA = "rbxassetid://133203360122756" -- deska.png, napr. "rbxassetid://123"
-local VELKE_1 = "rbxassetid://75730826488969" -- stavby_velke_1.png (Fire, Water)
-local VELKE_2 = "rbxassetid://111802650566125" -- stavby_velke_2.png (Earth, Air)
-local VELKE_3 = "rbxassetid://133161366443886" -- stavby_velke_3.png (dojo, farma, arena, chovna)
-local MALE = "rbxassetid://126605608168249" -- stavby_male.png
+local VELKE_1 = "rbxassetid://136201782461196" -- stavby_velke_1.png (Fire, Water)
+local VELKE_2 = "rbxassetid://97240327308486" -- stavby_velke_2.png (Earth, Air)
+local VELKE_3 = "rbxassetid://115537596555581" -- stavby_velke_3.png (dojo, farma, arena, chovna)
+local MALE = "rbxassetid://92630771738416" -- stavby_male.png
 
 -- Deska je bila, ma seriznuty levy horni a pravy dolni roh (REZ px) a barvi se pres ImageColor3
 ObrazkyOken.REZ = 32
 ObrazkyOken.STRED = Rect.new(36, 36, 60, 60)
+-- Ramecek jeviste (Styl.vyrez): obrys se seriznutymi rohy a zvlast vypln tech dvou rohu. Zdroj art/ui-bloky/okna.
+ObrazkyOken.RAMEC = "rbxassetid://127114797073469"
+ObrazkyOken.ROHY = "rbxassetid://71908887167481"
+ObrazkyOken.RAMEC_SILA = 8 -- px obrysu v obrazku
+ObrazkyOken.RAMEC_STRED = Rect.new(60, 60, 68, 68)
 
 -- Vyrez z atlasu. od, vyska = ktera cast ctvercoveho snimku stavby to je (0 az 1), zbytek je prazdny.
 export type Vyrez = { id: string, kde: Vector2, velikost: Vector2, od: number, vyska: number }

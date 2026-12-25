@@ -502,18 +502,13 @@ local function stitekZivotu(misto: Vector3, jmeno: string, sirka: number): (Part
 	pozadi.BackgroundColor3 = TMAVA
 	pozadi.BorderSizePixel = 0
 	pozadi.Parent = stitek
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0.3, 0)
-	roh.Parent = pozadi
+	Styl.hrany(pozadi, 0.14)
 	local pruh = Instance.new("Frame")
 	pruh.Name = "Fill"
 	pruh.Size = UDim2.fromScale(1, 1)
 	pruh.BackgroundColor3 = Styl.ZELENA
 	pruh.BorderSizePixel = 0
 	pruh.Parent = pozadi
-	local roh2 = Instance.new("UICorner")
-	roh2.CornerRadius = UDim.new(0.3, 0)
-	roh2.Parent = pruh
 	local zivoty = Instance.new("TextLabel")
 	zivoty.Name = "Value"
 	zivoty.BackgroundTransparency = 1
@@ -568,9 +563,7 @@ local function ukazatStavy(s: Souboj, b: Bojovnik, stav: StavBojovnika?)
 		f.BackgroundTransparency = 0.06
 		f.Size = UDim2.fromScale(1, 1)
 		f.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		local roh = Instance.new("UICorner")
-		roh.CornerRadius = UDim.new(0.25, 0)
-		roh.Parent = f
+		Styl.hrany(f, 0.06)
 		local art = Instance.new("Frame")
 		art.BackgroundTransparency = 1
 		art.Position = UDim2.fromScale(0.12, 0.12)

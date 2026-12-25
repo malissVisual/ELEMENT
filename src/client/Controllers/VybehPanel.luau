@@ -225,7 +225,8 @@ local function postavit(): ScreenGui
 		local ram = Styl.ram(seznam, "Pet" .. poradi, 0, 0, RADEK_W, 60, Styl.KARTA, Styl.ROH)
 		local obtah = Styl.obtah(ram, Styl.OKRAJ, 2.5, true) -- rozsviti se jen pri radosti z krmeni
 		-- Zivy mazlicek pred obrazkem sveho zivlu, pres celou vysku radku
-		local portret = Styl.ram(ram, "Portrait", 0, 0, 50, 50, Styl.VNITREK, Styl.ROH)
+		local portret = Styl.ram(ram, "Portrait", 0, 0, 50, 50, Styl.VNITREK)
+		Styl.vyrez(portret)
 		local pohled, kamera = Scenka.pohled(portret, 24)
 		local jmeno = Styl.text(ram, "Name", 0, 0, 100, 22, 18, nil, Enum.TextXAlignment.Left)
 		local uroven = Styl.text(ram, "Level", 0, 0, 46, 22, 16, Styl.TLUMENA, Enum.TextXAlignment.Right)
@@ -239,8 +240,8 @@ local function postavit(): ScreenGui
 		bublina.ZIndex = 4
 		bublina.Visible = false
 		local bublinaZnak = Obrazky.misto(bublina, UDim2.fromScale(0.5, 0.5), 20)
-		local pruh = Styl.ram(ram, "Bar", 0, 0, 100, 18, Styl.DRAHA, 6)
-		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 18, Styl.ZELENA, 6)
+		local pruh = Styl.ram(ram, "Bar", 0, 0, 100, 18, Styl.DRAHA, 0)
+		local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 18, Styl.ZELENA)
 		vypln.Size = UDim2.fromScale(0, 1)
 		local cisla = Styl.text(pruh, "XP", 0, 0, 100, 18, 15)
 		cisla.Size = UDim2.fromScale(1, 1)

@@ -236,7 +236,8 @@ function OknoStavby.postavit(rodic: ScreenGui, akceStavby: Akce): Okno
 	local okno = Desky.deska(p, f, "Window", OKNO_X, OKNO_Y, OKNO_W, BEZNE.vyska, CERNA, 44, 14, 0.18, 5)
 	okno.t.Active = true -- klepnuti do okna ho nezavre a nepropadne do sveta
 	local nadpis = Desky.deska(p, f, "Header", OKNO_X - 22, OKNO_Y - 36, 300, 86, CERNA, 24, 10)
-	Desky.napis(p, nadpis.lic, "Title", 0, 2, 300, 86, 54).Text = string.upper(Texty.STAVET)
+	Desky.ikona(nadpis.lic, "Build", 16, 7, 70)
+	Desky.napis(p, nadpis.lic, "Title", 96, 2, 194, 86, 54, Enum.TextXAlignment.Left).Text = string.upper(Texty.STAVET)
 	local krizek = Desky.deska(p, f, "Close", OKNO_X + OKNO_W - 62, OKNO_Y - 26, 84, 76, Desky.CERVENA, 18, 10)
 	Desky.napis(p, krizek.lic, "Cross", 0, 0, 84, 76, 42).Text = "X"
 	Desky.klik(p, krizek, akce.zavrit)

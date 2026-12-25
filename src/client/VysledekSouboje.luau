@@ -127,8 +127,8 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 	local tip = Styl.ram(panel, "Tip", STRED_X, OKRAJ, STRED_W, OBSAH, Styl.KARTA, Styl.ROH)
 	Styl.nastred(tip)
 	local tipMera = mera(tip)
-	local tipDlazdice = Styl.ram(tip, "Icon", 16, 16, 72, 72, Styl.VNITREK, 8)
-	tipDlazdice.ClipsDescendants = true -- portret ma kolem mazlicka volny okraj, proto je vetsi nez dlazdice
+	local tipDlazdice = Styl.ram(tip, "Icon", 16, 16, 72, 72, Styl.VNITREK)
+	Styl.vyrez(tipDlazdice) -- portret ma kolem mazlicka volny okraj, proto je vetsi nez dlazdice
 	local tipObrazek = Obrazky.misto(tipDlazdice, UDim2.fromOffset(36, 36), 64)
 	local tipNadpis = Styl.text(tip, "Label", 100, 10, 116, 20, 16, Styl.TLUMENA, vlevo)
 	tipNadpis.Text = T.zkus
@@ -140,8 +140,8 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 
 	-- Vpravo: kdo prijde priste a jedine tlacitko
 	local dalsi = Styl.ram(panel, "Next", 656, OKRAJ, 192, 40)
-	local dalsiDlazdice = Styl.ram(dalsi, "Icon", 0, 0, 40, 40, Styl.KARTA, 8)
-	dalsiDlazdice.ClipsDescendants = true
+	local dalsiDlazdice = Styl.ram(dalsi, "Icon", 0, 0, 40, 40, Styl.KARTA)
+	Styl.vyrez(dalsiDlazdice)
 	local dalsiPortret = Obrazky.misto(dalsiDlazdice, UDim2.fromOffset(20, 20), 52)
 	local dalsiJmeno = Styl.text(dalsi, "Name", 48, 0, 144, 21, 17, nil, vlevo)
 	local dalsiPopis = Styl.text(dalsi, "Label", 48, 20, 144, 20, 16, Styl.TLUMENA, vlevo)

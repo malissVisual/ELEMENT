@@ -15,7 +15,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Pravidla = require(ReplicatedStorage.Shared.Pozdravy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
-local Klavesy = require(script.Parent.Parent.Klavesy)
 local KoloPozdravu = require(script.Parent.Parent.KoloPozdravu)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Odemceni = require(script.Parent.Parent.Odemceni)
@@ -128,9 +127,7 @@ local function novaBublina(postava: Model, p: Pravidla.Pozdrav, trva: number): B
 	kruh.BackgroundColor3 = Styl.PANEL
 	kruh.BorderSizePixel = 0
 	kruh.Parent = g
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0.2, 0)
-	roh.Parent = kruh
+	Styl.hrany(kruh, 0.06)
 	Obrazky.ikona(kruh, p.ikona, UDim2.fromScale(0.5, 0.5), 10).Size = UDim2.fromScale(0.74, 0.74)
 	g.Parent = vrstva
 	TweenService:Create(kruh, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(0.86, 0.86) }):Play()
@@ -446,7 +443,6 @@ function Pozdravy.start()
 	bunka.kyvat = function(t: number): number
 		return if vyzvaPlati() then 9 * math.sin(t * 12) else 0
 	end
-	Klavesy.stitek(bunka.b.t, "G", UDim2.fromOffset(11, 11))
 
 	-- Klavesa G a sipka nahoru na ovladaci (Input Action System). B na ovladaci zavira otevrene kolo.
 	local vstupy = Instance.new("InputContext")

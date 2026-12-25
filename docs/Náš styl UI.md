@@ -20,6 +20,17 @@ Zpět na [[Mozek]] · Zkouška: [[Testy#T77 Pevná tlačítka a hranatí mazlí�
 4. Obrázek (stavba, mazlíček, vejce) smí přečnívat přes okraj své desky. Nesmí zakrýt text ani tlačítko.
 5. Když je okno otevřené, svět ztmavne a hlavní obrazovka zmizí. Okno proto ukazuje vlastní zlato, jídlo nebo gemy, ale jen ty, které se v něm utrácejí.
 
+## Jeden obrys (25. 12., přání autora)
+
+- **Obrys je všude stejný:** tmavý, 2 body návrhu ve `Styl`, 4 jednotky plátna v `Desky`. Rohy jsou seříznuté, křížek je všude písmeno X na červené desce.
+- **3D scéna nebo portrét** dostane rám přes `Styl.vyrez`. **Štítek ve světě** přes `Styl.hrany`, má rovné rohy.
+- **Pruhy** jsou hranaté, dráha je `DRAHA` s obrysem.
+- **Co se rozplývá, nesmí mít desku** (`Styl.zaoblit`). Deska si průhlednost převezme a další zápis `BackgroundTransparency = 1` se k ní nedostane, takže zůstane vidět. Skrýt desku jde hodnotou `0.99`.
+- **Text nedávej přímo na prvek s deskou.** Deska by ho zakryla. Udělej rám s deskou a text dej dovnitř.
+- **Neporovnávej `label.Text` s popisem.** Tučné písmo se samo přepíše na velká písmena a rovnost nikdy nenastane. Kvůli tomu nešlo klikat ve Farmě.
+- **Klávesy se na tlačítkách neukazují.** Klávesa je jen u výzvy ve světě, vedle ní stojí samotná akce („Dig“). Druhý text smí být jen cena nebo počet.
+- **Budovy a výběhy na obrázcích mají hranaté výstupky** jako svět, ne kulaté kolíky (`tools/blender/stavby`).
+
 ## Barvy
 
 | Kde | Barva | Kdy |

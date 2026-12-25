@@ -509,11 +509,11 @@ function Krajina.neporadek(rodic: Instance, misto: CFrame, druh: number): Model
 	return model
 end
 
--- Cedule u zony, ktera je na prodej. Vraci kul, na ktery server povesi napis.
--- sirka = sirka desky (na moste je uzsi, at nezakryva, co na nem lezi).
-function Krajina.cedule(rodic: Instance, misto: CFrame, sirka: number?): Part
+-- Misto, kde se kupuje parcela nebo usek mostu: neviditelny bod pro vyzvu. Drevenou ceduli autor zrusil (25. 12.).
+function Krajina.kupniMisto(rodic: Instance, misto: CFrame): Part
 	local kul = dil(rodic, "SignPost", misto * CFrame.new(0, 2.5, 0), Vector3.new(0.8, 5, 0.8), drevo, Enum.Material.Plastic)
-	dil(rodic, "SignBoard", misto * CFrame.new(0, 4.6, -0.5), Vector3.new(sirka or 7, 2.6, 0.4), rgb(255, 201, 88), Enum.Material.Plastic).CanCollide = false
+	kul.Transparency = 1
+	kul.CanCollide, kul.CanTouch, kul.CanQuery, kul.CastShadow = false, false, false, false
 	return kul
 end
 

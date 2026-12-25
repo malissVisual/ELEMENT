@@ -85,8 +85,7 @@ function Lov.start()
 	Desky.napis(pruhPlatno, jit.lic, "Caption", 6, 0, 106, 56, 31).Text = string.upper(Text.join)
 	-- Krizek sedi v rohu desky, aby jeho plocha pro prst nelezla na Join
 	local zavrit = Desky.deska(pruhPlatno, pruhPlatno.f, "Close", 420, -14, 36, 34, Desky.CERVENA, 8, 5)
-	local krizek = Desky.ikona(zavrit.lic, "Krizek", 8, 7, 20)
-	krizek.ZIndex = 6
+	Desky.napis(pruhPlatno, zavrit.lic, "Cross", 0, 0, 36, 34, 22).Text = "X"
 
 	-- Kratka zprava pro cely server: kdo dobehl prvni
 	local zprava, zpravaPlatno, zpravaDeska, zpravaMera = karta(gui, "First", 360, 72)

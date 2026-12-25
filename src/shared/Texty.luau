@@ -33,24 +33,11 @@ local Texty = {
 	ZONA_UKLIZENA = "Plot cleared! Open Build to place pet homes.",
 	ZNACKA_UKLIDU = "🧹",
 	ZONA_NEJDRIV = "Buy the plot before it first.",
-	koupitZonu = function(cena: number, zlato: number): string
-		return if zlato >= cena then `Buy · {cena} gold` else `{cena} gold · need {cena - zlato} more`
-	end,
 	uklidZonu = function(zbyva: number): string
 		return `Clear {zbyva} more`
 	end,
-	zonaNaProdej = function(cena: number): string
-		return `Land for sale · {cena} gold\nWalk here and buy it`
-	end,
-	-- Parcela, na ktere stoji neobjevena ruina areny nebo chovny (N8): cedule na ni upozorni
-	zonaSRuinou = function(cena: number, naProdej: boolean): string
-		return if naProdej then `Land with old ruins · {cena} gold\nWalk here and buy it` else `Plot with old ruins · {cena} gold\nBuy the plot before it first`
-	end,
 	-- Parcely a naradi (zadani autora 20. 12.): koupe a uklid pres vyzvu u mista (klavesa E, na dotyku klepnuti)
 	KOUPIT_PARCELU = "Buy land",
-	zonaZamcena = function(cena: number): string
-		return `Locked plot · {cena} gold\nBuy the plot before it first`
-	end,
 	cenaParcely = function(cena: number): string
 		return `{cena} gold`
 	end,
@@ -76,13 +63,13 @@ local Texty = {
 	OSTROV_ODEMCEN = "New island unlocked!", -- pod jmenem ostrova na velkem napisu (Controllers/NovyOstrov)
 	-- Zamceny ostrov na mape v Build
 	radaMost = function(ostrov: string, stoji: number, celkem: number): string
-		return `Bridge {stoji}/{celkem}. Pay for it at the {ostrov} sign on Farmland's hill.`
+		return `Bridge {stoji}/{celkem}. Pay for it at the top of Farmland's hill.`
 	end,
 	radaMostFarmland = function(ostrov: string, zbyva: number): string
 		return `Buy all of Farmland to open {ostrov}. {zbyva} {if zbyva == 1 then "plot" else "plots"} to go.`
 	end,
 	radaMostHud = function(ostrov: string): string
-		return `Climb to the top of Farmland's hill and pay at the {ostrov} sign for the next part of the bridge!`
+		return `Climb to the top of Farmland's hill and pay for the next part of the bridge to {ostrov}!`
 	end,
 	PRACE = { krumpac = "Mine", sekera = "Chop", lopata = "Dig", kladivo = "Build", srp = "Cut" },
 	pomohl = function(jmeno: string, zlato: number): string
@@ -323,8 +310,8 @@ local Texty = {
 	-- uklid = po koupi bude jeste potreba parcelu uklidit, nez se stavba vejde
 	radaParcela = function(cena: number, uklid: boolean): string
 		return if uklid
-			then `Your land is full. Walk to a "Buy land" sign, buy the next parcel ({cena} gold) and clear it!`
-			else `Your land is full. Walk to a "Buy land" sign and buy the next parcel ({cena} gold)!`
+			then `Your land is full. Walk to the next plot, buy it ({cena} gold) and clear it!`
+			else `Your land is full. Walk to the next plot and buy it ({cena} gold)!`
 	end,
 	STAVBA_PLNO = "Clear junk or buy land to make room.",
 	CIL_MOST = "the first bridge part",
@@ -1053,7 +1040,7 @@ function Texty.milnikMost(ostrov: string): string
 end
 Texty.MILNIK_HOTOVO = "All islands unlocked"
 function Texty.radaMostTady(ostrov: string): string
-	return `You are at the bridge signs! Step up to the {ostrov} sign and pay: the next part builds itself.`
+	return `You are at the bridge! Step up to the {ostrov} side and pay: the next part builds itself.`
 end
 
 -- Dungeony (docs/Dungeony): okno Battle a panel po vyhre. Duvody (most, klice, staviSe) stoji na tlacitku Fight.
@@ -1631,7 +1618,7 @@ Texty.RADY = {
 		return `Clear the glowing junk\nRoom for {co}.\nuklid`
 	end,
 	parcela = function(cena: number): string
-		return `Buy more land\nFind a land sign. {cena} gold\nparcel`
+		return `Buy more land\nWalk to the next plot. {cena} gold\nparcel`
 	end,
 	ruinaParcela = function(cena: number, hned: boolean): string
 		return `Buy the next plot\n{if hned then "Ruins stand there!" else "Ruins lie ahead."} {cena} gold\nparcel`
@@ -1645,10 +1632,10 @@ Texty.RADY = {
 	arena = "Place your Arena\nOpen Build. It is free!\nbudov",
 	chovna = "Place your Breeding Den\nOpen Build. It is free!\nbudov",
 	most = function(ostrov: string): string
-		return `Build the bridge\nPay at the {ostrov} sign.\nuseku`
+		return `Build the bridge\nPay for the next part to {ostrov}.\nuseku`
 	end,
 	mostTady = function(ostrov: string): string
-		return `Pay at the {ostrov} sign\nThe next part builds itself.\nuseku`
+		return `Pay for the bridge to {ostrov}\nThe next part builds itself.\nuseku`
 	end,
 	prejdiMost = function(ostrov: string): string
 		return `Visit {ostrov}\nCross your new bridge!\n`

@@ -9,6 +9,8 @@ local Studs = require(Shared.Studs)
 local Vajicko = require(Shared.Vajicko)
 local IkonyAtlas = require(script.Parent.IkonyAtlas)
 
+local OBRYS = Color3.fromHex("061A3A") -- Styl.OKRAJ (Styl tenhle soubor sam nacita)
+
 local Obrazky = {}
 function Obrazky.misto(rodic: GuiObject, pozice: UDim2, velikost: number): Frame
 	local f = Instance.new("Frame")
@@ -104,6 +106,42 @@ end
 -- Kamera je u -Z, kde maji tvorove oblicej. Do ctverce se musi vejit
 -- vsech osm rohu obalky, vcetne ocasu a vysokych usi.
 -- faze (jen u mazlicka): 1 mlade, 2 junior, 3 dospely, 4 Max. Bez udani junior.
+-- Tmavy obrys kolem modelu v ViewportFrame jako u ikon: za modelem stoji jeho o kousek vetsi tmava kopie. Kopie je
+-- zvetsena od kamery (oko), takze presne lezi za nim. Model se pak smi jen malo naklanet.
+function Obrazky.obrys(model: Model, oko: Vector3, sila: number)
+	local dily: { BasePart } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.9 then
+			table.insert(dily, d)
+		end
+	end
+	local stred, rozmery = model:GetBoundingBox()
+	local dalka = (stred.Position - oko).Magnitude
+	local k = (dalka + rozmery.Magnitude) / dalka
+	local tma = Instance.new("Model")
+	tma.Name = "Outline"
+	for _, d in dily do
+		local c = d:Clone()
+		for _, dite in c:GetChildren() do
+			if not dite:IsA("DataModelMesh") then
+				dite:Destroy()
+			end
+		end
+		if c:IsA("MeshPart") then
+			c.TextureID = ""
+		end
+		c.Anchored = true
+		c.Material = Enum.Material.SmoothPlastic
+		c.TopSurface, c.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		c.Color = OBRYS
+		c.Transparency = 0
+		c.Size = (d.Size + Vector3.one * 2 * sila) * k
+		c.CFrame = CFrame.new(oko + (d.Position - oko) * k) * d.CFrame.Rotation
+		c.Parent = tma
+	end
+	tma.Parent = model
+end
+
 function Obrazky.portret(f: Frame, id: string, vejce: boolean, faze: number?)
 	local klic = if vejce then "egg_" .. id elseif faze and faze ~= StudsPets.JUNIOR then id .. "_" .. faze else id
 	if f:GetAttribute("Icon") == klic then return end
@@ -149,9 +187,11 @@ function Obrazky.portret(f: Frame, id: string, vejce: boolean, faze: number?)
 			end
 		end
 	end
+	vzdalenost *= 1.05 -- misto na obrys
 	kamera.CFrame = CFrame.lookAt(stred.Position + smer * vzdalenost, stred.Position)
 	kamera.Parent = pohled
 	pohled.CurrentCamera = kamera
+	Obrazky.obrys(model, kamera.CFrame.Position, vzdalenost * 0.006)
 	model.Parent = pohled
 	pohled.Parent = f
 end

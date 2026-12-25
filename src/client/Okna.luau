@@ -279,7 +279,7 @@ function Okna.vlastni(jmeno: string, nazevGui: string, platno: (gui: ScreenGui) 
 end
 
 -- Postavi prazdne okno: panel s nadpisem a krizkem. klic = obrazek nadpisu (Obrazky.vzory).
--- sirka v bodech navrhu 760 az 960 (sirsi okno je na telefonu mensi, proto jen kdyz ji obsah vyuzije).
+-- sirka v bodech navrhu 640 az 960 (sirsi okno je na telefonu mensi, proto jen kdyz ji obsah vyuzije).
 function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string, sirkaTitulu: number, sirka: number?): Okno
 	local w = sirka or SIRKA
 	local gui = Instance.new("ScreenGui")
@@ -314,6 +314,9 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 		local d: Dotyk = { t = t, plocha = plocha, smer = smer or 0 }
 		table.insert(z.dotyky, d)
 		velikostDotyku(d, math.max(mera.Scale, 0.3))
+		t:GetPropertyChangedSignal("Size"):Connect(function()
+			velikostDotyku(d, math.max(mera.Scale, 0.3))
+		end)
 		-- Stisknute tlacitko se hned zamackne o 3 body a po pusteni vyskoci s prekmitem
 		local dole, posunuto = false, 0
 		local tlak = Pruzina.nova(0, function(y: number)

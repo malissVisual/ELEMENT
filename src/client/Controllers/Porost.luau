@@ -6,9 +6,8 @@
 -- S nicim nekoliduji a mys ani paprsek je nevidi. Co jeste roste, cte z atributu nosice v obsahu ostrova.
 -- Cely ostrov vyroste po davkach (client/Davky), at se obraz pri prichodu nezasekne.
 --
--- Vyzva Cut visi na nejblizsim trsu koupene parcely. Ma vlastni klavesu C: E patri prekazkam, dverim a farmam,
--- ktere stoji hned vedle, a Roblox z vyzev na stejne klavese ukaze jen jednu. Kdo kope prekazku, poseka
--- trsy v dosahu zaroven s ni, takze klavesu C nikdy nepotrebuje.
+-- Vyzva Cut visi na nejblizsim trsu koupene parcely, na klavese E jako vsechno ostatni (autor 25. 12.). Jakmile je
+-- v dosahu jina vyzva (prekazka, dvere, farma), ustoupi ji. Kdo kope prekazku, poseka trsy v dosahu zaroven s ni.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -267,14 +266,33 @@ function Porost.start()
 	local vyzva = Instance.new("ProximityPrompt")
 	vyzva.Name = "Trim"
 	vyzva.ActionText = Texty.PRACE.srp
-	vyzva.ObjectText = Texty.POROST
-	vyzva.KeyboardKeyCode = Enum.KeyCode.C
-	vyzva.GamepadKeyCode = Enum.KeyCode.DPadRight
+	vyzva.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow -- jinak by pri stejne klavese zakryla vyzvu vedle
 	vyzva.HoldDuration = 0
 	vyzva.MaxActivationDistance = Pravidla.DOSAH + 6 -- dosah hlida vybrat
 	vyzva.RequiresLineOfSight = false
 	vyzva.Enabled = false
 	vyzva.Parent = kotva
+
+	local jine: { [ProximityPrompt]: boolean } = {}
+	ProximityPromptService.PromptShown:Connect(function(p: ProximityPrompt)
+		-- Hlazeni mazlicka je na jine klavese, tomu ustupovat nemusi
+		if p ~= vyzva and p.KeyboardKeyCode == vyzva.KeyboardKeyCode then
+			jine[p] = true
+			vyzva.Enabled = false
+		end
+	end)
+	ProximityPromptService.PromptHidden:Connect(function(p: ProximityPrompt)
+		jine[p] = nil
+	end)
+	local function ustoupit(): boolean
+		for p in jine do
+			if p.Enabled and p:IsDescendantOf(game) then
+				return true
+			end
+			jine[p] = nil -- zanikla nebo zhasla bez PromptHidden
+		end
+		return false
+	end
 
 	local posledni = 0
 	local function seknout(priPraci: boolean): boolean
@@ -293,9 +311,10 @@ function Porost.start()
 			Naradi.svihnout(postava, "srp", kus.misto)
 		end
 	end)
-	-- Uder do prekazky nebo hromady poseka i trsy kolem hrace
+	-- Uder do prekazky nebo hromady poseka i trsy kolem hrace. Stejne tak E u budovy: k trsum tesne u ni
+	-- by se jinak hrac nedostal, protoze klavesu ma jeji vyzva (z 80 trsu asi 5).
 	ProximityPromptService.PromptTriggered:Connect(function(jina: ProximityPrompt)
-		if jina.Name == "Work" then
+		if jina ~= vyzva and jina.KeyboardKeyCode == vyzva.KeyboardKeyCode then
 			seknout(true)
 		end
 	end)
@@ -335,7 +354,7 @@ function Porost.start()
 		if cil then
 			kotva.Position = cil.misto + Vector3.new(0, 1.5, 0)
 		end
-		vyzva.Enabled = cil ~= nil
+		vyzva.Enabled = cil ~= nil and not ustoupit()
 		task.wait(PREHLED)
 	end
 end

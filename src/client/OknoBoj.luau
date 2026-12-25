@@ -191,7 +191,8 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	-- Okno, nadpis, krizek
 	Desky.deska(p, f, "Window", OKNO_X, OKNO_Y, OKNO_W, OKNO_H, BARVY.okno, 44, 14, 0.18, 5).t.Active = true -- klepnuti do okna ho nezavre
 	local nadpis = Desky.deska(p, f, "Header", OKNO_X - 22, OKNO_Y - 36, 330, 86, BARVY.tlacitko, 24, 10)
-	Desky.napis(p, nadpis.lic, "Title", 0, 2, 330, 86, 54).Text = string.upper(Texty.SOUBOJ)
+	Desky.ikona(nadpis.lic, "Souboj", 16, 7, 70)
+	Desky.napis(p, nadpis.lic, "Title", 96, 2, 224, 86, 54, Enum.TextXAlignment.Left).Text = string.upper(Texty.SOUBOJ)
 	local krizek = Desky.deska(p, f, "Close", OKNO_X + OKNO_W - 62, OKNO_Y - 26, 84, 76, Desky.CERVENA, 18, 10)
 	Desky.napis(p, krizek.lic, "Cross", 0, 0, 84, 76, 42).Text = "X"
 	klik(krizek, okno.zavrit)

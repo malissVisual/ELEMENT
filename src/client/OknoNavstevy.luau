@@ -208,13 +208,13 @@ function OknoNavstevy.postavit()
 		t.Size = UDim2.fromOffset(SEZNAM_W - 16, RADEK_H)
 		t.Parent = posuv
 		Styl.zaoblit(t, 10)
-		local misto = Styl.ram(t, "Face", 8, 8, 44, 44, Styl.VNITREK, 8)
+		local misto = Styl.ram(t, "Face", 8, 8, 44, 44, Styl.VNITREK)
+		Styl.vyrez(misto)
 		local tvar = Instance.new("ImageLabel")
 		tvar.Name = "Photo"
 		tvar.BackgroundTransparency = 1
 		tvar.Size = UDim2.fromScale(1, 1)
 		tvar.Parent = misto
-		Styl.zaoblit(tvar, 8)
 		Obrazky.ikona(t, "Krizeni", UDim2.fromOffset(71, 43), 20)
 		local r: Radek = {
 			t = t, obtah = Styl.obtah(t, Styl.OKRAJ, 3, true), tvar = tvar,
@@ -240,8 +240,8 @@ function OknoNavstevy.postavit()
 	------------------------------------------------------------------------
 	-- Vpravo vybrany ostrov (x 284 az 752): jeviste, pod nim srdce k ramu a hlavni akce
 	------------------------------------------------------------------------
-	local jeviste = Styl.ram(panel, "Stage", 284, 40, 468, 284, Styl.BILA, 10)
-	jeviste.ClipsDescendants = true
+	local jeviste = Styl.ram(panel, "Stage", 284, 40, 468, 284, Styl.BILA)
+	Styl.vyrez(jeviste)
 	Zivly.jeviste(jeviste, "Vzduch", 10)
 	local scena: Scena? = nil
 	local nadpis = Styl.text(jeviste, "Title", 206, 10, 250, 30, 20, Styl.TEXT, Enum.TextXAlignment.Right)
@@ -255,7 +255,7 @@ function OknoNavstevy.postavit()
 
 	local kolik = Styl.text(panel, "Next", 284, 340, 256, 22, 16, Styl.TEXT, Enum.TextXAlignment.Left)
 	kolik.TextWrapped = true
-	local draha = Styl.ram(panel, "Bar", 284, 373, 196, 10, Styl.KARTA, 5)
+	local draha = Styl.ram(panel, "Bar", 284, 373, 196, 10, Styl.DRAHA, 5)
 	local pocet = Styl.text(panel, "Count", 484, 368, 56, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Right)
 	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 10, Styl.AKCENT.Krizeni, 5)
 

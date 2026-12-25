@@ -181,8 +181,8 @@ function OknoPassy.postavit(): () -> ()
 	for i, pass in passy do
 		local id: number = (Config.PASSY :: { [string]: number })[pass.klic] or 0
 		local karta = Styl.ram(okno.panel, pass.klic, 8 + (i - 1) * (W + 8), 36, W, KARTA_H, Styl.KARTA, 10)
-		local scena = Styl.ram(karta, "Scene", 6, 6, W - 12, H - 6, Styl.VNITREK, 10)
-		scena.ClipsDescendants = true
+		local scena = Styl.ram(karta, "Scene", 6, 6, W - 12, H - 6, Styl.VNITREK)
+		Styl.vyrez(scena)
 		Zivly.karta(scena, pass.zivel, 10)
 		table.insert(hybat, pass.scena(scena))
 		Styl.text(karta, "Name", 8, 250, W - 16, 28, 20).Text = pass.jmeno

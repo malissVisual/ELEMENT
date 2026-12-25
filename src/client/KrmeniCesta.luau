@@ -67,10 +67,11 @@ function KrmeniCesta.postavit(rodic: GuiObject, x: number, y: number, sirka: num
 	for i = 1, NEJVIC do
 		local f = faze(i)
 		local w, h = if f then KARTA else POLE, if f then H else POLE
-		local ram = Styl.ram(plocha, "Level" .. i, kde, (H - h) / 2, w, h, Styl.KARTA, if f then 10 else 7)
+		local ram = Styl.ram(plocha, "Level" .. i, kde, (H - h) / 2, w, h, Styl.KARTA)
+		Styl.vyrez(ram)
 		Styl.nastred(ram)
 		local obtah = Styl.obtah(ram, Styl.OKRAJ, 3)
-		local napln = Styl.ram(ram, "Fill", 0, 0, w, h, Styl.ZELENA, if f then 10 else 7)
+		local napln = Styl.ram(ram, "Fill", 0, 0, w, h, Styl.ZELENA)
 		napln.AnchorPoint = Vector2.new(0, 1)
 		napln.Position = UDim2.fromScale(0, 1)
 		napln.Size = UDim2.fromScale(1, 0)
@@ -83,15 +84,14 @@ function KrmeniCesta.postavit(rodic: GuiObject, x: number, y: number, sirka: num
 			napln.BackgroundTransparency = 0.3 -- pod ni je obrazek zivlu
 			portret = Obrazky.misto(ram, UDim2.fromOffset(w / 2, 36), 46);
 			(portret :: Frame).ZIndex = 3
-			local tma = Styl.ram(ram, "Locked", 0, 0, w, h, Styl.INK, 10)
+			local tma = Styl.ram(ram, "Locked", 0, 0, w, h, Styl.INK)
 			tma.BackgroundTransparency = 0.5
 			tma.ZIndex = 4
 			clona = tma
-			titul = Styl.text(ram, "Title", 5, 5, 24, 20, 15)
-			titul.BackgroundTransparency = 0
-			titul.BackgroundColor3 = Styl.DRAHA
-			Styl.zaoblit(titul, 6)
-			titul.ZIndex = 5
+			-- Text lezi na desce jako jeji dite: vlastni text prvku s deskou by zustal pod ni
+			local deska = Styl.ram(ram, "TitleBox", 5, 5, 24, 20, Styl.DRAHA, 6)
+			deska.ZIndex = 5
+			titul = Styl.text(deska, "Title", 0, 0, 24, 20, 15)
 			fajfka = Obrazky.ikona(ram, "Fajfka", UDim2.fromOffset(w - 15, 15), 20)
 			local popis = Styl.text(ram, "Phase", 4, h - 22, w - 8, 18, 15)
 			popis.ZIndex = 5

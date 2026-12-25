@@ -1,6 +1,6 @@
 # Stav
 
-**25. 12. 2026, verze 0.47.0 „Built From Blocks“, commitnutá a projitá v Play (1 hráč na PC a simulovaný iPhone 14).** Sestavení k hraní: `builds/zivot/LocalTest-114524.rbxl` (navíc oprava póz mazlíčků, ta zatím jen spočítaná, ne viděná). Rozcestník: [[INDEX]].
+**25. 12. 2026, verze 0.47.0 „Built From Blocks“, commitnutá a projitá v Play (1 hráč na PC a simulovaný iPhone 14).** Sestavení k hraní: `builds/zivot/LocalTest-122017.rbxl`. Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.
@@ -22,7 +22,10 @@
 - Pevná 3D tlačítka v celé hře podle schváleného návrhu ([[Náš styl UI]]). Tlačítka pruží a cvakají.
 - Všech deset druhů ve čtyřech podobách, 64 ikon a úvodní obrazovka jsou z hranatých bloků, nahrané na Roblox a ve hře.
 - V Play prošla všechna hlavní okna, stavění, souboj, krmení s proměnou i trénink ([[Testy#T77 Pevná tlačítka a hranatí mazlíčci (0.47.0)|T77]]). Na simulovaném telefonu dvanáct oken bez přetečení.
-- **GitHub:** adresa `malissVisual/element-isles` je nastavená, ale repozitář tam není nebo k němu není přístup. Nic nahrané není.
+- **Jeden obrys, jeden roh a jeden křížek v celé hře** (25. 12. odpoledne). Budovy a výběhy na obrázcích mají hranaté výstupky jako svět. Pravidla jsou v [[Náš styl UI]].
+- **Farm jde zase ovládat hned prvním klepnutím.** Dřív okno klepnutí zahazovalo při každém překreslení.
+- **Méně popisků:** na tlačítkách nejsou klávesy, parcely nemají cedule, u další parcely je jen `E Buy land` s cenou. Keře se sekají klávesou E.
+- **GitHub:** celý projekt je v soukromém repozitáři `malissVisual/ELEMENT` (větev `master`).
 
 ## Zbývá do vydání
 - **Při zveřejnění 0.47.0 vypnout všechny staré servery** (Creator Dashboard, Shut Down All Servers). Starý server by profil z nové verze přečetl špatně a posunul v něm patra.

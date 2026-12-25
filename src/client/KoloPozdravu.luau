@@ -59,8 +59,8 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 	mera.Parent = kolo
 
 	-- Partak (bez nej mavajici ruka a proc nejde ukazat)
-	local jeviste = Styl.ram(kolo, "Buddy", 16, 16, 156, 208, Styl.VNITREK, 10)
-	jeviste.ClipsDescendants = true
+	local jeviste = Styl.ram(kolo, "Buddy", 16, 16, 156, 208, Styl.VNITREK)
+	Styl.vyrez(jeviste)
 	Zivly.jeviste(jeviste, "Vzduch", 10)
 	local ruka = Obrazky.ikona(jeviste, "Mavani", UDim2.fromOffset(78, 84), 80)
 	local pohled, kamera = Scenka.pohled(jeviste, 24)

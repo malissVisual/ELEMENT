@@ -74,9 +74,7 @@ local function postavaNova(rodic: Instance, kdo: string, kde: CFrame, meritko: n
 	okraj.PaddingTop, okraj.PaddingBottom = UDim.new(0.18, 0), UDim.new(0.18, 0)
 	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0.05, 0), UDim.new(0.05, 0)
 	okraj.Parent = text
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0.16, 0)
-	roh.Parent = text
+	Styl.hrany(text, 0.05)
 	return { telo = telo, kde = kde, kdo = kdo, bublina = bublina, text = text, mluviDo = 0, dalsi = 0, poradi = 0, zdravil = false }
 end
 
