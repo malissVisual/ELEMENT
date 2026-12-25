@@ -21,6 +21,7 @@ local Okna = require(script.Parent.Okna)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local OknoKrizeni = {}
 
@@ -60,7 +61,7 @@ local FOV = 22
 local HNIZDO = Chovna.VEJCE.Position
 local SRDCI = 6
 
--- Karta v barve zivlu. Krizenec prechazi z prvniho zivlu do druheho.
+-- Jmenovka v barve zivlu. Krizenec prechazi z prvniho zivlu do druheho.
 local function obarvitZivlem(prvek: GuiObject, druh: Druhy.Druh, nahore: number, dole: number)
 	local prvni = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
 	local druha = Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]]
@@ -81,12 +82,11 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	local penize = Styl.cip(panel, "Gold", 556, -16, 138, 40, Styl.VNITREK, "Zlato", 19)
 	local penizeRam = penize.Parent :: Frame
 
-	-- Jeviste: dvorek pred chovnou za soumraku
+	-- Jeviste: dvorek pred chovnou
 	local jeviste = Styl.ram(panel, "Den", 14, 56, W, H, nil, 16)
-	jeviste.BackgroundTransparency = 0
 	jeviste.ClipsDescendants = true
-	Styl.obtah(jeviste, BARVA:Lerp(Styl.PANEL, 0.25), 3)
-	Scenka.prechod(jeviste, hex("5B3FA0"), hex("E58AA8"))
+	Zivly.jeviste(jeviste, "Vzduch", 16)
+	Zivly.ramJeviste(jeviste)
 	local pohled, kamera = Scenka.pohled(jeviste, FOV)
 	pohled.ZIndex = 1
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3.6, -24.6), Vector3.new(0, 2, -4.4))
@@ -493,11 +493,8 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			k.tvor = t.id
 			k.mlade = t.level < Druhy.LEVEL_KRIZENI
 			k.b.Visible = true
-			if k.mlade then
-				obarvitZivlem(k.b, druh, 0.25, 0.08)
-			else
-				obarvitZivlem(k.b, druh, if vybrany then 0.95 else 0.7, if vybrany then 0.5 else 0.28)
-			end
+			-- Karta s obrazkem zivlu jako v Battle, mlade ji ma ztlumenou
+			Zivly.karta(k.b, druh.elementy[1], 12).ImageColor3 = if k.mlade then Color3.fromRGB(110, 118, 140) else BILA
 			k.obtah.Color = if vybrany then Styl.VYBER else Styl.OKRAJ
 			k.obtah.Thickness = if vybrany then 3 else 2
 			k.uroven.Text = tostring(t.level)

@@ -19,6 +19,7 @@ local Okna = require(script.Parent.Okna)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local OknoNavstevy = {}
 
@@ -45,7 +46,6 @@ local W, H, MEZERA = 236, 160, 9
 -- Prahy ramu cedulky u srdicka, stejne jako RAMY v shared/Navstevy
 local STRIBRNY, ZLATY = 10, 50
 local BILA = Color3.new(1, 1, 1)
-local OBLOHY = { hex("8FD3FF"), hex("FFC7A8"), hex("C5B4FF"), hex("A5EBC4") }
 
 -- Zkusebni nabidka: karty s vymyslenymi hraci, dokud se okno nezavre
 local ukazka: { Hostitel }? = nil
@@ -132,7 +132,7 @@ function OknoNavstevy.postavit()
 		local scena = Styl.ram(ram, "Stage", 8, 8, 96, 100, Color3.new(1, 1, 1), 11)
 		scena.ClipsDescendants = true
 		Styl.obtah(scena, Styl.OKRAJ, 2.5)
-		Scenka.prechod(scena, OBLOHY[(i - 1) % #OBLOHY + 1], hex("4DA8EA"))
+		Zivly.jeviste(scena, "Vzduch", 11)
 		local pohled, kamera = Scenka.pohled(scena, 24)
 		local stred = Vector3.new(0, 1.15, 0)
 		kamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 1.2, -8), stred)
@@ -187,7 +187,8 @@ function OknoNavstevy.postavit()
 		local klic = if druh then `{druh.id}_{faze}` else "-"
 		if klic ~= k.klic then
 			k.klic = klic
-			-- Karta ma barvu nejlepsiho mazlicka toho ostrova
+			-- Karta ma barvu a jeviste zivel nejlepsiho mazlicka toho ostrova
+			Zivly.jeviste(k.scena, if druh then druh.elementy[1] else "Vzduch", 11)
 			local prvni = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[1]] else Styl.MODRA
 			local druha = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]] else Styl.MODRA
 			Scenka.prechod(k.ram, Styl.KARTA:Lerp(prvni, 0.24), Styl.VNITREK:Lerp(druha, 0.25))
@@ -209,7 +210,7 @@ function OknoNavstevy.postavit()
 	local domaScena = Styl.ram(doma, "Stage", 8, 8, 316, 136, Color3.new(1, 1, 1), 11)
 	domaScena.ClipsDescendants = true
 	Styl.obtah(domaScena, Styl.OKRAJ, 2.5)
-	Scenka.prechod(domaScena, hex("8FD3FF"), hex("4DA8EA"))
+	Zivly.jeviste(domaScena, "Vzduch", 11)
 	local domaPohled, domaKamera = Scenka.pohled(domaScena, 24)
 	do
 		local stred = Vector3.new(0, 3.3, 0)
@@ -317,8 +318,8 @@ function OknoNavstevy.postavit()
 	local sam = Styl.ram(panel, "Alone", 0, 0, 760, 400)
 	local more = Styl.ram(sam, "Ship", 16, 60, 330, 326, Color3.new(1, 1, 1), 12)
 	more.ClipsDescendants = true
-	Styl.obtah(more, Styl.OKRAJ, 4)
-	Scenka.prechod(more, Lodka.NAHORE, Lodka.DOLE)
+	Zivly.jeviste(more, "Vzduch", 12)
+	Zivly.ramJeviste(more)
 	local morePohled, moreKamera = Scenka.pohled(more, 24)
 	local lod: Lodka.Lodka? = nil
 	local nadpis = Styl.text(sam, "Title", 364, 74, 380, 40, 26, Styl.ZLATA)

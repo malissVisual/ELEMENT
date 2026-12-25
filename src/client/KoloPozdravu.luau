@@ -15,6 +15,7 @@ local Obrazky = require(script.Parent.Obrazky)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local KoloPozdravu = {}
 
@@ -70,7 +71,7 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 	stred.Parent = kolo
 	Styl.zaoblit(stred, 53)
 	Styl.obtah(stred, Styl.OKRAJ, 4)
-	Scenka.prechod(stred, Color3.fromHex("8FD3FF"), Color3.fromHex("4DA8EA"))
+	Zivly.jeviste(stred, "Vzduch", 53)
 	local ruka = Obrazky.ikona(stred, "Mavani", UDim2.fromScale(0.5, 0.5), 60)
 	local pohled, kamera = Scenka.pohled(stred, 24)
 	local oko = Vector3.new(0, 1.1, 0)
@@ -179,6 +180,8 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 			if herec then
 				herec.model:Destroy()
 			end
+			local popis = if typeof(druh) == "string" then Druhy.najit(druh) else nil
+			Zivly.jeviste(stred, if popis then popis.elementy[1] else "Vzduch", 53)
 			herec = if typeof(druh) == "string" then Scenka.tvor(pohled, druh, faze, 1.75 + faze * 0.2) else nil
 		end
 		ruka.Visible = herec == nil

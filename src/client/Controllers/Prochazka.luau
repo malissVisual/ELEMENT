@@ -18,6 +18,7 @@
 -- (Controllers/Krmeni pri krmeni a dorustani), tady jen stoji a dycha.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Jmenovky = require(script.Parent.Parent.Jmenovky)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Zaber = require(script.Parent.Parent.Zaber)
@@ -56,6 +57,8 @@ type Chuze = {
 	smer: number, -- kam se diva (uhel kolem Y)
 	ceka: number, -- os.clock(), do kdy stoji
 	krok: number, -- faze kroku podle ujite vzdalenosti
+	rychlost: number, -- jak rychle prave jde; rozchazi se a zastavuje postupne
+	toceni: number, -- a jak rychle se otaci (radianu za sekundu)
 	kostra: Pohyb.Kostra?,
 	podlaha: CFrame, -- podlaha, pro kterou stav plati (po prestavbe habitatu zacina znovu)
 	polomer: number, -- polovina pudorysu modelu (server ji dava do atributu Polomer)
@@ -94,7 +97,9 @@ local ZNOVU = 35 -- kdyz hrac zustava, prijde se znovu podivat
 local SKOK_TRVA = 0.42
 local DOHLED_HER = 60 -- dal od kamery si sousede nehraji
 local DOHLED = 170 -- dal od kamery se nic nehybe
-local ZDALEKA = 80 -- vybeh dal od kamery (a dal nez 40 studu od postavy) se hybe jen kazdy druhy krok
+-- Blizky vybeh se hybe v kazdem snimku, jinak mazlicci cukaji. Dal od kamery (a dal nez 40 studu od postavy)
+-- staci kazdy druhy snimek a jeste dal kazdy ctvrty.
+local STREDNE, ZDALEKA = 60, 90
 local KROK_MIMO = 1 / 6 -- jak casto se pocita vybeh, ktery kamera nezabira
 local BEH_VEDLE = 9 -- s hracem podel plotu (prani behat)
 local TULENI_DAL = 26 -- dal od mazlicka uz postavu nesleduje
@@ -127,42 +132,8 @@ end
 -- Odstup dvou mazlicku je soucet jejich polomeru (mlade 0,6 az 0,8 studu, dospely az 2,2).
 -- Kridla se smeji trochu prekryt, proto jen 85 %.
 local ODSTUP = 0.85
+local VEJDE_SE = 1.1 -- do tohoto polomeru se mazlicek vejde do domecku
 local POLOMER = 1.6 -- kdyz model polomer nema (zalozni vzhled)
-
--- Kdyz se z pohledu hrace potkaji dve jmenovky, nechame tu blizsi.
--- Poradi se meni jen pri prekryvu. Na vzdalenych ostrovech to resi MaxDistance.
-local function jmenovky(kamera: Camera, tvorove: { Model })
-	local radky: { { gui: BillboardGui, bod: Vector3 } } = {}
-	for _, tvor in tvorove do
-		local vzhled = tvor:FindFirstChild("Vzhled")
-		local hlava = vzhled and vzhled:FindFirstChild("Head")
-		if not hlava or not hlava:IsA("BasePart") then continue end
-		local gui = hlava:FindFirstChildOfClass("BillboardGui")
-		if not gui then continue end
-		local bod, videt = kamera:WorldToViewportPoint(hlava.Position + kamera.CFrame.UpVector * gui.StudsOffset.Y)
-		if videt and bod.Z > 0 then
-			table.insert(radky, { gui = gui, bod = bod })
-		else
-			gui.Enabled = true
-		end
-	end
-	table.sort(radky, function(a, b) return a.bod.Z < b.bod.Z end)
-	local ohnisko = kamera.ViewportSize.Y / (2 * math.tan(math.rad(kamera.FieldOfView) / 2))
-	for i, r in radky do
-		local videt = true
-		for j = 1, i - 1 do
-			local pred = radky[j]
-			local rozdilBodu = r.bod - pred.bod
-			local meritko = ohnisko / pred.bod.Z
-			if pred.gui.Enabled and math.abs(rozdilBodu.X) < math.min(200, 7 * meritko)
-				and math.abs(rozdilBodu.Y) < math.min(28, meritko + 6) then
-				videt = false
-				break
-			end
-		end
-		r.gui.Enabled = videt
-	end
-end
 
 local function jeNoc(): boolean
 	return DenNoc.noc() > 0.9
@@ -356,7 +327,7 @@ end
 -- O kolik se ma mazlicek posunout, aby zadnou casti nepresahl plot, kdyz je natoceny smerem `smer`. Dopredu
 -- ma jen hlavu, dozadu dlouhy ocas (atribut Dosah ze serveru), proto na natoceni zalezi. 0, 0 = je uvnitr.
 local PLOT = 2 -- od okraje vybehu k vnitrni strane plotu (atribut Vybeh = pul strany - 2,8, plot ma osu pul - 0,5)
-local ODTAZENI = 5 -- nejvys studu za sekundu, at od plotu odstoupi a neskoci
+local ODTAZENI = 3 -- nejvys studu za sekundu, at od plotu odstoupi a neskoci
 local function presah(dosah: Vector3, vybeh: number, x: number, z: number, smer: number): (number, number)
 	local s, c = math.sin(smer), math.cos(smer)
 	local bokX, bokZ = dosah.X * math.abs(c), dosah.X * math.abs(s)
@@ -395,6 +366,8 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			smer = otoceni,
 			ceka = ted + nahoda:NextNumber(0.3, 2.5),
 			krok = nahoda:NextNumber(0, 6),
+			rychlost = 0,
+			toceni = 0,
 			podlaha = podlaha,
 			polomer = polomerChuze(model) or POLOMER,
 			naposled = ted,
@@ -434,6 +407,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			novy.cilZ = math.clamp(minuly.cilZ, -vybeh, vybeh - 1.8)
 			novy.ceka = minuly.ceka
 			novy.krok = minuly.krok
+			novy.rychlost, novy.toceni = minuly.rychlost, minuly.toceni
 			novy.cinnost = minuly.cinnost
 			novy.pozorDo, novy.vyrazi, novy.kPlotu = minuly.pozorDo, minuly.vyrazi, minuly.kPlotu
 			novy.pozdravil, novy.uHrace = minuly.pozdravil, minuly.uHrace
@@ -700,7 +674,8 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 		nalada = stav.cinnost
 	end
 
-	local sel = false
+	local sel, ujde = false, 0
+	local chce = 0 -- jak rychle prave smi jit
 	if rychlost > 0 then
 		local dx, dz = stav.cilX - stav.x, stav.cilZ - stav.z
 		local zbyva = math.sqrt(dx * dx + dz * dz)
@@ -719,7 +694,8 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			cilSmer = math.atan2(-dx, -dz)
 			-- Jde, az kdyz je skoro otoceny k cili
 			if math.abs(rozdil(stav.smer, cilSmer)) < (if rychlost > RYCHLOST then 1.2 else 0.6) then
-				local ujde = math.min(zbyva, rychlost * dt)
+				chce = math.min(rychlost, 0.3 + zbyva * 3)
+				ujde = math.min(zbyva, stav.rychlost * dt)
 				stav.x += dx / zbyva * ujde
 				stav.z += dz / zbyva * ujde
 				sel = true
@@ -731,6 +707,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			cilSmer = math.atan2(-dx, -dz)
 		end
 	end
+	stav.rychlost += math.clamp(chce - stav.rychlost, -18 * dt, 3.5 * math.max(rychlost, RYCHLOST) * dt)
 	-- Mazlicci si nelezou do cesty: kdo je moc blizko jineho, ustoupi a najde si jiny cil. Kdo ji, spi doma
 	-- nebo si hraje s hrackou, ten se nehne a ustoupi jen ten druhy.
 	if not drzi and not (stav.navsteva and stav.navsteva.tam) then
@@ -759,6 +736,30 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			end
 		end
 	end
+	-- Dospely a Max se domeckem neprotahnou, obejdou ho. Male se do nej vejdou a chodi v nem spat.
+	local vec = if stav.polomer > VEJDE_SE and not drzi and not stav.navsteva and model.Parent then vybaveni[model.Parent] else nil
+	local domecek = if vec then vec.veci.domecek else nil
+	if domecek then
+		local sx, sz = domecek.X + 1.65, domecek.Z - 1.65 -- stred domecku, viz stanoviste()
+		local dx, dz = stav.x - sx, stav.z - sz
+		local d, mez = math.sqrt(dx * dx + dz * dz), 1.6 + 0.8 * stav.polomer
+		if d < mez and d > 0.05 then
+			local ustup = math.min(mez - d, 2 * RYCHLOST * dt)
+			stav.x = math.clamp(stav.x + dx / d * ustup, -vybeh, vybeh)
+			stav.z = math.clamp(stav.z + dz / d * ustup, -vybeh, vybeh - 1.8)
+			if (stav.cilX - sx) ^ 2 + (stav.cilZ - sz) ^ 2 < mez * mez then
+				if hostitel or stav.kPlotu then
+					-- Hrac stoji za domeckem: bliz k nemu to nejde, mazlicek je u cile a necha se hladit odsud
+					stav.cilX, stav.cilZ = stav.x, stav.z
+					if hostitel then
+						stav.uPlotuDo = if tuli then stav.tuliDo else ted + 0.5
+					end
+				elseif not hra then
+					novyCil(stav, vybeh)
+				end
+			end
+		end
+	end
 	-- Ocas, hlava ani kridla nesmi pres plot: mazlicek od nej odstoupi. Kdo dal nemuze, je u cile.
 	local ven = 0 -- o kolik prave presahuje
 	local dosah = model:GetAttribute("Dosah")
@@ -769,7 +770,7 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			local kus = math.min(1, (ODTAZENI + rychlost) * dt / ven)
 			stav.x += px * kus
 			stav.z += pz * kus
-			if sel and (stav.x - predX) ^ 2 + (stav.z - predZ) ^ 2 < (0.3 * rychlost * dt) ^ 2 then
+			if sel and (stav.x - predX) ^ 2 + (stav.z - predZ) ^ 2 < (0.3 * ujde) ^ 2 then
 				stav.cilX, stav.cilZ = stav.x, stav.z
 				if hostitel then
 					stav.uPlotuDo = if tuli then stav.tuliDo else ted + 0.5
@@ -795,11 +796,16 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			naklon = 0
 		end
 	end
-	if not drzi and (draha > 0 or nadZemi ~= stav.nadZemi or naklon ~= stav.naklon or math.abs(rozdil(stav.smer, cilSmer)) >= 0.01) then
+	if not drzi and (draha > 0 or nadZemi ~= stav.nadZemi or naklon ~= stav.naklon or math.abs(stav.toceni) > 0.02 or math.abs(rozdil(stav.smer, cilSmer)) >= 0.01) then
 		-- Kdo zrovna presahuje plot, od nej nejdriv odstoupi a otaci se pomaleji, at ocasem nemachne ven
 		local otaceni = if ven > 0.3 then 1.5 elseif rychlost > RYCHLOST then 9 else OTACENI
-		stav.smer += rozdil(stav.smer, cilSmer) * math.min(1, dt * otaceni)
+		local toci = math.clamp(rozdil(stav.smer, cilSmer) * otaceni, -7, 7)
+		stav.toceni += (toci - stav.toceni) * math.min(1, dt * otaceni * 3)
+		stav.smer += stav.toceni * dt
 		model:PivotTo(podlaha * CFrame.new(stav.x, nadZemi, stav.z) * CFrame.Angles(0, stav.smer, 0) * CFrame.Angles(0, 0, naklon))
+	end
+	if drzi then
+		stav.rychlost, stav.toceni = 0, 0
 	end
 	stav.nadZemi = nadZemi
 	stav.naklon = naklon
@@ -821,7 +827,13 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 	end
 	local kostra = stav.kostra
 	if kostra then
-		stav.krok += draha / (1.85 * kostra.krok)
+		-- Pri otaceni na miste preslapuje, neklouze
+		local tempo = (if dt > 0 then math.min(draha / dt, 12) else 0) + 0.6 * math.abs(stav.toceni) * stav.polomer
+		local jde = tempo > 0.35 and not drzi
+		local beh = math.clamp((stav.rychlost - RYCHLOST - 0.2) / 2, 0, 1)
+		if jde then
+			stav.krok += Pohyb.postup(kostra, tempo, dt)
+		end
 		if not vidi then
 			stav.mimo = true
 			return
@@ -842,14 +854,14 @@ local function pohnout(model: Model, podlaha: CFrame, vybeh: number, dt: number,
 			-- Zpatky v zaberu: rovnou v kroku a v nalade, ktera mezitim bezela
 			stav.mimo = false
 			kostra.dalsi = 0
-			kostra.vPohybu = if rychlost > 0 then 1 else 0
+			kostra.vPohybu = if jde then 1 else 0
 			kostra.nalada, kostra.naladaOd = nalada or "zije", stav.naladaOd
 		end
-		Pohyb.zij(kostra, ted, stav.krok, draha > 0.001, vzdalenost, nalada, kam, rychlost > RYCHLOST)
+		Pohyb.zij(kostra, ted, stav.krok, jde, vzdalenost, nalada, kam, beh)
 		if navrat and kostra.zmena == ted then
 			-- Predvadi naladu z Pohyb.naladit (radost, mava): take hned cela, bez prolnuti
 			kostra.zmena, kostra.dalsi = 0, 0
-			Pohyb.zij(kostra, ted, stav.krok, draha > 0.001, vzdalenost, nalada, kam, rychlost > RYCHLOST)
+			Pohyb.zij(kostra, ted, stav.krok, jde, vzdalenost, nalada, kam, beh)
 		end
 		if nalada == "spi" and vzdalenost < 40 and ted >= stav.zzz then
 			stav.zzz = ted + nahoda:NextNumber(1.3, 1.8)
@@ -1168,18 +1180,13 @@ function Prochazka.start()
 			end)
 		end
 	end)
-	local dalsi = 0
 	local dalsiJmena = 0
 	local dalsiPrehled = 0
 	local dalsiUklid = 0
-	local lichy = false
+	local snimek = 0
 	RunService.Heartbeat:Connect(function()
 		local ted = os.clock()
-		if ted < dalsi then
-			return
-		end
-		dalsi = ted + 1 / 30
-		lichy = not lichy
+		snimek += 1
 		local ostrovy = workspace:FindFirstChild("Ostrovy")
 		local kamera = workspace.CurrentCamera
 		if not ostrovy or not kamera then
@@ -1207,15 +1214,16 @@ function Prochazka.start()
 			dalsiUklid = ted + 5
 			uklidit(ted)
 		end
-		for _, v in vybehy do
+		for i, v in vybehy do
 			local daleko = (v.podlaha.Position - oko).Magnitude
 			if daleko > DOHLED then
 				continue
 			end
-			local zdaleka = daleko > ZDALEKA and (stoji == nil or (v.podlaha.Position - stoji).Magnitude > 40)
+			local ridce = if daleko < STREDNE or (stoji and (v.podlaha.Position - stoji).Magnitude < 40) then 1
+				elseif daleko < ZDALEKA then 2 else 4
 			local vidi = vZaberu(kamera, v) or venujeSe(v, ted)
 			if vidi then
-				if zdaleka and lichy and not mimoZaber[v.slozka] then
+				if (snimek + i) % ridce ~= 0 and not mimoZaber[v.slozka] then
 					continue
 				end
 				mimoZaber[v.slozka] = nil
@@ -1228,9 +1236,13 @@ function Prochazka.start()
 				end
 			end
 			krokVybehu(v, ted, daleko, vidi)
-			if vidi and zkontrolovat and #v.tvorove > 1 and daleko < 50 then
-				jmenovky(kamera, v.tvorove)
+		end
+		if zkontrolovat then
+			local vsichni: { Model } = {}
+			for _, v in vybehy do
+				table.move(v.tvorove, 1, #v.tvorove, #vsichni + 1, vsichni)
 			end
+			Jmenovky.srovnat(kamera, vsichni, clovek)
 		end
 	end)
 	-- Vybeh, ktery kamera prave zabrala, se srovna jeste v tomhle snimku (po vsech kamerach scen)

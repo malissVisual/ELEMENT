@@ -1,7 +1,7 @@
 --!strict
 -- Kousek ostrova podle zivlu do scenek v oknech (Collection Book, What's new): sopka a lava, plaz
 -- s vodopadem, louka se stromem, mraky s letajicim kamenem. Krizenec stoji na pulce kazdeho ze svych
--- zivlu. Kamera je na strane -Z (viz Scenka), kladne X je proto na obrazovce VLEVO.
+-- zivlu, pozadi za kostkami dava okno (Zivly.jeviste). Kamera je na strane -Z (viz Scenka), kladne X je proto na obrazovce VLEVO.
 -- Nic se tu nehybe samo: okno vola hybat(t), jen kdyz je scena videt.
 local Scenka = require(script.Parent.Scenka)
 
@@ -9,8 +9,6 @@ local Biom = {}
 
 export type Biom = {
 	model: Model,
-	nahore: Color3, -- barvy oblohy pro Scenka.prechod
-	dole: Color3,
 	hybat: (t: number) -> (),
 }
 type Pohyb = (t: number) -> ()
@@ -18,12 +16,6 @@ type Pohyb = (t: number) -> ()
 local hex = Color3.fromHex
 local kvadr = Scenka.kvadr
 
-local OBLOHA: { [string]: { Color3 } } = {
-	Ohen = { hex("FFC27A"), hex("E8583A") },
-	Voda = { hex("B4ECFF"), hex("3F9BE4") },
-	Zeme = { hex("D8F5B4"), hex("6DBA62") },
-	Vzduch = { hex("F0FAFF"), hex("8DBFEF") },
-}
 local CASTIC = 8 -- na celou scenu
 
 -- Dekorace jedne strany (s = 1 vlevo na obrazovce, -1 vpravo). hlavni = velka kulisa vzadu
@@ -177,11 +169,8 @@ function Biom.postavit(rodic: Instance, elementy: { string }): Biom
 		castice[i] = { dil = dil, zivel = zivel, s = s }
 	end
 	m.Parent = rodic
-	local a, b = OBLOHA[prvni] or OBLOHA.Zeme, OBLOHA[druhy] or OBLOHA.Zeme
 	return {
 		model = m,
-		nahore = a[1]:Lerp(b[1], 0.5),
-		dole = a[2]:Lerp(b[2], 0.5),
 		hybat = function(t: number)
 			for _, f in pohyby do
 				f(t)

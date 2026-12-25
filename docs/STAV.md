@@ -1,6 +1,6 @@
 # Stav
 
-**25. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** UI je celé ve vzhledu podle živlů. Sestavení k hraní: `builds/zivot/LocalTest-000910.rbxl`. Rozcestník: [[INDEX]].
+**25. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** UI je celé ve vzhledu podle živlů. Sestavení k hraní: `builds/zivot/LocalTest-011446.rbxl`. Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.
@@ -12,6 +12,7 @@
 - Hrad je jedna stavba v hradbě ostrova, bez vlastního plotu. Slepice se volně pasou, vejce hlídá jen kohout. Kope se dál na místě.
 - Kratší čekání v souboji, krmení, líhnutí a dojo, čísla jsou v [[Deník|Deníku]] 24. 12. 17:30. Hlavní okna prošla i na simulovaném iPhonu 16.
 - Vzhled podle živlů v celé hře ([[Náš styl UI]]): zlatý rám s medailony, pozadí živlů, klidné tmavé plochy, 64 ikon na míru z Blenderu, nová načítací obrazovka. Hlavní obrazovka je bez krabic, zprávy se nehlásí víckrát a večer je modrý místo hnědého.
+- Mazlíčci chodí plynule: parťák vedle hráče i na schodech, domácí ve výběhu v každém snímku. Lehají na tlapky, velcí obcházejí domeček. Cedulky se jmény jsou tmavé a nikdy přes sebe (`client/Jmenovky`). Vnitřky oken mají obrázky živlů, láva už v noci nepřesvítí mazlíčky.
 - Starý profil po načtení o nic nepřišel (zkušební profily 0.30 až 0.44, ne skutečné uložení na Roblox).
 
 ## Zbývá do vydání
@@ -41,6 +42,6 @@
 - Samovolná sklizeň z 20. 12. se nikdy nezopakovala a příčina není doložená. Nejspíš to byl klik, kterým se hráč vrátil do okna hry. Takový klik teď nesklidí, v Play to ale ověřené není.
 
 ## Další krok
-1. [[Testy]] T73 kroky 6 až 8 (zbylá okna, skutečný telefon, dva hráči).
-2. Postavit tři dungeony podle [[Dungeony]] (autor je schválil, kód ještě není).
+1. Postavit tři dungeony podle [[Dungeony]] (autor je schválil, kód ještě není).
+2. [[Testy]] T73 kroky 6 až 8 a T74 kroky 7 až 9 (zbylá okna, skutečný telefon, dva hráči).
 3. [[Testy]] T68 kroky 14 a 15, T69 kroky 13 až 16, T70 kroky 7 a 8, T71 krok 9.

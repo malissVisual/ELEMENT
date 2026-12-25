@@ -11,6 +11,8 @@ export type Kostra = {
 	dohled: number, -- dal od kamery se dily nehybou
 	faze: number, rytmus: number, mrknout: number, zavrene: boolean,
 	dalsi: number, vPohybu: number, daleko: boolean,
+	naposled: number, -- kdy se naposled kreslil
+	naRadian: number, rytmusNejvic: number, -- jak daleko dojde za radian kroku a kolik radianu za sekundu nohy stihnou
 	-- Vyrazy ve svete (Pohyb.zij): figurka vznikne, az kdyz je mazlicek poprve blizko
 	hladky: boolean, -- model z Blenderu: ma vicka a presne klouby
 	hlava: BasePart, figurka: any, bezFigurky: boolean, vyraz: boolean,
@@ -86,8 +88,42 @@ end
 
 -- Obr na nejvyssi urovni je videt pres cely ostrov, proto zije i dal od kamery (jen se hybe ridceji)
 local DOHLED, DOHLED_OBRA = 46, 90
+-- Zblizka v kazdem snimku: telo jede plynule, a kdyby nohy kreslily ridceji, cukaly by pod nim
 local function perioda(vzdalenost: number): number
-	return if vzdalenost < 25 then 1 / 30 elseif vzdalenost < DOHLED then 1 / 15 else 1 / 10
+	return if vzdalenost < 45 then 0 elseif vzdalenost < 70 then 1 / 30 else 1 / 15
+end
+
+-- Krok podle delky nohou: tlapka na zemi neklouze. Velky mazlicek kraci pomalu, maly drobi, ale nikdo nekmita.
+local VYKYV = 0.75 -- jak daleko noha vykyvne (radiany)
+local function krokNohou(model: Model, s: number): (number, number)
+	local mera = model:GetScale()
+	local koren = model:GetPivot()
+	local kycel, dvounohy = 0, false
+	for _, dil in model:GetChildren() do
+		if dil:IsA("BasePart") and (dil.Name == "Paw" or dil.Name == "Noha") then
+			local bod = dil:GetAttribute("Kloub")
+			dvounohy = dvounohy or dil.Name == "Noha"
+			kycel = math.max(kycel, if typeof(bod) == "Vector3" then bod.Y * mera else koren:ToObjectSpace(dil.CFrame).Y + 0.42 * dil.Size.Y)
+		end
+	end
+	if kycel < 0.5 * s then
+		kycel = 2.7 * s
+	end
+	local vykyv = VYKYV * (if dvounohy then math.clamp(3.4 * s / kycel, 0.45, 1) else 1)
+	return 2 * kycel * math.sin(vykyv) / math.pi, 2 * math.pi * 2.6 / kycel ^ 0.25
+end
+
+-- O kolik se posune faze kroku pri teto rychlosti (studu za sekundu)
+function Pohyb.postup(k: Kostra, rychlost: number, dt: number): number
+	return k.rytmusNejvic * math.tanh(rychlost / k.naRadian / k.rytmusNejvic) * dt
+end
+
+-- Rozejde se a zastavi plynule, at uz se kresli jakkoli casto. Vraci cas od minuleho kresleni.
+local function rozejit(k: Kostra, cas: number, jde: boolean): number
+	local dt = math.clamp(cas - k.naposled, 0, 0.2)
+	k.naposled = cas
+	k.vPohybu += ((if jde then 1 else 0) - k.vPohybu) * (1 - math.exp(-14 * dt))
+	return dt
 end
 
 function Pohyb.priprav(tvor: Model): Kostra?
@@ -107,7 +143,9 @@ function Pohyb.priprav(tvor: Model): Kostra?
 	end
 	local druh = model:GetAttribute("Druh")
 	local kloub = naTrupu(model, krok)
+	local naRadian, rytmusNejvic = krokNohou(model, krok)
 	return {
+		naposled = 0, naRadian = naRadian, rytmusNejvic = rytmusNejvic,
 		kloubOcasu = kloubDilu(model, "Tail") or kloub(0, 3, 4.7),
 		kloubPravy = kloubKridla(model, 1) or kloub(3.2, 4, 1), kloubLevy = kloubKridla(model, -1) or kloub(-3.2, 4, 1),
 		hladky = model:GetAttribute("Hladky") == true,
@@ -173,14 +211,14 @@ function Pohyb.kresli(k: Kostra, cas: number, fazeKroku: number, jde: boolean, v
 	local dech = math.sin(t)
 	local naklon = math.sin(t * 0.53)
 	local s = k.krok
-	k.vPohybu += ((if jde then 1 else 0) - k.vPohybu) * 0.48
+	rozejit(k, cas, jde)
 	local pohyb = k.vPohybu
 	local zdvih = math.sin(fazeKroku) * pohyb
 	local posun = math.cos(fazeKroku) * pohyb * 1.12 * s
 	local mavnuti = 0.058 * dech + 0.19 * zdvih
 	local postoj: { [string]: CFrame } = {
 		telo = CFrame.identity,
-		hlava = CFrame.new(0, (0.18 * dech + 0.26 * math.abs(zdvih)) * s, 0)
+		hlava = CFrame.new(0, (0.18 * dech + 0.26 * zdvih * zdvih) * s, 0)
 			* otoc(k.krk, CFrame.Angles(0.035 * dech, 0.115 * naklon, 0.053 * naklon)),
 		ocas = otoc(k.kloubOcasu, CFrame.Angles(0.06 * dech, 0.21 * math.sin(t + 0.45) + 0.1 * zdvih, 0)),
 		prave = otoc(k.kloubPravy, CFrame.Angles(0, 0, mavnuti)),
@@ -235,11 +273,13 @@ export type Poza = {
 	zdvih: number?, -- telo nad tlapkami v dilcich mrizky (dech, poskok)
 	jazyk: Vector2?, -- X strana (-1 az 1), Y vyplazeni (0 az 1)
 	klus: boolean?, -- nohy do krize (chuze), jinak skoky (beh)
+	beh: number?, -- plynule mezi klusem (0) a behem (1), ma prednost pred klus
+	chod: CFrame?, -- pohupovani celeho mazlicka i s nohama pri chuzi a behu
 	krokSila: number?, -- 0 az 1, jak moc nohy kmitaji
 }
 local DLOUHE_NOHY = 4 -- dilku mrizky: od teto vysky se nohy pri lehu skladaji
--- leh: kycel, kolem ktere se dlouha noha pri lehu sklopi dopredu; lehZad = o kolik noha presahuje kycel dozadu
-type Noha = { dil: BasePart, zaklad: CFrame, pant: CFrame, predni: boolean, prava: boolean, leh: CFrame?, lehZad: number? }
+-- velikost = v zakladnim postoji, stisk = o kolik je noha prave stlacena (1 = vubec)
+type Noha = { dil: BasePart, zaklad: CFrame, pant: CFrame, predni: boolean, prava: boolean, velikost: Vector3, stisk: number }
 export type Figurka = {
 	model: Model, krok: number, mera: number, krk: CFrame,
 	dily: { Kostka }, nohy: { Noha }, usta: { Kostka }, oblouky: { Kostka }, zobak: Kostka?,
@@ -248,7 +288,7 @@ export type Figurka = {
 	mavnuti: number, -- kridla zvednuta do V se pri mavnuti otviraji do stran, ne pres hlavu
 	oci: string,
 	-- O kolik se smi telo sklonit, nez se dotkne zeme (dilky mrizky a stupne)
-	lehnuti: number, kles: number, sedani: number, predklon: number,
+	lehnuti: number, skrceni: number, kles: number, sedani: number, predklon: number,
 	kyvadlo: CFrame, predek: CFrame, kloubOcasu: CFrame, kloubPravy: CFrame, kloubLevy: CFrame, -- body, kolem kterych se casti otaceji
 }
 
@@ -284,7 +324,7 @@ function Pohyb.figurka(model: Model): Figurka?
 	local krk = kloubDilu(model, "Head") or koren:ToObjectSpace(hlava.CFrame) * CFrame.new(0, -2 * s, 1.6 * s)
 	local hladky = model:GetAttribute("Hladky") == true
 	local kloub, delkaTrupu = naTrupu(model, s)
-	local f: Figurka = { model = model, krok = s, mera = mera, krk = krk, dily = {}, nohy = {}, usta = {}, oblouky = {}, zobak = nil, hladky = hladky, usmev = nil, dvounohy = false, kmit = 1, mavnuti = 1, oci = "", lehnuti = 0, kles = 0, sedani = 0, predklon = 0,
+	local f: Figurka = { model = model, krok = s, mera = mera, krk = krk, dily = {}, nohy = {}, usta = {}, oblouky = {}, zobak = nil, hladky = hladky, usmev = nil, dvounohy = false, kmit = 1, mavnuti = 1, oci = "", lehnuti = 0, skrceni = 1, kles = 0, sedani = 0, predklon = 0,
 		kyvadlo = kloub(0, 1.2, 4.4), predek = kloub(0, 1.6, -2), kloubOcasu = kloubDilu(model, "Tail") or kloub(0, 3, 4.7), kloubPravy = kloubKridla(model, 1) or kloub(3.2, 4, 1), kloubLevy = kloubKridla(model, -1) or kloub(-3.2, 4, 1) }
 	local kycle, zadniKycle = kloub(0, 0, -1.6).Z, kloub(0, 0, 3.8).Z
 	local vrchTlapky = 0
@@ -309,12 +349,12 @@ function Pohyb.figurka(model: Model): Figurka?
 		local misto = koren:ToObjectSpace(dil.CFrame)
 		local kycel = dil:GetAttribute("Kloub")
 		if j == "Paw" or j == "Toe" then
-			table.insert(f.nohy, { dil = dil, zaklad = misto, pant = if typeof(kycel) == "Vector3" then CFrame.new(kycel * mera) else CFrame.new(misto.X, 0.92 * vrchTlapky, if misto.Z < 0 then kycle else zadniKycle), predni = misto.Z < 0, prava = misto.X > 0 })
+			table.insert(f.nohy, { dil = dil, zaklad = misto, pant = if typeof(kycel) == "Vector3" then CFrame.new(kycel * mera) else CFrame.new(misto.X, 0.92 * vrchTlapky, if misto.Z < 0 then kycle else zadniKycle), predni = misto.Z < 0, prava = misto.X > 0, velikost = dil.Size, stisk = 1 })
 			continue
 		elseif j == "Noha" then
 			f.dvounohy = true
 			vrchNohy = math.max(vrchNohy, misto.Y + dil.Size.Y / 2)
-			table.insert(f.nohy, { dil = dil, zaklad = misto, pant = CFrame.identity, predni = false, prava = misto.X > 0 })
+			table.insert(f.nohy, { dil = dil, zaklad = misto, pant = CFrame.identity, predni = false, prava = misto.X > 0, velikost = dil.Size, stisk = 1 })
 			continue
 		end
 		if j == "Wing" and model:GetAttribute("Faze") == 4 and misto.Y + (if hladky then dil.Size.Y / 2 else 0) > koren:ToObjectSpace(hlava.CFrame).Y then
@@ -335,23 +375,6 @@ function Pohyb.figurka(model: Model): Figurka?
 			f.zobak = k
 		end
 	end
-	-- Dospeli a Max stoji na dlouhych nohach: pri lehu je slozi pod sebe jako sfinga. Krab (lava) ma nohy rozkrocene, ty zustanou.
-	if not f.dvounohy and vrchTlapky > DLOUHE_NOHY * s and model:GetAttribute("Druh") ~= "lava" then
-		for _, predni in { true, false } do
-			local od, po = math.huge, -math.huge
-			for _, n in f.nohy do
-				if n.predni == predni then
-					od, po = math.min(od, n.zaklad.Z), math.max(po, n.zaklad.Z + n.dil.Size.Z / 2)
-				end
-			end
-			for _, n in f.nohy do
-				if n.predni == predni then
-					n.leh = CFrame.new(0, vrchTlapky, (od + po) / 2)
-					n.lehZad = (po - od) / 2
-				end
-			end
-		end
-	end
 	if f.dvounohy then
 		for _, n in f.nohy do
 			local kycel = n.dil:GetAttribute("Kloub")
@@ -364,6 +387,11 @@ function Pohyb.figurka(model: Model): Figurka?
 	end
 	local volno, podHlavou = math.max(0, spodekTela / s - 0.1), math.max(0, spodekHlavy / s)
 	f.lehnuti = volno
+	-- Dospeli a Max stoji na dlouhych nohach: pri lehu klesnou stehna s telem a tlapky zustanou na zemi (sfinga).
+	-- Krab (lava) ma nohy rozkrocene, ty zustanou.
+	if not f.dvounohy and vrchTlapky > DLOUHE_NOHY * s and model:GetAttribute("Druh") ~= "lava" then
+		f.skrceni = math.clamp(1 - volno * s / vrchTlapky, 0.35, 1)
+	end
 	f.kles = math.clamp(podHlavou - volno - 0.5, 0, 1.7)
 	f.sedani = math.deg(math.asin(math.clamp(volno / (7.4 * delkaTrupu), 0, 0.24))) + 7
 	f.predklon = math.deg(math.asin(math.clamp(math.min(volno / 7.2, podHlavou / 9.8) / delkaTrupu, 0, 0.24)))
@@ -410,6 +438,9 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 	local s = f.krok
 	local m = f.model:GetScale() / f.mera
 	f.model.WorldPivot = koren
+	if p.chod then
+		koren *= p.chod.Rotation + p.chod.Position * s * m
+	end
 	local h = p.hlava or Vector3.zero
 	local kridla, ocas = math.rad(p.kridla or 0) * f.mavnuti, math.rad(p.ocas or 0)
 	local sed, lezi = p.sed or 0, p.lezi or 0
@@ -433,6 +464,7 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 	end
 	local beh = p.krok
 	local silaKroku = (p.krokSila or 1) * f.kmit
+	local skoky = p.beh or (if p.klus then 0 else 1)
 	-- Dvounozec nema predni tlapky: mava kridlem
 	local mavaP, mavaL = 0, 0
 	if f.dvounohy then
@@ -501,22 +533,23 @@ function Pohyb.poza(f: Figurka, koren: CFrame, p: Poza)
 		local uhel = zdvih * 1.25
 		local nad = zdvih * 0.7
 		if beh then
-			local fazeNohy = beh + (if p.klus then (if n.predni == n.prava then 0 else math.pi)
-				else (if n.predni then 0 else 2.4) + (if n.prava then 0.5 else 0))
-			uhel += 0.75 * silaKroku * math.sin(fazeNohy)
-			if p.klus then
-				-- Pri kroku dopredu se tlapka zvedne; vykyvnuta nesmi zajet do zeme
-				nad += silaKroku * (0.6 * math.max(0, math.cos(fazeNohy)) + 0.75 * math.abs(math.sin(fazeNohy)))
-			end
+			-- Dvounozec strida nohy i v behu, jinak by skakal snozmo
+			local klusem = if n.predni == n.prava then 0 else math.pi
+			local cvalem = if f.dvounohy then klusem else (if n.predni then 0 else 2.4) + (if n.prava then 0.5 else 0)
+			local fazeNohy = beh + klusem + (cvalem - klusem) * skoky
+			local vykyv, vpred = math.sin(fazeNohy), math.max(0, math.cos(fazeNohy))
+			uhel += VYKYV * silaKroku * vykyv
+			-- Pri kroku dopredu se tlapka zvedne; vykyvnuta nesmi zajet do zeme
+			nad += silaKroku * (0.7 * vpred * vpred + 0.75 * vykyv * vykyv)
 		end
 		local noha = otoc(n.pant, CFrame.Angles(uhel, 0, 0)) + Vector3.new(0, nad * s, 0)
-		if lezi > 0 and n.leh then
-			local sklopeni = lezi * math.pi / 2
-			local dolu = n.leh.Y * (math.cos(sklopeni) - 1) + (n.lehZad or 0) * math.sin(sklopeni)
-			noha = CFrame.new(0, dolu, 0) * otoc(n.leh, CFrame.Angles(sklopeni, 0, 0)) * noha
-		end
 		local kde = if n.predni then predni elseif sed > 0 then CFrame.new((if n.prava then 0.9 else -0.9) * sed * s, 0, -1.1 * sed * s) else CFrame.identity
-		polozit(n.dil, kde * noha * n.zaklad)
+		local stisk = 1 + (f.skrceni - 1) * math.clamp(lezi, 0, 1)
+		if stisk ~= n.stisk then
+			n.stisk = stisk
+			n.dil.Size = n.velikost * Vector3.new(1, stisk, 1) * m
+		end
+		polozit(n.dil, kde * noha * (n.zaklad - Vector3.new(0, n.zaklad.Y * (1 - stisk), 0)))
 	end
 end
 
@@ -698,8 +731,8 @@ local function zijici(k: Kostra, cas: number): Poza
 end
 
 -- Jako kresli(), jen s vyrazem. nalada nil = bezny zivot, kam = bod ve svete, za kterym otaci hlavu,
--- beh = nohy skacou misto klusu. Zdalky, pri rustu a u schovaneho mazlicka zustava kresli().
-function Pohyb.zij(k: Kostra, cas: number, fazeKroku: number, jde: boolean, vzdalenost: number, nalada: string?, kam: Vector3?, beh: boolean?)
+-- beh = 0 kraci, 1 bezi. Zdalky, pri rustu a u schovaneho mazlicka zustava kresli().
+function Pohyb.zij(k: Kostra, cas: number, fazeKroku: number, jde: boolean, vzdalenost: number, nalada: string?, kam: Vector3?, beh: number?)
 	if k.hlava.LocalTransparencyModifier > 0.5 then
 		return -- schovany (scena lihnuti)
 	end
@@ -724,7 +757,7 @@ function Pohyb.zij(k: Kostra, cas: number, fazeKroku: number, jde: boolean, vzda
 			end
 		end
 	end
-	k.vPohybu += ((if jde then 1 else 0) - k.vPohybu) * 0.48
+	local dt = rozejit(k, cas, jde)
 
 	local n = naladeni(k.tvor, cas)
 	local druh = if n then n.druh else nalada or "zije"
@@ -752,8 +785,17 @@ function Pohyb.zij(k: Kostra, cas: number, fazeKroku: number, jde: boolean, vzda
 	if k.vPohybu > 0.03 and not p.krok then
 		p.krok = fazeKroku
 		p.krokSila = k.vPohybu
-		p.klus = not beh
-		p.zdvih = (p.zdvih or 0) + (if beh then 0.5 else 0.3) * k.vPohybu * math.abs(math.sin(fazeKroku))
+		local b, sila = beh or 0, k.vPohybu
+		p.beh = b
+		-- Hladka vlna bez ostreho odrazu. Chuze telo jen pohupuje, v behu se mazlicek od zeme odlepi cely:
+		-- ctyrnozec jednou za krok a kolebe se odpredu dozadu, dvounozec pri kazde noze a naklani se do stran.
+		local vlna = math.sin(fazeKroku) ^ 2
+		p.zdvih = (p.zdvih or 0) + 0.3 * (1 - b) * sila * vlna
+		if (k.figurka :: Figurka).dvounohy then
+			p.chod = CFrame.new(0, 0.7 * b * sila * vlna, 0) * CFrame.Angles(-0.1 * b * sila, 0, 0.05 * sila * math.sin(fazeKroku))
+		else
+			p.chod = CFrame.new(0, b * sila * (0.5 - 0.5 * math.cos(fazeKroku)), 0) * CFrame.Angles(0.07 * b * sila * math.sin(fazeKroku), 0, 0)
+		end
 	end
 
 	-- Hlava za zajimavosti; co je za zady, toho si nevsima
@@ -767,8 +809,9 @@ function Pohyb.zij(k: Kostra, cas: number, fazeKroku: number, jde: boolean, vzda
 			cilX = math.clamp(math.deg(math.atan2(m.Y - 6 * k.krok, math.max(1, math.sqrt(m.X * m.X + m.Z * m.Z)))), -14, 24)
 		end
 	end
-	k.pohledX += (cilX - k.pohledX) * 0.2
-	k.pohledY += (cilY - k.pohledY) * 0.2
+	local otocit = 1 - math.exp(-7 * dt)
+	k.pohledX += (cilX - k.pohledX) * otocit
+	k.pohledY += (cilY - k.pohledY) * otocit
 	if math.abs(k.pohledX) + math.abs(k.pohledY) > 0.2 then
 		local h = p.hlava or Vector3.zero
 		p.hlava = Vector3.new(h.X + k.pohledX, math.clamp(h.Y + k.pohledY, -52, 52), h.Z)

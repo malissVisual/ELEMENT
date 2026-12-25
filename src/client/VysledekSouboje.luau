@@ -18,6 +18,7 @@ local Pohyb = require(script.Parent.PohybMazlicka)
 local RadaSouboje = require(script.Parent.RadaSouboje)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
 local VysledekSouboje = {}
@@ -432,7 +433,8 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 			celkem += b.maxZivoty
 		end
 		celkem = math.max(celkem, 1)
-		Scenka.prechod(jeviste, if k.vyhra then hex("5DB4F2") else hex("5A6B8C"), if k.vyhra then hex("FFE3B0") else hex("93A0B8"))
+		local mujDruh = Druhy.najit(k.ja.druh)
+		Zivly.jeviste(jeviste, if mujDruh then mujDruh.elementy[1] else "Vzduch", 14, if k.vyhra then 0 else 0.5)
 		obtah.Color = if k.vyhra then Styl.VYBER else Styl.OKRAJ
 		titul.TextColor3 = if k.vyhra then Styl.ZLATA else Styl.TEXT
 		titul.Size = UDim2.fromOffset(if k.vyhra then 306 else 236, 32)

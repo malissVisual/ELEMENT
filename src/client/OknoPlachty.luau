@@ -16,6 +16,7 @@ local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local OknoPlachty = {}
 
@@ -51,8 +52,8 @@ function OknoPlachty.postavit()
 	-- Lod
 	local scena = Styl.ram(panel, "Ship", 16, 60, 330, 326, Color3.new(1, 1, 1), 12)
 	scena.ClipsDescendants = true
-	Styl.obtah(scena, Styl.OKRAJ, 4)
-	Scenka.prechod(scena, Lodka.NAHORE, Lodka.DOLE)
+	Zivly.jeviste(scena, "Vzduch", 12)
+	Zivly.ramJeviste(scena)
 	local pohled, kamera = Scenka.pohled(scena, 24)
 	local lod: Lodka.Lodka? = nil -- postavi se az s prvnim otevrenim
 	local stav = Styl.ram(scena, "Status", 10, 286, 310, 32, Styl.DRAHA, 10)

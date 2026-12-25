@@ -87,6 +87,32 @@ function Zivly.nastavPozadi(o: ImageLabel, zivel: string)
 	o.Image = POZADI[zivel] or POZADI.Voda
 end
 
+-- Jeviste 3D scenky: siroky obrazek zivlu misto prazdne oblohy. Opakovane volani jen vymeni zivel a zatemneni.
+-- Pismena primo na nem maji obrys (atribut NaObrazku, viz Styl).
+function Zivly.jeviste(prvek: GuiObject, zivel: string, polomer: number, zatemneni: number?): ImageLabel
+	local stare = prvek:FindFirstChild("ElementArt")
+	local o = if stare and stare:IsA("ImageLabel") then stare else Zivly.pozadi(prvek, zivel, polomer, 0, 0)
+	prvek.BackgroundColor3 = TEMNA[zivel] or TEMNA.Voda
+	prvek.BackgroundTransparency = 0
+	prvek:SetAttribute("NaObrazku", true)
+	Zivly.nastavPozadi(o, zivel)
+	o.ImageColor3 = Color3.new(1, 1, 1):Lerp(Color3.new(0.1, 0.05, 0.12), zatemneni or 0)
+	return o
+end
+
+-- Zlaty ram kolem hlavniho jeviste okna. Lezi vedle nej, protoze jeviste obsah orezava.
+function Zivly.ramJeviste(jeviste: GuiObject)
+	local f = Instance.new("Frame")
+	f.Name = "StageFrame"
+	f.BackgroundTransparency = 1
+	f.Active = false
+	f.Position = jeviste.Position
+	f.Size = jeviste.Size
+	f.ZIndex = jeviste.ZIndex + 1
+	f.Parent = jeviste.Parent
+	Zivly.dil(f, "karta", 0.32, 7, 1)
+end
+
 -- Karta v barve zivlu: obrazek, dole ztmaveny pod jmeno, a zlaty ramecek. Opakovane volani jen vymeni zivel.
 function Zivly.karta(prvek: GuiObject, zivel: string, polomer: number, ramecek: number?): ImageLabel
 	local prechod = prvek:FindFirstChild("Sky")

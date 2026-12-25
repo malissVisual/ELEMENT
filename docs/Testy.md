@@ -1193,3 +1193,17 @@ Nahrazuje vzhled z T72. Zaškrtnuté kroky prošly v Play 24. a 25. 12. s jední
 6. [ ] **Dojo, Pet Training, Islands, Sails, plavba, závod a návštěva cizího ostrova** v tomto vzhledu.
 7. [ ] **Načítací obrazovka** na skutečném telefonu a na pomalém připojení.
 8. [ ] **Skutečný telefon a dva hráči.**
+
+## T74 Plynulí mazlíčci a klid ve výběhu (stále 0.44.1)
+
+Zaškrtnuté kroky prošly v Play 25. 12. s jedním hráčem na PC a zkušebním profilem (deset mazlíčků ve čtyřech výbězích).
+
+1. [x] **Parťák při chůzi:** Zephyrl střídá nohy a neskáče snožmo, rozbíhá se a brzdí postupně, při otočení hráče ho oběhne.
+2. [x] **Parťák na schodech** (Vapurr): vyběhne na terasu a zpět bez trhnutí.
+3. [x] **Mazlíčci ve výběhu** jdou plynule a nohy se jim hýbou v každém snímku. Dál od hráče se šetří.
+4. [x] **Lehnutí:** dospělý i Max leží na tlapkách, nikdy s chodidly nahoru.
+5. [x] **Cedulky se jmény:** nejvýš čtyři u hráče, nikdy přes sebe. Při stavění žádná.
+6. [x] **Vnitřky oken** na PC: Passes, Nests, Breed, Shop, Battle, Collection, Build, novinky, Captain's Board mají obrázky živlů.
+7. [ ] **Cedulka a bublina Snack?** u stejného mazlíčka: bublina má přednost.
+8. [ ] **Telefon a dva hráči:** cizí parťák, cizí ostrov s mazlíčky, výkon.
+9. [ ] **Hlazení velkého mazlíčka** přes roh s domečkem a **rychlé líhnutí**: mazlíček se nechá hladit, jméno se ukáže až s ním. Opraveno jen ve zdroji.

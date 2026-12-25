@@ -18,6 +18,7 @@ local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local OknoHnizda = {}
 
@@ -70,17 +71,9 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	local zlato = Styl.cip(panel, "Gold", 574, -16, 120, 40, Styl.VNITREK, "Zlato", 19)
 
 	local obloha = Styl.ram(panel, "TowerTop", 14, 56, W, H, nil, 16)
-	obloha.BackgroundTransparency = 0
 	obloha.ClipsDescendants = true
-	Styl.obtah(obloha, BARVA:Lerp(Styl.PANEL, 0.25), 3)
-	Scenka.prechod(obloha, hex("4A94D0"), hex("A9D3E8"))
-	local mraky: { { f: Frame, rychlost: number, od: number, y: number } } = {}
-	for i, m in { { 90, 26, 34 }, { 130, 9, 66 }, { 70, 18, 96 }, { 110, 13, 18 } } do
-		local f = Styl.ram(obloha, "Cloud", 0, m[3], m[1], 20, Color3.new(1, 1, 1), 10)
-		f.BackgroundTransparency = 0.25
-		Styl.ram(f, "Puff", m[1] * 0.25, -12, m[1] * 0.42, 24, Color3.new(1, 1, 1), 12).BackgroundTransparency = 0.25
-		mraky[i] = { f = f, rychlost = m[2], od = i * 211, y = m[3] }
-	end
+	Zivly.jeviste(obloha, "Vzduch", 16)
+	Zivly.ramJeviste(obloha)
 	local pohled, kamera = Scenka.pohled(obloha, 24)
 	pohled.ZIndex = 2
 	-- Zed veze pres celou sirku
@@ -342,9 +335,6 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 		end
 		local t = os.clock()
 		presypatko.Rotation = if t % 4 > 3.4 then (t % 4 - 3.4) / 0.6 * 180 else 0
-		for _, m in mraky do
-			m.f.Position = UDim2.fromOffset((m.od + t * m.rychlost) % (W + 200) - 150, m.y)
-		end
 		for n, k in karty do
 			local v = sluzby.vejce(n)
 			local hotove = v ~= nil and v.zbyva <= 0 and k.vejce ~= nil

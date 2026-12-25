@@ -20,8 +20,6 @@ type Kus = { dil: BasePart, misto: CFrame, latka: number } -- latka = jak daleko
 local hex = Color3.fromHex
 local PALUBA = 1.1
 local STOZAR = CFrame.new(1.1, PALUBA - 0.2, 0.2)
-Lodka.NAHORE = hex("BDEBFF")
-Lodka.DOLE = hex("4DA8EA")
 
 function Lodka.postavit(pohled: ViewportFrame, kamera: Camera, posadka: string): Lodka
 	local kvadr = Scenka.kvadr
@@ -35,10 +33,6 @@ function Lodka.postavit(pohled: ViewportFrame, kamera: Camera, posadka: string):
 	local peny: { Part } = {}
 	for i = 1, 5 do
 		peny[i] = kvadr(pohled, "Foam", 0, 0, -1.6 - (i % 3) * 0.8, 1.1, 0.2, 0.5, hex("EAFBFF"))
-	end
-	local mraky: { Part } = {}
-	for i = 1, 3 do
-		mraky[i] = kvadr(pohled, "Cloud", 0, 6 + i * 1.1, 12, 3.4, 1, 1, hex("FFFFFF"))
 	end
 
 	local kusy: { Kus } = {}
@@ -109,10 +103,6 @@ function Lodka.postavit(pohled: ViewportFrame, kamera: Camera, posadka: string):
 			for i, p in peny do
 				local u = (t * 0.22 + i * 0.2) % 1
 				p.CFrame = CFrame.new(6.5 - u * 13, 0.05 + 0.1 * math.sin(t * 2 + i), -1.7 - (i % 3) * 0.8)
-			end
-			for i, m in mraky do
-				local u = (t * 0.02 + i * 0.36) % 1
-				m.CFrame = CFrame.new(11 - u * 22, 5.4 + i * 1.3, 12)
 			end
 			if herec then
 				local poza = Pohyb.nalada(if t % 9 < 2 then "mava" elseif t % 9 > 6.5 then "radost" else "klid", t)

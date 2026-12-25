@@ -7,6 +7,7 @@
 local Obrazky = require(script.Parent.Obrazky)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
+local Zivly = require(script.Parent.Zivly)
 
 local ScenyUkolu = {}
 
@@ -240,6 +241,8 @@ local SCENY: { [string]: (j: Jeviste) -> Hra } = {
 }
 
 local MORE: { [string]: boolean } = { nest = true, hunt = true }
+-- Pozadi podle ukolu, ostatni maji oblohu
+local ZIVLY: { [string]: string } = { win = "Ohen", harvest = "Zeme", feed = "Zeme", clear = "Zeme", help = "Zeme" }
 
 -- Postavi scenku ukolu do ramu (stary obsah jeviste zahodi) a vrati funkci, ktera ji rozhybe
 function ScenyUkolu.postavit(ram: GuiObject, ukol: string, hrdina: Tvor, druhy: Tvor): Hybat
@@ -251,11 +254,7 @@ function ScenyUkolu.postavit(ram: GuiObject, ukol: string, hrdina: Tvor, druhy: 
 	local pohled, kamera = Scenka.pohled(ram, 22)
 	local stred = Vector3.new(0, 1.45, 0)
 	kamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 0.2, -1).Unit * (2.1 / math.tan(math.rad(11))), stred)
-	if ukol == "win" then
-		Scenka.prechod(ram, hex("F08A5A"), hex("FFE3B0"))
-	else
-		Scenka.prechod(ram, hex("5DB4F2"), hex("D8F3FF"))
-	end
+	Zivly.jeviste(ram, ZIVLY[ukol] or "Vzduch", 12)
 	kvadr(pohled, "Ground", 0, -0.5, 4, 34, 1, 14, if MORE[ukol] then hex("3FA9E0") elseif ukol == "win" then hex("E2C27E") else hex("6CC453"))
 	for i = -2, 2 do
 		if not MORE[ukol] and i ~= 0 then

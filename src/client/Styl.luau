@@ -37,7 +37,7 @@ Styl.AKCENT = {
 	Souboj = hex("DC3A30"), Passy = hex("E058AC"), Dojo = hex("C9573F"), Krizeni = hex("E0679A"), Pristav = hex("2FA3B5"),
 	Plachty = hex("2F8FC4"), Kniha = hex("4F9FB8"), Fajfka = hex("3FA66A"), bobule = hex("C8506E"), Krystal = hex("8A5AD6"),
 } :: { [string]: Color3 }
-Styl.VYPNUTA = hex("5E4B63")
+Styl.VYPNUTA = hex("5C3F6B") -- svestkova, ne seda: vypnute tlacitko nema vypadat rozbite
 Styl.CHYBI = hex("FF8A84") -- cena, na kterou hrac nema
 local NUNITO = Font.fromEnum(Enum.Font.Nunito).Family
 Styl.PISMO = Font.fromEnum(Enum.Font.FredokaOne)
@@ -415,6 +415,13 @@ function Styl.tlacitko(rodic: Instance, jmeno: string, x: number, y: number, w: 
 	local vedlejsi = barva == Styl.KARTA or barva == Styl.MODRA or barva == Styl.PANEL
 	if not vedlejsi then
 		Styl.lem(t, h)
+		-- Vypnute tlacitko nejde zmacknout, proto je uplne ploche
+		local hrana = t:FindFirstChild("Lip") :: UIGradient
+		local function podleBarvy()
+			hrana.Enabled = t.BackgroundColor3 ~= Styl.VYPNUTA
+		end
+		t:GetPropertyChangedSignal("BackgroundColor3"):Connect(podleBarvy)
+		podleBarvy()
 	end
 	local obtah = Styl.obtah(t, Styl.OKRAJ, 3, true)
 	local obsah = Styl.ram(t, "Content", 0, 0, w, h)

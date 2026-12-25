@@ -7,6 +7,7 @@ local Lodka = require(script.Parent.Lodka)
 local Obrazky = require(script.Parent.Obrazky)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
+local Zivly = require(script.Parent.Zivly)
 
 local ScenyNovinek = {}
 
@@ -15,6 +16,7 @@ type Jeviste = { ram: GuiObject, pohled: ViewportFrame, kamera: Camera }
 
 local hex = Color3.fromHex
 local kvadr = Scenka.kvadr
+local ROHY = 12 -- polomer rohu jeviste v okne
 
 local function kameraNa(j: Jeviste, y: number, pulVysky: number)
 	local stred = Vector3.new(0, y, 0)
@@ -23,7 +25,7 @@ end
 
 local function krajina(j: Jeviste, zivly: { string }): Hybat
 	local b = Biom.postavit(j.pohled, zivly)
-	Scenka.prechod(j.ram, b.nahore, b.dole)
+	Zivly.jeviste(j.ram, zivly[1], ROHY)
 	return b.hybat
 end
 
@@ -83,7 +85,7 @@ local SCENY: { [string]: (j: Jeviste) -> Hybat } = {
 	end,
 	-- Plachetnice s vlajkou
 	more = function(j)
-		Scenka.prechod(j.ram, Lodka.NAHORE, Lodka.DOLE)
+		Zivly.jeviste(j.ram, "Vzduch", ROHY)
 		local lod = Lodka.postavit(j.pohled, j.kamera, "blesk")
 		lod.vlajka("slunce-vlna-hvezda")
 		return lod.hybat
@@ -174,30 +176,18 @@ local SCENY: { [string]: (j: Jeviste) -> Hybat } = {
 			b(natoceny(-1.9 + 0.9 * vypadB, 0.3 * vypadB, 0, -0.95), Pohyb.nalada(if c > 2 and c < 2.8 then "rev" elseif c > 0.4 and c < 1.2 then "bolest" else "klid", if c > 2 then c - 2 elseif c > 0.4 then c - 0.4 else t))
 		end
 	end,
-	-- Vecer s hvezdami a lucernou
+	-- Vecer u lucerny
 	vecer = function(j)
 		kameraNa(j, 2, 3.3)
-		Scenka.prechod(j.ram, hex("2A2660"), hex("F08A5A"))
+		Zivly.jeviste(j.ram, "Vzduch", ROHY, 0.5)
 		kvadr(j.pohled, "Ground", 0, -0.5, 2.5, 16, 1, 14, hex("4E8A5C"))
 		kvadr(j.pohled, "Hill", 3.6, 0.6, 7, 5, 1.6, 2, hex("3B6E58"))
-		local hvezdy: { Part } = {}
-		for i = 1, 10 do
-			local h = kvadr(j.pohled, "Star", 4.6 - i * 0.92, 3.4 + (i * 1.7) % 2.4, 9, 0.16, 0.16, 0.1, hex("FFF6C9"))
-			h.FrontSurface = Enum.SurfaceType.Smooth
-			hvezdy[i] = h
-		end
-		local slunce = kvadr(j.pohled, "Sun", -2.4, 1.2, 9.5, 2, 2, 0.4, hex("FFC75A"))
 		kvadr(j.pohled, "Post", 2, 1.1, 0.6, 0.3, 2.2, 0.3, hex("7A4326"))
 		local svetlo = kvadr(j.pohled, "Lantern", 2, 2.5, 0.6, 0.8, 0.8, 0.8, hex("FFD85A"))
 		kvadr(j.pohled, "Roof", 2, 3, 0.6, 1.1, 0.25, 1.1, hex("7A4326"))
 		local ospalec = tvor(j, "vodni", 2, 2.5)
 		return function(t: number)
-			slunce.CFrame = CFrame.new(-2.4, 1.6 - 0.5 * ((t * 0.1) % 1), 9.5)
 			svetlo.Color = hex("FFB03A"):Lerp(hex("FFF0A0"), 0.5 + 0.5 * math.sin(t * 5) * math.sin(t * 2.3))
-			for i, h in hvezdy do
-				local v = 0.1 + 0.1 * math.abs(math.sin(t * 1.4 + i))
-				h.Size = Vector3.new(v, v, 0.1)
-			end
 			local c = t % 8
 			ospalec(natoceny(-0.8, 0, 0, 0.2), Pohyb.nalada(if c < 4 then "sedi" elseif c < 5.3 then "ziva" else "spi", if c < 4 then t elseif c < 5.3 then c - 4 else t))
 		end

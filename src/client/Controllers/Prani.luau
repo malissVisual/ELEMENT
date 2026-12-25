@@ -18,6 +18,7 @@ local Pravidla = require(ReplicatedStorage.Shared.Prani)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stanek = require(ReplicatedStorage.Shared.Stanek)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Jmenovky = require(script.Parent.Parent.Jmenovky)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
@@ -267,6 +268,7 @@ local function novaBublina(moje: boolean, id: number, druh: Pravidla.DruhPrani, 
 	local sirka = if vzit then 186 elseif moje then 144 else 54
 	local g = Instance.new("BillboardGui")
 	g.Name = "PetWish"
+	g:AddTag(Jmenovky.PREDNOST)
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	g.Size = UDim2.fromOffset(sirka + 8, 72)
 	g.SizeOffset = Vector2.new(0, 0.5) -- spodkem u hlavy

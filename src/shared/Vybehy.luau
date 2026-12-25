@@ -127,7 +127,8 @@ end
 local function ohen(k: Kde)
 	local R = k.R
 	local kura, kura2, cedic = rgb(80, 56, 60), rgb(42, 31, 38), rgb(62, 46, 50)
-	local lava, zar, ruda = rgb(255, 118, 36), rgb(255, 184, 72), rgb(255, 78, 40)
+	-- Tlumene: svitici plocha se v noci rozzari a svetlejsi oranzova by presvitila i mazlicky
+	local lava, zar, ruda = rgb(196, 58, 18), rgb(222, 104, 28), rgb(255, 78, 40)
 	-- Kruh je kra na lave: kolem nej sviti uzky pruh
 	kolo(k, "LavaRing", 0, 0, 2 * R + 0.6, 0.1, -0.012, lava).Material = Enum.Material.Neon
 	local spar = 2 + k.uroven
@@ -479,8 +480,8 @@ local HRACKY: { [string]: (k: Kde, x: number, z: number) -> () } = {
 		kvadr(k, "ToyRing", x, 0, z, 1.3, 0.16, 1.3, rgb(46, 36, 42), 0.4)
 		local d = hracka(k, k.misto * CFrame.new(x, PUDA + 0.85, z), "mic")
 		d("Ball", 0, 0, 0, 1.4, 1.4, 1.4, rgb(196, 62, 40), false, nil, Enum.PartType.Ball)
-		d("Band", 0, 0, 0, 0.24, 1.46, 1.46, rgb(255, 184, 72), true, nil, Enum.PartType.Cylinder)
-		d("Band", 0, 0, 0, 0.22, 1.45, 1.45, rgb(255, 118, 36), true, otocit(0, math.pi / 2, 0), Enum.PartType.Cylinder)
+		d("Band", 0, 0, 0, 0.24, 1.46, 1.46, rgb(255, 184, 72), false, nil, Enum.PartType.Cylinder)
+		d("Band", 0, 0, 0, 0.22, 1.45, 1.45, rgb(255, 118, 36), false, otocit(0, math.pi / 2, 0), Enum.PartType.Cylinder)
 	end,
 	-- Gumova kachnicka v kaluzi
 	Voda = function(k, x, z)

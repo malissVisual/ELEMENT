@@ -79,9 +79,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	hrana.Rotation = 25
 	hrana.ZIndex = 0
 	Styl.obtah(hrana, hex("6B3410"), 2)
-	local ramAreny = Styl.ram(panel, "ArenaFrame", 14, 56, W, H)
-	ramAreny.ZIndex = 2
-	Zivly.dil(ramAreny, "karta", 0.32, 7, 1)
+	Zivly.ramJeviste(arena)
 	local pohled, kamera = Scenka.pohled(arena, 22)
 	pohled.ZIndex = 1
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3.2, -20), Vector3.new(0, 1.55, 0))

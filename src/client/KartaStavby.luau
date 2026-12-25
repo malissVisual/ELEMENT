@@ -22,6 +22,7 @@ local Obrazky = require(script.Parent.Obrazky)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local KartaStavby = {}
 
@@ -109,6 +110,12 @@ end
 -- Scenka se stavbou
 ------------------------------------------------------------------------
 
+-- Obrazek zivlu za stavbou: vybeh ma svuj, ostatni stavby podle toho, k cemu jsou
+local ZIVLY: { [string]: string } = { zahon = "Zeme", arena = "Ohen", dojo = "Ohen", chovna = "Voda" }
+local function podlozit(rodic: GuiObject, typ: string, element: string?)
+	Zivly.karta(rodic, if typ == "habitat" then element or "Zeme" else ZIVLY[typ] or "Vzduch", 11)
+end
+
 export type Nahled = {
 	pohled: ViewportFrame,
 	kamera: Camera,
@@ -177,6 +184,7 @@ function KartaStavby.ukaz(n: Nahled, typ: string, element: string?, uroven: numb
 	local novy = klic ~= n.klic
 	if novy then
 		n.klic = klic
+		podlozit(n.pohled.Parent :: GuiObject, typ, element)
 		if n.model then
 			n.model:Destroy()
 		end
@@ -281,7 +289,7 @@ local function obarvit(k: Karta)
 	local g = if stary and stary:IsA("UIGradient") then stary else Instance.new("UIGradient")
 	g.Name = "Brick"
 	g.Rotation = 90
-	g.Color = ColorSequence.new(k.stin:Lerp(BILA, 0.55), k.stin)
+	g.Color = ColorSequence.new(k.stin:Lerp(BILA, 0.15), k.stin)
 	Styl.podkladSeZmenil(k.t)
 	g.Parent = k.t
 end
@@ -302,6 +310,7 @@ function KartaStavby.nova(rodic: Instance, jmeno: string, typ: string, element: 
 	local obtah = Styl.obtah(t, Styl.OKRAJ, 3)
 	local okno = Styl.ram(t, "Preview", 0, 0, 100, 60)
 	local nahled = KartaStavby.nahled(okno)
+	podlozit(okno, typ, element) -- model vznikne az v otevrene liste
 	local popis = Styl.text(t, "Name", 0, 0, 100, 20, 17)
 	Styl.obrys(popis, 2)
 	popis.ZIndex = 3
@@ -391,6 +400,10 @@ function KartaStavby.nastav(k: Karta, p: Podoba)
 		obarvit(k)
 	end
 	k.nahled.pohled.ImageColor3 = if p.skryta then STIN else BILA
+	local obrazek = k.okno:FindFirstChild("ElementArt")
+	if obrazek and obrazek:IsA("ImageLabel") then
+		obrazek.ImageColor3 = if p.skryta then Styl.VYPNUTA else BILA:Lerp(Styl.INK, if k.vybrana then 0.3 elseif p.muze then 0.5 else 0.7) -- tlumeny, at je stavba citelna
+	end
 	local cena = p.cena
 	local znak = p.znak or (if cena and cena > 0 then "Zlato" else nil)
 	k.cipZnak.Visible = znak ~= nil

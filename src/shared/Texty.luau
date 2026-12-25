@@ -738,7 +738,8 @@ local Texty = {
 	-- Game passy
 	PASSY = "Passes",
 	PASS_MAM = "Owned",
-	PASS_NEDOSTUPNY = "Unavailable",
+	PASS_NEDOSTUPNY = "Not available",
+	PASS_BRZY = "Coming soon", -- pass jeste neni v prodeji
 	PASS_RYCHLE_LIHNUTI = "Fast Hatching",
 	PASS_RYCHLE_LIHNUTI_POPIS = "All your eggs hatch twice as fast.",
 	PASS_DVOJITE_JIDLO = "Double Food",

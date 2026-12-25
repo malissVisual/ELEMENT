@@ -2056,3 +2056,10 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Nezávislá kontrola změny** našla a opravili jsme: neviditelný text pozvánky k plácnutí, křížku u dalekohledu a šipky u krmení, film kapitána doma bez vysvětlení, načítání mazlíčků zdržující úvodní obrazovku a nepoužitý kód. V Play je potvrzená barva pozvánky a že úvod zmizí do 6 s od spuštění, ostatní jen ze zdroje.
 - **Neověřeno:** skutečný telefon, dva hráči, Dojo, Training, Islands, Sails, závod. Větší písmo v Battle a na kartě mazlíčka po úpravě na telefonu. Obrázek ikon `92349841238375` byl při nahrání ve stavu Reviewing.
 - **První další krok:** tři dungeony podle [[Dungeony]].
+
+### Plynulí mazlíčci a dodělané vnitřky oken · 25. 12. ~01:25 (Claude, Play na PC a simulovaném iPhonu 16)
+- **Výsledek:** parťák i mazlíčci ve výběhu chodí bez cukání, leží na tlapkách, velcí obcházejí domeček. Cedulky se jmény se nepřekrývají, láva v noci neoslňuje. Vnitřky oken mají obrázky živlů.
+- **Důkaz:** `281 souboru, 0 nalezu`, build `LocalTest-011446`. Měření 22 až 25 s u deseti mazlíčků: dřív 88 až 733 cuknutí na mazlíčka, teď 0 až 9, Max Frostnip 27 (pak ještě zjemněno odstupování od plotu, znovu neměřeno). Nohy se hýbou v 99 až 100 % snímků, 60 snímků/s. Schody: 0 trhnutí. Povýšení parťáka: zůstal na místě a poskočil.
+- **Nezávislá kontrola** našla čtyři chyby, všechny opravené: parťák po povýšení obíhal hráče, radostný skok neměl výšku, velký mazlíček se u domečku nenechal hladit, jméno viselo nad ještě skrytým mláďetem. První dvě opravy ukázal Play při povýšení, druhé dvě jsou ověřené jen ve zdroji.
+- **Neověřeno:** skutečný telefon, dva hráči, [[Testy#T74 Plynulí mazlíčci a klid ve výběhu (stále 0.44.1)|T74]] kroky 7 až 9.
+- **První další krok:** tři dungeony podle [[Dungeony]].

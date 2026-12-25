@@ -12,6 +12,7 @@ local Novinky: { Vydani } = {
 		zmeny = {
 			{ ikona = "Hvezda", nazev = "All-new pets, 4 forms", popis = "Smooth, hand-sculpted pets that blink and chew. Each evolution looks different, up to a giant Max!" },
 			{ ikona = "Build", nazev = "A fresh new look", popis = "Golden element frames, custom icons, a new loading screen and calm windows that are easy to read." },
+			{ ikona = "Beh", nazev = "Pets that really walk", popis = "Your buddy runs smoothly beside you, naps on its paws, and name tags never pile up." },
 			{ ikona = "Souboj", nazev = "Bring a team of three", popis = "Pick up to 3 pets for the arena. When one falls, the next one jumps in." },
 			{ ikona = "Stit", nazev = "Your buddy fights with you", popis = "The pet at your side attacks monsters and makes your sword and hearts stronger." },
 			{ ikona = "Sbirka", nazev = "4 throws, 1 level", popis = "Every throw has a fixed price. Pets now grow from food only." },

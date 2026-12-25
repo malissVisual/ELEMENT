@@ -79,18 +79,10 @@ local PRICHOD = 0.5 -- jak dlouho prileti nova vec
 
 local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 	local obloha = Styl.ram(rodic, "Sky", 0, 0, w, h, nil, 16)
-	obloha.BackgroundTransparency = 0
 	obloha.ClipsDescendants = true
-	local mraky: { { f: Frame, sirka: number, rychlost: number, od: number } } = {}
-	for i, m in { { 70, 9, 22 }, { 46, 14, 58 }, { 58, 6, 88 } } do
-		local f = Styl.ram(obloha, "Cloud", 0, m[3], m[1], 16, Color3.new(1, 1, 1), 8)
-		f.BackgroundTransparency = 0.25
-		Styl.ram(f, "Puff", m[1] * 0.25, -9, m[1] * 0.42, 18, Color3.new(1, 1, 1), 9).BackgroundTransparency = 0.25
-		mraky[i] = { f = f, sirka = m[1], rychlost = m[2], od = i * 97 }
-	end
+	local nebe = Zivly.jeviste(obloha, "Vzduch", 16)
 	local pohled, kamera = Scenka.pohled(obloha, 28)
 	pohled.ZIndex = 2
-	Styl.zaoblit(pohled, 16)
 	Scenka.kvadr(pohled, "Grass", 0, -0.5, -20, 160, 1, 70, rgb(118, 196, 104))
 	for i, k in { { -15, 5, 3 }, { -10, 4, 2 }, { 10, 5, 2.4 }, { 15, 4, 3.4 }, { 20, 6, 2.6 }, { -21, 6, 3.6 } } do
 		Scenka.kvadr(pohled, "Bush", k[1], k[3] / 2, 13, k[2], k[3], 3, if i % 2 == 0 then rgb(88, 170, 86) else rgb(76, 152, 80))
@@ -288,12 +280,9 @@ local function postavitJeviste(rodic: Frame, w: number, h: number): Jeviste
 		local noc = DenNoc.noc()
 		if math.abs(noc - minulaNoc) > 0.03 then
 			minulaNoc = noc
-			Scenka.prechod(obloha, hex("6FC3F7"):Lerp(hex("1B2A5C"), noc), hex("DDF3FF"):Lerp(hex("6A5C9E"), noc))
+			nebe.ImageColor3 = Color3.new(1, 1, 1):Lerp(hex("4A4C96"), noc)
 			pohled.Ambient = rgb(178, 185, 204):Lerp(rgb(104, 112, 160), noc)
 			pohled.LightColor = rgb(255, 246, 220):Lerp(rgb(150, 160, 215), noc)
-		end
-		for _, m in mraky do
-			m.f.Position = UDim2.fromOffset((m.od + t * m.rychlost) % (w + m.sirka) - m.sirka, m.f.Position.Y.Offset)
 		end
 		local plynule = math.min(1, dt * 5)
 		stred, dalka = stred:Lerp(cilStred, plynule), dalka + (cilDalka - dalka) * plynule
@@ -424,7 +413,7 @@ local function mistoFarmy(cislo: number): Vector3?
 	return if zahon and zahon:IsA("BasePart") then zahon.Position else nil
 end
 
-type KartaPlodiny = { zare: Model, nalepka: TextLabel, zamekZnak: Frame, misto: Frame, kamera: Camera?, pohled: ViewportFrame?, model: Model?, klic: string, jde: boolean, b: TextButton, obtah: UIStroke, udaje: Frame, zamek: TextLabel, jidlo: TextLabel, cas: TextLabel, cena: TextLabel, akce: Frame, akceZnak: Frame }
+type KartaPlodiny = { nalepka: TextLabel, zamekZnak: Frame, misto: Frame, kamera: Camera?, pohled: ViewportFrame?, model: Model?, klic: string, jde: boolean, b: TextButton, obtah: UIStroke, udaje: Frame, zamek: TextLabel, jidlo: TextLabel, cas: TextLabel, cena: TextLabel, akce: Frame, akceZnak: Frame }
 type KartaVybavy = { ram: Frame, dilky: { Frame }, ucinek: TextLabel, koupit: Styl.Tlacitko, znak: Frame }
 
 local function postavit()
@@ -536,18 +525,6 @@ local function postavit()
 		end)
 		return b, obtah
 	end
-	-- Paprsky z kostek za plodem, pomalu se toci
-	local function paprsky(m: Model, barva: Color3, rodic: Instance)
-		m.Name = "Rays"
-		for i = 0, 5 do
-			local p = Scenka.kvadr(m, "Ray", 0, 0, 0, 0.62, 14, 0.1, barva:Lerp(Color3.new(1, 1, 1), 0.3))
-			p.Material = Enum.Material.SmoothPlastic
-			p.CFrame = CFrame.Angles(0, 0, i * math.pi / 6)
-		end
-		m.WorldPivot = CFrame.identity
-		m.Parent = rodic
-	end
-	local PAPRSKY = CFrame.new(0, 1.15, 4)
 	local plodiny: { [string]: KartaPlodiny } = {}
 	for i, plodina in Plodiny.SEZNAM do
 		local b, obtah = karta(plodina.id, i)
@@ -575,7 +552,7 @@ local function postavit()
 		local cena = Styl.volnyText(obsah, "Value", 25, 18, nil, 2)
 		Styl.obrys(cena, 1.8)
 		local nalepka = Styl.nalepka(b, 62, -7, 92, 18)
-		plodiny[plodina.id] = { zare = Instance.new("Model"), nalepka = nalepka, zamekZnak = zamekZnak, misto = misto, kamera = nil, pohled = nil, model = nil, klic = "", jde = false, b = b, obtah = obtah, udaje = udaje, zamek = zamek, jidlo = jidlo, cas = cas, cena = cena, akce = akce, akceZnak = akceZnak }
+		plodiny[plodina.id] = { nalepka = nalepka, zamekZnak = zamekZnak, misto = misto, kamera = nil, pohled = nil, model = nil, klic = "", jde = false, b = b, obtah = obtah, udaje = udaje, zamek = zamek, jidlo = jidlo, cas = cas, cena = cena, akce = akce, akceZnak = akceZnak }
 		prst(b, function()
 			local s = stav
 			local kde = if s then s.zahony[vybrana] else nil
@@ -726,9 +703,6 @@ local function postavit()
 			local novy, kamera = Scenka.pohled(k.misto, 24)
 			kamera.CFrame = CFrame.lookAt(Vector3.new(0, 0.85, 0) + Vector3.new(-0.3, 0.42, -1).Unit * 7.6, Vector3.new(0, 0.85, 0))
 			Styl.zaoblit(novy, 12)
-			local druh = Plodiny.najit(id)
-			paprsky(k.zare, if druh then druh.barva else Styl.KARTA, novy)
-			k.zare:PivotTo(PAPRSKY)
 			k.pohled, k.kamera = novy, kamera
 			pohled = novy
 		end
@@ -739,7 +713,6 @@ local function postavit()
 		pohled.ImageColor3 = if zamceny then Color3.fromRGB(34, 40, 58) else Color3.new(1, 1, 1)
 		local model = ZivaFarma.plod(id, false)
 		model.Parent = pohled
-		k.zare.Parent = if zamceny then nil else pohled -- za tmavym obrysem by paprsky splynuly s plodem
 		k.model = model
 	end
 
@@ -1062,9 +1035,6 @@ local function postavit()
 			-- Plody, ktere jde prave zasadit, se toci a jeden po druhem poskoci
 			for i, p in Plodiny.SEZNAM do
 				local k = plodiny[p.id]
-				if k.jde then
-					k.zare:PivotTo(PAPRSKY * CFrame.Angles(0, 0, t * 0.25))
-				end
 				if k.model and k.jde then
 					local c = (t - i * 0.22) % 2.6
 					k.model:PivotTo(CFrame.new(0, if c < 0.4 then 0.4 * math.sin(c / 0.4 * math.pi) else 0, 0) * CFrame.Angles(0, t * 0.9 + i, 0))

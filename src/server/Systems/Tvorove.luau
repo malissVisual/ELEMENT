@@ -251,54 +251,50 @@ local function cast(tvar: Enum.PartType, velikost: Vector3, umisteni: CFrame, ba
 	return dil
 end
 
--- Jmenovka mazlicka: svetly stitek s nadechem jeho zivlu. Barvy jsou stejne jako v client/Styl (PANEL, OKRAJ, TEXT),
--- ktery server nacist nemuze. Tabule ma rozmer ve studech, kosticka se drzi textu: zblizka neroste, z dalky
--- nejde pod pismo 11. Polohu tabule (StudsOffset) ctou Controllers/Prochazka a Prani.
-local STITEK_PANEL = Color3.fromRGB(251, 250, 246)
-local STITEK_OKRAJ = Color3.fromRGB(227, 227, 237)
-local STITEK_TEXT = Color3.fromRGB(35, 40, 74)
+-- Jmenovka mazlicka: tmava kosticka s nadechem jeho zivlu, stejna jako u partaka (Controllers/Partak). Barvy jsou
+-- z client/Styl (PANEL, OKRAJ), ktery server nacist nemuze. Rozmer je v bodech, aby byla porad stejne citelna.
+-- Kterou je prave videt, rozhoduje client/Jmenovky; polohu tabule (StudsOffset) cte i Prani.
+local STITEK_PANEL = Color3.fromHex("34163A")
+local STITEK_OKRAJ = Color3.fromHex("68417A")
 
 local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color3)
-	local znaku = utf8.len(text) or #text
 	local tabule = Instance.new("BillboardGui")
-	tabule.Size = UDim2.fromScale(7.5, 0.88) -- "Junior Bloomtail · Lv 10" se musi vejit
-	tabule.StudsOffset = Vector3.new(0, vyska, 0)
-	tabule.MaxDistance = 32
-	tabule.ClipsDescendants = false
+	tabule.Name = "PetTag"
+	tabule.Size = UDim2.fromOffset(240, 26)
+	tabule.StudsOffset = Vector3.new(0, vyska, 2) -- kousek ke kamere, at jmeno nepreskrtne vlastni kridlo
+	tabule.MaxDistance = 60
+	tabule.LightInfluence = 0
+	tabule.Enabled = false
+	tabule:SetAttribute("Znaku", utf8.len(text) or #text)
 	local deska = Instance.new("Frame")
 	deska.Name = "Plate"
 	deska.AnchorPoint = Vector2.new(0.5, 0.5)
 	deska.Position = UDim2.fromScale(0.5, 0.5)
-	deska.Size = UDim2.fromScale(1, 1)
-	deska.BackgroundColor3 = STITEK_PANEL:Lerp(zivel, 0.12)
+	deska.Size = UDim2.fromOffset(0, 22)
+	deska.AutomaticSize = Enum.AutomaticSize.X
+	deska.BackgroundColor3 = STITEK_PANEL:Lerp(zivel, 0.1)
 	deska.BorderSizePixel = 0
 	deska.Parent = tabule
-	local rozmer = Instance.new("UISizeConstraint")
-	rozmer.MinSize = Vector2.new(znaku * 6 + 10, 17)
-	rozmer.MaxSize = Vector2.new(znaku * 8.5 + 20, 25)
-	rozmer.Parent = deska
 	local roh = Instance.new("UICorner")
 	roh.CornerRadius = UDim.new(0, 7)
 	roh.Parent = deska
 	local obtah = Instance.new("UIStroke")
 	obtah.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	obtah.Thickness = 2
-	obtah.Color = STITEK_OKRAJ
+	obtah.Thickness = 1.5
+	obtah.Color = STITEK_OKRAJ:Lerp(zivel, 0.45)
 	obtah.Parent = deska
+	local okraj = Instance.new("UIPadding")
+	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
+	okraj.Parent = deska
 	local napis = Instance.new("TextLabel")
-	napis.Position = UDim2.fromOffset(5, 0)
-	napis.Size = UDim2.new(1, -10, 1, -2)
+	napis.Size = UDim2.new(0, 0, 1, 0)
+	napis.AutomaticSize = Enum.AutomaticSize.X
 	napis.BackgroundTransparency = 1
 	napis.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
-	napis.TextScaled = true
-	napis.TextColor3 = STITEK_TEXT
-	napis.ZIndex = 2
+	napis.TextSize = 14
+	napis.TextColor3 = Color3.new(1, 1, 1)
 	napis.Text = text
 	napis.Parent = deska
-	local velikostPisma = Instance.new("UITextSizeConstraint")
-	velikostPisma.MinTextSize = 11
-	velikostPisma.MaxTextSize = 16
-	velikostPisma.Parent = napis
 	tabule.Parent = rodic
 end
 

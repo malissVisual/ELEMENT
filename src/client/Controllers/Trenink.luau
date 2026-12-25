@@ -18,6 +18,7 @@ local Kvalita = require(script.Parent.Parent.Kvalita)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local Styl = require(script.Parent.Parent.Styl)
+local Zivly = require(script.Parent.Parent.Zivly)
 local Partak = require(script.Parent.Partak)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -92,10 +93,7 @@ local function postavit()
 	local jeviste = Styl.ram(hlavni, "Stage", 14, 40, JW, JH, Color3.new(1, 1, 1), 16)
 	jeviste.ClipsDescendants = true
 	Styl.obtah(jeviste, Styl.OKRAJ, 2)
-	local pozadi = Instance.new("UIGradient")
-	pozadi.Rotation = 90
-	pozadi.Color = ColorSequence.new(Color3.fromHex("33284F"), Color3.fromHex("5A3F92"))
-	pozadi.Parent = jeviste
+	Zivly.karta(jeviste, "Voda", 16)
 	local zar = Styl.ram(jeviste, "Glow", 0, 0, JW, JH, KRYSTAL)
 	zar.BackgroundTransparency = 1
 	local plocha = Styl.ram(jeviste, "Pet", 0, 0, JW, JH - 40)
@@ -265,6 +263,7 @@ local function postavit()
 			end
 			return
 		end
+		Zivly.karta(jeviste, druh.elementy[1], 16)
 		scena.ukaz(druh.id, Druhy.faze(tvor.level), Druhy.BARVY_ELEMENTU[druh.elementy[1]])
 		jmeno.Text = `{druh.jmeno} Lv {tvor.level}`
 		local celkem, nejlevnejsi = 0, math.huge

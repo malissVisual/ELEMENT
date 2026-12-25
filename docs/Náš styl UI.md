@@ -32,7 +32,9 @@ Zpět na [[Mozek]] · Zkouška: [[Testy#T73 Vzhled podle živlů (stále 0.44.1)
 
 - Každé okno má v záhlaví pozadí jednoho živlu podle obrázku v nadpisu (`Zivly.OKNA`): láva Battle, voda Pets, listí Shop a Farm, nebe novinky.
 - Pod obsahem je vždy tmavá deska. Text nikdy neleží přímo na pozadí živlu.
-- Karta mazlíčka má pozadí jeho živlu (`Zivly.karta`).
+- Karta mazlíčka má pozadí jeho živlu (`Zivly.karta`). Stejně karta stavby v Build, tam je obrázek ztmavený, aby byla stavba vidět.
+- Scénka s mazlíčkem stojí před obrázkem živlu (`Zivly.jeviste`), hlavní scénka okna má zlatý rám (`Zivly.ramJeviste`). Prázdná obloha nebo jednobarevná plocha vypadá nedodělaně.
+- Cedulky mazlíčků ve světě jsou tmavé a řídí je `client/Jmenovky`: nejvýš čtyři u hráče a nikdy přes sebe. Co má mít přednost, dostane značku `Jmenovky.PREDNOST`. `AlwaysOnTop` u tabule zavěšené ve světě se nevykreslilo, nepoužívej ho tam.
 
 ## Text
 

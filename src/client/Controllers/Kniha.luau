@@ -25,6 +25,7 @@ local Obrazky = require(script.Parent.Parent.Obrazky)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Parent.Scenka)
 local Styl = require(script.Parent.Parent.Styl)
+local Zivly = require(script.Parent.Parent.Zivly)
 local Zvuky = require(script.Parent.Zvuky)
 
 local Kniha = {}
@@ -358,7 +359,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 	jeviste.Size = UDim2.fromOffset(304, 290)
 	jeviste.ClipsDescendants = true
 	jeviste.Parent = druhL
-	Styl.zaoblit(jeviste, 9) -- rohy scenky schova obrys, ViewportFrame je zaoblit neumi
+	Styl.zaoblit(jeviste, 9)
 	local jevisteOkraj = Styl.obtah(jeviste, Styl.OKRAJ, 3)
 	local pohled, kamera = Scenka.pohled(jeviste, FOV)
 	local otaznik = Styl.text(jeviste, "Unknown", 102, 84, 100, 110, 96, Styl.TEXT)
@@ -427,8 +428,7 @@ function Kniha.postavit(rodic: Frame, okno: Okno, zpet: () -> (), nove: { [strin
 			local stred = Vector3.new(0, 1.75, 0)
 			kamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 0.18, -1).Unit * dalka, stred)
 		end
-		local seda = hex("2C1B38")
-		Scenka.prechod(jeviste, if znamy then b.nahore else b.nahore:Lerp(seda, 0.75), if znamy then b.dole else b.dole:Lerp(seda, 0.75))
+		Zivly.jeviste(jeviste, druh.elementy[1], 9, if znamy then 0 else 0.7)
 		pohled.ImageColor3 = if znamy then BILA else hex("8C97B4")
 		otaznik.Visible = not znamy
 		jevisteOkraj.Color = Krizeni.popis(druh.id).barva

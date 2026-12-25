@@ -29,6 +29,11 @@ function Scenka.pohled(rodic: GuiObject, fov: number): (ViewportFrame, Camera)
 	pohled.LightColor = Color3.fromRGB(255, 246, 220)
 	pohled.LightDirection = Vector3.new(0.45, -0.75, 0.65)
 	pohled.ZIndex = rodic.ZIndex
+	-- Zem a kopce by jinak precnivaly pres kulate rohy jeviste
+	local roh = rodic:FindFirstChildOfClass("UICorner")
+	if roh then
+		roh:Clone().Parent = pohled
+	end
 	pohled.Parent = rodic
 	local kamera = Instance.new("Camera")
 	kamera.FieldOfView = fov
