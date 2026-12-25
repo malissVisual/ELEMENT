@@ -618,9 +618,9 @@ local function postavit()
 	local plodiny: { [string]: RadekPlodiny } = {}
 	for i, plodina in Plodiny.SEZNAM do
 		local r = radek(sazet, plodina.id, (i - 1) * (RADEK_PLODINY + 8), RADEK_PLODINY, 68, 5, plodina.jmeno)
-		local misto = Styl.ram(r.b, "Fruit", 0, 0, RADEK_PLODINY, RADEK_PLODINY, Styl.VNITREK, Styl.ROH)
+		local misto = Styl.ram(r.b, "Fruit", 6, 6, RADEK_PLODINY - 12, RADEK_PLODINY - 16, Styl.VNITREK, Styl.ROH)
 		Zivly.karta(misto, ZIVLY[(i - 1) % #ZIVLY + 1], Styl.ROH)
-		local zamek = Obrazky.ikona(misto, "Zamek", UDim2.fromOffset(28, 28), 28)
+		local zamek = Obrazky.ikona(misto, "Zamek", UDim2.fromOffset(RADEK_PLODINY / 2 - 6, RADEK_PLODINY / 2 - 8), 28)
 		zamek.ZIndex = 4
 		local function udaj(jmeno: string, x: number, w: number): TextLabel
 			return Styl.text(r.b, jmeno, x, 30, w, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
@@ -708,10 +708,6 @@ local function postavit()
 			k.model:Destroy()
 		end
 		pohled.ImageColor3 = if zamceny then rgb(34, 40, 58) else Color3.new(1, 1, 1)
-		local obrazek = k.misto:FindFirstChild("ElementArt")
-		if obrazek and obrazek:IsA("ImageLabel") then
-			obrazek.ImageColor3 = if zamceny then Styl.VYPNUTA else Styl.BILA
-		end
 		local model = ZivaFarma.plod(id, false)
 		model.Parent = pohled
 		k.model = model

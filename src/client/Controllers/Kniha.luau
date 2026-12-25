@@ -1,27 +1,29 @@
 --!strict
 -- Collection (napad autora N5d, 20. 12.: "knizku na collection ... v tom collection book nekde v rohu").
--- Otevira ji tlacitko v okne My Pets (Controllers/Mazlicci) a zabere cely jeho vnitrek. Od 25. 12. ma stejne
--- rozvrzeni jako My Pets (dily jsou ve client/Scenka), listovani po stranach uz neni:
+-- Otevira ji tlacitko Book v okne My Pets (Controllers/Mazlicci) a zabere cely jeho vnitrek. Dily (jeviste, karty,
+-- seznam) jsou z client/OknoMazlicku, rozmery v bodech navrhu 1600 x 900:
 --   vlevo       vybrany druh: zivy mazlicek, kolik jich hrac ma, tri cisla a obrazkovy navod, jak ho ziskat
 --               (krizenec = rodic + rodic = vejce, klepnuti na rodice ho vybere)
 --   vpravo      kolik druhu je objeveno, karta kazdeho druhu a za nimi cena za celou sbirku (zlata kniha)
 -- Neobjeveny druh je tmava silueta. Kdyz ma hrac vsechny, seda koruna zezlatne (jen vzhled, zadna odmena).
 -- Druh objeveny od posledniho otevreni ma odznak NEW!, dokud si ho hrac neprohledne.
 -- Nic se tu neposila: objevene druhy jsou v profilu (data.objevene) a prijdou se zpravou Stav.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Blackwake = require(ReplicatedStorage.Shared.Blackwake)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Desky = require(script.Parent.Parent.Desky)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local OknoMazlicku = require(script.Parent.Parent.OknoMazlicku)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Parent.Scenka)
 local Styl = require(script.Parent.Parent.Styl)
-local Zivly = require(script.Parent.Parent.Zivly)
-local Zvuky = require(script.Parent.Zvuky)
 
 local Kniha = {}
 
@@ -35,6 +37,7 @@ export type Stav = {
 export type Ovladani = {
 	otevrit: () -> (), -- vybere prvni nove objeveny druh, jinak ten, ktery hrac prohlizel naposled
 	prekreslit: () -> (), -- po novem stavu ze serveru
+	ubrat: (kolik: number) -> (), -- na nizke obrazovce je okno o tolik bodu nizsi
 }
 
 -- Co druh po klepnuti predvede (PohybMazlicka.nalada) a jak dlouho
@@ -66,142 +69,124 @@ end
 local function zakryt(f: Frame, znamy: boolean)
 	local pohled = f:FindFirstChildOfClass("ViewportFrame")
 	if pohled then
-		pohled.ImageColor3 = if znamy then Styl.BILA else Scenka.SILUETA
+		pohled.ImageColor3 = if znamy then Color3.new(1, 1, 1) else Scenka.SILUETA
 	end
 end
 
--- Obrazek zivlu pod neobjevenym druhem je ztlumeny
-local function ztlumit(o: ImageLabel, znamy: boolean)
-	o.ImageColor3 = if znamy then Styl.BILA else Styl.TLUMENA:Lerp(Styl.INK, 0.35)
+local BILA = Color3.new(1, 1, 1)
+local B = OknoMazlicku.BARVY
+local NEOBJEVENA = Color3.fromHex("4A4560")
+local VLEVO = Enum.TextXAlignment.Left
+local X, Y, SLOUPEC, G = OknoMazlicku.X, OknoMazlicku.Y, OknoMazlicku.SLOUPEC, OknoMazlicku.G
+
+-- Neobjeveny druh ma barvu sveho zivlu jen naznacenou
+local function barvaDruhu(druh: Druhy.Druh, znamy: boolean): Color3
+	local barva = Desky.DLAZDICE_ZIVLU[druh.elementy[1]] or B.tlacitko
+	return if znamy then barva else barva:Lerp(NEOBJEVENA, 0.7)
 end
 
--- rodic = ramecek pres cely panel okna My Pets (760 x 400, je videt jen pri otevrene sbirce). prst = klik okna,
--- stav = posledni Stav ze serveru, zpet = navrat na seznam mazlicku, nove = druhy objevene od posledniho
--- otevreni (sbirka z nej odebira, co hrac videl).
-function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer: number?) -> (), stav: () -> Stav?, zpet: () -> (), nove: { [string]: boolean }): Ovladani
+-- p, rodic = platno a prazdna strana okna My Pets (je videt jen pri otevrene sbirce). stav = posledni Stav ze
+-- serveru, zpet = navrat na seznam mazlicku, nove = druhy objevene od posledniho otevreni (sbirka z nej odebira,
+-- co hrac videl).
+function Kniha.postavit(p: Desky.Platno, rodic: Frame, stav: () -> Stav?, zpet: () -> (), nove: { [string]: boolean }): Ovladani
 	local vybrany = Druhy.PORADI[1]
 	local razitko: string? = nil -- vybrany druh, ktery ma na jevisti NEW!
 	local cela = false -- hrac ma vsechny druhy
 	local vybrat: (id: string) -> ()
 
-	local zpatky = Styl.tlacitko(rodic, "Back", 608, -16, 88, 40, Styl.MODRA, 19)
-	zpatky.napis.Text = Texty.KNIHA_ZPET
-	prst(zpatky.t, zpet, -1)
+	local zpatky = OknoMazlicku.tlacitko(p, rodic, "Back", 1140, 80, 240, 62, Texty.KNIHA_ZPET, 32, B.tlacitko, 8, zpet)
+	Obrazky.nastav(Desky.ikona(zpatky.lic, "Vlevo", 18, 13, 36), "Vlevo", BILA)
 
 	---------------------------------------------------------------------------------------------
-	-- Vlevo: jeviste 36 az 216, cisla 228 az 252, navod 264 az 392
-	local jeviste = Instance.new("TextButton")
-	jeviste.Name = "Stage"
-	jeviste.Text = ""
-	jeviste.AutoButtonColor = false
-	jeviste.BorderSizePixel = 0
-	jeviste.AnchorPoint = Vector2.new(0.5, 0.5) -- silueta se pri klepnuti zatrese kolem stredu
-	jeviste.Position = UDim2.fromOffset(152, 126)
-	jeviste.Size = UDim2.fromOffset(288, 180)
-	jeviste.Parent = rodic
-	local scena = Scenka.jeviste(jeviste, 134)
-	local pas = Styl.ram(jeviste, "Strip", 8, 142, 272, 30, Styl.DRAHA, 8)
-	pas.BackgroundTransparency = 0.15
-	pas.ZIndex = 3
-	local mam = Scenka.napis(pas, "Owned", 0, 0, 272, 30, 16)
-	local novyDruh = Styl.ram(jeviste, "New", 236, 8, 44, 22, Styl.CERVENA, 7)
-	novyDruh.ZIndex = 4
-	novyDruh.Visible = false
-	Styl.nastred(novyDruh)
-	Scenka.napis(novyDruh, "Text", 0, 0, 44, 22, 15).Text = Texty.KNIHA_NOVY
-	local sila, zivoty, prijem = Scenka.cisla(rodic, 8, 228)
-
-	local najeto, kousek, klepnuto, odPrichodu = false, 1, 0, 0
-	jeviste.MouseEnter:Connect(function()
-		najeto = true
-	end)
-	jeviste.MouseLeave:Connect(function()
-		najeto = false
-	end)
-	jeviste.Activated:Connect(function()
+	-- Vlevo: jeviste, pod nim cisla a navod
+	local JEVISTE_H = 300
+	local kousek, klepnuto, odPrichodu = 1, 0, 0
+	local jeviste = OknoMazlicku.jeviste(p, rodic, JEVISTE_H, 54, function()
 		klepnuto = os.clock()
 		kousek = kousek % #KOUSKY + 1
-		Zvuky.hrat("klik")
 	end)
+	local mam = Desky.napis(p, jeviste.dole, "Owned", 16, 22, SLOUPEC - 60, 40, 30, VLEVO)
+	local novyDruh = OknoMazlicku.stitek(p, jeviste.d.lic, "New", SLOUPEC - 116, 18, 98, Texty.KNIHA_NOVY, Desky.CERVENA)
+
+	local pod = Desky.ram(rodic, "Below", X, Y + 326, SLOUPEC, 316)
+	local cislaRam = Desky.ram(Desky.jamka(p, pod, "Stats", 0, 0, SLOUPEC, 66, B.jamka, 16).f, "Numbers", 0, 0, SLOUPEC, 66)
+	cislaRam.ZIndex = 3
+	local sila, zivoty, prijem = OknoMazlicku.cisla(p, cislaRam, 0)
 
 	-- Navod: krizenec ma recept (obrazky rodicu jsou tlacitka), zakladni druh ve stejne rade obchod a cenu
-	local navod = Styl.ram(rodic, "HowTo", 8, 264, 288, 128, Styl.KARTA, Styl.ROH)
-	Scenka.napis(navod, "Title", 12, 8, 264, 20, 15, Styl.TLUMENA, Enum.TextXAlignment.Left).Text = Texty.KNIHA_JAK
-	local recept = Styl.ram(navod, "Recipe", 0, 34, 288, 60)
-	local rodice: { { t: TextButton, obrazek: Frame, druh: string? } } = {}
+	local navod = Desky.ram(Desky.jamka(p, pod, "HowTo", 0, 78, SLOUPEC, 238, B.jamka, 22).f, "Content", 0, 0, SLOUPEC, 238)
+	navod.ZIndex = 3
+	Desky.drobny(p, navod, "Title", 22, 8, 300, 36, 27).Text = Texty.KNIHA_JAK
+	local function znamenko(kam: Frame, popis: string, x: number)
+		Desky.napis(p, kam, "Sign", x, 20, 40, 60, 48).Text = popis
+	end
+	local recept = Desky.ram(navod, "Recipe", 0, 54, SLOUPEC, 116)
+	type Rodic = { d: Desky.Deska, portret: Frame, druh: string? }
+	local rodice: { Rodic } = {}
 	for i = 1, 2 do
-		local t = Instance.new("TextButton")
-		t.Name = "Parent" .. i
-		t.Text = ""
-		t.AutoButtonColor = false
-		t.BorderSizePixel = 0
-		t.Position = UDim2.fromOffset(12 + (i - 1) * 84, 0)
-		t.Size = UDim2.fromOffset(60, 60)
-		t.Parent = recept
-		Styl.zaoblit(t, Styl.ROH)
-		local r = { t = t, obrazek = Obrazky.misto(t, UDim2.fromOffset(30, 30), 58), druh = nil :: string? }
+		local r: Rodic
+		local d = Desky.deska(p, recept, "Parent" .. i, 18 + (i - 1) * 150, 0, 110, 98, B.tlacitko, 18, 10)
+		local portret = Desky.ram(d.lic, "Portrait", -11, -30, 132, 132)
+		portret.ZIndex = 5
+		r = { d = d, portret = portret, druh = nil }
 		rodice[i] = r
-		prst(t, function()
+		Desky.klik(p, d, function()
 			if r.druh then
 				vybrat(r.druh)
 			end
 		end)
 	end
-	Scenka.napis(recept, "Plus", 72, 12, 24, 36, 26, Styl.TLUMENA).Text = "+"
-	Scenka.napis(recept, "Equals", 156, 12, 24, 36, 26, Styl.TLUMENA).Text = "="
-	local vejceKrizence = Obrazky.misto(recept, UDim2.fromOffset(208, 30), 58)
-	local sance = Scenka.napis(recept, "Chance", 234, 18, 42, 24, 19, nil, Enum.TextXAlignment.Right)
-	local lov = Styl.ram(navod, "Hunt", 12, 100, 264, 20)
-	local lovZnak = Obrazky.ikona(lov, "Pristav", UDim2.fromOffset(10, 10), 20)
-	local lovText = Styl.text(lov, "Text", 26, 0, 238, 20, 15, nil, Enum.TextXAlignment.Left)
+	znamenko(recept, "+", 128)
+	znamenko(recept, "=", 278)
+	local vejceKrizence = Desky.ram(recept, "Egg", 314, -8, 116, 116)
+	vejceKrizence.ZIndex = 5
+	local sance = Desky.napis(p, recept, "Chance", 418, 28, 72, 44, 32)
+	local lov = Desky.ram(navod, "Hunt", 0, 184, SLOUPEC, 44)
+	local lovZnak = Desky.ikona(lov, "Pristav", 18, 0, 44)
+	local lovText = Desky.drobny(p, lov, "Text", 72, 0, 410, 44, 27)
 
-	local nakup = Styl.ram(navod, "Buy", 0, 46, 288, 60)
+	local nakup = Desky.ram(navod, "Buy", 0, 54, SLOUPEC, 116)
 	local function dlazdice(jmeno: string, x: number, klic: string): TextLabel
-		local f = Styl.ram(nakup, jmeno, x, 0, 68, 60, Styl.VNITREK, Styl.ROH)
-		Obrazky.ikona(f, klic, UDim2.fromOffset(34, 22), 32)
-		return Styl.text(f, "Text", 4, 38, 60, 20, 15)
+		Desky.ikona(nakup, klic, x + 16, -4, 78)
+		return Desky.napis(p, nakup, jmeno, x, 74, 110, 38, 29)
 	end
-	dlazdice("Shop", 12, "Obchod").Text = Texty.KNIHA_VEJCE_OBCHOD
-	Scenka.napis(nakup, "Plus", 80, 12, 28, 36, 26, Styl.TLUMENA).Text = "+"
-	local cenaVejce = dlazdice("Price", 108, "Zlato")
-	Scenka.napis(nakup, "Equals", 176, 12, 28, 36, 26, Styl.TLUMENA).Text = "="
-	local vejceObchod = Obrazky.misto(nakup, UDim2.fromOffset(240, 30), 64)
+	dlazdice("Shop", 18, "Obchod").Text = string.upper(Texty.KNIHA_VEJCE_OBCHOD)
+	znamenko(nakup, "+", 128)
+	local cenaVejce = dlazdice("Price", 168, "Zlato")
+	znamenko(nakup, "=", 278)
+	local vejceObchod = Desky.ram(nakup, "Egg", 326, -12, 126, 126)
+	vejceObchod.ZIndex = 5
 
 	---------------------------------------------------------------------------------------------
-	-- Vpravo: postup sbirky 36 az 68, karty 76 az 392
-	local pocitadlo = Scenka.napis(rodic, "Discovered", 308, 34, 444, 22, 16, nil, Enum.TextXAlignment.Left)
-	local draha = Styl.ram(rodic, "Progress", 308, 60, 444, 8, Styl.DRAHA, 4)
-	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 8, Styl.ZELENA, 4)
+	-- Vpravo: postup sbirky a karty
+	local pocitadlo = Desky.napis(p, rodic, "Discovered", G, Y - 4, 500, 40, 32, VLEVO)
+	local pruh = Desky.pruh(rodic, G, Y + 42, 836, #Druhy.PORADI)
 
-	local seznam = Scenka.mrizka(rodic, "Cards")
-	local karty: { { id: string, k: Scenka.Karta, znamy: boolean } } = {}
+	local seznam = OknoMazlicku.seznam(p, rodic, "Cards")
+	local karty: { { id: string, k: OknoMazlicku.Karta, znamy: boolean } } = {}
 	for i, id in Druhy.PORADI do
-		local zaklad = Scenka.karta(seznam, "Card_" .. id)
-		zaklad.b.Position = Scenka.mistoKarty(i)
-		zaklad.stitek.BackgroundColor3 = Styl.CERVENA
+		local zaklad = OknoMazlicku.karta(p, seznam.obsah, "Card_" .. id, i, Desky.CERVENA, function()
+			vybrat(id)
+		end)
 		zaklad.stitekText.Text = Texty.KNIHA_NOVY
 		local k = { id = id, k = zaklad, znamy = false }
 		karty[i] = k
 		zaklad.portret.ChildAdded:Connect(function()
 			zakryt(zaklad.portret, k.znamy) -- portret se stavi az v pridelu davek
 		end)
-		prst(zaklad.b, function()
-			vybrat(id)
-		end)
 	end
 
-	-- Cena za celou sbirku: karta pres dve pole za poslednim druhem
+	-- Cena za celou sbirku: deska pres dve pole za poslednim druhem
 	local pole = #karty + 1
-	if (pole - 1) % Scenka.SLOUPCU == Scenka.SLOUPCU - 1 then
+	if (pole - 1) % OknoMazlicku.SLOUPCU == OknoMazlicku.SLOUPCU - 1 then
 		pole += 1
 	end
-	seznam.CanvasSize = UDim2.fromOffset(0, Scenka.vyskaMrizky(pole + 1))
-	local cena = Styl.ram(seznam, "GoldenBook", 0, 0, Scenka.KROK_X + Scenka.KARTA_W, Scenka.KARTA_H, Styl.KARTA, Styl.ROH)
-	cena.AnchorPoint = Vector2.new(0.5, 0.5)
-	cena.Position = Scenka.mistoKarty(pole) + UDim2.fromOffset(Scenka.KROK_X / 2, 0)
-	local koruna = Obrazky.misto(cena, UDim2.fromOffset(44, 50), 60)
-	Scenka.napis(cena, "Title", 84, 26, 130, 24, 19, nil, Enum.TextXAlignment.Left).Text = Texty.KNIHA_ZLATA
-	local cenaPopis = Scenka.napis(cena, "Info", 84, 52, 130, 20, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	seznam.poli(pole + 1)
+	local cenaX, cenaY = OknoMazlicku.pole(pole)
+	local cena = Desky.deska(p, seznam.obsah, "GoldenBook", cenaX, cenaY, OknoMazlicku.KROK_X + OknoMazlicku.KARTA_W, OknoMazlicku.KARTA_H, NEOBJEVENA, 24, 10)
+	local koruna = Desky.ikona(cena.lic, "KorunaNe", 22, 16, 120)
+	Desky.napis(p, cena.lic, "Title", 158, 32, 240, 48, 34, VLEVO).Text = string.upper(Texty.KNIHA_ZLATA)
+	local cenaPopis = Desky.napis(p, cena.lic, "Info", 158, 80, 240, 40, 27, VLEVO)
 
 	---------------------------------------------------------------------------------------------
 
@@ -211,7 +196,7 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 			return
 		end
 		local znamy = s.objevene[druh.id] == true
-		scena.ukaz(druh, 3, if znamy then nil else Texty.KNIHA_NEZNAMY)
+		jeviste.ukaz(druh, 3, if znamy then nil else Texty.KNIHA_NEZNAMY)
 		novyDruh.Visible = razitko == druh.id
 		local kolik = 0
 		for _, tvor in s.tvorove do
@@ -219,7 +204,7 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 				kolik += 1
 			end
 		end
-		mam.Text = if znamy then Texty.knihaMam(kolik) else Texty.KNIHA_NEOBJEVEN
+		mam.Text = string.upper(if znamy then Texty.knihaMam(kolik) else Texty.KNIHA_NEOBJEVEN)
 		sila.Text = if znamy then tostring(druh.sila) else "?"
 		zivoty.Text = if znamy then tostring(druh.zivoty) else "?"
 		prijem.Text = if znamy then Texty.petsZaMinutu(tostring(druh.prijem)) else "?"
@@ -232,16 +217,17 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 		lov.Visible = trat ~= nil or (matka == nil and Config.PROTOTYP.SKALKY)
 		Obrazky.nastav(lovZnak, if trat then "Pristav" else "Hnizdo")
 		lovText.Text = if trat then `{Texty.KNIHA_LOV}: {trat}` else Texty.KNIHA_HNIZDO
-		recept.Position = UDim2.fromOffset(0, if lov.Visible then 34 else 46) -- bez radku dole je rada uprostred
-		nakup.Position = recept.Position
+		local y = if lov.Visible then 54 else 78 -- bez radku dole je rada uprostred
+		Desky.dat(recept, 0, y, SLOUPEC, 116)
+		Desky.dat(nakup, 0, y, SLOUPEC, 116)
 		if otec and matka then
 			for i, d in { otec, matka } do
 				local r = rodice[i]
 				local znamyRodic = s.objevene[d.id] == true
 				r.druh = d.id
-				ztlumit(Zivly.karta(r.t, d.elementy[1], Styl.ROH), znamyRodic)
-				Obrazky.portret(r.obrazek, d.id, false, 2)
-				zakryt(r.obrazek, znamyRodic)
+				Desky.podoba(r.d, barvaDruhu(d, znamyRodic))
+				Obrazky.portret(r.portret, d.id, false, 2)
+				zakryt(r.portret, znamyRodic)
 			end
 			Obrazky.portret(vejceKrizence, druh.id, true)
 			sance.Text = ""
@@ -270,19 +256,19 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 				n += 1
 			end
 			if druh then
-				ztlumit(Scenka.oblectKartu(k.k, druh), znamy)
-				k.k.jmeno.Text = if znamy then druh.jmeno else Texty.KNIHA_NEZNAMY
+				k.k.obarvit(barvaDruhu(druh, znamy), k.id == vybrany)
+				k.k.jmeno.Text = if znamy then string.upper(druh.jmeno) else Texty.KNIHA_NEZNAMY
 			end
 			Obrazky.portretPozdeji(k.k.portret, k.id, 3)
 			zakryt(k.k.portret, znamy)
-			k.k.obtah.Color = if k.id == vybrany then Styl.VYBER else Styl.OKRAJ
 			k.k.stitek.Visible = znamy and nove[k.id] == true
 		end
 		cela = n >= #karty
-		pocitadlo.Text = Texty.knihaObjeveno(n, #karty)
-		vypln.Size = UDim2.fromOffset(444 * n / math.max(#karty, 1), 8)
+		pocitadlo.Text = string.upper(Texty.knihaObjeveno(n, #karty))
+		pruh.nastavit(#karty, n, B.obrys)
+		Desky.podoba(cena, if cela then Desky.ZLATA else NEOBJEVENA)
 		Obrazky.nastav(koruna, if cela then "Koruna" else "KorunaNe")
-		cenaPopis.Text = if cela then Texty.KNIHA_ZLATA_HOTOVO else Texty.KNIHA_ZLATA_POPIS
+		cenaPopis.Text = string.upper(if cela then Texty.KNIHA_ZLATA_HOTOVO else Texty.KNIHA_ZLATA_POPIS)
 		kreslitDruh(s)
 	end
 
@@ -298,7 +284,6 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 			task.delay(0.35, function()
 				if razitko == id then
 					klepnuto = os.clock() -- nove objeveny druh hrace hned pozdravi
-					Styl.poskocit(novyDruh, 2)
 				end
 			end)
 		end
@@ -307,27 +292,27 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 
 	-- Sbirka zije, jen dokud je videt
 	RunService.RenderStepped:Connect(function()
-		if not rodic.Visible then
+		local s = stav()
+		if not rodic.Visible or not s then
 			return
 		end
 		local ted = os.clock()
 		koruna.Rotation = if cela then 7 * math.sin(ted * 2) else 0
-		local s = stav()
 		local od = ted - klepnuto
 		local prilet = (Scenka.pruzne((ted - odPrichodu) / 0.45) - 1) * 0.3
-		if not s or s.objevene[vybrany] ~= true then
-			jeviste.Rotation = if od < 0.4 then math.sin(od * 50) * 2.5 * (1 - od / 0.4) else 0
-			scena.hrej(Pohyb.nalada(if najeto then "zvedavy" else "klid", ted), prilet, 0)
+		if s.objevene[vybrany] ~= true then
+			-- Silueta se po klepnuti jen zatrese
+			local tres = if od < 0.4 then math.sin(od * 50) * 0.12 * (1 - od / 0.4) else 0
+			jeviste.hrej(Pohyb.nalada(if jeviste.d.nad then "zvedavy" else "klid", ted), prilet, tres)
 			return
 		end
-		jeviste.Rotation = 0
 		local predvadi = KOUSKY[kousek]
 		local poza: Pohyb.Poza, skok: number, otoceni: number = Pohyb.predstaveni(ted - odPrichodu)
 		if od < predvadi[2] then
 			poza, otoceni = Pohyb.nalada(predvadi[1], od), 0
 			skok = if predvadi[1] == "rev" then 0 else 0.16 * math.abs(math.sin(od * 6.5)) * (1 - od / predvadi[2])
 		end
-		scena.hrej(poza, skok + prilet, otoceni)
+		jeviste.hrej(poza, skok + prilet, otoceni)
 	end)
 
 	return {
@@ -340,13 +325,21 @@ function Kniha.postavit(rodic: Frame, prst: (t: GuiButton, akce: () -> (), smer:
 					break
 				end
 			end
-			seznam.CanvasPosition = Vector2.zero
+			seznam.s.CanvasPosition = Vector2.zero
 			vybrat(ktery)
 			for i, k in karty do
-				Styl.poskocit(k.k.b, 0.85, i * 0.02)
+				OknoMazlicku.zhoupnout(k.k.d, i)
+			end
+			if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+				GuiService.SelectedObject = zpatky.hit
 			end
 		end,
 		prekreslit = prekreslit,
+		ubrat = function(kolik: number)
+			jeviste.vyska(JEVISTE_H - kolik)
+			Desky.dat(pod, X, Y + 326 - kolik, SLOUPEC, 316)
+			seznam.ubrat(kolik)
+		end,
 	}
 end
 

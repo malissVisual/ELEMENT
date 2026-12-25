@@ -124,8 +124,7 @@ end
 
 local function nastavPortret(p: Portret, b: Utoky.Bojovnik, strazce: boolean)
 	local druh, faze = Druhy.najit(b.druh), Druhy.faze(b.level)
-	-- Ztlumene pozadi: v malem ctverecku by v nem mazlicek stejne barvy zanikl
-	Zivly.karta(p.f, if druh then druh.elementy[1] else "Voda", 8).ImageColor3 = Styl.TLUMENA:Lerp(Styl.INK, 0.25)
+	Zivly.karta(p.f, if druh then druh.elementy[1] else "Voda", 8)
 	Obrazky.portret(p.portret, b.druh, false, if strazce then math.max(3, faze) else faze)
 end
 

@@ -5,6 +5,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local HudLista = require(script.Parent.Parent.HudLista)
 local Okna = require(script.Parent.Parent.Okna)
 local OknoPlachty = require(script.Parent.Parent.OknoPlachty)
 local PravaLista = require(script.Parent.Parent.PravaLista)
@@ -120,7 +121,6 @@ function Pisen.start()
 	-- Klavesa nebo ovladac spusti stejnou vyzvu pres ProximityPrompt (styl Custom, kreslime ji sami).
 	local vyzvy = Styl.ram(plocha, "Prompts", 0, 0, 0, 56)
 	vyzvy.AnchorPoint = Vector2.new(0.5, 1)
-	vyzvy.Position = UDim2.new(0.5, 0, 1, -104)
 	vyzvy.AutomaticSize = Enum.AutomaticSize.X
 	Styl.rada(vyzvy, 8)
 	local akce = podleNapisu(vyzvy, "Prompt", Styl.ZELENA, 180, 1)
@@ -176,10 +176,15 @@ function Pisen.start()
 	end
 
 	-- Na navsteve je nad menu jeste pruh hosta (Controllers/Navstevy): vyzva stoji nad nim
-	hrac:GetAttributeChangedSignal("PruhHosta"):Connect(function()
+	local function umistit()
+		local v = gui.AbsoluteSize
+		local pomer = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- jako plochaVMeritku
 		local pruh = hrac:GetAttribute("PruhHosta")
-		vyzvy.Position = UDim2.new(0.5, 0, 1, -104 - (if typeof(pruh) == "number" then pruh else 0))
-	end)
+		vyzvy.Position = UDim2.new(0.5, 0, 0, (HudLista.nahore(v) - 8) / pomer - (if typeof(pruh) == "number" then pruh else 0))
+	end
+	hrac:GetAttributeChangedSignal("PruhHosta"):Connect(umistit)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(umistit)
+	umistit()
 
 	local aktivni: ProximityPrompt? = nil
 	-- Pri rybareni je na stejnem miste tlacitko prutu, vyzva pocka

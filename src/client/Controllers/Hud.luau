@@ -14,7 +14,9 @@ local Mosty = require(ReplicatedStorage.Shared.Mosty)
 local Plodiny = require(ReplicatedStorage.Shared.Plodiny)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Desky = require(script.Parent.Parent.Desky)
 local Gemy = require(script.Parent.Parent.Gemy)
+local HudDesky = require(script.Parent.Parent.HudDesky)
 local HudLista = require(script.Parent.Parent.HudLista)
 local HudMena = require(script.Parent.Parent.HudMena)
 local HudRada = require(script.Parent.Parent.HudRada)
@@ -79,8 +81,6 @@ type Stav = {
 
 local Rady = Texty.RADY -- kratke rady (client/HudRada)
 local hrac = Players.LocalPlayer
-local OKRAJ = 16 -- levy a pravy okraj obrazovky
-local MENY_Y, MENY_VYSKA, MEZERA = 12, 46, 8 -- lista men a mezera mezi bloky pod ni
 
 local stav: Stav? = nil
 local stavPrijat = 0 -- os.clock(), kdy stav prisel
@@ -108,108 +108,6 @@ local function podPanelem(prvek: GuiObject): boolean
 	end
 	local odkud, velikost = prvek.AbsolutePosition, prvek.AbsoluteSize
 	return odkud.X < panel.Max.X and odkud.X + velikost.X > panel.Min.X and odkud.Y < panel.Max.Y and odkud.Y + velikost.Y > panel.Min.Y
-end
-
--- Plocha pro prst (nalez z iPhonu 16, 20. 12.): na telefonu je HUD zmenseny a tlacitka vychazeji
--- mensi nez 40 px. Vzhled ani rozlozeni se nemeni. Tlacitko dostane kolem sebe pruhledne pruhy
--- Dotyk1 az Dotyk4 (nahore, dole, vlevo, vpravo), ktere delaji totez co ono, takze plocha pro prst
--- ma aspon 44 px v obou smerech (T45; do te doby 40). Jeji velikost v pixelech je v atributech DotykX a DotykY.
--- Pri meritku 1 (PC) pruhy vubec nevzniknou.
-local PRST = 44
-local PRES_RADEK = 3 -- o kolik px navrhu smi pruh nad a pod tlacitkem presahnout ramecek, ve kterem tlacitko lezi
-type Dotyk = { tlacitko: GuiButton, akce: () -> (), pruhy: { TextButton }, dole: number?, nejmene: number? }
-local dotyky: { Dotyk } = {}
-
--- nejvicDole = kolik px navrhu smi pruh pod tlacitkem nejvys mit (hned pod tlacitkem lezi jine
--- ovladani, ktere s nim nema spolecny ramecek). Co se nevejde dolu, prida se nahoru.
--- nejmene = nejmensi plocha v pixelech, kdyz ma byt vetsi nez PRST (okno My Pets a kniha maji 44).
-local function prst(t: GuiButton, akce: () -> (), nejvicDole: number?, nejmene: number?)
-	t.Activated:Connect(akce)
-	table.insert(dotyky, { tlacitko = t, akce = akce, pruhy = {}, dole = nejvicDole, nejmene = nejmene })
-end
-
--- m = meritko celeho HUDu
-local function obnovitDotyky(m: number)
-	for i = #dotyky, 1, -1 do
-		local d = dotyky[i]
-		local t = d.tlacitko
-		if t.Parent == nil then
-			table.remove(dotyky, i) -- radek seznamu zanikl i s tlacitkem a pruhy
-			continue
-		end
-		local velikost = t.AbsoluteSize
-		local navicX, navicY = 0, 0
-		if m < 0.999 and t.Visible and velikost.X >= 1 and velikost.Y >= 1 then
-			local plocha = d.nejmene or PRST
-			navicX = math.max(0, plocha - velikost.X) / m
-			navicY = math.max(0, plocha - velikost.Y) / m
-		end
-		local pruhy = d.pruhy
-		if navicX <= 0 and navicY <= 0 then
-			for _, p in pruhy do
-				p.Visible = false
-			end
-			continue
-		end
-		if #pruhy == 0 then
-			for cislo = 1, 4 do
-				local p = Instance.new("TextButton")
-				p.Name = "Dotyk" .. cislo
-				p.BackgroundTransparency = 1
-				p.Text = ""
-				p.AutoButtonColor = false
-				p.ZIndex = t.ZIndex
-				p.Parent = t
-				-- Vypnute tlacitko (Active = false) nereaguje, jeho okraj take ne
-				p.Activated:Connect(function()
-					if t.Active then
-						d.akce()
-					end
-				end)
-				pruhy[cislo] = p
-			end
-		end
-		-- Nahoru na cele body navrhu: UDim bere jen cela cisla a zlomek by odrizl, plocha pak mela 39 px misto 40
-		local pulX, pulY = math.ceil(navicX / 2), math.ceil(navicY / 2)
-		-- Tlacitko uvnitr vyssiho ramecku (radek seznamu, hnizdo, karta): pruh nad a pod nim presahne
-		-- ramecek nejvys o PRES_RADEK, jinak by pruh dalsiho radku prekryl pruh nebo i tlacitko radku
-		-- nad sebou (pozdejsi radek lezi vys). Tlacitko, ktere vyplnuje celou vysku rodice (rada plodin,
-		-- dlazdice dole), sousedy nad sebou nema a zustava bez omezeni.
-		local nahore, dole = pulY, pulY
-		local rodic = t.Parent
-		if rodic and rodic:IsA("GuiObject") and rodic.AbsoluteSize.Y > velikost.Y + 1 then
-			local odVrchu = t.AbsolutePosition.Y - rodic.AbsolutePosition.Y
-			local odSpodu = rodic.AbsoluteSize.Y - odVrchu - velikost.Y
-			nahore = math.clamp(odVrchu / m + PRES_RADEK, 0, pulY)
-			dole = math.clamp(odSpodu / m + PRES_RADEK, 0, pulY)
-		end
-		local nejvicDole = d.dole
-		if nejvicDole and dole > nejvicDole then
-			nahore += dole - nejvicDole
-			dole = nejvicDole
-		elseif nejvicDole and nahore < pulY then
-			-- Nahore neni misto (tlacitko lezi u horniho okraje rodice): co chybi, prida se dolu az po povolenou mez
-			dole = math.min(nejvicDole, dole + (pulY - nahore))
-		end
-		-- Vypnute tlacitko nema reagovat ani okrajem (ani kliknutim ve Zvuky)
-		for _, p in pruhy do
-			p.Active = t.Active
-		end
-		pruhy[1].Visible = nahore > 0
-		pruhy[1].Position = UDim2.new(0, -pulX, 0, -nahore)
-		pruhy[1].Size = UDim2.new(1, pulX * 2, 0, nahore)
-		pruhy[2].Visible = dole > 0
-		pruhy[2].Position = UDim2.new(0, -pulX, 1, 0)
-		pruhy[2].Size = UDim2.new(1, pulX * 2, 0, dole)
-		pruhy[3].Visible = navicX > 0
-		pruhy[3].Position = UDim2.new(0, -pulX, 0, 0)
-		pruhy[3].Size = UDim2.new(0, pulX, 1, 0)
-		pruhy[4].Visible = navicX > 0
-		pruhy[4].Position = UDim2.new(1, 0, 0, 0)
-		pruhy[4].Size = UDim2.new(0, pulX, 1, 0)
-		t:SetAttribute("DotykX", math.floor(velikost.X + navicX * m + 0.5))
-		t:SetAttribute("DotykY", math.floor(velikost.Y + (nahore + dole) * m + 0.5))
-	end
 end
 
 local function mamGemu(): number
@@ -376,30 +274,23 @@ local function plnyHabitat(s: Stav): boolean
 	return false
 end
 
--- Kde vlevo zacina ukol nebo milnik: pod Collect, nebo na jeho miste
-local function podCollect(gui: Frame): number
-	local vyber = gui:FindFirstChild("Vybrat")
-	local y = MENY_Y + MENY_VYSKA + MEZERA
-	return if vyber and vyber:IsA("GuiObject") and vyber.Visible then y + 40 + MEZERA else y
+-- Kde vlevo zacina ukol nebo milnik (px): pod tlacitkem sberu, nebo na jeho miste
+local sber: HudMena.Sber? = nil
+local function podCollect(m: number): number
+	return m * (if sber and sber.t.Visible then HudMena.POD_SBEREM else HudMena.SBER_Y)
 end
 
-local function postavitZlato(gui: Frame)
+local function postavitZlato(vrstva: ScreenGui, gui: Frame)
 	-- Cisla se meni jen, kdyz je na ne videt (client/HudMena): po filmu, souboji nebo okne se zmena teprve prehraje
-	local vrstva = gui.Parent
 	local function jeVidet(): boolean
-		return gui.Visible and vrstva ~= nil and vrstva:IsA("ScreenGui") and vrstva.Enabled
+		return gui.Visible and vrstva.Enabled
 	end
-	local lista = HudMena.lista(gui, OKRAJ, MENY_Y)
-	local GEMY_X, SIRKA = 276, 386 -- bez gemu konci lista tam, kde karta ukolu
-	local mince = HudMena.pocitadlo(lista, { jmeno = "Zlato", obrazek = "Zlato", x = 0, sirka = 148, barva = Styl.ZLATA, zkratit = 1000000 }, jeVidet)
-	local jidlo = HudMena.pocitadlo(lista, { jmeno = "Jidlo", obrazek = "bobule", x = 148, sirka = GEMY_X - 148, barva = Styl.AKCENT.bobule, zkratit = 100000 }, jeVidet)
-	local gemy = HudMena.pocitadlo(lista, { jmeno = "Gemy", obrazek = "Gemy", x = GEMY_X, sirka = SIRKA - GEMY_X, barva = Styl.TYRKYS, zkratit = 10000 }, jeVidet)
-	local gemyKarta = lista:FindFirstChild("Gemy") :: Frame
-	local function ukazatGemy(ano: boolean)
-		gemyKarta.Visible = ano
-		lista.Size = UDim2.fromOffset(if ano then SIRKA else GEMY_X, MENY_VYSKA)
-	end
-	ukazatGemy(Gemy.videt())
+	local lista = HudMena.lista(vrstva, gui)
+	local mince = HudMena.pocitadlo(lista, { jmeno = "Zlato", obrazek = "Zlato", barva = Styl.ZLATA, zkratit = 1000000 }, jeVidet)
+	local jidlo = HudMena.pocitadlo(lista, { jmeno = "Jidlo", obrazek = "bobule", barva = Styl.AKCENT.bobule, zkratit = 10000 }, jeVidet)
+	local gemy = HudMena.pocitadlo(lista, { jmeno = "Gemy", obrazek = "Gemy", barva = Styl.TYRKYS, zkratit = 10000 }, jeVidet)
+	local gemyKarta = lista.f:FindFirstChild("Gemy") :: Frame
+	gemyKarta.Visible = Gemy.videt()
 	local function obnovit()
 		-- Nez server nacte profil, atributy nejsou: pocitadlo by jinak od nuly "vydelalo" cele jmeni
 		if hrac:GetAttribute("Zlato") ~= nil then
@@ -408,12 +299,12 @@ local function postavitZlato(gui: Frame)
 		-- Gemy az s otevrenou jeskyni. Tehdy bunka naskoci a co hrac nasbiral driv, do ni prileti.
 		if Gemy.videt() then
 			if not gemyKarta.Visible then
-				ukazatGemy(true)
+				gemyKarta.Visible = true
 				Styl.poskocit(gemyKarta, 1.3)
 			end
 			gemy.nastavit(mamGemu())
 		elseif hrac:GetAttribute("Zlato") ~= nil then
-			ukazatGemy(false)
+			gemyKarta.Visible = false
 			gemy.nastavit(0)
 		end
 	end
@@ -441,25 +332,21 @@ local function postavitZlato(gui: Frame)
 		gemy.tik()
 	end)
 
-	-- Collect lezi pod bunkou zlata a je stejne siroky
-	local vyber = Styl.tlacitko(gui, "Vybrat", OKRAJ, MENY_Y + MENY_VYSKA + MEZERA, 148, 40, Styl.ZELENA, 19, "Zamek", 22)
-	Styl.nastred(vyber.t)
-	vyber.t.Visible = false
-	Styl.stin(vyber.t)
 	-- Vsechno naraz sbira pass Collect All (zadani autora 20. 12.). Dokud pass neni zalozeny (ID 0), plati
 	-- vsem. Bez passu ma tlacitko zamek a otevre zalozku Passes; sbira se kliknutim na ikony nad budovami
 	-- (Controllers/Sber). Server hromadny sber bez passu odmitne (Tvorove.vybrat).
 	local function smimSbiratVse(): boolean
 		return (Config.PASSY :: { [string]: number }).SBER_VSEHO == 0 or mamPass("SBER_VSEHO")
 	end
-	prst(vyber.t, function()
+	local vyber = HudMena.sber(lista, function()
 		if smimSbiratVse() then
 			Sit.zprava("Vybrat"):FireServer()
 			hrac:SetAttribute("SberVse", os.clock()) -- Controllers/Sber ukaze prilet k pocitadlum
 		else
 			Hud.otevrit("Passy")
 		end
-	end, MEZERA)
+	end)
+	sber = vyber
 
 	local pobidka = 0 -- kdy Collect naposled poskocil (nektera pokladna je plna)
 	table.insert(obnovovace, function()
@@ -471,22 +358,22 @@ local function postavitZlato(gui: Frame)
 			return
 		end
 		vyber.t.Visible = true
-		-- Bez passu zamek a jen nazev, bez zlata sede, jinak zelene s castkou
 		local zamceno = not smimSbiratVse()
-		if vyber.znak then
-			vyber.znak.Visible = zamceno
-		end
-		vyber.napis.Text = if zamceno or ceka <= 0 then Texty.VYBRAT else `{Texty.VYBRAT} {Styl.kratce(ceka)}`
-		vyber.t.BackgroundColor3 = if zamceno then Styl.MODRA elseif ceka > 0 then Styl.ZELENA else Styl.VYPNUTA
+		vyber.nastavit(zamceno, ceka)
 		if not zamceno and os.clock() - pobidka > 3 and plnyHabitat(s) then
 			pobidka = os.clock()
-			Styl.poskocit(vyber.t, 1.08)
+			vyber.pobidnout()
 		end
 	end)
 
 	-- Stitek s dalsim milnikem souostrovi (Controllers/Milnik): na miste ukolu, kdyz zadny neni. Jen na pohled.
 	-- Schova se pri scene, mimo vlastni souostrovi a pod panelem vybehu; v Build je vypnuty cely HUD.
 	local cilRam, ukazCil = Milnik.postavit(gui)
+	-- Stitek ma jeste stary vzhled (Styl) a rozmery v px, proto vlastni meritko
+	local obal = Styl.ram(gui, "GoalArea", 0, 0, 0, 0)
+	local meraCile = Instance.new("UIScale")
+	meraCile.Parent = obal
+	cilRam.Parent = obal
 	table.insert(obnovovace, function()
 		local s = stav
 		if not s then
@@ -501,8 +388,13 @@ local function postavitZlato(gui: Frame)
 		-- Jedna vec naraz: dokud jsou vlevo ukoly, stitek s dalsim cilem mlci (oslavu splneni ale ukaze)
 		local ukol = gui:FindFirstChild("Rada")
 		local radi = ukol ~= nil and ukol:IsA("GuiObject") and ukol.Visible
-		local y = podCollect(gui)
-		cilRam.Position = UDim2.fromOffset(OKRAJ, if radi then y + (ukol :: GuiObject).Size.Y.Offset + MEZERA else y)
+		local m = HudDesky.meritko(vrstva.AbsoluteSize)
+		local y = podCollect(m)
+		if radi then
+			y += (ukol :: GuiObject).AbsoluteSize.Y + 12 * m
+		end
+		meraCile.Scale = math.max(1.2 * m, 0.69)
+		obal.Position = UDim2.fromOffset(HudDesky.OKRAJ * m, y)
 		local ticho = radi and cilRam:GetAttribute("Party") ~= true
 		cilRam.Visible = maCo and not ticho and doma and not scena and not podPanelem(cilRam) and not cekaRadaOstrova
 	end)
@@ -517,7 +409,7 @@ local smiZkratky: () -> boolean = function()
 	return false
 end
 
-local function postavitMenu(gui: Frame)
+local function postavitMenu(vrstva: ScreenGui, gui: Frame)
 	local vybratDomov: (hnizdo: number) -> ()
 	local stavetArenu: () -> () -- zavre okno a otevre Build s umistovanim areny
 	local lista: HudLista.Lista -- dolni lista (client/HudLista), stavi se niz
@@ -529,7 +421,7 @@ local function postavitMenu(gui: Frame)
 			lista.ukazat(gui.Visible and not podPanelem(lista.ram))
 		end
 	end
-	gui:GetPropertyChangedSignal("Size"):Connect(ukazatListu)
+	vrstva:GetPropertyChangedSignal("AbsoluteSize"):Connect(ukazatListu)
 
 	-- Samostatna okna (client/Okna) maji tady jen dlazdici. Farmu a Sbirku stavi Controllers/Vyloha
 	-- a Controllers/Mazlicci, ostatni client/OknoObchod, OknoBoj, OknoPassy, OknoHnizda a OknoKrizeni.
@@ -540,8 +432,8 @@ local function postavitMenu(gui: Frame)
 		{ jmeno = "Farma", text = Texty.FARMA },
 		{ jmeno = "Sbirka", text = Texty.SBIRKA, klavesa = "P" },
 		{ jmeno = "Souboj", text = Texty.SOUBOJ },
-		{ jmeno = "Passy", text = Texty.PASSY },
 		{ jmeno = "Hrad", text = Texty.HRAD },
+		{ jmeno = "Passy", text = Texty.PASSY },
 	}
 	-- Okna My Pets a Farm jsou samostatna (client/Okna), odsud dostanou jen cestu do ostatnich oken
 	Mazlicci.nastavit({
@@ -684,7 +576,7 @@ local function postavitMenu(gui: Frame)
 			prepnout(jmeno)
 		end
 	end
-	lista = HudLista.postavit(gui, zalozky, prst, klik)
+	lista = HudLista.postavit(vrstva, gui, zalozky, klik)
 	-- Zkratky: B stavi, P otevre a zavre mazlicky. Plati jako tlacitko, takze jen kdyz je dlazdice videt.
 	for klavesa, jmeno in { [Enum.KeyCode.B] = "Build", [Enum.KeyCode.P] = "Sbirka" } :: { [Enum.KeyCode]: string } do
 		Klavesy.akce(jmeno, klavesa, function()
@@ -766,17 +658,8 @@ function Hud.start()
 	Stavba.start(gui)
 	local plocha = Instance.new("Frame")
 	plocha.BackgroundTransparency = 1
+	plocha.Size = UDim2.fromScale(1, 1) -- kazda cast HUDu si meritko pocita sama (client/HudDesky)
 	plocha.Parent = gui
-	local meritko = Instance.new("UIScale")
-	meritko.Parent = plocha
-	local function prizpusobit()
-		local velikost = gui.AbsoluteSize
-		local pomer = math.clamp(math.min(velikost.X / 790, velikost.Y / 500), 0.25, 1)
-		meritko.Scale = pomer
-		plocha.Size = UDim2.fromOffset(velikost.X / pomer, velikost.Y / pomer)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit)
-	prizpusobit()
 	local zapnuto = 0 -- stisk, ktery stavbu zavrel, nema rovnou otevrit neco dalsiho
 	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
 		zapnuto = os.clock()
@@ -784,39 +667,34 @@ function Hud.start()
 	smiZkratky = function(): boolean
 		return gui.Enabled and os.clock() - zapnuto > 0.3 and not vBoji and hrac:GetAttribute("Prilet") == nil and not Sceny.beziFilm()
 	end
-	postavitMenu(plocha)
-	postavitZlato(plocha)
-	-- Plochy pro prst kolem malych tlacitek: jen kdyz je HUD zmenseny (telefon), viz prst()
-	table.insert(obnovovace, function()
-		obnovitDotyky(meritko.Scale)
-	end)
+	postavitMenu(gui, plocha)
+	postavitZlato(gui, plocha)
 
-	-- Cesta na verejne molo a zpet: prvni bunka prave listy (client/PravaLista na ni navazuje)
-	local CESTA = 58
-	local cesta = Styl.tlacitko(plocha, "Cesta", 0, MENY_Y, CESTA, CESTA, Styl.PANEL, 17).t
-	cesta.AnchorPoint = Vector2.new(1, 0)
-	cesta.Position = UDim2.new(1, -OKRAJ, 0, MENY_Y)
-	Styl.podlozka(cesta)
-	local lod = Obrazky.ikona(cesta, "Pristav", UDim2.new(0.5, 0, 0.5, -8), 34)
-	local cestaNapis = Styl.text(cesta, "Label", 0, 0, CESTA - 6, 21, 17)
-	cestaNapis.AnchorPoint = Vector2.new(0.5, 1)
-	cestaNapis.Position = UDim2.new(0.5, 0, 1, -3)
+	-- Cesta na verejne molo a zpet: prvni kostka praveho sloupce (client/PravaLista pod ni pokracuje)
+	local CESTA = 112
+	local roh = HudDesky.platno(plocha, "Travel", CESTA, CESTA)
+	roh.f.AnchorPoint = Vector2.new(1, 0)
+	HudDesky.sleduj(gui, function(_: Vector2, m: number)
+		Desky.meritko(roh, m)
+		roh.f.Position = UDim2.new(1, -HudDesky.OKRAJ * m, 0, HudDesky.NAHORE * m)
+	end)
+	local cesta = Desky.deska(roh, roh.f, "Cesta", 0, 0, CESTA, CESTA, HudDesky.TYRKYS, 18, 10)
+	local lod = HudDesky.ikona(cesta.lic, "Pristav", 7, -12, 98)
+	local cestaNapis = Desky.napis(roh, cesta.lic, "Label", 4, CESTA - 36, CESTA - 8, 30, 23)
 	-- Mimo vlastni souostrovi (molo, navsteva) vede tlacitko domu
 	local function jsemDoma(): boolean
 		local naOstrove = hrac:GetAttribute("NaOstrove")
 		return hrac:GetAttribute("VPristavu") ~= true and (naOstrove == nil or naOstrove == hrac:GetAttribute("Ostrov"))
 	end
-	prst(cesta, function()
+	Desky.klik(roh, cesta, function()
 		Sit.zprava("Cestovat"):FireServer(if jsemDoma() then "pristav" else "domov")
-	end)
+	end, lod.nad)
 	table.insert(obnovovace, function()
 		local doma = jsemDoma()
-		local strana = math.max(CESTA, math.ceil(PRST / meritko.Scale)) -- na telefonu aspon 44 px
-		cesta.Size = UDim2.fromOffset(strana, strana)
-		cesta.Visible = Odemceni.ma("Pristav") or not doma -- domu se jde vratit vzdycky
-		cestaNapis.Text = if doma then Texty.PRISTAV else Texty.DOMU
-		Obrazky.nastav(lod, if doma then "Pristav" else "Domu")
-		cesta.BackgroundColor3 = if doma then Styl.PANEL else Styl.ZELENA
+		cesta.t.Visible = Odemceni.ma("Pristav") or not doma -- domu se jde vratit vzdycky
+		cestaNapis.Text = string.upper(if doma then Texty.PRISTAV else Texty.DOMU)
+		Obrazky.nastav(lod.f, if doma then "Pristav" else "Domu")
+		Desky.podoba(cesta, if doma then HudDesky.TYRKYS else HudDesky.ZELENA)
 	end)
 
 	-- Citace splneni: rada (Texty.RADY) jmenuje ten, ktery vzroste, kdyz ji hrac splni
@@ -868,9 +746,8 @@ function Hud.start()
 		}
 	end
 	-- Karta ukolu vlevo pod menami
-	local karta = HudRada.postavit(plocha, citace)
+	local karta = HudRada.postavit(gui, plocha, citace)
 	local rada = karta.ram
-	prst(karta.tlacitko, karta.klepnout)
 	Klavesy.akce("Quests", Enum.KeyCode.Q, function()
 		if smiZkratky() then
 			karta.klepnout()
@@ -1643,7 +1520,8 @@ function Hud.start()
 		local scena = hraciGui ~= nil and (hraciGui:FindFirstChild("HatchScene") ~= nil or hraciGui:FindFirstChild("IslandScene") ~= nil)
 		local smi = hrac:GetAttribute("VPristavu") ~= true and not scena and not podPanelem(rada) and gui.Enabled and plocha.Visible
 		local klic = if hostitel then "Domu" else obrazek or (if napoveda then obrazkyRad[napoveda] else nil) or "Build"
-		rada.Position = UDim2.fromOffset(OKRAJ, podCollect(plocha))
+		local m = HudDesky.meritko(gui.AbsoluteSize)
+		rada.Position = UDim2.fromOffset(HudDesky.OKRAJ * m, podCollect(m))
 		local naOcich = karta.obnovit(napoveda, klic, smi, dalsi) -- rada, kterou hrac prave vidi (stara jeste muze slavit)
 		local citac = if naOcich then string.split(naOcich, "\n")[3] else nil
 		-- Sipky vedou novacka a potom jen k ukolu, ktery si hrac vybral v seznamu
@@ -1670,7 +1548,8 @@ function Hud.start()
 			-- Pristav nema dlazdici dole: k vybranemu ukolu poskakuje tlacitko Harbor
 			if vede and ted - kyvPristavu > 1.6 then
 				kyvPristavu = ted
-				Styl.poskocit(cesta, 1.12)
+				lod.skok()
+				cesta.tlak.strc(-14)
 			end
 		end
 		local oKterem = ostrovRady

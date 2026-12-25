@@ -3,6 +3,7 @@
 -- ScreenGui a vlastni meritko, takze na telefonu vyuzije celou plochu pod hornim pruhem Robloxu.
 -- Otevrene je nejvys jedno. Dlazdice v Hud je otevira podle jmena ("Sbirka", "Farma") a pres poZmene
 -- se dozvi, kdyz se okno zavre samo. Kdo ceka na klik ve svete, pta se Okna.jeOtevrene().
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -15,8 +16,9 @@ local Zvuky = require(script.Parent.Controllers.Zvuky)
 local Okna = {}
 
 local SIRKA, VYSKA = 760, 400 -- sirku si okno muze zvolit vetsi (Okna.nove)
-local PRESAH_X, HLAVA, PATA = 8, 34, 8 -- o kolik plocha okna precniva pres panel (vlevo a vpravo, nahore, dole)
+local PRESAH_X, HLAVA, PATA = 10, 30, 12 -- o kolik plocha okna precniva pres panel (vlevo a vpravo, nahore, dole)
 local CELKEM = VYSKA + HLAVA + PATA
+local PRECNIVA = 16 -- o kolik nadpis a krizek precnivaji pres horni kraj okna
 local PRST = 44 -- px na obrazovce
 local OKRAJ_X, OKRAJ_Y, NEJVIC = 24, 20, 1.6 -- volne misto kolem okna a nejvetsi meritko
 
@@ -28,7 +30,11 @@ export type Okno = {
 	jeOtevrene: () -> boolean,
 	zavrit: () -> (),
 }
-type Zaznam = { gui: ScreenGui, sirka: number, panel: Frame, mera: UIScale, dotyky: { Dotyk }, posluchaci: { (boolean) -> () } }
+export type Vlastni = { poZmene: (f: (otevrene: boolean) -> ()) -> (), jeOtevrene: () -> boolean, zavrit: () -> () }
+type Zaznam = {
+	gui: ScreenGui, sirka: number, panel: Frame, mera: UIScale, dotyky: { Dotyk }, posluchaci: { (boolean) -> () },
+	umistit: ((sirka: number, vyska: number) -> ())?, -- okno s vlastnim platnem (Okna.vlastni)
+}
 
 local okna: { [string]: Zaznam } = {}
 local otevrene: string? = nil
@@ -101,8 +107,12 @@ local function prizpusobit(z: Zaznam): number
 	if v.X < 1 or v.Y < 1 then
 		return 1
 	end
-	local m = math.clamp(math.min((v.X - OKRAJ_X) / (z.sirka + 2 * PRESAH_X), (v.Y - OKRAJ_Y) / CELKEM), 0.3, NEJVIC)
-	z.panel.Position = UDim2.new(0.5, 0, 0, v.Y / 2 + (HLAVA - PATA) / 2 * m)
+	if z.umistit then
+		z.umistit(v.X, v.Y)
+		return 1
+	end
+	local m = math.clamp(math.min((v.X - OKRAJ_X) / (z.sirka + 2 * PRESAH_X), (v.Y - OKRAJ_Y) / (CELKEM + PRECNIVA)), 0.3, NEJVIC)
+	z.panel.Position = UDim2.new(0.5, 0, 0, v.Y / 2 + (HLAVA + PRECNIVA - PATA) / 2 * m)
 	Styl.dorovnat(z.panel, m)
 	for _, d in z.dotyky do
 		velikostDotyku(d, m)
@@ -117,6 +127,26 @@ local function prizpusobit(z: Zaznam): number
 		end
 	end
 	return m
+end
+
+-- Okno s vlastnim platnem se pri zavreni jeste kousek smrskne, ostatni zmizi hned
+local function schovat(z: Zaznam, hned: boolean)
+	local vybrane = GuiService.SelectedObject
+	if z.umistit and vybrane and vybrane:IsDescendantOf(z.gui) then
+		GuiService.SelectedObject = nil
+	end
+	if not z.umistit or hned or GuiService.ReducedMotionEnabled then
+		z.gui.Enabled = false
+		return
+	end
+	local t = TweenService:Create(z.mera, TweenInfo.new(0.08, Enum.EasingStyle.Quad), { Scale = 0.94 })
+	animace = t
+	t:Play()
+	task.delay(0.08, function()
+		if not otevrene or okna[otevrene] ~= z then
+			z.gui.Enabled = false
+		end
+	end)
 end
 
 function Okna.jeOtevrene(): boolean
@@ -165,7 +195,7 @@ function prepnout(jmeno: string?)
 		animace = nil
 	end
 	if stare then
-		stare.gui.Enabled = false
+		schovat(stare, nove ~= nil)
 		for _, f in stare.posluchaci do
 			f(false)
 		end
@@ -200,6 +230,54 @@ end
 -- Hrac odplul do pristavu nebo domu: okno z minuleho mista nezustane viset
 Players.LocalPlayer:GetAttributeChangedSignal("VPristavu"):Connect(Okna.zavrit)
 
+-- Okno s vlastnim platnem (client/Desky): bez panelu, nadpisu a krizku ze Styl. Tady se jen otevira, zavira,
+-- dostane misto na obrazovce a zvuky tlacitek. platno = postavi obsah do gui a vrati jeho ram (kotva uprostred)
+-- a funkci, ktera ho umisti do volne plochy v px.
+function Okna.vlastni(jmeno: string, nazevGui: string, platno: (gui: ScreenGui) -> (Frame, (sirka: number, vyska: number) -> ())): Vlastni
+	local gui = Instance.new("ScreenGui")
+	gui.Name = nazevGui
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 4
+	gui.Enabled = false
+	gui.DescendantAdded:Connect(function(prvek: Instance)
+		if prvek:IsA("GuiButton") then
+			prvek.MouseEnter:Connect(Zvuky.najeti)
+			prvek.MouseButton1Down:Connect(function()
+				Zvuky.hrat("stisk")
+			end)
+			prvek.Activated:Connect(function()
+				Zvuky.hrat("klik")
+			end)
+		end
+	end)
+	local f, umistit = platno(gui)
+	local mera = Instance.new("UIScale")
+	mera.Name = "Open"
+	mera.Parent = f
+	local z: Zaznam = { gui = gui, sirka = SIRKA, panel = f, mera = mera, dotyky = {}, posluchaci = {}, umistit = umistit }
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if otevrene == jmeno then
+			prizpusobit(z)
+		end
+	end)
+	okna[jmeno] = z
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	return {
+		poZmene = function(f_: (boolean) -> ())
+			table.insert(z.posluchaci, f_)
+		end,
+		jeOtevrene = function(): boolean
+			return otevrene == jmeno
+		end,
+		zavrit = function()
+			if otevrene == jmeno then
+				prepnout(nil)
+			end
+		end,
+	}
+end
+
 -- Postavi prazdne okno: panel s nadpisem a krizkem. klic = obrazek nadpisu (Obrazky.vzory).
 -- sirka v bodech navrhu 760 az 960 (sirsi okno je na telefonu mensi, proto jen kdyz ji obsah vyuzije).
 function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string, sirkaTitulu: number, sirka: number?): Okno
@@ -210,11 +288,11 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 4 -- nad Hud, pod kartou rustu (Krmeni)
 	gui.Enabled = false
-	local panel = Styl.ram(gui, "Panel", 0, 0, w, VYSKA, Styl.PANEL, Styl.ROH_OKNA)
+	local panel = Styl.ram(gui, "Panel", 0, 0, w, VYSKA)
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Active = true -- klik do panelu neprojde do sveta
 	-- Plocha okna presahuje panel, nahore lezi nadpis a krizek
-	local plochaOkna = Styl.ram(panel, "Plocha", -PRESAH_X, -HLAVA, w + 2 * PRESAH_X, CELKEM, Styl.PANEL, Styl.ROH_OKNA)
+	local plochaOkna = Styl.ram(panel, "Plocha", -PRESAH_X, -HLAVA, w + 2 * PRESAH_X, CELKEM, Styl.PANEL)
 	plochaOkna.ZIndex = -1
 	Styl.stin(plochaOkna, 2.4)
 	local mera = Instance.new("UIScale")
@@ -282,7 +360,7 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 		t.Activated:Connect(klik) -- ovladac vybira samotne tlacitko, mys a prst jeho plochu
 	end
 
-	local krizek = Styl.tlacitko(panel, "Close", w - 52, -20, 44, 44, Styl.KRIZEK, 23, "Krizek", 18)
+	local krizek = Styl.tlacitko(panel, "Close", w - 40, -44, 54, 54, Styl.KRIZEK, 23, "Krizek", 24)
 	krizek.t.ZIndex = 6
 	prst(krizek.t, Okna.zavrit, -1)
 

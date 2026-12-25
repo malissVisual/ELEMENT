@@ -1,16 +1,17 @@
 --!strict
--- Dolni lista hlavni obrazovky: jeden tmavy pruh a v nem stejne siroke bunky, ktere otviraji Build a okna. Ikona
--- a pod ni nazev lezi uvnitr bunky, bunky deli tenka linka. Cerveny odznak rika, kolik veci uvnitr ceka.
--- Zamcena bunka je ztlumena s malym zamkem, dokud hrac nema budovu, ke ktere patri; klik i na ni otevre okno,
--- to rekne, co chybi. Sipka ukazuje na bunku, kterou prave radi ukol vlevo.
--- Novy hrac ma bunky postupne: lista se roztahne a nova do ni vyskoci (client/Odemceni).
+-- Dolni lista hlavni obrazovky (navrh art/navrh-ui/n_hud.png): sedm barevnych kostek, ktere otviraji Build a okna.
+-- Pets a Battle jsou vetsi. Ikona precniva nad kostku, pod ni je nazev. Cerveny odznak rika, kolik veci uvnitr ceka.
+-- Zamcena kostka je seda s malym zamkem, dokud hrac nema budovu, ke ktere patri; klik i na ni otevre okno,
+-- to rekne, co chybi. Sipka ukazuje na kostku, kterou prave radi ukol vlevo.
+-- Novy hrac ma kostky postupne: ostatni se rozestoupi a nova mezi ne vyskoci zdola (client/Odemceni).
 -- Kdy je lista videt a co se stane po kliknuti, urcuje Controllers/Hud.
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
+local Desky = require(script.Parent.Desky)
+local HudDesky = require(script.Parent.HudDesky)
 local Klavesy = require(script.Parent.Klavesy)
-local Obrazky = require(script.Parent.Obrazky)
-local Styl = require(script.Parent.Styl)
+local Pruzina = require(script.Parent.Pruzina)
 
 local HudLista = {}
 
@@ -18,188 +19,167 @@ export type Polozka = { jmeno: string, text: string, klavesa: string? } -- klave
 export type Lista = {
 	ram: Frame,
 	ukazat: (videt: boolean) -> (),
-	otevrena: (jmeno: string?) -> (), -- zluta bunka, jejiz okno je otevrene
+	otevrena: (jmeno: string?) -> (), -- bily obrys kostky, jejiz okno je otevrene
 	odznak: (jmeno: string, popis: string?) -> (), -- pocet nebo vykricnik, nil = nic neceka
 	zamknout: (jmeno: string, ano: boolean) -> (),
-	pridat: (jmeno: string, slavit: boolean) -> (), -- bunka se poprve ukaze (do te doby v liste neni)
+	pridat: (jmeno: string, slavit: boolean) -> (), -- kostka se poprve ukaze (do te doby v liste neni)
 	radit: (jmeno: string?) -> (), -- kam ukazuje sipka
 	tik: () -> (),
 }
 type Bunka = {
-	t: TextButton, slot: Frame, plocha: Frame, obtah: UIStroke, linka: Frame, ikona: Frame, napis: TextLabel,
-	odznak: Frame, pocet: TextLabel, ukazuje: string,
-	zamek: Frame, zamceno: boolean?,
-	otevrena: boolean, nad: boolean, dole: boolean,
+	d: Desky.Deska, ikona: HudDesky.Ikona, odznak: HudDesky.Odznak, zamek: Frame,
+	x: Pruzina.Pruzina, y: Pruzina.Pruzina, -- misto v liste a o kolik je kostka pod nim
+	barva: Color3,
+	zamceno: boolean?, otevrena: boolean,
+	sviti: number, -- poradi zvyrazneni, 0 = nesviti
 }
 
-local W, H = 92, 80
-HudLista.ODSPODU = 10 -- mezera pod listou
-HudLista.VYSKA = H
-local DOMA = UDim2.fromOffset(W / 2, 31)
-local ZAMEK = UDim2.fromOffset(W - 18, 16)
+local hex = Color3.fromHex
+local VZHLED: { [string]: { ikona: string, barva: Color3, velka: boolean? } } = {
+	Build = { ikona = "Build", barva = hex("E2892A") },
+	Obchod = { ikona = "Obchod", barva = hex("D9A11E") },
+	Farma = { ikona = "Farma", barva = hex("4FA634") },
+	Sbirka = { ikona = "Sbirka", barva = HudDesky.MODRA, velka = true },
+	Souboj = { ikona = "Souboj", barva = Desky.CERVENA, velka = true },
+	Hrad = { ikona = "Hnizdo", barva = HudDesky.FIALOVA },
+	Passy = { ikona = "Listek", barva = HudDesky.RUZOVA },
+}
 
-local function rychle(prvek: Instance, cas: number, styl: Enum.EasingStyle, kam: { [string]: any })
-	TweenService:Create(prvek, TweenInfo.new(cas, styl, Enum.EasingDirection.Out), kam):Play()
+-- Body navrhu
+local W, H = 1020, 136 -- vsech sedm kostek i se spodni hranou
+local LIC = 124 -- vyska velke kostky bez spodni hrany
+local MEZERA = 12
+local ODSPODU = 24 -- pod listou
+local PRECNIVA = 36 -- o kolik jsou ikony nad kostkami
+local ZAMEK = 42
+
+-- Na telefonu nesmi lista dosahnout ke skoku vpravo dole, na vysku se musi vejit cela
+function HudLista.meritko(v: Vector2): number
+	return math.min(math.clamp(math.min(v.X / 1600, v.Y / 848), 0.44, 1.8), v.X / 1060)
 end
 
--- Zvyrazneny okraj dohasne. Tween konci jen priblizne na barve Styl.OKRAJ, Styl.obtah by v ni klid nepoznal
--- a silny okraj by zustal svitit. Styl.INK je taky klid a od konce tweenu se lisi, okraj tedy vzdy zmizi.
-function HudLista.zhasnout(cara: UIStroke, popis: TweenInfo)
-	local t = TweenService:Create(cara, popis, { Color = Styl.OKRAJ })
-	t.Completed:Connect(function(stav: Enum.PlaybackState)
-		if stav == Enum.PlaybackState.Completed then
-			cara.Color = Styl.INK
-		end
-	end)
-	t:Play()
+-- Kde lista i s ikonami zacina (px od horniho kraje obrazovky)
+function HudLista.nahore(v: Vector2): number
+	return v.Y - (ODSPODU + H + PRECNIVA) * HudLista.meritko(v)
 end
 
--- Meritko bunky. Jmenuje se jako u Styl.poskocit, aby na bunce bylo jen jedno.
-local function meritko(t: GuiObject): UIScale
-	local m = t:FindFirstChild("Pop")
-	if m and m:IsA("UIScale") then
-		return m
+local function postavitBunku(p: Desky.Platno, z: Polozka, klik: (jmeno: string) -> ()): Bunka
+	local vzhled = VZHLED[z.jmeno]
+	local velka = vzhled.velka == true
+	local w, h = if velka then 164 else 124, if velka then LIC else 92
+	local d = Desky.deska(p, p.f, z.jmeno, 0, LIC - h, w, h, vzhled.barva, 22, 12)
+	d.t.Visible = false
+	local strana = if velka then 128 else 98
+	local ikona = HudDesky.ikona(d.lic, vzhled.ikona, (w - strana) / 2, if velka then -PRECNIVA else -30, strana)
+	Desky.napis(p, d.lic, "Caption", 4, h - 42, w - 8, 38, if velka then 37 else 27).Text = string.upper(z.text)
+	if z.klavesa then
+		Klavesy.stitek(d.lic, z.klavesa, UDim2.fromScale(20 / w, 24 / h))
 	end
-	local nove = Instance.new("UIScale")
-	nove.Name = "Pop"
-	nove.Parent = t
-	return nove
-end
-
-local function postavitBunku(rodic: Frame, p: Polozka, poradi: number): Bunka
-	local slot = Styl.ram(rodic, "Slot" .. poradi, 0, 0, W, H)
-	slot.LayoutOrder = poradi
-	slot.Visible = false
-	local linka = Styl.ram(slot, "Line", -1, 0, 2, H, Styl.OKRAJ)
-	linka.BackgroundTransparency = 0.4
-	local t = Instance.new("TextButton")
-	t.Name = p.jmeno
-	t.AnchorPoint = Vector2.new(0.5, 0.5)
-	t.Position = UDim2.fromScale(0.5, 0.5)
-	t.Size = UDim2.fromOffset(W, H)
-	t.BackgroundTransparency = 1
-	t.BorderSizePixel = 0
-	t.Text = ""
-	t.AutoButtonColor = false
-	t.Parent = slot
-	-- Plocha pod mysi a zluty okraj otevrene bunky
-	local plocha = Styl.ram(t, "Tile", 4, 4, W - 8, H - 8, Styl.VYBRANA, 8)
-	plocha.BackgroundTransparency = 1
-	local obtah = Styl.obtah(plocha, Styl.OKRAJ, 3, true)
-	local ikona = Obrazky.ikona(t, p.jmeno, DOMA, 46)
-	local napis = Styl.text(t, "Caption", 4, 54, W - 8, 22, 18)
-	napis.Text = p.text
-	if p.klavesa then
-		Klavesy.stitek(t, p.klavesa, UDim2.fromOffset(14, 14))
-	end
-	local zamek = Obrazky.ikona(t, "Zamek", ZAMEK, 22)
-	zamek.ZIndex = 4
+	local zamek = Desky.ikona(d.lic, "Zamek", w - ZAMEK - 8, 6, ZAMEK)
+	zamek.ZIndex = 7
 	zamek.Visible = false
-	local odznak = Styl.ram(t, "Ready", W - 8, 6, 22, 22, Styl.CERVENA, 11)
-	odznak.AnchorPoint = Vector2.new(1, 0)
-	odznak.ZIndex = 5
-	odznak.Visible = false
-	local pocet = Styl.text(odznak, "Count", 0, 0, 22, 22, 17)
-	pocet.Size = UDim2.fromScale(1, 1)
-	return {
-		t = t, slot = slot, plocha = plocha, obtah = obtah, linka = linka, ikona = ikona, napis = napis,
-		odznak = odznak, pocet = pocet, ukazuje = "",
-		zamek = zamek, zamceno = nil,
-		otevrena = false, nad = false, dole = false,
+	local x: Pruzina.Pruzina
+	local y: Pruzina.Pruzina
+	local function umistit()
+		Desky.dat(d.t, x.hodnota, LIC - h + y.hodnota, w, h)
+	end
+	x, y = Pruzina.nova(0, umistit), Pruzina.nova(0, umistit)
+	local u: Bunka = {
+		d = d, ikona = ikona, odznak = HudDesky.odznak(p, d.lic, "Ready", w + 8, -20), zamek = zamek,
+		x = x, y = y, barva = vzhled.barva, zamceno = nil, otevrena = false, sviti = 0,
 	}
+	Desky.klik(p, d, function()
+		if u.zamceno then
+			zamek.Rotation = 24
+			TweenService:Create(zamek, TweenInfo.new(0.45, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
+		else
+			ikona.skok()
+		end
+		klik(z.jmeno)
+	end, ikona.nad)
+	return u
 end
 
-function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButton, akce: () -> ()) -> (), klik: (jmeno: string) -> ()): Lista
-	local ram = Styl.ram(rodic, "Menu", 0, 0, 0, H, Styl.PANEL, Styl.ROH) -- sirka podle poctu bunek
+function HudLista.postavit(gui: ScreenGui, rodic: Frame, polozky: { Polozka }, klik: (jmeno: string) -> ()): Lista
+	local ram = Desky.ram(rodic, "Menu", 0, 0, 0, 0) -- sirka podle poctu kostek
 	ram.AnchorPoint = Vector2.new(0.5, 1)
-	ram.Position = UDim2.new(0.5, 0, 1, -HudLista.ODSPODU)
 	ram.Visible = false
-	Styl.podlozka(ram)
-	Styl.stin(ram)
-	local rada = Styl.ram(ram, "Row", 0, 0, 0, 0)
-	rada.Size = UDim2.fromScale(1, 1)
-	Styl.rada(rada, 0)
+	local p = HudDesky.platno(ram, "Row", W, H)
+	p.f.AnchorPoint = Vector2.new(0.5, 1)
+	p.f.Position = UDim2.fromScale(0.5, 1)
 
-	local vListe = 0
 	local maBytVidet = true
+	local sirka = 0 -- vsech viditelnych kostek
 	local bunky: { Bunka } = {}
 	local podle: { [string]: Bunka } = {}
-
-	local function poskokIkony(d: Bunka)
-		d.ikona.Position = DOMA - UDim2.fromOffset(0, 6)
-		d.ikona.Rotation = -12
-		rychle(d.ikona, 0.4, Enum.EasingStyle.Bounce, { Position = DOMA, Rotation = 0 })
+	for i, z in polozky do
+		local u = postavitBunku(p, z, klik)
+		bunky[i], podle[z.jmeno] = u, u
 	end
 
-	local function podrzet(d: Bunka)
-		rychle(meritko(d.t), 0.12, Enum.EasingStyle.Quad, { Scale = if d.dole then 0.94 else 1 })
-		rychle(d.plocha, 0.12, Enum.EasingStyle.Quad, { BackgroundTransparency = if d.nad or d.dole or d.otevrena then 0.35 else 1 })
+	local function rozmer()
+		ram.Size = UDim2.fromOffset(sirka * p.m, H * p.m)
 	end
+	HudDesky.sleduj(gui, function(v: Vector2)
+		Desky.meritko(p, HudLista.meritko(v))
+		ram.Position = UDim2.new(0.5, 0, 1, -ODSPODU * p.m)
+		rozmer()
+	end)
 
-	local function barvaNapisu(d: Bunka)
-		d.napis.TextColor3 = if d.otevrena then Styl.VYBER elseif d.zamceno then Styl.TLUMENA else Styl.TEXT
-	end
-
-	for poradi, p in polozky do
-		local d = postavitBunku(rada, p, poradi)
-		bunky[poradi] = d
-		podle[p.jmeno] = d
-		d.t.MouseEnter:Connect(function()
-			-- Prst na bunku nenajizdi, jen ji mackne
-			if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and not d.nad then
-				d.nad = true
-				podrzet(d)
-				poskokIkony(d)
-			end
-		end)
-		d.t.MouseLeave:Connect(function()
-			if d.nad or d.dole then
-				d.nad, d.dole = false, false
-				podrzet(d)
-			end
-		end)
-		d.t.MouseButton1Down:Connect(function()
-			d.dole = true
-			podrzet(d)
-		end)
-		local function pustit()
-			if d.dole then
-				d.dole = false
-				podrzet(d)
+	-- Rozmisti viditelne kostky od stredu. nova = kostka, ktera na sve misto neprijizdi ze strany.
+	local function rozlozit(plynule: boolean, nova: Bunka)
+		sirka = -MEZERA
+		for _, u in bunky do
+			if u.d.t.Visible then
+				sirka += u.d.w + MEZERA
 			end
 		end
-		d.t.MouseButton1Up:Connect(pustit)
-		d.t.InputEnded:Connect(function(vstup: InputObject)
-			if vstup.UserInputType == Enum.UserInputType.Touch or vstup.UserInputType == Enum.UserInputType.MouseButton1 then
-				pustit()
-			end
-		end)
-		prst(d.t, function()
-			if d.zamceno then
-				d.zamek.Rotation = 24
-				rychle(d.zamek, 0.45, Enum.EasingStyle.Elastic, { Rotation = 0 })
-			else
-				poskokIkony(d)
-			end
-			klik(p.jmeno)
-		end)
-	end
-
-	-- Prvni bunka v liste linku vlevo nema
-	local function srovnatLinky()
-		local prvni = true
-		for _, d in bunky do
-			if d.slot.Visible then
-				d.linka.Visible = not prvni
-				prvni = false
+		rozmer()
+		local x = (W - sirka) / 2
+		for _, u in bunky do
+			if u.d.t.Visible then
+				if plynule and u ~= nova then
+					u.x.k(x, 22, 0.75)
+				else
+					u.x.skoc(x)
+				end
+				x += u.d.w + MEZERA
 			end
 		end
 	end
 
-	-- Sipka nad bunkou, kterou chce rada otevrit. Pohupuje se sama.
-	local sipka = Obrazky.ikona(ram, "Sipka", UDim2.fromOffset(0, -26), 32)
-	sipka.Parent = nil
-	local houpani = TweenService:Create(sipka, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.5, 0, 0, -22) })
+	local function obarvit(u: Bunka)
+		Desky.podoba(u.d, if u.zamceno then Desky.VYPNUTA else u.barva, u.otevrena or u.sviti > 0)
+	end
+	local poradi = 0
+	local function zvyraznit(u: Bunka, sekund: number)
+		poradi += 1
+		local moje = poradi
+		u.sviti = moje
+		obarvit(u)
+		task.delay(sekund, function()
+			if u.sviti == moje then
+				u.sviti = 0
+				obarvit(u)
+			end
+		end)
+	end
+	-- Kostka vyskoci zdola na sve misto
+	local function vyskocit(u: Bunka, odkud: number, zpozdeni: number)
+		if GuiService.ReducedMotionEnabled then
+			return
+		end
+		u.y.skoc(odkud)
+		task.delay(zpozdeni, function()
+			u.y.k(0, 28, 0.55)
+		end)
+	end
+
+	-- Sipka nad kostkou, kterou chce rada otevrit. Pohupuje se sama.
+	local sipka = Desky.ikona(p.f, "Sipka", 0, 0, 52)
+	sipka.ZIndex = 10
+	sipka.Visible = false
+	local houpani: Tween? = nil
 	local sipkaKde: string? = nil
 
 	local kyv = 0
@@ -207,90 +187,72 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 		ram = ram,
 		ukazat = function(videt: boolean)
 			maBytVidet = videt
-			local ted = videt and vListe > 0
+			local ted = videt and sirka > 0
 			if ted and not ram.Visible then
-				for i, d in bunky do
-					d.nad, d.dole = false, false
-					podrzet(d)
-					Styl.poskocit(d.t, 0.85, (i - 1) * 0.02)
+				for i, u in bunky do
+					HudDesky.uklidnit(u.d)
+					u.ikona.nad(false)
+					vyskocit(u, 50, (i - 1) * 0.015)
 				end
 			end
 			ram.Visible = ted
 		end,
 		otevrena = function(jmeno: string?)
-			for klic, d in podle do
-				if d.otevrena ~= (klic == jmeno) then
-					d.otevrena = klic == jmeno
-					d.obtah.Color = if d.otevrena then Styl.VYBER else Styl.OKRAJ
-					barvaNapisu(d)
-					podrzet(d)
+			for klic, u in podle do
+				if u.otevrena ~= (klic == jmeno) then
+					u.otevrena = klic == jmeno
+					obarvit(u)
 				end
 			end
 		end,
 		odznak = function(jmeno: string, popis: string?)
-			local d = podle[jmeno]
-			if not d or d.ukazuje == (popis or "") then
-				return
-			end
-			d.ukazuje = popis or ""
-			d.odznak.Visible = popis ~= nil
-			if popis then
-				d.pocet.Text = popis
-				d.odznak.Size = UDim2.fromOffset(12 + 10 * #popis, 22)
-				Styl.poskocit(d.odznak, 1.4)
-				poskokIkony(d)
+			local u = podle[jmeno]
+			if u then
+				local byl = u.odznak.t.Visible
+				u.odznak.ukaz(popis)
+				if popis and not byl then
+					u.ikona.skok()
+				end
 			end
 		end,
 		pridat = function(jmeno: string, slavit: boolean)
-			local d = podle[jmeno]
-			if not d or d.slot.Visible then
+			local u = podle[jmeno]
+			if not u or u.d.t.Visible then
 				return
 			end
-			vListe += 1
-			d.slot.Visible = true
-			srovnatLinky()
-			local sirka = UDim2.fromOffset(vListe * W, H)
+			u.d.t.Visible = true
+			rozlozit(slavit, u)
 			ram.Visible = maBytVidet
-			if not slavit then
-				ram.Size = sirka
-				return
+			if slavit then
+				vyskocit(u, 190, 0.12)
+				zvyraznit(u, 3)
 			end
-			-- Lista se roztahne a bunka vyskoci mezi ostatni
-			rychle(ram, 0.35, Enum.EasingStyle.Quad, { Size = sirka })
-			d.slot.Size = UDim2.fromOffset(0, H)
-			rychle(d.slot, 0.35, Enum.EasingStyle.Quad, { Size = UDim2.fromOffset(W, H) })
-			local m = meritko(d.t)
-			m.Scale = 0
-			TweenService:Create(m, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.12), { Scale = 1 }):Play()
-			d.obtah.Color = Styl.VYBER
-			HudLista.zhasnout(d.obtah, TweenInfo.new(3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
-			poskokIkony(d)
 		end,
 		zamknout = function(jmeno: string, ano: boolean)
-			local d = podle[jmeno]
-			if not d or d.zamceno == ano then
+			local u = podle[jmeno]
+			if not u or u.zamceno == ano then
 				return
 			end
-			local odemceno = d.zamceno == true
-			d.zamceno = ano
-			d.zamek.Visible = ano
-			barvaNapisu(d)
-			local obrazek = d.ikona:FindFirstChild("Obrazek")
+			local odemceno = u.zamceno == true
+			u.zamceno = ano
+			u.zamek.Visible = ano
+			obarvit(u)
+			local obrazek = u.ikona.f:FindFirstChild("Obrazek")
 			if obrazek and obrazek:IsA("ImageLabel") then
-				obrazek.ImageTransparency = if ano then 0.6 else 0
+				obrazek.ImageTransparency = if ano then 0.5 else 0
 			end
 			if odemceno then
-				-- Hrac prave ziskal budovu: zamek spadne a bunka ozije
-				d.zamek.Visible = true
-				rychle(d.zamek, 0.5, Enum.EasingStyle.Quad, { Position = ZAMEK + UDim2.fromOffset(0, 48), Rotation = 130 })
+				-- Hrac prave ziskal budovu: zamek spadne a kostka ozije
+				local zamek = u.zamek
+				local doma = zamek.Position
+				zamek.Visible = true
+				TweenService:Create(zamek, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = doma + UDim2.fromScale(0, 1.2), Rotation = 130 }):Play()
 				task.delay(0.5, function()
-					d.zamek.Visible = d.zamceno == true
-					d.zamek.Position, d.zamek.Rotation = ZAMEK, 0
+					zamek.Visible = u.zamceno == true
+					zamek.Position, zamek.Rotation = doma, 0
 				end)
-				Styl.poskocit(d.t, 1.15)
-				poskokIkony(d)
-				d.obtah.Color = Styl.VYBER
-				HudLista.zhasnout(d.obtah, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
+				u.ikona.skok()
+				zvyraznit(u, 1.4)
 			end
 		end,
 		radit = function(jmeno: string?)
@@ -298,21 +260,28 @@ function HudLista.postavit(rodic: Frame, polozky: { Polozka }, prst: (t: GuiButt
 				return
 			end
 			sipkaKde = jmeno
-			local d = if jmeno then podle[jmeno] else nil
-			houpani:Cancel()
-			sipka.Parent = if d then d.slot else nil
-			if d then
-				sipka.Position = UDim2.new(0.5, 0, 0, -32)
-				houpani:Play()
+			if houpani then
+				houpani:Cancel()
+				houpani = nil
+			end
+			local u = if jmeno then podle[jmeno] else nil
+			sipka.Visible = u ~= nil
+			if u then
+				sipka.Parent = u.d.t
+				Desky.dat(sipka, (u.d.w - 52) / 2, -96, 52, 52)
+				local t = TweenService:Create(sipka, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = sipka.Position + UDim2.fromScale(0, 16 / u.d.h) })
+				houpani = t
+				t:Play()
 			end
 		end,
 		tik = function()
-			-- Bunka s odznakem se obcas ozve
+			-- Kostka s odznakem se obcas ozve
 			if os.clock() - kyv > 5 then
 				kyv = os.clock()
-				for _, d in bunky do
-					if d.odznak.Visible and not d.nad then
-						poskokIkony(d)
+				for _, u in bunky do
+					if u.odznak.t.Visible and not u.d.nad then
+						u.ikona.skok()
+						u.odznak.skok()
 					end
 				end
 			end

@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Pravidla = require(ReplicatedStorage.Shared.Navstevy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local HudLista = require(script.Parent.Parent.HudLista)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local OknoNavstevy = require(script.Parent.Parent.OknoNavstevy)
@@ -279,7 +280,7 @@ function Navstevy.start()
 		local v = gui.AbsoluteSize
 		local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
 		mera.Scale = math.max(m, 0.77) -- tlacitka maji i na telefonu 44 px
-		lista.Position = UDim2.new(0.5, 0, 1, -104 * m)
+		lista.Position = UDim2.new(0.5, 0, 0, HudLista.nahore(v) - 8) -- nad dolni listou
 		if kdo then
 			local srdci = kdo:GetAttribute("Srdce")
 			jmenoOstrova.Text = Texty.ostrovHrace(kdo.DisplayName)

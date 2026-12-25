@@ -84,17 +84,6 @@ function OknoObchod.postavit(sluzby: Sluzby): () -> ()
 		b.MouseEnter:Connect(function()
 			Styl.poskocit(b, 1.03)
 		end)
-		-- Pod napisem a cenou obrazek ztmavne
-		local pata = Styl.ram(b, "Foot", 0, 0, KARTA_W, KARTA_H, Styl.INK, 10)
-		local stin = Instance.new("UIGradient")
-		stin.Rotation = 90
-		stin.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.6, 1),
-			NumberSequenceKeypoint.new(0.8, 0.3),
-			NumberSequenceKeypoint.new(1, 0.15),
-		})
-		stin.Parent = pata
 		local mazlicek = Obrazky.misto(b, UDim2.fromOffset(148, 54), 100)
 		Obrazky.portret(mazlicek, druh.id, false, 1)
 		local vejce = Obrazky.misto(b, UDim2.fromOffset(VEJCE_X, VEJCE_Y), 92)

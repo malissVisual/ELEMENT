@@ -249,7 +249,7 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		local koruna = if tahle.kral and not kam then Boj.koruna(true, korun) else 0
 		local souper = Boj.souper(dalsiPatro, if koruna > 0 then koruna else nil)
 		local etapa, druh = Boj.etapa(dalsiPatro), Druhy.najit(souper.druh)
-		Zivly.karta(dalsiDlazdice, if druh then druh.elementy[1] else "Voda", 8).ImageColor3 = Styl.TLUMENA:Lerp(Styl.INK, 0.25) -- jako v pruhu souboje
+		Zivly.karta(dalsiDlazdice, if druh then druh.elementy[1] else "Voda", 8)
 		Obrazky.portret(dalsiPortret, souper.druh, false, if etapa.strazce then math.max(3, Druhy.faze(souper.level)) else Druhy.faze(souper.level))
 		dalsiJmeno.Text = if zamcene then Texty.ZRICENINY[etapa.dungeon] else etapa.jmeno or (if druh then druh.jmeno else "?")
 		dalsiPopis.Text = if zamcene then `{T.dalsi} · {Texty.DUNGEON.zamceno}` else `{if k.vyhra then T.dalsi else T.odveta} · Lv {souper.level}`

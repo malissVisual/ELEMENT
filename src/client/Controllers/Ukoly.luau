@@ -277,7 +277,7 @@ function Ukoly.start()
 	local radky: { Radek } = {}
 	for i = 1, 3 do
 		local karta = novaKarta(panel, "Task" .. i, 8, 40 + (i - 1) * 76, 468, 68)
-		local scena = Styl.ram(karta.t, "Stage", 0, 0, 150, 68, Styl.VNITREK, 10)
+		local scena = Styl.ram(karta.t, "Stage", 6, 6, 142, 52, Styl.VNITREK, 10)
 		scena.ClipsDescendants = true
 		local text = Styl.text(karta.t, "Name", 162, 8, 294, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left)
 		local zlab = Styl.ram(karta.t, "Track", 162, 45, 96, 8, Styl.DRAHA, 4)
@@ -314,17 +314,18 @@ function Ukoly.start()
 
 	-- Bonusova truhla: 264 x 220
 	local bonus = novaKarta(panel, "Bonus", 488, 40, 264, 220)
-	Zivly.jeviste(bonus.t, "Voda", 10)
-	local bedna = truhla(Styl.ram(bonus.t, "Chest", 0, 0, 264, 220, nil, 10))
+	local bednaRam = Styl.ram(bonus.t, "Chest", 6, 6, 252, 203, nil, 10)
+	Zivly.jeviste(bednaRam, "Voda", 10)
+	local bedna = truhla(bednaRam)
 	local bonusNadpis = Styl.text(bonus.t, "Title", 12, 8, 160, 28, 20, Styl.TEXT, Enum.TextXAlignment.Left)
 	bonusNadpis.ZIndex = 3
 	bonusNadpis.Text = Text.truhla
 	local bonusPocet = Styl.text(bonus.t, "Count", 192, 8, 60, 28, 20, Styl.TEXT, Enum.TextXAlignment.Right)
 	bonusPocet.ZIndex = 3
-	local stitek = Styl.ram(bonus.t, "RewardTile", 8, 178, 248, 34, Styl.DRAHA, 8)
+	local stitek = Styl.ram(bonus.t, "RewardTile", 12, 170, 240, 34, Styl.DRAHA, 8)
 	stitek.BackgroundTransparency = 0.15
 	stitek.ZIndex = 3
-	local bonusRada = Styl.ram(stitek, "Reward", 0, 0, 248, 34)
+	local bonusRada = Styl.ram(stitek, "Reward", 0, 0, 240, 34)
 	local bonusHotovo = Styl.text(stitek, "Done", 8, 4, 232, 26, 18, Styl.TEXT)
 	bonusHotovo.Text = Text.hotovo
 	okno.prst(bonus.t, function()

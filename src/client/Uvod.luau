@@ -150,7 +150,6 @@ function Uvod.ukazat()
 	vypln.Size = UDim2.fromScale(0, 1)
 	task.spawn(function()
 		ContentProvider:PreloadAsync({ leva, prava, nazev })
-		Zivly.nacist()
 	end)
 
 	local z: Zed = {

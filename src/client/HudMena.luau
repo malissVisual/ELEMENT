@@ -3,13 +3,17 @@
 -- k pocitadlu, ikona u kazdeho poskoci, cislo se dopocita a pod nim se ukaze "+N". Utrata bunku kratce
 -- zacervena. Kdyz je HUD schovany (film, souboj, okno pres cely telefon), zmena pocka a prehraje se,
 -- az je zase na co koukat. Sklizen a sber z ikon kresli Controllers/Sber sam, tady se pak jen dopocita cislo.
--- Meny jsou jedna lista s delicimi linkami. Prirustek se na chvili napise pod cislo, zadna bublina navic.
--- Bunka se jmenuje podle meny ("Zlato", "Jidlo", "Gemy"), je vysoka 46 a stred ikony ma na 25, 23:
--- podle toho k ni miri Sber a rovna se Jeskyne.
+-- Vzhled je z navrhu art/navrh-ui/n_hud.png: kazda mena ma svou tmavou desku a ikonu, ktera pres ni precniva.
+-- Prirustek se na chvili napise pod cislo, zadna bublina navic. Pod menami lezi zlate tlacitko sberu.
+-- Pruhledny ramecek kolem desky se jmenuje podle meny ("Zlato", "Jidlo", "Gemy") a stred ikony ma na 25/46 a 23/46
+-- sve vysky od leveho horniho rohu: podle toho k ni miri Sber a rovna se Jeskyne.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Texty = require(game:GetService("ReplicatedStorage").Shared.Texty)
+local Desky = require(script.Parent.Desky)
+local HudDesky = require(script.Parent.HudDesky)
 local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
 local Styl = require(script.Parent.Styl)
@@ -17,8 +21,8 @@ local Styl = require(script.Parent.Styl)
 local HudMena = {}
 
 export type Popis = {
-	jmeno: string, obrazek: string,
-	x: number, sirka: number, barva: Color3, -- misto v liste
+	jmeno: string, obrazek: string, -- jmeno je i klic do MISTA
+	barva: Color3, -- cislo a deska pri prirustku
 	zkratit: number, -- od teto castky se cislo pise zkracene (12.3k), jinak by se neveslo
 }
 export type Pocitadlo = {
@@ -30,7 +34,16 @@ type Let = { f: Frame, od: number, trva: number, p0: Vector2, p1: Vector2, p2: V
 
 local hrac = Players.LocalPlayer
 local nahoda = Random.new()
-local VYSKA = 46
+local BILA = Color3.new(1, 1, 1)
+local STRED = Vector2.new(25, 23) / 46 -- stred ikony v nasobcich vysky ramecku
+-- Ramecky v bodech navrhu: levy roh, sirka a vyska (vysku ma ramecek stejnou jako deska)
+local MISTA: { [string]: { x: number, y: number, w: number, h: number, deska: number, velka: boolean? } } = {
+	Zlato = { x = 18, y = 26, w = 282, h = 72, deska = 12, velka = true },
+	Jidlo = { x = 21.7, y = 118, w = 158.3, h = 54, deska = 8.3 },
+	Gemy = { x = 187.7, y = 118, w = 148.3, h = 54, deska = 8.3 },
+}
+HudMena.SBER_Y = 196 -- kde zacina tlacitko sberu
+HudMena.POD_SBEREM = 300 -- a kde je pod nim misto pro ukol
 local ZMENA = 1.3 -- sekund je pod cislem videt "+N"
 local LET = 0.55 -- jak dlouho leti jeden obrazek
 local ROZESTUP = 0.07
@@ -160,35 +173,37 @@ end
 -- Lista a jeji bunky
 ---------------------------------------------------------------------------------------------------
 
-function HudMena.lista(rodic: Frame, x: number, y: number): Frame
-	local lista = Styl.ram(rodic, "Meny", x, y, 0, VYSKA, Styl.PANEL, Styl.ROH)
-	Styl.podlozka(lista)
-	Styl.stin(lista)
-	return lista
+function HudMena.lista(gui: ScreenGui, rodic: Frame): Desky.Platno
+	local p = HudDesky.platno(rodic, "Meny", 336, 278)
+	HudDesky.sleduj(gui, function(_: Vector2, m: number)
+		Desky.meritko(p, m)
+	end)
+	return p
 end
 
 -- jeVidet = kouka hrac prave na listu?
-function HudMena.pocitadlo(lista: Frame, p: Popis, jeVidet: () -> boolean): Pocitadlo
-	local karta = Styl.ram(lista, p.jmeno, p.x, 0, p.sirka, VYSKA)
-	-- Zabarveni pri zmene, jinak neni videt
-	local zablesk = Styl.ram(karta, "Flash", 4, 4, p.sirka - 8, VYSKA - 8, p.barva, 8)
-	zablesk.BackgroundTransparency = 1
-	if p.x > 0 then
-		local linka = Styl.ram(karta, "Line", -1, 0, 2, VYSKA, Styl.OKRAJ)
-		linka.BackgroundTransparency = 0.4
-	end
-	local DOMA = UDim2.fromOffset(25, 23)
-	local ikona = Obrazky.ikona(karta, p.obrazek, DOMA, 34)
-	local podCislem = Styl.text(karta, "Label", 48, 24, p.sirka - 54, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	local cislo = Styl.text(karta, "Cislo", 48, 10, p.sirka - 54, 26, 22, Styl.TEXT, Enum.TextXAlignment.Left)
+function HudMena.pocitadlo(lista: Desky.Platno, p: Popis, jeVidet: () -> boolean): Pocitadlo
+	local misto = MISTA[p.jmeno]
+	local velka = misto.velka == true
+	local karta = Desky.ram(lista.f, p.jmeno, misto.x, misto.y, misto.w, misto.h)
+	local deska = Desky.deska(lista, karta, "Plate", misto.deska, 0, misto.w - misto.deska, misto.h, HudDesky.TMAVA, if velka then 20 else 16, 8)
+	local ikona = HudDesky.ikona(karta, p.obrazek, if velka then -8 else -5.7, if velka then -12 else -10, if velka then 94 else 70)
+	local textX = if velka then 88 else 64
+	local textW = misto.w - textX - 6
+	local vlevo = Enum.TextXAlignment.Left
+	local podCislem = Desky.drobny(lista, karta, "Label", textX + 2, if velka then 38 else 31, textW - 2, if velka then 26 else 18, if velka then 19 else 17, vlevo)
+	local velikost = if velka then 37 else 30
+	local cislo = Desky.napis(lista, karta, "Cislo", textX, 0, textW, misto.h, velikost, vlevo)
 	cislo.Text = "0"
+	local svetla = p.barva:Lerp(BILA, 0.45) -- pismo v barve meny, na modre desce citelne
 
 	-- Druhy radek: vydelek za minutu, po zmene chvili "+N". Bez nej stoji cislo uprostred vysky.
 	local vydelek = ""
 	local zmenaPoradi, zmenaVidet = 0, false
 	local function druhyRadek(popis: string, barva: Color3)
 		podCislem.Text, podCislem.TextColor3 = popis, barva
-		cislo.Position = UDim2.fromOffset(48, if popis == "" then 10 else 2)
+		local vyska = if popis == "" then misto.h elseif velka then 42 else 34
+		Desky.dat(cislo, textX, velikost * 0.06, textW, vyska)
 	end
 
 	local cil: number? = nil -- posledni hodnota ze serveru
@@ -216,20 +231,24 @@ function HudMena.pocitadlo(lista: Frame, p: Popis, jeVidet: () -> boolean): Poci
 				videt = if u >= 1 then doKam else math.floor(od + (doKam - od) * (1 - (1 - u) * (1 - u)))
 				napsat()
 			end
-			cislo.TextColor3 = Styl.TEXT
+			cislo.TextColor3 = BILA
 			bezi = false
 		end)
 	end
 
-	local function poskok()
-		ikona.Position = DOMA - UDim2.fromOffset(0, 8)
-		ikona.Rotation = -14
-		TweenService:Create(ikona, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = DOMA, Rotation = 0 }):Play()
-	end
-
+	-- Deska kratce chytne barvu meny a cukne, jako by na ni mince dopadla
+	local blikPoradi = 0
 	local function blik(barva: Color3)
-		zablesk.BackgroundColor3, zablesk.BackgroundTransparency = barva, 0.65
-		TweenService:Create(zablesk, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
+		blikPoradi += 1
+		local poradi = blikPoradi
+		Desky.podoba(deska, HudDesky.TMAVA:Lerp(barva, 0.55))
+		deska.tlak.k(0, 38, 0.42)
+		deska.tlak.strc(22)
+		task.delay(0.16, function()
+			if poradi == blikPoradi then
+				Desky.podoba(deska, HudDesky.TMAVA)
+			end
+		end)
 	end
 
 	local function napisZmeny(popis: string, barva: Color3)
@@ -240,7 +259,7 @@ function HudMena.pocitadlo(lista: Frame, p: Popis, jeVidet: () -> boolean): Poci
 		task.delay(ZMENA, function()
 			if poradi == zmenaPoradi then
 				zmenaVidet = false
-				druhyRadek(vydelek, Styl.TLUMENA)
+				druhyRadek(vydelek, BILA)
 			end
 		end)
 	end
@@ -256,9 +275,9 @@ function HudMena.pocitadlo(lista: Frame, p: Popis, jeVidet: () -> boolean): Poci
 		local leti = cizi or letiSber(p.obrazek)
 		cizi = false
 		if rozdil < 0 then
-			dopocitat(Styl.CHYBI)
-			blik(Styl.CERVENA)
-			napisZmeny("-" .. Styl.kratce(-rozdil), Styl.CHYBI)
+			dopocitat(Desky.CHYBI)
+			blik(Desky.CERVENA)
+			napisZmeny("-" .. Styl.kratce(-rozdil), Desky.CHYBI)
 			return
 		end
 		vzduch = true
@@ -268,21 +287,21 @@ function HudMena.pocitadlo(lista: Frame, p: Popis, jeVidet: () -> boolean): Poci
 		end
 		if leti then
 			task.delay(LET, function()
-				dopocitat(p.barva)
+				dopocitat(svetla)
 				blik(p.barva)
-				poskok()
+				ikona.skok()
 				pristalo()
 			end)
 			return
 		end
 		local kolik = math.clamp(math.ceil(math.log10(rozdil + 1) * 2), 1, NEJVYS)
-		local meritko = karta.AbsoluteSize.Y / VYSKA
-		vyslat(p.obrazek, kolik, karta.AbsolutePosition + Vector2.new(25, 23) * meritko, meritko, function(poradi: number)
-			poskok()
+		local vyska = karta.AbsoluteSize.Y
+		vyslat(p.obrazek, kolik, karta.AbsolutePosition + STRED * vyska, vyska / 46, function(poradi: number)
+			ikona.skok()
 			if poradi == 1 then
-				dopocitat(p.barva)
+				dopocitat(svetla)
 				blik(p.barva)
-				napisZmeny("+" .. Styl.kratce(rozdil), p.barva)
+				napisZmeny("+" .. Styl.kratce(rozdil), svetla)
 			end
 			if poradi == kolik then
 				pristalo()
@@ -295,7 +314,7 @@ function HudMena.pocitadlo(lista: Frame, p: Popis, jeVidet: () -> boolean): Poci
 			if popis ~= vydelek then
 				vydelek = popis
 				if not zmenaVidet then
-					druhyRadek(vydelek, Styl.TLUMENA)
+					druhyRadek(vydelek, BILA)
 				end
 			end
 		end,
@@ -314,6 +333,33 @@ function HudMena.pocitadlo(lista: Frame, p: Popis, jeVidet: () -> boolean): Poci
 			prehrat()
 		end,
 		tik = prehrat,
+	}
+end
+
+-- Tlacitko, ktere vybere zlato ze vsech habitatu. Co se po klepnuti stane, urcuje Controllers/Hud.
+export type Sber = {
+	t: Frame,
+	nastavit: (zamceno: boolean, ceka: number) -> (), -- bez passu zamek, bez zlata sede, jinak zlate s castkou
+	pobidnout: () -> (), -- nektera pokladna je plna
+}
+
+function HudMena.sber(lista: Desky.Platno, akce: () -> ()): Sber
+	local d = Desky.deska(lista, lista.f, "Vybrat", 30, HudMena.SBER_Y, 250, 70, Desky.ZLATA, 28, 12, 0.55)
+	d.t.Visible = false
+	local ikona = HudDesky.ikona(d.lic, "Zlato", 8, 0, 70)
+	local napis = Desky.napis(lista, d.lic, "Caption", 80, 0, 158, 70, 38)
+	Desky.klik(lista, d, akce, ikona.nad)
+	return {
+		t = d.t,
+		nastavit = function(zamceno: boolean, ceka: number)
+			Obrazky.nastav(ikona.f, if zamceno then "Zamek" else "Zlato")
+			napis.Text = if zamceno or ceka <= 0 then Texty.VYBRAT else "+" .. (if ceka < 100000 then Styl.sCarkami(ceka) else Styl.kratce(ceka))
+			Desky.podoba(d, if zamceno then HudDesky.MODRA elseif ceka > 0 then Desky.ZLATA else Desky.VYPNUTA)
+		end,
+		pobidnout = function()
+			ikona.skok()
+			d.tlak.strc(-14)
+		end,
 	}
 end
 

@@ -1,40 +1,52 @@
 --!strict
--- Prava lista hlavni obrazovky: Harbor (patri Hudu), pod nim ukoly, novinky, pozdravy a plachty jako jeden svisly pruh.
--- Bunky jsou stejne siroke a tesne pod sebou, deli je tenka linka. Kazda ma vlastni vrstvu, protoze ji podle jmena
--- hleda Odemceni a Odemykani. Lista sama pocita, kdo je videt a kde stoji, a navaze na skutecne misto tlacitka Harbor.
+-- Pravy sloupec hlavni obrazovky (navrh art/navrh-ui/n_hud.png): Harbor (patri Hudu) a pod nim mensi barevne kostky
+-- ukolu, novinek, pozdravu a plachet. Kazda ma vlastni vrstvu, protoze ji podle jmena hleda Odemceni a Odemykani.
+-- Modul sam pocita, kdo je videt a kde stoji. Rozmery jsou v bodech navrhu, meritko ma stejne jako zbytek HUDu.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Desky = require(script.Parent.Desky)
+local HudDesky = require(script.Parent.HudDesky)
 local Okna = require(script.Parent.Okna)
+local Pruzina = require(script.Parent.Pruzina)
 local Styl = require(script.Parent.Styl)
 
 local PravaLista = {}
 
-local W = 58 -- strana bunky v bodech navrhu
-local PRST = 44 -- px, mensi bunka na telefonu byt nesmi
+local W, HRANA = 84, 10 -- strana kostky a jeji spodni hrana
+local ROZTEC = 106
+local POD_HARBOREM = 170
+local PRST = 44 -- px, vyska hlasky vedle kostky
 local SKOK = 100 -- px dole vpravo patri na dotyku tlacitku skoku
 local KROK = 0.1
 
+-- Barva a obrazek podle navrhu; co tu neni, ma obrazek od volajiciho
+local VZHLED: { [string]: { barva: Color3, ikona: string? } } = {
+	Tasks = { barva = HudDesky.ORANZOVA, ikona = "Ukol" },
+	News = { barva = HudDesky.FIALOVA },
+	Greet = { barva = HudDesky.RUZOVA },
+	Sails = { barva = HudDesky.MODRA },
+}
+
 export type Bunka = {
 	gui: ScreenGui,
-	b: Styl.Tlacitko,
-	mera: UIScale,
+	b: { t: Frame, znak: Frame },
+	platno: Desky.Platno,
+	deska: Desky.Deska,
 	poradi: number,
 	smi: () -> boolean,
 	odznak: Frame,
-	pocet: TextLabel,
+	napsat: (popis: string?) -> (), -- do odznaku
 	hlaska: TextButton?,
-	mluvi: () -> boolean, -- ma byt hlaska vlevo od bunky videt?
+	mluvi: () -> boolean, -- ma byt hlaska vlevo od kostky videt?
 	kyvat: ((t: number) -> number)?, -- naklon obrazku ve stupnich
-	barva: Color3?, -- plna barva bunky (vyzva), jinak je bunka pruhledna
-	podMysi: boolean,
+	barva: Color3,
+	kde: UDim2,
+	prijezd: Pruzina.Pruzina, -- o kolik px je kostka jeste vpravo od sveho mista
 }
-type Sloupec = { ram: Frame, roh: UICorner }
 
 local bunky: { Bunka } = {}
-local sloupce: { Sloupec } = {}
-local linky: { Frame } = {}
 local podklad: ScreenGui? = nil
 local harbor: GuiObject? = nil
 
@@ -48,12 +60,12 @@ local function vrstva(jmeno: string, poradi: number): ScreenGui
 	return gui
 end
 
--- Tlacitko Harbor / Home, kdyz je videt
-local function najitHarbor(): GuiObject?
+-- Je videt tlacitko Harbor / Home?
+function PravaLista.maHarbor(): boolean
 	local plocha = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local hud = plocha and plocha:FindFirstChild("Hud")
 	if not hud or not hud:IsA("ScreenGui") or not hud.Enabled then
-		return nil
+		return false
 	end
 	local h = harbor
 	if not h or not h:IsDescendantOf(hud) then
@@ -61,24 +73,10 @@ local function najitHarbor(): GuiObject?
 		h = if nove and nove:IsA("GuiObject") then nove else nil
 		harbor = h
 	end
-	return if h and h.Visible then h else nil
+	return h ~= nil and h.Visible
 end
 
--- Misto a velikost bez zvetseni, kdyz tlacitko prave poskakuje (Styl.poskocit)
-local function obdelnik(prvek: GuiObject): (Vector2, Vector2)
-	local pop = prvek:FindFirstChild("Pop")
-	local kolikrat = if pop and pop:IsA("UIScale") then math.max(pop.Scale, 0.01) else 1
-	local velikost = prvek.AbsoluteSize / kolikrat
-	return prvek.AbsolutePosition + (prvek.AbsoluteSize - velikost) * prvek.AnchorPoint, velikost
-end
-
-local function obarvit(u: Bunka)
-	local t = u.b.t
-	t.BackgroundColor3 = u.barva or Styl.MODRA
-	t.BackgroundTransparency = if u.barva then 0 elseif u.podMysi then 0.5 else 1
-end
-
--- Spocita viditelnost a mista vsech bunek
+-- Spocita viditelnost a mista vsech kostek
 function PravaLista.srovnat()
 	local pod = podklad
 	if not pod then
@@ -88,72 +86,40 @@ function PravaLista.srovnat()
 	if v.X < 1 or v.Y < 1 then
 		return
 	end
-	local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
-	local sirka = math.max(W * m, PRST)
-	local zprava, nahore = 16 * m, 12 * m
-	local prvni = nahore -- kde zacina prvni bunka
-	local h = najitHarbor()
-	if h then
-		local kde, velikost = obdelnik(h)
-		local roh = kde - pod.AbsolutePosition
-		zprava, nahore = v.X - roh.X - velikost.X, roh.Y
-		prvni = roh.Y + velikost.Y
-		if velikost.X <= velikost.Y * 1.6 then
-			sirka = math.max(velikost.X, PRST) -- Harbor je prvni bunka listy
-		else
-			prvni += 8 * m
-			nahore = prvni
-		end
-	end
-	sirka = math.round(sirka)
+	local m = HudDesky.meritko(v)
+	local okraj, roztec = HudDesky.OKRAJ * m, ROZTEC * m
+	local prvni = (if PravaLista.maHarbor() then POD_HARBOREM else HudDesky.NAHORE) * m
 
-	-- Na telefonu by se posledni bunky potkaly s tlacitkem skoku: pokracuji v druhem sloupci vedle
+	-- Na telefonu by se posledni kostky potkaly s tlacitkem skoku: pokracuji v druhem sloupci vedle
 	local dno = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then v.Y - SKOK else v.Y
-	local mezera = 6 * m
 	local sloupec, y = 1, prvni
-	local konce = { 0, 0 }
-	local linka = 0
 	for _, u in bunky do
 		local ukazat = u.gui.Enabled and u.smi()
-		u.b.t.Visible = ukazat
+		local nova = ukazat and not u.platno.f.Visible
+		u.platno.f.Visible = ukazat
 		if ukazat then
-			if sloupec == 1 and y > prvni and y + sirka > dno then
-				sloupec, y = 2, nahore
+			if sloupec == 1 and y > prvni and y + (W + HRANA) * m > dno then
+				sloupec, y = 2, prvni
 			end
-			u.mera.Scale = sirka / W
-			u.b.t.Position = UDim2.new(1, -zprava - (sloupec - 1) * (sirka + mezera), 0, y)
-			if y > nahore + 1 then
-				linka += 1
-				local l = linky[linka]
-				if not l then
-					l = Styl.ram(pod, "Line", 0, 0, 0, 2, Styl.OKRAJ)
-					l.BackgroundTransparency = 0.4 -- stejna linka jako v listach client/HudLista a HudMena
-					l.AnchorPoint = Vector2.new(1, 0)
-					l.ZIndex = 2
-					linky[linka] = l
-				end
-				l.Position = u.b.t.Position
-				l.Size = UDim2.fromOffset(sirka, 2)
+			if math.abs(u.platno.m - m) > 0.0005 then
+				Desky.meritko(u.platno, m)
 			end
-			y += sirka
-			konce[sloupec] = y
+			u.kde = UDim2.new(1, -okraj - (sloupec - 1) * roztec, 0, y)
+			if nova then
+				HudDesky.uklidnit(u.deska)
+				u.prijezd.skoc((W + HudDesky.OKRAJ) * m)
+				u.prijezd.k(0, 26, 0.6)
+			end
+			u.platno.f.Position = u.kde + UDim2.fromOffset(u.prijezd.hodnota, 0)
+			y += roztec
 		end
 	end
-	for i, l in linky do
-		l.Visible = i <= linka
-	end
-	for i, s in sloupce do
-		s.ram.Visible = konce[i] > 0
-		s.ram.Position = UDim2.new(1, -zprava - (i - 1) * (sirka + mezera), 0, nahore)
-		s.ram.Size = UDim2.fromOffset(sirka, math.max(konce[i] - nahore, 0))
-		s.roh.CornerRadius = UDim.new(0, math.round(Styl.ROH * sirka / W))
-	end
-	local vlevo = zprava + sloupec * sirka + (sloupec - 1) * mezera + 8
+	local vlevo = okraj + sloupec * roztec
 	for _, u in bunky do
 		local t = u.hlaska
 		if t then
-			t.Visible = u.b.t.Visible and u.mluvi()
-			t.Position = UDim2.new(1, -vlevo, 0, u.b.t.Position.Y.Offset + sirka / 2)
+			t.Visible = u.platno.f.Visible and u.mluvi()
+			t.Position = UDim2.new(1, -vlevo, 0, u.kde.Y.Offset + (W + HRANA) / 2 * m)
 		end
 	end
 end
@@ -162,16 +128,7 @@ local function zalozit()
 	if podklad then
 		return
 	end
-	local gui = vrstva("SideRail", -2) -- pod bunkami i pod Hudem
-	podklad = gui
-	for i = 1, 2 do
-		local ram = Styl.ram(gui, "Column" .. i, 0, 0, W, W, Styl.PANEL, Styl.ROH)
-		Styl.podlozka(ram)
-		ram.AnchorPoint = Vector2.new(1, 0)
-		ram.Visible = false
-		Styl.stin(ram)
-		sloupce[i] = { ram = ram, roh = ram:FindFirstChildOfClass("UICorner") :: UICorner }
-	end
+	podklad = vrstva("SideRail", -2) -- prazdna, jen meri obrazovku
 	Okna.poZmene(function()
 		PravaLista.srovnat()
 	end)
@@ -184,45 +141,40 @@ local function zalozit()
 		end
 		local ted = os.clock()
 		for _, u in bunky do
-			local znak, kyvat = u.b.znak, u.kyvat
-			if znak and kyvat and u.b.t.Visible then
-				znak.Rotation = kyvat(ted)
+			local kyvat = u.kyvat
+			if kyvat and u.platno.f.Visible then
+				u.b.znak.Rotation = kyvat(ted)
 			end
 		end
 	end)
 end
 
--- Prida bunku. poradi = misto shora, smi = ma byt prave videt?
+-- Prida kostku. poradi = misto shora, smi = ma byt prave videt?
 function PravaLista.bunka(poradi: number, nazevGui: string, jmeno: string, klic: string, smi: () -> boolean, klik: () -> ()): Bunka
 	zalozit()
 	local gui = vrstva(nazevGui, -1)
-	local b = Styl.tlacitko(gui, jmeno, 0, 0, W, W, Styl.PANEL, 18, klic, 40)
-	b.t.AnchorPoint = Vector2.new(1, 0)
-	b.t.Visible = false
-	local mera = Instance.new("UIScale")
-	mera.Parent = b.t
-	local odznak = Styl.ram(b.t, "Dot", W - 26, 4, 22, 22, Styl.CERVENA, 11)
-	odznak.ZIndex = 5
-	odznak.Visible = false
-	local u: Bunka = {
-		gui = gui, b = b, mera = mera, poradi = poradi, smi = smi, odznak = odznak,
-		pocet = Styl.text(odznak, "Count", 1, 1, 20, 20, 16, Styl.TEXT),
+	local vzhled = VZHLED[jmeno] or { barva = HudDesky.MODRA }
+	local p = HudDesky.platno(gui, "Cell", W, W)
+	p.f.AnchorPoint = Vector2.new(1, 0)
+	p.f.Visible = false
+	local d = Desky.deska(p, p.f, jmeno, 0, 0, W, W, vzhled.barva, 18, HRANA)
+	local ikona = HudDesky.ikona(d.lic, vzhled.ikona or klic, 5, -4, 74)
+	local odznak = HudDesky.odznak(p, d.lic, "Dot", W + 12, -12)
+	Desky.klik(p, d, klik, ikona.nad)
+	HudDesky.zvuk(d, false) -- cvaknuti pri pusteni hraje volajici
+	local u: Bunka
+	u = {
+		gui = gui, b = { t = d.t, znak = ikona.f }, platno = p, deska = d, poradi = poradi, smi = smi,
+		odznak = odznak.t, napsat = odznak.ukaz,
 		hlaska = nil,
 		mluvi = function(): boolean
 			return false
 		end,
-		kyvat = nil, barva = nil, podMysi = false,
+		kyvat = nil, barva = vzhled.barva, kde = UDim2.new(),
+		prijezd = Pruzina.nova(0, function(x: number)
+			p.f.Position = u.kde + UDim2.fromOffset(x, 0)
+		end),
 	}
-	obarvit(u)
-	b.t.MouseEnter:Connect(function()
-		u.podMysi = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
-		obarvit(u)
-	end)
-	b.t.MouseLeave:Connect(function()
-		u.podMysi = false
-		obarvit(u)
-	end)
-	b.t.Activated:Connect(klik)
 	table.insert(bunky, u)
 	table.sort(bunky, function(x: Bunka, z: Bunka): boolean
 		return x.poradi < z.poradi
@@ -233,27 +185,22 @@ end
 
 -- Cerveny odznak s poctem, 0 ho schova
 function PravaLista.odznak(u: Bunka, kolik: number)
-	u.odznak.Visible = kolik > 0
-	if u.pocet.Text ~= tostring(kolik) then
-		u.pocet.Text = tostring(kolik)
-		Styl.poskocit(u.odznak, 1.4)
-	end
+	u.napsat(if kolik > 0 then tostring(kolik) else nil)
 end
 
+-- Vyzva: kostka zmeni barvu a dostane bily obrys. nil ji vrati.
 function PravaLista.podbarvit(u: Bunka, barva: Color3?)
-	if u.barva ~= barva then
-		u.barva = barva
-		obarvit(u)
-	end
+	Desky.podoba(u.deska, barva or u.barva, barva ~= nil)
 end
 
--- Kratka zprava vlevo od bunky. Klepnuti dela totez co bunka.
+-- Kratka zprava vlevo od kostky. Klepnuti dela totez co kostka.
 function PravaLista.hlaska(u: Bunka, mluvi: () -> boolean, klik: () -> ()): TextButton
 	local t = Instance.new("TextButton")
 	t.Name = "Toast"
 	t.AnchorPoint = Vector2.new(1, 0.5)
 	t.AutomaticSize = Enum.AutomaticSize.X
 	t.Size = UDim2.fromOffset(0, PRST)
+	t.BackgroundColor3 = HudDesky.TMAVA
 	t.BorderSizePixel = 0
 	t.AutoButtonColor = false
 	t.FontFace = Styl.PISMO
@@ -261,9 +208,12 @@ function PravaLista.hlaska(u: Bunka, mluvi: () -> boolean, klik: () -> ()): Text
 	t.TextColor3 = Styl.TEXT
 	t.Text = ""
 	t.Visible = false
-	Styl.podlozka(t)
-	Styl.zaoblit(t, Styl.ROH)
-	Styl.stin(t)
+	local obrys = Instance.new("UIStroke")
+	obrys.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	obrys.LineJoinMode = Enum.LineJoinMode.Miter
+	obrys.Color = HudDesky.OBRYS
+	obrys.Thickness = 4
+	obrys.Parent = t
 	Styl.citelny(t, 18)
 	local okraj = Instance.new("UIPadding")
 	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)

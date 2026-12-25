@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HudLista = require(script.Parent.HudLista)
 local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
 local Styl = require(script.Parent.Styl)
@@ -97,7 +98,7 @@ function RybarskyPanel.postavit(): Panel
 			end
 			naposled = stav
 			-- Tlacitko jen zpruhledni: kdyby zmizelo drive, nez ho hrac pusti, zustal by stisk viset
-			tl.t.BackgroundTransparency = 1
+			tl.t.BackgroundTransparency = 0.99 -- vrstvy desky zmizi, prvek uz pruhledny je (Styl.deska)
 			tl.napis.Text = ""
 			klavesa.Visible, rada.Visible = false, false
 			ulovek.Visible = jidlo > 0 or zlato > 0 or slovy ~= ""
@@ -119,7 +120,7 @@ function RybarskyPanel.postavit(): Panel
 			local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
 			mera.Scale = math.max(m, 0.8) -- na telefonu ma tlacitko aspon 44 px
 			local host = hrac:GetAttribute("PruhHosta") -- na navsteve je dole jeste pruh hosta (Controllers/Navstevy)
-			drzak.Position = UDim2.new(0.5, 0, 1, -(104 + (if typeof(host) == "number" then host else 0)) * m)
+			drzak.Position = UDim2.new(0.5, 0, 0, HudLista.nahore(v) - 8 - (if typeof(host) == "number" then host else 0) * m)
 		end,
 		videt = function(ano: boolean)
 			if gui.Enabled ~= ano then

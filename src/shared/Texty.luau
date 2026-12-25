@@ -990,6 +990,7 @@ Texty.PETS_MAX = "Max level"
 Texty.PETS_VEJCE = "Hatch an egg"
 Texty.PETS_ZADNY = "Your pets will show up here."
 Texty.PETS_RAZENI = { "Best earners", "Highest level", "Rarest" }
+Texty.PETS_OKNO = { kniha = "Book", lihnout = "Hatch" } -- kratka tlacitka (client/OknoMazlicku)
 function Texty.petsKrmit(jidlo: string): string
 	return `Feed {jidlo}`
 end
@@ -1055,18 +1056,22 @@ function Texty.radaMostTady(ostrov: string): string
 	return `You are at the bridge signs! Step up to the {ostrov} sign and pay: the next part builds itself.`
 end
 
--- Dungeony (docs/Dungeony): okno Battle a panel po vyhre. Duvody (most, klice, staviSe) stoji nad tlacitkem Fight.
+-- Dungeony (docs/Dungeony): okno Battle a panel po vyhre. Duvody (most, klice, staviSe) stoji na tlacitku Fight.
 Texty.DUNGEON = {
+	boj = "Fight!",
 	znovu = "Fight again",
 	kral = "The King",
-	patro = function(patro: number, celkem: number): string
-		return `Floor {patro} / {celkem}`
+	bosu = function(porazenych: number, celkem: number): string
+		return `Bosses beaten {porazenych} of {celkem}`
+	end,
+	patro = function(patro: number): string
+		return `Floor {patro}`
 	end,
 	klicu = function(mam: number, celkem: number): string
-		return `{mam} / {celkem} keys`
+		return `{mam} of {celkem} keys`
 	end,
 	korun = function(mam: number, celkem: number): string
-		return `Crowns {mam} / {celkem}`
+		return `{mam} of {celkem} crowns`
 	end,
 	souper = function(misto: string, patro: number): string
 		return `{misto} Floor {patro}`
@@ -1558,7 +1563,7 @@ Texty.RADY = {
 	SKLID = "Harvest your crops\nTap the crop at your farm.\njidlo",
 	ROSTE = "Crops are growing\nCollect your gold meanwhile.\n",
 	ZAHON = "Build a farm house\nPets need food. Open Build.\nfarem",
-	VYBER_ZLATO = "Collect your gold\nTap Collect on the left.\nzlato",
+	VYBER_ZLATO = "Collect your gold\nTap the gold button (left).\nzlato",
 	VYBER_MINCE = "Collect your gold\nTap the coins above habitats.\nzlato",
 	PLNY_HABITAT = "A habitat is full!\nTap the coin above it.\nzlato",
 	MINCE_BRZY = "Gold is on its way\nCoins will pop up soon.\n",

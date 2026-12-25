@@ -276,7 +276,10 @@ local function postavit()
 		p.jmeno.TextColor3 = if zamceny then Styl.TLUMENA else Styl.TEXT
 		-- Utok zivlu stoji pred jeho obrazkem, obecny na tmave plose
 		if u.zivel then
-			Zivly.karta(p.dlazdice, u.zivel, 8).ImageTransparency = if zamceny then 0.6 else 0
+			Zivly.karta(p.dlazdice, u.zivel, 8)
+			if zamceny then
+				p.dlazdice.BackgroundColor3 = p.dlazdice.BackgroundColor3:Lerp(Styl.VYPNUTA, 0.7)
+			end
 		else
 			Zivly.prazdna(p.dlazdice, Styl.VNITREK)
 		end

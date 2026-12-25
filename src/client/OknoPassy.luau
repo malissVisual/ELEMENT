@@ -52,7 +52,7 @@ local function rychle(scena: Frame): Hybat
 	local pohled = jeviste(scena)
 	local vejce = Scenka.vejce(pohled, "blesk", 3.3)
 	local herec = Scenka.tvor(pohled, "blesk", 1, 3.2)
-	local hodiny = Obrazky.ikona(scena, "Cas", UDim2.fromOffset(W - 32, 34), 44)
+	local hodiny = Obrazky.ikona(scena, "Cas", UDim2.fromOffset(W - 44, 32), 44)
 	hodiny.ZIndex = 5
 	return function(t: number)
 		local c = t % 5
@@ -181,7 +181,7 @@ function OknoPassy.postavit(): () -> ()
 	for i, pass in passy do
 		local id: number = (Config.PASSY :: { [string]: number })[pass.klic] or 0
 		local karta = Styl.ram(okno.panel, pass.klic, 8 + (i - 1) * (W + 8), 36, W, KARTA_H, Styl.KARTA, 10)
-		local scena = Styl.ram(karta, "Scene", 0, 0, W, H, Styl.VNITREK, 10)
+		local scena = Styl.ram(karta, "Scene", 6, 6, W - 12, H - 6, Styl.VNITREK, 10)
 		scena.ClipsDescendants = true
 		Zivly.karta(scena, pass.zivel, 10)
 		table.insert(hybat, pass.scena(scena))
