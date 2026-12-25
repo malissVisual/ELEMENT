@@ -1,7 +1,7 @@
 """Ikony UI: slozi archy z Canvy do jednoho obrazku pro Roblox a hlida, ze zadna ikona nechybi.
 
 py -3 -I tools/ui_atlas.py slozit   archy builds/ui/ikony/arch1..4.png -> ui-atlas-1.png a nahled.png
-py -3 -I tools/ui_atlas.py nove     ikony z Blenderu art/ui-zivly/ikony/*.png -> nahrat/ikony_nove.png a nahled_nove.png
+py -3 -I tools/ui_atlas.py nove     ikony z Blenderu art/ui-bloky/ikony/*.png -> nahrat/ikony_nove.png a nahled_nove.png
 py -3 -I tools/ui_atlas.py over     kazdy klic pouzity v src/client musi byt v src/client/IkonyAtlas.luau
 """
 import re
@@ -149,10 +149,10 @@ def dopln(hotove):
 
 
 def nove():
-    """Ikony na miru z tools/blender/ui_ikony.py ve stejnem poradi a poli jako stary atlas."""
+    """Ikony na miru z tools/blender/pevni/ikony.py a ikony_b.py ve stejnem poradi a poli jako stary atlas."""
     from PIL import Image, ImageDraw
 
-    zdroj = KOREN / "art" / "ui-zivly" / "ikony"
+    zdroj = KOREN / "art" / "ui-bloky" / "ikony"
     hotove, chybi = {}, []
     for jmeno in [k for _, jmena in ARCHY for k in jmena]:
         # Windows nerozlisuje Hvezda.png a hvezda.png, ovoce ma proto delsi jmeno

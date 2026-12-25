@@ -3,6 +3,7 @@
 -- Zvuky jsou z knihovny Roblox (Pro Sound Effects) a stare zvuky Roblox.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Sit = require(ReplicatedStorage.Shared.Sit)
 
@@ -11,7 +12,12 @@ local hrac = Players.LocalPlayer
 type Popis = { zvuk: string, hlasitost: number, rychlost: number }
 
 local ZVUKY: { [string]: Popis } = {
-	klik = { zvuk = "rbxassetid://12221976", hlasitost = 0.35, rychlost = 1 },
+	-- Tlacitka: stisk cvakne hloubeji hned pri zmacknuti, klik vys pri pusteni, dohromady "tik-tak" vypinace
+	klik = { zvuk = "rbxassetid://9119717523", hlasitost = 1.1, rychlost = 1.35 },
+	stisk = { zvuk = "rbxassetid://9119717529", hlasitost = 0.8, rychlost = 0.95 },
+	najeti = { zvuk = "rbxassetid://9119717523", hlasitost = 0.14, rychlost = 1.9 },
+	nejde = { zvuk = "rbxassetid://9119717529", hlasitost = 1, rychlost = 0.55 }, -- klepnuti, ktere ted nejde
+	tuk = { zvuk = "rbxassetid://12221976", hlasitost = 0.35, rychlost = 1 }, -- drobne tuknuti ve svete (odraz, splasnuti)
 	zlato = { zvuk = "rbxassetid://9113849492", hlasitost = 0.5, rychlost = 1.15 },
 	lihnuti = { zvuk = "rbxassetid://9116394545", hlasitost = 0.7, rychlost = 1 },
 	level = { zvuk = "rbxassetid://9116394876", hlasitost = 0.6, rychlost = 1.3 },
@@ -72,6 +78,16 @@ function Zvuky.hrat(jmeno: string, vyska: number?)
 		prehravac.PlaybackSpeed = ZVUKY[jmeno].rychlost * (vyska or 1)
 		prehravac.TimePosition = 0
 		prehravac:Play()
+	end
+end
+
+-- Tiche tuknuti, kdyz mys prejede na dalsi tlacitko (prst nenajizdi). Pri rychlem prejeti nedrnci.
+local posledniNajeti = 0
+function Zvuky.najeti()
+	local ted = os.clock()
+	if ted - posledniNajeti > 0.05 and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+		posledniNajeti = ted
+		Zvuky.hrat("najeti", 0.95 + math.random() * 0.1)
 	end
 end
 
@@ -226,6 +242,12 @@ function Zvuky.start()
 			prvek.Activated:Connect(function()
 				Zvuky.hrat("klik")
 			end)
+			if prvek.Name ~= "Shade" then -- ztmaveny svet kolem okna neni tlacitko
+				prvek.MouseButton1Down:Connect(function()
+					Zvuky.hrat("stisk")
+				end)
+				prvek.MouseEnter:Connect(Zvuky.najeti)
+			end
 		end
 	end
 	for _, jmeno in { "Hud", "Harbor", "Sails", "IslandBuilder" } do

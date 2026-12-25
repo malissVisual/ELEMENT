@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
+local Pruzina = require(script.Parent.Pruzina)
 local Styl = require(script.Parent.Styl)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 
@@ -45,9 +46,16 @@ function OvladaniStavby.prst(t: GuiButton, mera: UIScale, akce: () -> (), smer: 
 	t:GetPropertyChangedSignal("Size"):Connect(zmerit)
 	zmerit()
 	local obsah = t:FindFirstChild("Content")
-	local function zamacknout(dolu: boolean)
+	local tlak = Pruzina.nova(0, function(y: number)
 		if obsah and obsah:IsA("GuiObject") then
-			obsah.Position = UDim2.fromOffset(0, if dolu then 2 else 0)
+			obsah.Position = UDim2.fromOffset(0, y)
+		end
+	end)
+	local function zamacknout(dolu: boolean)
+		if dolu then
+			tlak.k(3, 90, 1)
+		else
+			tlak.k(0, 38, 0.42)
 		end
 	end
 	plocha.MouseButton1Down:Connect(function()

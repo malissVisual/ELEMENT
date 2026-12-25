@@ -504,7 +504,7 @@ local function mujKrok(r: Rybar, clovek: Humanoid, dt: number, ted: number)
 		panel.ukazat(if r.velka then T.velka else T.drz, Styl.VNITREK, "")
 		if tahne and ted > tikOd then
 			tikOd = ted + 0.15
-			Zvuky.hrat("klik", 0.8 + 0.7 * r.postup)
+			Zvuky.hrat("tuk", 0.8 + 0.7 * r.postup)
 		end
 		if r.postup >= 1 and poslano ~= "vytahl" then
 			poslano = "vytahl"

@@ -232,7 +232,7 @@ local function pouzita(o: Ozdoba)
 		Studs.povrch(dil, true)
 		table.insert(mince, { dil = dil, od = od + Vector3.new(0, 1, 0), kam = kamDopadne, zacatek = os.clock() })
 		if slysi then
-			Zvuky.hrat("klik", 1.4)
+			Zvuky.hrat("tuk", 1.4)
 		end
 	end
 end

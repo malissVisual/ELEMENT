@@ -295,7 +295,7 @@ local function sekat(jenBlizko: boolean): boolean
 	end
 	posledniSek = os.clock()
 	Naradi.svihnout(postava, "mec", p.kotva.Position)
-	Zvuky.hrat("klik", 1.8)
+	Zvuky.hrat("tuk", 1.8)
 	if dal <= Pravidla.DOSAH_MECE then
 		Sit.zprava("Prisery"):FireServer("sek", p.kotva:GetAttribute("Id"))
 	end

@@ -177,7 +177,7 @@ def obtahni(cesta, sirka, cil):
     j.filepath_raw, j.file_format = cesta, "PNG"; j.save(); bpy.data.images.remove(im); bpy.data.images.remove(j)
 
 
-if __name__ == "__main__":
+def main():
     os.makedirs(OUT, exist_ok=True)
     co = [a for a in sys.argv[sys.argv.index("--") + 1:]] if "--" in sys.argv else ["vse"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -189,3 +189,7 @@ if __name__ == "__main__":
             zamer(cam, [ob], (.24, 1, .22), .86)
             c = os.path.join(OUT, jm + ".png"); bpy.context.scene.render.filepath = c
             bpy.ops.render.render(write_still=True); obtahni(c, .017, 256); bpy.data.objects.remove(ob); print("IKONA", jm, flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Gemy = require(script.Parent.Gemy)
+local Pruzina = require(script.Parent.Pruzina)
 local Styl = require(script.Parent.Styl)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
@@ -80,12 +81,17 @@ local function ztmavit(ano: boolean)
 	if stinPohyb then
 		stinPohyb:Cancel()
 	end
-	plocha.Visible = ano
-	plocha.BackgroundTransparency = 1
-	if ano then
-		local t = TweenService:Create(plocha, TweenInfo.new(0.18), { BackgroundTransparency = 0.25 })
-		stinPohyb = t
-		t:Play()
+	plocha.Visible = true
+	plocha.Active = ano
+	local t = TweenService:Create(plocha, TweenInfo.new(if ano then 0.18 else 0.1), { BackgroundTransparency = if ano then 0.25 else 1 })
+	stinPohyb = t
+	t:Play()
+	if not ano then
+		task.delay(0.1, function()
+			if stinPohyb == t then
+				plocha.Visible = false
+			end
+		end)
 	end
 end
 
@@ -228,14 +234,28 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 		local d: Dotyk = { t = t, plocha = plocha, smer = smer or 0 }
 		table.insert(z.dotyky, d)
 		velikostDotyku(d, math.max(mera.Scale, 0.3))
-		-- Stisknute tlacitko se zamackne o 2 body
-		local dole = false
+		-- Stisknute tlacitko se hned zamackne o 3 body a po pusteni vyskoci s prekmitem
+		local dole, posunuto = false, 0
+		local tlak = Pruzina.nova(0, function(y: number)
+			t.Position += UDim2.fromOffset(0, y - posunuto)
+			posunuto = y
+		end)
 		local function zamacknout(ma: boolean)
 			if ma ~= dole then
 				dole = ma
-				t.Position += UDim2.fromOffset(0, if ma then 2 else -2)
+				if ma then
+					Zvuky.hrat("stisk")
+					tlak.k(3, 90, 1)
+				else
+					tlak.k(0, 38, 0.42)
+				end
 			end
 		end
+		plocha.MouseEnter:Connect(function()
+			if t.Active then
+				Zvuky.najeti()
+			end
+		end)
 		plocha.MouseButton1Down:Connect(function()
 			if t.Active then
 				zamacknout(true)

@@ -527,7 +527,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 		else
 			naMisto(k, kam)
 		end
-		Zvuky.hrat("klik", 1.5)
+		Zvuky.hrat("tuk", 1.5)
 	end
 
 	local function zivelBarva(): Color3
@@ -609,7 +609,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 					k.p = Vector3.new(k.p.X, 0.42, k.p.Z)
 					k.odrazu += 1
 					drobit(k.p, k.barva, 2, 1.6, 0.16)
-					Zvuky.hrat("klik", 0.8 - 0.1 * math.min(k.odrazu, 3))
+					Zvuky.hrat("tuk", 0.8 - 0.1 * math.min(k.odrazu, 3))
 					if k.odrazu >= 3 then
 						k.stav, k.od = "lezi", cas
 					else
@@ -954,7 +954,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 		end,
 		hodit = function()
 			kPuse(novyKus("leti"), 0.5 + math.random() * 0.1, 1.5 + math.random() * 1.2)
-			Zvuky.hrat("klik", 1.5)
+			Zvuky.hrat("tuk", 1.5)
 		end,
 		hoditNa = function(x: number, y: number)
 			hoditNaBod(novyKus("volny"), naZemi(x, y))
@@ -979,7 +979,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 			local kx, ky = naObraz(k.p)
 			if klepnuti then
 				kPuse(k, 0.55, 1.9)
-				Zvuky.hrat("klik", 1.5)
+				Zvuky.hrat("tuk", 1.5)
 			elseif vy > 0.7 then
 				-- Svih: smer urcuje prst, silu dorovnava hra. Kousek vedle mazlicek dosahne, hodne vedle si dobehne.
 				local dal = pos.Z - k.p.Z
@@ -989,7 +989,7 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 				else
 					naMisto(k, Vector3.new(math.clamp(x, -MEZ_X, MEZ_X), 0, math.clamp(k.p.Z + 2.2 * vy, MEZ_PRED, MEZ_ZA)))
 				end
-				Zvuky.hrat("klik", 1.5)
+				Zvuky.hrat("tuk", 1.5)
 			elseif math.abs(kx - px) < 0.11 and math.abs(ky - py) < 0.2 then
 				kPuse(k, 0.14, 0) -- primo z ruky
 			elseif ky > 0.6 and math.abs(kx - 0.5) < 0.2 then

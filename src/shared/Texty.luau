@@ -1721,6 +1721,23 @@ Texty.STAVBA_UI = {
 	brzy = "Not yet",
 } :: any
 
+-- Okno Build (client/OknoStavby)
+Texty.STAVBA_OKNO = {
+	postavit = "Place",
+	kdo = "Who lives here",
+	zamceno = "Locked", -- habitat jineho zivlu, nez ma prvni vejce
+	domov = function(zivel: string): string
+		return `Home for {zivel} pets`
+	end,
+	farma = "Farm", -- kratke jmeno na dlazdici
+	chovna = "Den",
+	mazlicku = "Pets",
+	uroven = "Level",
+	farem = "Farms",
+	mam = "Placed",
+	cas = "Build time",
+}
+
 -- Okno krmeni (client/OknoKrmeni, client/KrmeniCesta)
 Texty.KRMENI = {
 	titul = "Feeding",

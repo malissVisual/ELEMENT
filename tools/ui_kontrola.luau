@@ -19,6 +19,11 @@ end
 local function podklad(t)
 	local p = t
 	while p and p:IsA("GuiObject") do
+		-- Novy vzhled (client/Desky): barvu desky rika atribut, text s obrysem je citelny vsude
+		local deska = p:GetAttribute("Podklad")
+		if deska then
+			return if t:FindFirstChildOfClass("UIStroke") then nil else deska
+		end
 		if p.BackgroundTransparency < 0.6 then
 			local g = p:FindFirstChildOfClass("UIGradient")
 			if g and g.Name ~= "Lip" then -- Lip je jen tmavsi spodni hrana tlacitka
