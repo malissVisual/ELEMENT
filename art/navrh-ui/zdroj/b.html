@@ -1,0 +1,72 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:T;src:url(a/LuckiestGuy-Regular.ttf)}@font-face{font-family:B;src:url(a/TitilliumWeb-Bold.ttf)}
+*{box-sizing:border-box;margin:0}body{width:1600px;height:900px;overflow:hidden;position:relative;font-family:B;color:#fff;background:#000}
+.a{position:absolute}.t{font-family:T;letter-spacing:.5px;filter:drop-shadow(0 3px 0 var(--ink))}
+.o{-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+svg{position:absolute;overflow:visible;left:0;top:0}img{position:absolute}
+</style><body><script>
+const Z={
+fire:{n:'FIRE HABITAT',a:'#ff8a1f',b:'#ffd23e',d:'#3a0c12',m:'#8e1f14',ink:'#23060b',art:'t_Ohen',hero:'habitat_Ohen',s:'Home for Fire pets',pet:'Cindrake'},
+water:{n:'WATER HABITAT',a:'#23b7ff',b:'#9ff3ff',d:'#071f4d',m:'#0f5fb8',ink:'#04122e',art:'t_Voda',hero:'habitat_Voda',s:'Home for Water pets',pet:'Puddlefin'}}
+const z=Z[location.hash.slice(1)||'fire'];document.body.style.setProperty('--ink',z.ink)
+let id=0
+function el(p,x,y,w,h,html='',st='',c='a'){const d=document.createElement('div');d.className=c;d.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}`;d.innerHTML=html;p.append(d);return d}
+// seriznuty tvar: rohy vlevo nahore a vpravo dole
+function pts(w,h,c,o=0){return[[c+o*.4,o],[w-o,o],[w-o,h-c-o*.4],[w-c-o*.4,h-o],[o,h-o],[o,c+o*.4]].map(p=>p.join()).join(' ')}
+function tvar(p,x,y,w,h,c,f){const d=el(p,x,y,w,h);const g='g'+id++;
+ d.innerHTML=`<svg width=${w} height=${h}><defs><linearGradient id=${g} x1=0 y1=0 x2=${f.vod?1:0} y2=${f.vod?0:1}>${f.g.map((k,i)=>`<stop offset=${i/(f.g.length-1)} stop-color="${k}" />`).join('')}</linearGradient><clipPath id=${g}c><polygon points="${pts(w,h,c)}"/></clipPath></defs>
+ ${f.tl?`<polygon transform="translate(0 ${f.tl})" points="${pts(w,h,c)}" fill="${f.tlb}"/>`:''}
+ <polygon points="${pts(w,h,c)}" fill="url(#${g})" opacity=${f.al??1} ${f.zar?`style="filter:drop-shadow(0 0 ${f.zar}px ${f.zb||z.a})"`:''} />
+ ${f.img?`<g clip-path="url(#${g}c)" opacity=${f.ia??1}>${f.img}</g>`:''}
+ ${f.les?`<g clip-path="url(#${g}c)"><rect x=0 y=0 width=${w} height=${h*.46} fill="#fff" opacity="${f.les}" /></g>`:''}
+ ${f.s?`<polygon points="${pts(w,h,c,f.sw/2)}" fill=none stroke="${f.s}" stroke-width=${f.sw} />`:''}
+ ${f.body?[[w,0],[0,h]].map(q=>`<rect x=${q[0]-5} y=${q[1]-5} width=10 height=10 fill="${z.b}" transform="rotate(45 ${q[0]} ${q[1]})"/>`).join(''):''}</svg>`;return d}
+const B=document.body
+el(B,0,0,1600,900,'',`background:url(a/Build.jpg) center top/2006px 900px;filter:blur(7px) saturate(1.1) brightness(.55)`)
+// okno
+const WX=90,WY=62,WW=1420,WH=776
+const o=tvar(B,WX,WY,WW,WH,46,{g:[z.m,z.d,z.d],s:z.a,sw:3,zar:26,body:1,img:`<image href="a/${z.art}.png" x=0 y=0 width=${WW} height=${WH} preserveAspectRatio="xMidYMid slice" opacity=.5 /><rect width=${WW} height=${WH} fill="url(#kr)"/>`})
+o.querySelector('defs').insertAdjacentHTML('beforeend',`<radialGradient id=kr cx=.47 cy=.52 r=.72><stop offset=0 stop-color="${z.a}" stop-opacity=.5 /><stop offset=.38 stop-color="${z.m}" stop-opacity=.55 /><stop offset=1 stop-color="${z.d}" stop-opacity=.97 /></radialGradient>`)
+// hlavicka
+el(B,WX+58,WY+22,500,70,'BUILD','font-size:58px;line-height:74px','a t o')
+function castka(x,ik,t,w){tvar(B,x,WY+28,w,50,14,{g:[z.ink,z.ink],al:.75,s:z.a+'88',sw:2});el(B,x-16,WY+21,64,64,`<img src=a/${ik}.png width=62>`);el(B,x+50,WY+28,w-60,50,t,'font-size:27px;line-height:55px;text-align:center','a t')}
+castka(WX+WW-480,'Zlato','5,240',170)
+function tl(x,y,w,h,c,g,tb,s,html,fs,extra={}){const d=tvar(B,x,y,w,h,c,{g,tl:7,tlb:tb,les:.2,s,sw:3,...extra});el(d,0,0,w,h,html,`font-size:${fs}px;line-height:${h+6}px;text-align:center`,'a t o');return d}
+tl(WX+WW-276,WY+26,134,54,14,[z.a,z.m],z.ink,z.b,'MAP',28)
+tl(WX+WW-114,WY+26,64,54,14,['#ff6a5c','#c81f2c'],'#6d0d18','#ffb3a8','X',32)
+// levy sloupec
+const L=[['habitat_Ohen','HABITAT','Zlato','500'],['dojo','DOJO','Zlato','200'],['farma','FARM HOUSE','Zlato','40'],['arena','ARENA','Fajfka','Built'],['chovna','BREEDING DEN','Zamek','Hidden'],['strom','DECOR','','0/30']]
+L[0][0]=z.hero
+const KB={dojo:['#d8432f','#7a1a22'],farma:['#58b83a','#1f6430'],arena:['#e0a23a','#7d4a1c'],chovna:['#d95f9b','#6c2560'],strom:['#9a6cf0','#4a2c94']}
+L.forEach((k,i)=>{const v=i==0,h=94,y=WY+112+i*105,x=WX+(v?66:40),w=316,zam=k[2]=='Zamek'
+ const g=v?[z.b,z.a]:zam?['#3b3550','#241f36']:KB[k[0]]
+ const d=tvar(B,x,y,w,h,24,{g,vod:1,s:v?'#fff':'rgba(255,255,255,.35)',sw:v?4:2,zar:v?16:0,zb:z.b,tl:6,tlb:z.ink})
+ el(d,-10,-19,142,142,`<img src=r/${k[0]}.png width=${k[0]=='strom'?112:142} style="${k[0]=='strom'?'left:16px;top:2px;':''}${zam?'filter:brightness(0) opacity(.55)':'filter:drop-shadow(0 5px 3px #0007)'}">`)
+ el(d,132,13,180,40,k[1],`font-size:${k[1].length>10?23:28}px;line-height:40px;`,'a t o')
+ el(d,132,49,180,34,(k[2]?`<img src=a/${k[2]}.png width=30 style="top:0;left:-2px">`:'')+`<span style="position:absolute;left:${k[2]?34:0}px">${k[3]}</span>`,'font-size:23px;line-height:34px;text-shadow:0 2px 0 '+z.ink)
+})
+el(B,WX+382,WY+160,70,40,`<svg width=70 height=40><path d="M0 0H26L46 24H70" fill=none stroke="${z.b}" stroke-width=3 /></svg>`)
+// hrdina
+const HX=WX+452,HW=540,HY=WY+112
+tvar(B,HX,HY,HW,500,40,{g:[z.a,z.m,z.d],al:.62,s:z.b,sw:2.5,body:1,img:`<g transform="translate(270 270)">${[...Array(16)].map((_,i)=>`<path d="M0 0L-34 -520L34 -520Z" fill="${z.b}" opacity=.13 transform="rotate(${i*22.5})"/>`).join('')}<circle r=205 fill=none stroke="${z.b}" stroke-width=3 opacity=.55 /><circle r=222 fill=none stroke="${z.b}" stroke-width=9 stroke-dasharray="4 22" opacity=.5 /></g>`})
+el(B,HX-42,HY-8,618,618,`<img src=r/${z.hero}.png width=618 style="filter:drop-shadow(0 22px 16px #000a)">`)
+el(B,HX,HY+14,HW,70,z.n,'font-size:50px;line-height:66px;text-align:center','a t o')
+// jiskry
+for(let i=0;i<34;i++){const r=(n)=>((Math.sin(i*n+3)*9999)%1+1)%1;const q=3+r(7.1)*6;el(B,HX-40+r(3.3)*620,HY+40+r(5.7)*470,q,q,'',`background:${z.b};transform:rotate(45deg);box-shadow:0 0 ${q*2}px ${z.a};opacity:${.35+r(9.3)*.65}`)}
+// zivly
+const E=[['Ohen','fire','#ff7a22','#a8240f'],['Voda','water','#2fb4ff','#0f55b0'],['Zeme','earth','#6cc93c','#23682e'],['Vzduch','air','#a9ddff','#4c8fe0']]
+E.forEach((e,i)=>{const v=Z[e[1]]==z;const w=120,x=HX+15+i*130;const y=HY+518-(v?8:0);const d=tvar(B,x,y,w,78,20,{g:[e[2],e[3]],s:v?'#fff':'rgba(255,255,255,.35)',sw:v?4:2,tl:6,tlb:z.ink,les:.14,zar:v?12:0,zb:e[2]});el(d,28,6,64,64,`<img src=a/${e[0]}.png width=64 style="${v?'':'opacity:.9'}">`)})
+// vpravo
+const RX=HX+HW+34,RW=346
+el(B,RX,HY+4,RW,80,z.s,'font-size:29px;line-height:36px;text-shadow:0 2px 0 '+z.ink)
+const st=[['Sbirka','PETS','2',2,4],['Build','LEVEL','1',1,3],['Cas','BUILD TIME','0:20',0,0]]
+st.forEach((s,i)=>{const y=HY+56+i*70;el(B,RX-4,y,54,54,`<img src=a/${s[0]}.png width=52>`);el(B,RX+62,y+(s[4]?2:12),200,30,s[1],'font-size:22px;line-height:30px;letter-spacing:1px');el(B,RX+62,y+(s[4]?-3:8),RW-62,38,s[2],'font-size:31px;line-height:40px;text-align:right','a t');
+ const w=(RW-62-(s[4]-1)*6)/s[4];for(let q=0;q<s[4];q++)tvar(B,RX+62+q*(w+6),y+36,w,13,5,q<s[3]?{g:[z.b,z.a],zar:6}:{g:[z.ink,z.ink],al:.85})})
+// kdo tu bydli
+el(B,RX,HY+286,RW,30,'WHO LIVES HERE','font-size:21px;line-height:30px;color:#ffffffd0;letter-spacing:1px')
+;[z.pet=='Cindrake'?'Cindrake_3_Adult':'Puddlefin_3_Adult',null,null].forEach((p,i)=>{const d=tvar(B,RX+i*118,HY+320,110,104,18,{g:p?[z.a,z.m]:[z.ink,z.ink],al:p?1:.6,s:p?z.b:'#ffffff40',sw:2});p?el(d,4,6,104,92,`<img src=a/pet.png style="width:102px;height:92px;object-fit:contain">`):el(d,0,0,110,104,'?','font-size:46px;line-height:112px;text-align:center;opacity:.45','a t')})
+// velke tlacitko
+const g=tl(RX,HY+448,RW,122,28,['#ffe25a','#ffae17','#ff8f0a'],'#9a4a06','#fff6c2','',50,{zar:22,zb:'#ffb21c',tl:11})
+el(g,0,10,RW,60,'PLACE','font-size:52px;line-height:64px;text-align:center','a t o')
+el(g,0,66,RW,44,`<img src=a/Zlato.png width=42 style="left:108px;top:0">`+`<span style="position:absolute;left:156px">500</span>`,'font-size:34px;line-height:48px','a t o')
+</script>
