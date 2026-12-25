@@ -3,7 +3,7 @@
 -- tady je jen pohled a jedna vyzva u nejblizsiho mazlicka (vlastniho i ciziho, ve vybehu i partaka).
 --   hlazeni   postava se skloni a hladi, mazlicek dobehne k ruce, naklani se blahem a leti srdicka
 --   svacina   hrac hodi susenku ze stanku u mola (Shared.Stanek); kdyz zadnou nema, dozvi se, kde ji koupit
---   prani     bublina nad hlavou; "Take me along!" je tlacitko, klepnuti mazlicka vezme s hracem
+--   prani     karticka nad hlavou; "Take me along!" je tlacitko, klepnuti mazlicka vezme s hracem
 -- Vyzva ma vlastni klavesu F (ovladac Y, na dotyku klepnuti): Roblox ukaze jednu vyzvu na klavesu, takze
 -- nikdy neprebije vyzvy na E (krmeni u branky, farma, dvere, uklid). Pohyb mazlicka vede Prochazka a Partak.
 local Players = game:GetService("Players")
@@ -19,7 +19,6 @@ local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stanek = require(ReplicatedStorage.Shared.Stanek)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Jmenovky = require(script.Parent.Parent.Jmenovky)
-local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local Pohyb = require(script.Parent.Parent.PohybMazlicka)
 local PraniMazlicka = require(script.Parent.Parent.PraniMazlicka)
@@ -27,6 +26,7 @@ local Sceny = require(script.Parent.Parent.Sceny)
 local Stavba = require(script.Parent.Parent.Stavba)
 local Styl = require(script.Parent.Parent.Styl)
 local ZivelMazlicka = require(script.Parent.Parent.ZivelMazlicka)
+local Efekty = require(script.Parent.Efekty)
 local Partak = require(script.Parent.Partak)
 local Prochazka = require(script.Parent.Prochazka)
 local VybehPanel = require(script.Parent.VybehPanel)
@@ -85,7 +85,7 @@ local function najit(majitel: Player, id: number): (Model?, BasePart?, boolean)
 end
 
 ---------------------------------------------------------------------------------------------------
--- Srdicka, napisy a ruka
+-- Srdicka a ruka
 ---------------------------------------------------------------------------------------------------
 
 local function srdicka(misto: Vector3, pocet: number)
@@ -115,26 +115,6 @@ local function srdicka(misto: Vector3, pocet: number)
 		}):Play()
 		TweenService:Create(s, TweenInfo.new(0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, za + 0.85), { TextTransparency = 1 }):Play()
 	end
-end
-
-local function napis(misto: Vector3, text: string, sirka: number?)
-	local kotva = Sceny.kotva(workspace, "PetReward", misto, 2)
-	local tabule = Instance.new("BillboardGui")
-	tabule.Size = UDim2.fromScale(sirka or 7, if sirka then 1.5 else 0.95)
-	tabule.MaxDistance = 90
-	tabule.Parent = kotva
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.FontFace = Sceny.FONT
-	t.TextScaled = true
-	t.TextColor3 = Sceny.ZLATA
-	t.TextStrokeColor3 = Sceny.TMAVA
-	t.TextStrokeTransparency = 0.15
-	t.Text = text
-	t.Parent = tabule
-	TweenService:Create(tabule, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffset = Vector3.new(0, 2.2, 0) }):Play()
-	TweenService:Create(t, TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 1.3), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 end
 
 -- Susenka preleti obloukem k cili (z pultu do ruky, z ruky k puse mazlicka)
@@ -233,7 +213,7 @@ local function ukazatHlazeni(kdo: Player, majitel: Player, id: number)
 	end)
 end
 
-local function oslavit(majitel: Player, id: number, text: string)
+local function oslavit(majitel: Player, id: number, text: string, obrazek: string)
 	local model, hlava, partak = najit(majitel, id)
 	if not model or not hlava then
 		return
@@ -254,7 +234,7 @@ local function oslavit(majitel: Player, id: number, text: string)
 		rychlost = NumberRange.new(5, 9), zivot = NumberRange.new(0.6, 1), rozptyl = 70, tiha = 14,
 	})
 	if majitel == ja then
-		napis(misto + Vector3.new(0, 1.4, 0), text)
+		Efekty.cislo(misto + Vector3.new(0, 1.4, 0), text, 1.8, obrazek)
 		Zvuky.hrat("level")
 	end
 end
@@ -263,50 +243,41 @@ end
 -- Bubliny
 ---------------------------------------------------------------------------------------------------
 
+-- Karticka nad hlavou: obrazek a u vlastniho mazlicka i slova. "Take me along!" je tlacitko.
 local function novaBublina(moje: boolean, id: number, druh: Pravidla.DruhPrani, rodic: Instance): Bublina
 	local vzit = moje and druh == "vzit"
-	local sirka = if vzit then 186 elseif moje then 144 else 54
 	local g = Instance.new("BillboardGui")
 	g.Name = "PetWish"
 	g:AddTag(Jmenovky.PREDNOST)
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	g.Size = UDim2.fromOffset(sirka + 8, 72)
+	g.Size = UDim2.fromOffset(240, 48)
 	g.SizeOffset = Vector2.new(0, 0.5) -- spodkem u hlavy
 	g.AlwaysOnTop = moje -- vlastni prani najde hrac i za budovou
 	g.MaxDistance = 60 -- zdalky hrace nevola
 	g.LightInfluence = 0
 	g.ResetOnSpawn = false
 	g.Enabled = false
-	-- Tecky vedou od hlavy k mraku
-	for i, velka in { 12, 7 } do
-		local tecka = Styl.ram(g, "Dot", (sirka + 8) / 2 - velka / 2 + (i - 1) * 4, if i == 1 then 50 else 63, velka, velka, Styl.BILA, velka)
-		Styl.obtah(tecka, Styl.OKRAJ, 2)
-	end
-	local mrak = Styl.ram(g, "Cloud", 4, 3, sirka, 46, Styl.BILA, 18)
-	Styl.stin(mrak)
-	Styl.obtah(mrak, Styl.OKRAJ, 3)
-	Styl.nastred(mrak)
-	Obrazky.ikona(mrak, PraniMazlicka.IKONY[druh], UDim2.fromOffset(27, 23), 34)
-	if moje then
-		local t = Styl.text(mrak, "Caption", 48, 7, sirka - 56, 32, 18, Styl.INK, Enum.TextXAlignment.Left)
-		t.Text = Texty.PRANI[druh]
-	end
+	local karta = Efekty.karticka(g, if moje then Texty.PRANI[druh] else "", PraniMazlicka.IKONY[druh])
 	if vzit then
+		karta.BackgroundColor3 = Styl.MODRA
 		g.Active = true
+		-- Plocha pro prst je vyssi nez karticka
 		local b = Instance.new("TextButton")
 		b.Name = "TakeAlong"
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Position = UDim2.fromScale(0.5, 0.5)
+		b.Size = UDim2.fromOffset(170, 48)
 		b.BackgroundTransparency = 1
 		b.Text = ""
-		b.Size = UDim2.fromScale(1, 1)
 		b.ZIndex = 5
-		b.Parent = mrak
+		b.Parent = g
 		b.Activated:Connect(function()
 			Zvuky.hrat("klik")
-			Styl.poskocit(mrak, 0.8)
+			Styl.poskocit(karta, 0.8)
 			Partak.zvolit(id)
 		end)
 	end
-	Styl.poskocit(mrak, 0.2)
+	Styl.poskocit(karta, 0.2)
 	g.Parent = rodic
 	local vlna = TweenService:Create(g, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffset = Vector3.new(0, 0.35, 0) })
 	vlna:Play()
@@ -458,7 +429,7 @@ local function provest(c: Cil)
 		else
 			local _, hlava = najit(ja, c.id)
 			if hlava then
-				napis(hlava.Position + Vector3.new(0, 2.4, 0), Texty.PRANI.kdeKoupit, 17)
+				Efekty.cislo(hlava.Position + Vector3.new(0, 2.4, 0), Texty.PRANI.kdeKoupit, 2.4, "susenka")
 			end
 			Zvuky.hrat("klik")
 		end
@@ -484,7 +455,7 @@ function Prani.start()
 	vyzva.HoldDuration = 0
 	vyzva.MaxActivationDistance = Pravidla.DOSAH + 12 -- dosah hlida vybratCil
 	vyzva.RequiresLineOfSight = false
-	vyzva.UIOffset = Vector2.new(0, 104) -- pod mazlickem, at nezakryva jeho ani bublinu
+	vyzva.UIOffset = Vector2.new(0, 104) -- pod mazlickem, at nezakryva jeho ani karticku
 	vyzva.Enabled = false
 	vyzva.Parent = kotva
 	vyzva.Triggered:Connect(function()
@@ -520,14 +491,15 @@ function Prani.start()
 			return
 		end
 		if z.akce == "koupeno" then
-			napis(z.misto + Vector3.new(0, 2.6, 0), Texty.PRANI.koupeno)
+			Efekty.cislo(z.misto + Vector3.new(0, 2.6, 0), Texty.PRANI.koupeno, nil, "susenka")
 			Zvuky.hrat("zlato", 1)
 			local koren = ja.Character and ja.Character.PrimaryPart
 			if koren then
 				task.spawn(hodSusenku, z.misto + Vector3.new(0, 1.8, 0), koren)
 			end
 		elseif z.akce == "plno" or z.akce == "malo" then
-			napis(z.misto + Vector3.new(0, 2.6, 0), if z.akce == "plno" then Texty.PRANI.plno else Texty.PRANI.malo(z.chybi), 9)
+			local plno = z.akce == "plno"
+			Efekty.cislo(z.misto + Vector3.new(0, 2.6, 0), if plno then Texty.PRANI.plno else Texty.PRANI.malo(z.chybi), 2, if plno then "susenka" else "Zlato")
 			Zvuky.hrat("klik")
 		elseif z.akce == "hladi" then
 			local kdo = Players:GetPlayerByUserId(z.kdo)
@@ -538,7 +510,7 @@ function Prani.start()
 				task.delay(0.9, function()
 					local _, hlava = najit(majitel, z.tvor)
 					if hlava then
-						napis(hlava.Position + Vector3.new(0, 1.6, 0), Texty.PRANI.odmena(0, z.zlato))
+						Efekty.cislo(hlava.Position + Vector3.new(0, 1.6, 0), Texty.PRANI.odmena(0, z.zlato), nil, "Zlato")
 					end
 				end)
 			end
@@ -553,7 +525,7 @@ function Prani.start()
 			-- Radost az po pohlazeni nebo po soustu, at se pohyby neprekryji
 			task.delay(if z.druh == "svacina" then LET + 0.1 elseif z.druh == "pohladit" then Pravidla.HLADIT_TRVA else 1, function()
 				if majitel.Parent then
-					oslavit(majitel, z.tvor, Texty.PRANI.odmena(z.jidlo, z.zlato))
+					oslavit(majitel, z.tvor, Texty.PRANI.odmena(z.jidlo, z.zlato), if z.zlato > 0 then "Zlato" else "bobule")
 				end
 			end)
 		end

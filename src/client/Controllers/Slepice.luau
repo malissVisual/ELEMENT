@@ -143,9 +143,12 @@ local function uklidit()
 		slozka:Destroy()
 		slozka = nil
 	end
+	if cedule then
+		cedule:Destroy()
+		cedule = nil
+	end
 	table.clear(ptaci)
 	honi = nil
-	cedule = nil
 end
 
 local function naDvorku(): Vector3
@@ -206,18 +209,17 @@ local function postavit(m: CFrame)
 	kotva.Parent = nova
 	local tabule = Instance.new("BillboardGui")
 	tabule.Name = "Rules"
-	tabule.Size = UDim2.fromOffset(300, 84)
+	tabule.Size = UDim2.fromOffset(300, 68)
 	tabule.MaxDistance = 60
 	tabule.LightInfluence = 0
 	tabule.AlwaysOnTop = true
-	local ram = Styl.ram(tabule, "Card", 0, 0, 300, 84, Styl.PANEL, 12)
-	Styl.obtah(ram, Styl.OKRAJ, 2)
-	local nadpis = Styl.text(ram, "Title", 10, 6, 280, 24, 19, Styl.ZLATA)
-	nadpis.Text = Texty.DVOREK_NADPIS
-	local popis = Styl.text(ram, "Rule", 10, 30, 280, 48, 16, Styl.TEXT)
-	popis.TextWrapped = true
-	popis.Text = Texty.dvorekPravidla(KLOVNUTI)
-	tabule.Parent = kotva
+	tabule.ResetOnSpawn = false
+	tabule.Adornee = kotva
+	local ram = Styl.ram(tabule, "Card", 0, 0, 300, 68, nil, 10)
+	Styl.podlozka(ram)
+	Styl.text(ram, "Title", 12, 8, 276, 26, 19).Text = Texty.DVOREK_NADPIS
+	Styl.text(ram, "Rule", 12, 36, 276, 22, 16, Styl.TLUMENA).Text = Texty.DVOREK_RADA
+	tabule.Parent = hrac:WaitForChild("PlayerGui") -- "vzdy navrchu" se v tabuli zavesene ve svete nekresli
 	cedule = tabule
 	nova.Parent = workspace
 	slozka = nova

@@ -1,10 +1,10 @@
 --!strict
 -- Stitek s dalsim velkym milnikem souostrovi (zadani 20. 12.: dlouhodoby postup na ocich, duvod k navratu).
--- Lezi vlevo pod prijmem za minutu a jednim radkem rika, kam hrac miri:
---   First steps 3/8           nez hrac vyhraje prvni souboj (24. 12.); potom "First steps done!" a konfety
---   Farmland 5/8 plots        dokud neni koupenych vsech 8 parcel Farmlandu
---   Bridge to Blossom 1/3     potom useky mostu k dalsimu ostrovu
---   All islands unlocked      kdyz ma vsechny ostrovy; stitek po chvili zmizi
+-- Lezi vlevo pod prijmem za minutu a jednim radkem rika, kam hrac miri, vpravo je pocet:
+--   First steps 3 / 8           nez hrac vyhraje prvni souboj (24. 12.); potom "First steps done!" a konfety
+--   Farmland plots 5 / 8        dokud neni koupenych vsech 8 parcel Farmlandu
+--   Bridge to Blossom 1 / 3     potom useky mostu k dalsimu ostrovu
+--   All islands unlocked        kdyz ma vsechny ostrovy; stitek po chvili zmizi
 -- Pod textem je tenky pruh postupu. Kdyz cislo vzroste, stitek poskoci a pruh doroste.
 -- Je jen na pohled (zadne tlacitko, klepnuti projde do sveta). Kde stoji a kdy je videt, urcuje Hud.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,11 +22,10 @@ local Styl = require(script.Parent.Parent.Styl)
 
 local Milnik = {}
 
-local ZLATA = Styl.ZLATA
 local ZELENA = Styl.ZELENA
 
-Milnik.SIRKA = 216 -- body navrhu; nejdelsi napis ma na nejmensim telefonu (meritko 0,63) 105 px pri pismu 11 px
-Milnik.VYSKA = 34
+Milnik.SIRKA = 232 -- body navrhu
+Milnik.VYSKA = 46
 local KROKY_TRVA = 6 -- jak dlouho je na ocich "First steps done!"
 local HOTOVO_TRVA = 10 -- jak dlouho je videt "All islands unlocked" (sekundy)
 
@@ -40,11 +39,6 @@ export type Stav = {
 	arena: any,
 	patro: number,
 }
-export type Pomocnici = {
-	text: (rodic: Instance, velikost: number, zarovnani: Enum.TextXAlignment?) -> TextLabel,
-	zaoblit: (prvek: GuiObject, polomer: number) -> (),
-}
-
 -- Kolik parcel Farmlandu hrac koupil
 function Milnik.parcel(zony: { number }): number
 	local n = 0
@@ -91,58 +85,37 @@ local function milnik(s: Stav): (number, number, number, string, string)
 	local parcel = Milnik.parcel(s.zony)
 	if s.patro == 0 and parcel < Zony.NA_OSTROV then
 		local n, celkem = kroky(s)
-		return 0, n, celkem, Texty.milnikKroky(n, celkem), "Beh"
+		return 0, n, celkem, Texty.MILNIK_KROKY, "Beh"
 	end
 	if parcel < Zony.NA_OSTROV then
-		return 1, parcel, Zony.NA_OSTROV, Texty.milnikParcely(parcel, Zony.NA_OSTROV), "Zamek"
+		return 1, parcel, Zony.NA_OSTROV, Texty.MILNIK_PARCELY, "Zamek"
 	end
 	local cil = cilovyOstrov(s)
 	local ostrov = Config.OSTROVY[cil]
 	if ostrov then
 		local stoji, celkem = Mosty.uklizeno(s.mosty or {}, cil)
-		return 2 + cil / 100, stoji, celkem, Texty.milnikMost(ostrov.jmeno, stoji, celkem), "Most"
+		return 2 + cil / 100, stoji, celkem, Texty.milnikMost(ostrov.jmeno), "Most"
 	end
 	return 3, 1, 1, Texty.MILNIK_HOTOVO, "Fajfka"
 end
 
 -- Postavi stitek do rodice (plocha HUDu). Vraci ramecek a funkci, ktera ho prepise podle stavu a rekne,
 -- jestli ma co ukazat (false = vsechny ostrovy uz chvili odemcene).
-function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boolean)
-	local ram = Instance.new("Frame")
-	ram.Name = "Goal"
-	ram.Size = UDim2.fromOffset(Milnik.SIRKA, Milnik.VYSKA)
-	ram.BackgroundColor3 = Styl.PANEL
-	ram.BorderSizePixel = 0
+function Milnik.postavit(rodic: Frame): (Frame, (s: Stav) -> boolean)
+	-- 232 x 46: obrazek 30 vlevo, text a pocet v jednom radku, pod nimi pruh
+	local ram = Styl.ram(rodic, "Goal", 0, 0, Milnik.SIRKA, Milnik.VYSKA, nil, Styl.ROH)
+	Styl.podlozka(ram)
 	ram.Active = false -- jen na pohled
 	ram.Visible = false
-	ram.Parent = rodic
-	p.zaoblit(ram, 10)
 	Styl.stin(ram)
-	Styl.obtah(ram, Styl.OKRAJ, 2)
 	local mera = Instance.new("UIScale")
 	mera.Parent = ram
-	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(18, Milnik.VYSKA / 2 - 2), 24)
-	local napis = p.text(ram, 16, Enum.TextXAlignment.Left)
-	napis.Name = "Text"
-	napis.Position = UDim2.fromOffset(36, 1)
-	napis.Size = UDim2.new(1, -40, 0, 23) -- skalovany text: na nejmensim telefonu (meritko 0,63) je radek 14 px a pismo 11 px
-	Obrazky.limit(napis, 17) -- na telefonu (meritko 0,66) 11 px
-	Styl.obrys(napis, 1.8)
-	local pruh = Instance.new("Frame")
-	pruh.Name = "Bar"
-	pruh.Position = UDim2.fromOffset(36, 23)
-	pruh.Size = UDim2.new(1, -46, 0, 6)
-	pruh.BackgroundColor3 = Styl.DRAHA
-	pruh.BorderSizePixel = 0
-	pruh.Parent = ram
-	p.zaoblit(pruh, 3)
-	local vypln = Instance.new("Frame")
-	vypln.Name = "Fill"
+	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(25, 23), 30)
+	local napis = Styl.text(ram, "Text", 48, 7, 130, 20, 16, nil, Enum.TextXAlignment.Left)
+	local pocet = Styl.text(ram, "Count", 182, 7, 38, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Right)
+	local pruh = Styl.ram(ram, "Bar", 48, 32, 172, 5, Styl.DRAHA, 2)
+	local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 5, ZELENA, 2)
 	vypln.Size = UDim2.fromScale(0, 1)
-	vypln.BackgroundColor3 = ZLATA
-	vypln.BorderSizePixel = 0
-	vypln.Parent = pruh
-	p.zaoblit(vypln, 3)
 
 	local etapaMinule: number? = nil
 	local hotovoMinule = 0
@@ -156,6 +129,12 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 		return ram.Visible and rodic.Visible and vrstva ~= nil and vrstva.Enabled
 	end
 
+	-- Bez poctu ma veta celou sirku
+	local function ukazatText(popis: string, kolik: string)
+		napis.Text, pocet.Text = popis, kolik
+		napis.Size = UDim2.fromOffset(if kolik == "" then 172 else 130, 20)
+	end
+
 	local function konfety()
 		for i = 1, 12 do
 			local k = Instance.new("Frame")
@@ -163,7 +142,7 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 			k.BorderSizePixel = 0
 			k.AnchorPoint = Vector2.new(0.5, 0.5)
 			k.Size = UDim2.fromOffset(9, 9)
-			k.BackgroundColor3 = ({ ZLATA, ZELENA, Styl.AKCENT.Krizeni, Styl.TYRKYS })[(i - 1) % 4 + 1]
+			k.BackgroundColor3 = ({ Styl.ZLATA, ZELENA, Styl.AKCENT.Krizeni, Styl.TYRKYS })[(i - 1) % 4 + 1]
 			k.Position = UDim2.fromScale(0.5, 0.5)
 			k.ZIndex = 5
 			k.Parent = ram
@@ -191,22 +170,21 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 			if videt() then
 				if slavi == KROKY_TRVA then
 					konfety()
-					mera.Scale = 1.3
+					mera.Scale = 1.15
 					TweenService:Create(mera, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 				end
 				slavi -= ubehlo
 			end
 			if slavi > 0 then
-				napis.Text = Texty.MILNIK_KROKY_HOTOVO
+				ukazatText(Texty.MILNIK_KROKY_HOTOVO, "")
 				Obrazky.nastav(obrazek, "Fajfka")
 				vypln.Size = UDim2.fromScale(1, 1)
-				vypln.BackgroundColor3 = ZELENA
 				etapaMinule = 0.5 -- az oslava skonci, dalsi milnik poskoci jako po kazde zmene etapy
 				return true
 			end
 		end
 		local podil = if celkem > 0 then math.clamp(hotovo / celkem, 0, 1) else 1
-		napis.Text = popis
+		ukazatText(popis, if etapa < 3 then `{hotovo} / {celkem}` else "")
 		Obrazky.nastav(obrazek, klic)
 		ram:SetAttribute("Stage", math.floor(etapa))
 		ram:SetAttribute("Done", hotovo)
@@ -216,17 +194,13 @@ function Milnik.postavit(rodic: Frame, p: Pomocnici): (Frame, (s: Stav) -> boole
 			-- Prvni stav po vstupu do hry: jen nakreslit
 			vypln.Size = UDim2.fromScale(podil, 1)
 		elseif etapa > minule or (etapa == minule and hotovo > hotovoMinule) then
-			-- Postup: stitek poskoci, pruh zezelena a doroste (po zmene etapy zacina zase od nuly)
+			-- Postup: stitek poskoci a pruh doroste (po zmene etapy zacina zase od nuly)
 			if etapa > minule then
 				vypln.Size = UDim2.fromScale(0, 1)
 			end
-			mera.Scale = 1.18
+			mera.Scale = 1.1
 			TweenService:Create(mera, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-			vypln.BackgroundColor3 = ZELENA
-			TweenService:Create(vypln, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Size = UDim2.fromScale(podil, 1),
-				BackgroundColor3 = ZLATA,
-			}):Play()
+			TweenService:Create(vypln, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(podil, 1) }):Play()
 			ram:SetAttribute("Bumped", (ram:GetAttribute("Bumped") or 0) + 1) -- pro kontrolu v Play
 		elseif etapa ~= minule or hotovo ~= hotovoMinule then
 			vypln.Size = UDim2.fromScale(podil, 1) -- zkusebni profil se vratil zpet

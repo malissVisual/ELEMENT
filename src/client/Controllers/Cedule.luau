@@ -30,6 +30,10 @@ type Zaznam = {
 	stitek: BillboardGui,
 	karta: BillboardGui?,
 	text: string,
+	ikona: string,
+	cena: number?,
+	cenaText: TextLabel?,
+	mam: boolean?, -- ma hrac na cenu? nil = jeste se nepocitalo
 	dohled: number,
 	sirka: number,
 	prednost: number, -- mensi cislo vyhrava
@@ -55,10 +59,9 @@ local function tabule(kotva: BasePart, jmeno: string, sirka: number, vyska: numb
 	return g
 end
 
-local function podklad(g: BillboardGui, sirka: number, vyska: number, obrys: Color3): Frame
-	local f = Styl.ram(g, "Back", 2, 2, sirka - 4, vyska - 4, Styl.PANEL:Lerp(obrys, 0.14), 10)
-	Styl.stin(f)
-	Styl.obtah(f, obrys, 2)
+local function podklad(g: BillboardGui, sirka: number, vyska: number): Frame
+	local f = Styl.ram(g, "Back", 0, 0, sirka, vyska, Styl.PANEL, 10)
+	Styl.podlozka(f)
 	return f
 end
 
@@ -81,21 +84,29 @@ local function obrazekNaPrkno(prkno: Instance?, ikona: string)
 	g.Parent = prkno
 end
 
-local function pridat(kotva: BasePart, napis: BillboardGui, ikona: string, cena: string?, dohled: number, prednost: number, vyska: number)
+local function pridat(kotva: BasePart, napis: BillboardGui, ikona: string, cena: number?, dohled: number, prednost: number, vyska: number)
 	local popis = napis:FindFirstChildOfClass("TextLabel")
 	napis.Enabled = false
-	local sirka = if cena then 44 + #cena * 11 else 36
+	local castka = if cena then Styl.sCarkami(cena) else ""
+	local sirka = if cena then 44 + #castka * 10 else 36
 	local g = tabule(kotva, "SignChip", sirka, 34, vyska, dohled)
-	local f = podklad(g, sirka, 34, if prednost == 1 then Styl.ZLATA else Styl.VYPNUTA)
-	Obrazky.ikona(f, ikona, if cena then UDim2.new(0, 17, 0.5, 0) else UDim2.fromScale(0.5, 0.5), 20)
+	local f = podklad(g, sirka, 34)
+	Obrazky.ikona(f, ikona, if cena then UDim2.new(0, 19, 0.5, 0) else UDim2.fromScale(0.5, 0.5), 22)
+	local cenaText: TextLabel? = nil
 	if cena then
-		Styl.text(f, "Price", 31, 3, sirka - 40, 24, 18, Styl.TEXT, Enum.TextXAlignment.Left).Text = cena
+		local t = Styl.text(f, "Price", 34, 5, sirka - 42, 24, 18, Styl.TEXT, Enum.TextXAlignment.Left)
+		t.Text = castka
+		cenaText = t
 	end
 	zaznamy[kotva] = {
 		kotva = kotva,
 		stitek = g,
 		karta = nil,
 		text = if popis then popis.Text else "",
+		ikona = ikona,
+		cena = cena,
+		cenaText = cenaText,
+		mam = nil,
 		dohled = dohled,
 		sirka = sirka,
 		prednost = prednost,
@@ -104,7 +115,7 @@ local function pridat(kotva: BasePart, napis: BillboardGui, ikona: string, cena:
 	}
 end
 
--- Karta s celym textem: prvni radek je nadpis, druhy rada
+-- Karta s celym textem: vlevo obrazek, vpravo nadpis (prvni radek) a rada
 local function ukazatKartu(z: Zaznam)
 	if z.karta then
 		z.karta.Enabled = true
@@ -112,15 +123,17 @@ local function ukazatKartu(z: Zaznam)
 	end
 	local radky = string.split(z.text, "\n")
 	local rada = radky[2]
-	local dlouha = rada ~= nil and #rada > 34
-	local sirka = if rada then 290 else 150
-	local vyska = if not rada then 40 elseif dlouha then 82 else 64
+	local dlouha = rada ~= nil and #rada > 40
+	local sirka = if rada then 320 else math.clamp(60 + #radky[1] * 10, 130, 320)
+	local vyska = if not rada then 40 elseif dlouha then 80 else 60
 	local g = tabule(z.kotva, "SignCard", sirka, vyska, z.vyska, 90)
 	g.AlwaysOnTop = true
-	local f = podklad(g, sirka, vyska, if z.prednost == 1 then Styl.ZLATA else Styl.TLUMENA)
-	Styl.text(f, "Title", 8, 6, sirka - 20, 24, 19, if z.prednost == 1 then Styl.ZLATA else Styl.TEXT).Text = radky[1]
+	local f = podklad(g, sirka, vyska)
+	Obrazky.ikona(f, z.ikona, UDim2.new(0, 26, 0.5, 0), if rada then 34 else 26)
+	local titul = Styl.text(f, "Title", 50, if rada then 7 else 8, sirka - 62, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left)
+	titul.Text = radky[1]
 	if rada then
-		local t = Styl.text(f, "Hint", 8, 31, sirka - 20, if dlouha then 40 else 22, 16, Styl.TEXT)
+		local t = Styl.text(f, "Hint", 50, 32, sirka - 62, if dlouha then 40 else 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 		t.TextWrapped = true
 		t.Text = rada
 	end
@@ -162,7 +175,7 @@ local function parcelaNeboMost(prvek: Instance, muj: boolean)
 	local ruina = druh == "Zone" and popis ~= nil and popis.Text == Texty.zonaSRuinou(cena, kupovat)
 	local ikona = if ruina then "Najit" elseif kupovat then (if druh == "Bridge" then "Most" else "Zlato") else "Zamek"
 	if kupovat and muj then
-		pridat(kul, napis, ikona, tostring(cena), 110, 1, 3.7)
+		pridat(kul, napis, ikona, cena, 110, 1, 3.7)
 	else
 		pridat(kul, napis, ikona, nil, 46, 3, 3.7)
 	end
@@ -236,6 +249,7 @@ local function prehled()
 		end
 		return a.dal < b.dal
 	end)
+	local zlato = hrac:GetAttribute("Zlato")
 	local zabrano: { Obdelnik } = {}
 	for _, z in rada do
 		if z == nej then
@@ -262,6 +276,15 @@ local function prehled()
 			end
 		end
 		z.stitek.Enabled = videt and z ~= nej
+		-- Cena, na kterou hrac nema, je cervena
+		local cena, t = z.cena, z.cenaText
+		if cena and t then
+			local mam = typeof(zlato) ~= "number" or zlato >= cena
+			if mam ~= z.mam then
+				z.mam = mam
+				t.TextColor3 = if mam then Styl.TEXT else Styl.CHYBI
+			end
+		end
 	end
 end
 

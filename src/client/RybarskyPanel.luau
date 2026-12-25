@@ -1,20 +1,23 @@
 --!strict
--- Ovladani rybareni jednim prstem (Controllers/Rybareni): jedno velke tlacitko dole uprostred. Pri cekani jen
--- rekne, na co se ceka, pri zaberu se rozsviti a pri tahu se plni. Nad nim je radek s ulovkem nebo radou.
+-- Ovladani rybareni jednim prstem (Controllers/Rybareni): jedno velke tlacitko dole uprostred. Pri cekani je
+-- vypnute, pri zaberu zezelena a pri tahu se plni. Nad nim je kratka rada. Kdyz je ryba venku, stoji na miste
+-- tlacitka jen odmena: co a jak velke to je, pise karta nad rybou.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
+local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
 local Styl = require(script.Parent.Styl)
 
 local RybarskyPanel = {}
 
-local W, H = 280, 66
+local W, H = 300, 56 -- hlavni tlacitko
+local Y = 36 -- nad nim je rada (28) a mezera (8)
 
 export type Panel = {
 	tlacitko: TextButton,
-	ukazat: (napis: string, barva: Color3, radek: string, barvaRadku: Color3) -> (),
+	ukazat: (napis: string, barva: Color3, rada: string, barvaNapisu: Color3?) -> (),
+	ulovek: (jidlo: number, zlato: number, slovy: string) -> (), -- misto tlacitka odmena
 	plnit: (podil: number) -> (),
 	poskocit: () -> (),
 	misto: () -> (),
@@ -29,42 +32,84 @@ function RybarskyPanel.postavit(): Panel
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	local drzak = Styl.ram(gui, "Reel", 0, 0, W, H + 34)
+	local drzak = Styl.ram(gui, "Reel", 0, 0, W, Y + H)
 	drzak.AnchorPoint = Vector2.new(0.5, 1)
 	local mera = Instance.new("UIScale")
 	mera.Parent = drzak
 
-	local radek = Styl.text(drzak, "Caption", -40, 0, W + 80, 28, 20, Styl.TEXT)
-	radek.TextStrokeColor3, radek.TextStrokeTransparency = Styl.INK, 0
+	local rada = Styl.ram(drzak, "Hint", W / 2, 0, 0, 28, Styl.PANEL, 8)
+	rada.AnchorPoint = Vector2.new(0.5, 0)
+	rada.AutomaticSize = Enum.AutomaticSize.X
+	rada.Visible = false
+	Styl.podlozka(rada)
+	local okraj = Instance.new("UIPadding")
+	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
+	okraj.Parent = rada
+	local radaText = Styl.volnyText(rada, "Caption", 28, 16)
 
-	local tl = Styl.tlacitko(drzak, "Pull", 0, 34, W, H, Styl.MODRA, 23, "Ryba", 36)
+	local tl = Styl.tlacitko(drzak, "Pull", 0, Y, W, H, Styl.VYPNUTA, 26)
 	Styl.nastred(tl.t)
 	tl.obsah.ZIndex = 3
-	local plno = Styl.ram(tl.t, "Fill", 0, 0, 0, H, Styl.ZELENA, 12)
+	local plno = Styl.ram(tl.t, "Fill", 0, 0, 0, H, Styl.ZELENA, Styl.ROH)
 	plno.ZIndex = 2
 	plno.Visible = false
-	local klavesa = Styl.ram(tl.t, "Key", W - 18, -8, 28, 28, Styl.BILA, 8)
+	-- Klavesa je videt, jen kdyz se ma zmacknout: pri cekani by stisk rybu vyplasil
+	local klavesa = Styl.ram(tl.t, "KeyHint", W - 40, 0, 28, H)
 	klavesa.ZIndex = 4
-	Styl.obtah(klavesa, Styl.OKRAJ, 2)
-	Styl.text(klavesa, "Text", 0, 0, 28, 27, 18, Styl.INK).Text = "E"
+	Klavesy.stitek(klavesa, "E", UDim2.fromScale(0.5, 0.5))
+
+	local ulovek = Styl.ram(drzak, "Catch", 0, Y, W, H, Styl.PANEL, Styl.ROH)
+	ulovek.Visible = false
+	Styl.podlozka(ulovek)
+	Styl.stin(ulovek)
+	Styl.rada(ulovek, 8)
+	local jidloZnak = Styl.znak(ulovek, "bobule", 32, 1)
+	local jidloText = Styl.volnyText(ulovek, "Food", H, 22, nil, 2)
+	local predel = Styl.ram(ulovek, "Gap", 0, 0, 8, 1)
+	predel.LayoutOrder = 3
+	local zlatoZnak = Styl.znak(ulovek, "Zlato", 32, 4)
+	local zlatoText = Styl.volnyText(ulovek, "Gold", H, 22, nil, 5)
+	local slovyText = Styl.volnyText(ulovek, "Words", H, 20, nil, 6)
+
+	local naposled = "" -- volaji to kazdy snimek, prekreslit staci pri zmene
 
 	return {
 		tlacitko = tl.t,
-		ukazat = function(napis: string, barva: Color3, popis: string, barvaRadku: Color3)
-			if tl.napis.Text ~= napis then
-				tl.napis.Text = napis
+		ukazat = function(napis: string, barva: Color3, popis: string, barvaNapisu: Color3?)
+			local stav = `{napis}|{popis}|{barva:ToHex()}|{barvaNapisu ~= nil}`
+			if stav == naposled then
+				return
 			end
-			if radek.Text ~= popis then
-				radek.Text = popis
-			end
+			naposled = stav
+			ulovek.Visible = false
+			tl.t.BackgroundTransparency = 0
+			tl.napis.Text = napis
+			tl.napis.TextColor3 = barvaNapisu or Styl.TEXT
 			tl.t.BackgroundColor3 = barva
-			radek.TextColor3 = barvaRadku
-			-- Tmavy text na zlate, jinak svetly
-			tl.napis.TextColor3 = Styl.TEXT
+			klavesa.Visible = barva ~= Styl.VYPNUTA
+			rada.Visible = popis ~= ""
+			radaText.Text = popis
+		end,
+		ulovek = function(jidlo: number, zlato: number, slovy: string)
+			local stav = `ulovek|{jidlo}|{zlato}|{slovy}`
+			if stav == naposled then
+				return
+			end
+			naposled = stav
+			-- Tlacitko jen zpruhledni: kdyby zmizelo drive, nez ho hrac pusti, zustal by stisk viset
+			tl.t.BackgroundTransparency = 1
+			tl.napis.Text = ""
+			klavesa.Visible, rada.Visible = false, false
+			ulovek.Visible = jidlo > 0 or zlato > 0 or slovy ~= ""
+			jidloZnak.Visible, jidloText.Visible = jidlo > 0, jidlo > 0
+			zlatoZnak.Visible, zlatoText.Visible = zlato > 0, zlato > 0
+			predel.Visible = jidlo > 0 and zlato > 0
+			slovyText.Visible = slovy ~= ""
+			jidloText.Text, zlatoText.Text, slovyText.Text = `+{jidlo}`, `+{zlato}`, slovy
 		end,
 		plnit = function(podil: number)
 			plno.Visible = podil > 0
-			plno.Size = UDim2.fromOffset(math.max(24, W * math.clamp(podil, 0, 1)), H)
+			plno.Size = UDim2.fromOffset(math.max(2 * Styl.ROH, W * math.clamp(podil, 0, 1)), H)
 		end,
 		poskocit = function()
 			Styl.poskocit(tl.t, 1.2)
@@ -72,10 +117,9 @@ function RybarskyPanel.postavit(): Panel
 		misto = function()
 			local v = gui.AbsoluteSize
 			local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
-			mera.Scale = math.max(m, 0.77) -- na telefonu ma tlacitko pres 50 px
+			mera.Scale = math.max(m, 0.8) -- na telefonu ma tlacitko aspon 44 px
 			local host = hrac:GetAttribute("PruhHosta") -- na navsteve je dole jeste pruh hosta (Controllers/Navstevy)
 			drzak.Position = UDim2.new(0.5, 0, 1, -(104 + (if typeof(host) == "number" then host else 0)) * m)
-			klavesa.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		end,
 		videt = function(ano: boolean)
 			if gui.Enabled ~= ano then
@@ -98,13 +142,12 @@ function RybarskyPanel.znacka(dil: BasePart): BillboardGui
 	local kruh = Instance.new("Frame")
 	kruh.Size = UDim2.fromScale(0.86, 0.86)
 	kruh.Position = UDim2.fromScale(0.07, 0.07)
-	kruh.BackgroundColor3 = Styl.MODRA
+	kruh.BackgroundColor3 = Styl.PANEL
 	kruh.BorderSizePixel = 0
 	kruh.Parent = g
 	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0.3, 0)
+	roh.CornerRadius = UDim.new(0.2, 0)
 	roh.Parent = kruh
-	Styl.obtah(kruh, Styl.OKRAJ, 2.5)
 	Obrazky.ikona(kruh, "Ryba", UDim2.fromScale(0.5, 0.5), 10).Size = UDim2.fromScale(0.78, 0.78)
 	g.Parent = dil
 	return g

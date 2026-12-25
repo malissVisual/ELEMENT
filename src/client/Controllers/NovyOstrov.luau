@@ -103,8 +103,9 @@ local function postavitNapis(s: Scena)
 		napis.TextStrokeTransparency = 0
 		napis.Parent = obsah
 	end
-	radek("Island", s.jmeno, Sceny.ZLATA, 0, 0.62)
-	radek("Unlocked", Texty.OSTROV_ODEMCEN, Sceny.BILA, 0.6, 0.4)
+	-- Stejne poradi a barvy jako titulek filmu (Sceny.napsat): maly radek nahore, velke jmeno pod nim
+	radek("Unlocked", Texty.OSTROV_ODEMCEN, Sceny.ZLATA, 0, 0.34)
+	radek("Island", s.jmeno, Sceny.BILA, 0.34, 0.66)
 	tabule.Parent = dil
 	TweenService:Create(mera, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
@@ -175,7 +176,7 @@ local function krok(dt: number)
 		s.napis = true
 		vypustitHvezdy(s)
 		if s.film then
-			Sceny.napsat(s.film, { maly = Texty.OSTROV_ODEMCEN, velky = s.jmeno, barva = Sceny.ZLATA })
+			Sceny.napsat(s.film, { maly = Texty.OSTROV_ODEMCEN, velky = s.jmeno })
 		else
 			postavitNapis(s)
 		end

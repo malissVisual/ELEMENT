@@ -108,7 +108,7 @@ local function napis(misto: Vector3, text: string)
 	t.BackgroundTransparency = 1
 	t.FontFace = Sceny.FONT
 	t.TextScaled = true
-	t.TextColor3 = Sceny.ZLATA
+	t.TextColor3 = Sceny.BILA
 	t.TextStrokeColor3 = Sceny.TMAVA
 	t.TextStrokeTransparency = 0.1
 	t.Text = text
@@ -475,8 +475,7 @@ function Evoluce.prehrat(p: Popis): boolean
 			local f = film
 			if f then
 				Sceny.napsat(f, {
-					maly = Texty.vyrostl(p.druh.jmeno, faze),
-					velky = string.upper(Texty.FAZE[faze] or ""),
+					velky = Texty.vyrostl(p.druh.jmeno, faze),
 					barva = paleta.svetla,
 					srovnani = {
 						{ klic = "Souboj", popis = Texty.VYROSTL_SILA, od = Boj.bojovnik(p.druh, p.pred, nil, trenink).sila, na = Boj.bojovnik(p.druh, p.level, nil, trenink).sila },

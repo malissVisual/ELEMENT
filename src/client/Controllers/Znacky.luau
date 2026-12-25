@@ -1,6 +1,6 @@
 --!strict
 -- Kdyz hrac prijde k prekazce, vyskoci nad ni male naradi, kterym se odklizi (zadani autora 24. 12.: z dalky nic).
--- Nad ni jsou zbyvajici udery. Po uderu je potreba popojit (Systems/Kopani), pripomene to kratky napis.
+-- Nad ni je pruh uderu. Po uderu je potreba popojit (Systems/Kopani).
 -- Po kazdem kroku odletnou ulomky, porazeny strom spadne a po uklidu vyletnou hvezdicky. Vsechno je mistni.
 -- Na rozdelane prekazce zustavaji stopy prace: praskliny v kameni, zasek ve kmeni, vykopana hlina. Krystaly
 -- a kusy parcely, jejiz uklid prinese gem, se obcas zalesknou.
@@ -13,7 +13,6 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Prekazky = require(ReplicatedStorage.Shared.Prekazky)
 local Sit = require(ReplicatedStorage.Shared.Sit)
-local Texty = require(ReplicatedStorage.Shared.Texty)
 local Zony = require(ReplicatedStorage.Shared.Zony)
 local Gemy = require(script.Parent.Parent.Gemy)
 local Styl = require(script.Parent.Parent.Styl)
@@ -295,9 +294,9 @@ local function srovnatLesk(dil: BasePart, z: Znacka, videt: boolean)
 	z.lesk = kotva
 end
 
--- Kostka se zbyvajicimi udery nejblizsi prekazky (zluta = jeste, tmava = hotovo)
+-- Pruh uderu nejblizsi prekazky: dilek za kazdy uder, hotove jsou zelene
 local ukazatel: { gui: BillboardGui, rada: Frame, klic: string, dil: BasePart? }? = nil
-local UKAZATEL_W = 220
+local UKAZATEL_W, UKAZATEL_H = 220, 44
 
 local function ukazatUdery(dil: BasePart?, z: Znacka?)
 	local prekazka = dil and dil.Parent
@@ -312,13 +311,13 @@ local function ukazatUdery(dil: BasePart?, z: Znacka?)
 	if not u then
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "HitsLeft"
-		gui.Size = UDim2.fromOffset(UKAZATEL_W, 72)
-		gui.SizeOffset = Vector2.new(0, 0.5) -- hrot miri na naradi, at je kamera jakkoli daleko
+		gui.Size = UDim2.fromOffset(UKAZATEL_W, UKAZATEL_H)
+		gui.SizeOffset = Vector2.new(0, 0.5) -- spodkem nad naradim, at je kamera jakkoli daleko
 		gui.AlwaysOnTop = true
 		gui.LightInfluence = 0
 		gui.ResetOnSpawn = false
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		local rada = Styl.ram(gui, "Hits", 0, 0, UKAZATEL_W, 72)
+		local rada = Styl.ram(gui, "Hits", 0, 0, UKAZATEL_W, UKAZATEL_H)
 		gui.Parent = hrac:WaitForChild("PlayerGui")
 		u = { gui = gui, rada = rada, klic = "", dil = nil }
 		ukazatel = u
@@ -329,21 +328,20 @@ local function ukazatUdery(dil: BasePart?, z: Znacka?)
 	u.gui.StudsOffsetWorldSpace = Vector3.new(0, z.misto.Y - dil.Position.Y + 0.9, 0)
 	local klic = `{kroku}|{z.krok}`
 	if klic ~= u.klic or u.dil ~= dil then
-		local uder = u.dil == dil -- po uderu kostka poskoci, u nove prekazky se jen ukaze
+		local uder = u.dil == dil -- po uderu pruh poskoci, u nove prekazky se jen ukaze
 		u.klic, u.dil = klic, dil
 		u.rada:ClearAllChildren()
-		local dilek = math.min(20, math.floor((UKAZATEL_W - 24) / math.max(1, kroku)))
-		local w = math.max(48, kroku * dilek + 12)
-		local f = Styl.bublina(u.rada, (UKAZATEL_W - w) / 2, 36, w, 26, Styl.MODRA)
-		local kraj = (w - kroku * dilek) / 2
+		-- Kraje 6, dilky 20 x 8 s mezerou 4 (u velke prekazky uzsi)
+		local dilek = math.min(24, math.floor((UKAZATEL_W - 28) / math.max(1, kroku)))
+		local w = kroku * dilek + 8
+		local f = Styl.ram(u.rada, "Plate", (UKAZATEL_W - w) / 2, 16, w, 20, nil, 6)
+		Styl.podlozka(f)
 		for i = 1, kroku do
-			local bod = Styl.ram(f, "Hit", kraj + (i - 1) * dilek + 2, 6, dilek - 4, 11, if i <= kroku - z.krok then Styl.ZLATA else Styl.DRAHA, 3)
-			bod.ZIndex = 2
-			Styl.obtah(bod, Styl.OKRAJ, 1.5)
+			Styl.ram(f, "Hit", 6 + (i - 1) * dilek, 6, dilek - 4, 8, if i <= z.krok then Styl.ZELENA else Styl.MODRA, 3)
 		end
+		Styl.nastred(f)
 		if uder then
-			Styl.nastred(f)
-			Styl.poskocit(f, 1.25)
+			Styl.poskocit(f, 1.15)
 		end
 	end
 end

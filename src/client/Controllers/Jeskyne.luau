@@ -56,10 +56,10 @@ local function neviditelny(velikost: Vector3, kde: Vector3): Part
 end
 
 ---------------------------------------------------------------------------------------------------
--- Pocitadlo krystalu: pod radou men, jen v moji jeskyni
+-- Pocitadlo krystalu: na konci rady men, jen v moji jeskyni
 ---------------------------------------------------------------------------------------------------
 
-local VYSKA = 40
+local VYSKA, SIRKA = 46, 104 -- stejne jako desticka gemu, vedle ktere stoji
 local pocitadlo: { gui: ScreenGui, karta: Frame, mera: UIScale, cislo: TextLabel, znak: Frame }? = nil
 local desticka: GuiObject? = nil -- desticka gemu v Hud, podle ni se pocitadlo srovna
 local mam = 0 -- posledni stav ze serveru
@@ -80,12 +80,12 @@ local function vyrobitPocitadlo(): typeof(pocitadlo)
 	gui.DisplayOrder = 1
 	gui.Enabled = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local karta = Styl.ram(gui, "Crystals", 0, 0, 112, VYSKA, Styl.PANEL, 12)
-	Styl.obtah(karta, Styl.OKRAJ, 2)
+	local karta = Styl.ram(gui, "Crystals", 0, 0, SIRKA, VYSKA, Styl.PANEL, Styl.ROH)
+	Styl.podlozka(karta)
 	local mera = Instance.new("UIScale")
 	mera.Parent = karta
-	local znak = Obrazky.ikona(karta, "Krystal", UDim2.fromOffset(24, VYSKA / 2), 30)
-	local cislo = Styl.text(karta, "Amount", 46, 7, 60, 26, 21, Styl.TEXT, Enum.TextXAlignment.Left)
+	local znak = Obrazky.ikona(karta, "Krystal", UDim2.fromOffset(24, VYSKA / 2), 32)
+	local cislo = Styl.text(karta, "Amount", 46, 10, 50, 26, 20, Styl.TEXT, Enum.TextXAlignment.Left)
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 	return { gui = gui, karta = karta, mera = mera, cislo = cislo, znak = znak }
 end
@@ -109,12 +109,12 @@ local function srovnatPocitadlo()
 	end
 	local d = desticka
 	if d then
-		local meritko = math.max(0.4, d.AbsoluteSize.Y / 46)
+		local meritko = math.max(0.4, d.AbsoluteSize.Y / VYSKA)
 		local kde = d.AbsolutePosition - p.gui.AbsolutePosition
 		p.mera.Scale = meritko
-		p.karta.Position = UDim2.fromOffset(kde.X, kde.Y + d.AbsoluteSize.Y + 9 * meritko)
+		p.karta.Position = UDim2.fromOffset(kde.X + d.AbsoluteSize.X + 8 * meritko, kde.Y)
 	else
-		p.karta.Position = UDim2.fromOffset(16, 70)
+		p.karta.Position = UDim2.fromOffset(16, 66)
 	end
 	p.gui.Enabled = true
 end
@@ -405,7 +405,7 @@ local function vyrobitNetopyra(kotva: BasePart): Netopyr
 		tabule.AlwaysOnTop = true
 		tabule.LightInfluence = 0
 		tabule.MaxDistance = 60
-		local t = Styl.text(tabule, "Text", 0, 0, 280, 30, 20, Styl.ZLATA)
+		local t = Styl.text(tabule, "Text", 0, 0, 280, 30, 20)
 		Styl.obrys(t, 2.4)
 		t.Text = T.vyletel
 		tabule.Parent = dily[1].p
@@ -469,9 +469,10 @@ local function ukazatCas()
 		gui.AlwaysOnTop = true
 		gui.LightInfluence = 0
 		gui.ResetOnSpawn = false
-		local karta = Styl.ram(gui, "Panel", 2, 2, 100, 28, Styl.PANEL, 9)
-		Obrazky.ikona(karta, "Krystal", UDim2.fromOffset(17, 14), 20)
-		local text = Styl.text(karta, "Time", 32, 3, 62, 22, 18, Styl.TEXT)
+		local karta = Styl.ram(gui, "Panel", 0, 0, 104, 32, Styl.PANEL, 8)
+		Styl.podlozka(karta)
+		Obrazky.ikona(karta, "Krystal", UDim2.fromOffset(20, 16), 22)
+		local text = Styl.text(karta, "Time", 38, 5, 54, 22, 17, nil, Enum.TextXAlignment.Left)
 		gui.Parent = hrac:WaitForChild("PlayerGui")
 		c = { gui = gui, text = text }
 		casovac = c

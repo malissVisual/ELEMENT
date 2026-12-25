@@ -1,7 +1,7 @@
 --!strict
 -- Efekty ve svete (zadani autora 20. 12.: vizualni stranka). Jen na klientovi a jen na pohled:
 -- poslouchame stav ze serveru, porovname ho s minulym a na miste udalosti vypustime castice.
---   vybrane zlato z habitatu  -> zlate jiskry a kostka "+N", ktera vystoupa nad habitat
+--   vybrane zlato z habitatu  -> zlate jiskry a karticka "+N", ktera vystoupa nad habitat
 --   novy nebo vylepseny habitat -> prstenec jisker po obvodu
 -- Novy mazlicek ma scenu lihnuti u veze (Controllers/Lihnuti), krmeni, povyseni a dorustani do dalsi
 -- faze se hraje ve vybehu podle zpravy Krmeni (Controllers/Krmeni).
@@ -12,7 +12,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Sit = require(ReplicatedStorage.Shared.Sit)
-local Obrazky = require(script.Parent.Parent.Obrazky)
 local Styl = require(script.Parent.Parent.Styl)
 
 local hrac = Players.LocalPlayer
@@ -72,36 +71,45 @@ local function vypustit(dil: BasePart, c: Castice)
 	zdroj:Emit(c.pocet)
 end
 
--- Kostka s textem, ktera vystoupa nad misto a smrskne se. trva = jak dlouho je videt, obrazek = ikona vlevo.
--- Rozmery jsou v pixelech, zblizka proto neni obri. Sirku urcuje delka textu (_sirka ve studech je z drivejska,
--- posila ji Controllers/Farmy). Jmeno Float nechava videt i Controllers/Zapas.
-local function cislo(misto: Vector3, text: string, barva: Color3, _sirka: number?, trva: number?, obrazek: string?)
+-- Karticka ve svete: tmava plocha, vlevo obrazek, vedle jedna veta; sirku urci text. Stejne vypadaji odmeny
+-- a hlasky (cislo), prani mazlicka (Controllers/Prani) i cil novacka (Controllers/Prilet). Rozmery jsou v pixelech,
+-- zblizka proto neni obri. Lezi uprostred tabule, ktera musi byt sirsi nez text.
+local KARTICKA = 36
+function Efekty.karticka(tabule: Instance, text: string, obrazek: string?): Frame
+	local f = Styl.ram(tabule, "Plate", 0, 0, 0, KARTICKA, nil, Styl.ROH)
+	Styl.podlozka(f)
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(0.5, 0.5)
+	f.AutomaticSize = Enum.AutomaticSize.X
+	local okraj = Instance.new("UIPadding")
+	okraj.PaddingLeft = UDim.new(0, if text == "" then 5 elseif obrazek then 8 else 12)
+	okraj.PaddingRight = UDim.new(0, if text == "" then 5 else 12)
+	okraj.Parent = f
+	Styl.rada(f, 8)
+	if obrazek then
+		Styl.znak(f, obrazek, 26, 1)
+	end
+	if text ~= "" then
+		Styl.volnyText(f, "Value", KARTICKA, 19, nil, 2).Text = text
+	end
+	return f
+end
+
+-- Karticka, ktera vystoupa nad misto a smrskne se. trva = jak dlouho je videt, obrazek = ikona vlevo. Barvu
+-- a sirku (_barva, _sirka) posila uz jen Controllers/Farmy. Jmeno Float nechava videt i Controllers/Zapas.
+function Efekty.cislo(misto: Vector3, text: string, trva: number?, obrazek: string?)
 	local doba = trva or 1.6
 	local dil = kotva(misto, doba)
-	local znaku = utf8.len(text) or #text
-	local dvaRadky = znaku > 22
-	local odkud = if obrazek then 36 else 9
-	local w = math.max(56, (if dvaRadky then math.ceil(znaku / 2) + 2 else znaku) * 11 + 12 + odkud)
-	local h = if dvaRadky then 54 else 34
 	local stitek = Instance.new("BillboardGui")
 	stitek.Name = "Float"
-	stitek.Size = UDim2.fromOffset(w + 8, h + 14)
+	stitek.Size = UDim2.fromOffset(480, KARTICKA + 8)
 	stitek.StudsOffsetWorldSpace = Vector3.zero
 	stitek.AlwaysOnTop = true
 	stitek.LightInfluence = 0
 	stitek.MaxDistance = 140
 	stitek.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	stitek.Adornee = dil
-	local f = Styl.ram(stitek, "Chip", 4, 10, w, h, Styl.PANEL:Lerp(barva, 0.21), 10)
-	Styl.stin(f)
-	Styl.obtah(f, Styl.OKRAJ, 2)
-	if obrazek then
-		Obrazky.ikona(f, obrazek, UDim2.fromOffset(21, (h - 5) / 2), 25)
-	end
-	local napis = Styl.text(f, "Value", odkud, 2, w - odkud - 9, h - 8, 20)
-	Styl.obrys(napis, 2)
-	napis.Text = text
-	Styl.nastred(f)
+	local f = Efekty.karticka(stitek, text, obrazek)
 	Styl.poskocit(f, 0.5)
 	stitek.Parent = dil
 	TweenService:Create(stitek, TweenInfo.new(doba - 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = Vector3.new(0, 5, 0) }):Play()
@@ -113,11 +121,10 @@ local function cislo(misto: Vector3, text: string, barva: Color3, _sirka: number
 	end)
 end
 
--- Jednorazove castice a cislo pouziva i Controllers/Farmy, cislo i Controllers/Prisery
+-- Jednorazove castice pouziva i Controllers/Farmy
 function Efekty.castice(misto: Vector3, c: Castice)
 	vypustit(kotva(misto, 2), c)
 end
-Efekty.cislo = cislo
 
 -- Obsah ostrova mistniho hrace (habitaty a mazlicci), nebo nil, kdyz jeste neni videt
 local function mujObsah(): Instance?
@@ -178,7 +185,7 @@ local function zlatoVybrano(id: number, kolik: number)
 		rozptyl = 50,
 		tiha = 30,
 	})
-	cislo(nad + Vector3.new(0, 1.5, 0), `+{Styl.kratce(kolik)}`, ZLATA, nil, nil, "Zlato")
+	Efekty.cislo(nad + Vector3.new(0, 1.5, 0), `+{Styl.kratce(kolik)}`, nil, "Zlato")
 end
 
 -- Prstenec jisker po obvodu habitatu. Ceka, az server postavi habitat v nove urovni.

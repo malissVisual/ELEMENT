@@ -70,11 +70,12 @@ function Obrazky.ikona(rodic: GuiObject, klic: string, pozice: UDim2, velikost: 
 	return f
 end
 
-function Obrazky.limit(t: TextLabel | TextButton, velikost: number)
+function Obrazky.limit(t: TextLabel | TextButton, velikost: number): UITextSizeConstraint
 	t.TextScaled = true
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = velikost
 	limit.Parent = t
+	return limit
 end
 
 -- Text zustava na tlacitku, vcetne zmen cen a dostupnosti.

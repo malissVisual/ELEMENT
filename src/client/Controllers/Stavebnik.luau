@@ -374,16 +374,15 @@ local function tabule(rodic: Instance, kde: Vector3, jmeno: string, sirka: numbe
 end
 
 local function postup(slozka: Folder, kde: Vector3, nova: boolean, uroven: number, co: string?): (BillboardGui, Frame, TextLabel)
-	local W, H = 204, 62
-	local barva = if nova then Styl.ZLATA else Styl.VYLEPSENI
-	local g = tabule(slozka, kde, "BuildProgress", W + 8, H + 14, TABULKA)
-	local f = Styl.ram(g, "Panel", 4, 10, W, H, Styl.PANEL, 8)
-	Styl.obtah(f, Styl.OKRAJ, 2)
-	local t = Styl.text(f, "Title", 10, 6, W - 74, 22, 16, Styl.TEXT, Enum.TextXAlignment.Left)
+	local W, H = 200, 56
+	local g = tabule(slozka, kde, "BuildProgress", W + 8, H + 8, TABULKA)
+	local f = Styl.ram(g, "Panel", 4, 4, W, H, Styl.PANEL, Styl.ROH)
+	Styl.podlozka(f)
+	local t = Styl.text(f, "Title", 12, 8, W - 76, 22, 17, nil, Enum.TextXAlignment.Left)
 	t.Text = if nova then Texty.STAVENISTE.stavi elseif co then Texty.VYBAVA[co] else Texty.STAVENISTE.uroven(uroven + 1)
-	local cas = Styl.text(f, "Time", W - 66, 6, 56, 22, 16, barva, Enum.TextXAlignment.Right)
-	local zlabek = Styl.ram(f, "Track", 10, 34, W - 20, 17, Styl.DRAHA, 5)
-	local pruh = Styl.ram(zlabek, "Fill", 2, 2, 13, 13, if nova then Styl.ZALOZKA else barva, 4)
+	local cas = Styl.text(f, "Time", W - 62, 8, 50, 22, 17, nil, Enum.TextXAlignment.Right)
+	local draha = Styl.ram(f, "Track", 12, 36, W - 24, 10, Styl.DRAHA, 5)
+	local pruh = Styl.ram(draha, "Fill", 0, 0, 10, 10, if nova then Styl.ZELENA else Styl.VYLEPSENI, 5)
 	return g, pruh, cas
 end
 
@@ -392,37 +391,23 @@ local function napisCas(sekund: number): string
 	return if s >= 60 then string.format("%d:%02d", s // 60, s % 60) else `{s}s`
 end
 
--- LEVEL n!: kazde pismeno je kostka, vyskakuji jedna po druhe
+-- LEVEL n!: cedulka s hvezdou nad hotovou stavbou vyskoci a po chvili se zase schova
 local function napisUrovne(kde: Vector3, uroven: number, co: string?)
-	local text = if co then Texty.STAVENISTE.vybaveno else Texty.STAVENISTE.hotovo(uroven)
-	local W, H, MEZERA = 32, 38, 3
-	local znaku = #text
-	local g = tabule(rodicVseho, kde, "LevelUp", znaku * (W + MEZERA) + 8, H + 24, 110)
-	for i = 1, znaku do
-		local znak = string.sub(text, i, i)
-		if znak == " " then
-			continue
-		end
-		local cislice = tonumber(znak) ~= nil
-		local f = Styl.ram(g, "Brick", 4 + (i - 1) * (W + MEZERA) + W / 2, 14 + H / 2, W, H, if cislice then Styl.ZALOZKA else Styl.VYLEPSENI, 6)
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		Styl.obtah(f, Styl.OKRAJ, 2)
-		Styl.stin(f)
-		local t = Styl.text(f, "Letter", 0, 2, W, H - 8, 26)
-		t.Text = znak
-		Styl.obrys(t, 2)
-		Styl.poskocit(f, 0, 0.1 + i * 0.05)
-	end
+	local W, H = 168, 52
+	local g = tabule(rodicVseho, kde, "LevelUp", W + 40, H + 28, 110) -- misto kolem je na poskoceni
+	local f = Styl.ram(g, "Panel", 20, 14, W, H, Styl.PANEL, Styl.ROH)
+	Styl.podlozka(f)
+	Styl.nastred(f)
+	Styl.rada(f, 8)
+	Styl.znak(f, "Hvezda", 30, 1)
+	Styl.volnyText(f, "Label", H, 26, nil, 2).Text = if co then Texty.STAVENISTE.vybaveno else Texty.STAVENISTE.hotovo(uroven)
+	Styl.poskocit(f, 0)
 	task.delay(2.8, function()
-		for i, f in g:GetChildren() do
-			task.delay(i * 0.03, function()
-				local mira = f:FindFirstChild("Pop")
-				if mira and mira:IsA("UIScale") then
-					TweenService:Create(mira, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
-				end
-			end)
+		local mira = f:FindFirstChild("Pop")
+		if mira and mira:IsA("UIScale") then
+			TweenService:Create(mira, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
 		end
-		task.wait(0.7)
+		task.wait(0.3)
 		if g.Parent then
 			g.Parent:Destroy()
 		end
@@ -1017,7 +1002,7 @@ local function krokMista(m: Misto, ted: number, server: number, dt: number, kame
 		end
 		local d = m.detail
 		if d then
-			d.pruh.Size = UDim2.new(math.max(podil, 0.06), -4, 0, 13)
+			d.pruh.Size = UDim2.new(math.max(podil, 0.06), 0, 0, 10)
 			local text = napisCas(zbyva)
 			if text ~= d.napsano then
 				d.napsano = text

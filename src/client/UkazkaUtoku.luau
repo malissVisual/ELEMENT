@@ -235,7 +235,7 @@ function UkazkaUtoku.nova(rodic: Frame): Ukazka
 				end
 			end,
 			omraceni = function()
-				napis(hlavaPanaka, Texty.UTOK_OMRACEN, Styl.ZLATA)
+				napis(hlavaPanaka, Texty.UTOK_OMRACEN, Styl.BILA)
 			end,
 			leceni = function()
 				UtokShow.krizky(hodiny, od)

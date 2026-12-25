@@ -1,7 +1,7 @@
 --!strict
 -- Arena nebo chovna je hotova (napad autora N8, od 24. 12. po dostavbe). Kdyz majitel poslednim uderem kladiva
 -- dostavi odkrytou ruinu, server z ni udela budovu a posle vsem zpravu Objeveno. Klient ji prehraje:
---   vsichni okolo  nad stavbou vyskoci velky napis "LEVEL UP!", jmeno budovy a hvezdy
+--   vsichni okolo  nad stavbou vyskoci karticka se jmenem budovy a hvezdy
 --   majitel        kratky prulet kamery kolem stavby, ktera prave roste (rust dela Controllers/Vystavba),
 --                  asi 3,5 s, klepnutim se preskoci. HUD, napis dole a navrat resi Sceny.film.
 -- Host kameru nedostava. Majitel ji nedostane take tehdy, kdyz neni doma, stavi z nadhledu, nebo mu kameru
@@ -10,12 +10,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavby = require(ReplicatedStorage.Shared.Stavby)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Efekty = require(script.Parent.Efekty)
 local Prochazka = require(script.Parent.Prochazka)
 
 local Objev = {}
@@ -48,45 +48,10 @@ type Scena = {
 	napisKde: Vector3,
 	napis: boolean,
 	text: string,
+	obrazek: string,
 }
 
 local scena: Scena? = nil
-
-local function postavitNapis(s: Scena)
-	local dil = Sceny.kotva(s.slozka, "Sign", s.napisKde)
-	local tabule = Instance.new("BillboardGui")
-	tabule.Name = "Title"
-	tabule.Size = UDim2.fromScale(26, 7)
-	tabule.LightInfluence = 0
-	tabule.MaxDistance = DOHLED
-	tabule.Adornee = dil
-	local obsah = Instance.new("Frame")
-	obsah.Name = "Rows"
-	obsah.BackgroundTransparency = 1
-	obsah.Size = UDim2.fromScale(1, 1)
-	obsah.Parent = tabule
-	local mera = Instance.new("UIScale")
-	mera.Scale = 0.15
-	mera.Parent = obsah
-	local function radek(jmeno: string, text: string, barva: Color3, y: number, vyska: number)
-		local napis = Instance.new("TextLabel")
-		napis.Name = jmeno
-		napis.BackgroundTransparency = 1
-		napis.Position = UDim2.fromScale(0, y)
-		napis.Size = UDim2.fromScale(1, vyska)
-		napis.FontFace = Sceny.FONT
-		napis.TextScaled = true
-		napis.Text = text
-		napis.TextColor3 = barva
-		napis.TextStrokeColor3 = Sceny.TMAVA
-		napis.TextStrokeTransparency = 0
-		napis.Parent = obsah
-	end
-	radek("LevelUp", Texty.BUDOVA_LEVEL, Sceny.ZLATA, 0, 0.62)
-	radek("Building", s.text, Sceny.BILA, 0.62, 0.3)
-	tabule.Parent = dil
-	TweenService:Create(mera, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-end
 
 -- Hvezdy nad stavbou, prach u zeme a radost mazlicku okolo
 local function oslavit(s: Scena)
@@ -151,9 +116,9 @@ local function krok(dt: number)
 		oslavit(s)
 		if s.film then
 			Sceny.otrast(s.film, 0.2)
-			Sceny.napsat(s.film, { maly = s.text, velky = Texty.BUDOVA_LEVEL, pod = Texty.OBJEVENO_POPIS, barva = Sceny.ZLATA })
+			Sceny.napsat(s.film, { maly = Texty.BUDOVA_LEVEL, velky = s.text, pod = Texty.OBJEVENO_POPIS })
 		else
-			postavitNapis(s)
+			Efekty.cislo(s.napisKde, s.text, NAPIS_TRVA, s.obrazek)
 		end
 	end
 	if t >= NAPIS + NAPIS_TRVA then
@@ -218,6 +183,7 @@ local function zacit(z: Zprava)
 		napisKde = napisKde,
 		napis = false,
 		text = Texty.objeveno(z.typ == "arena"),
+		obrazek = if z.typ == "arena" then "Arena" else "Chovna",
 	}
 	scena = s
 	RunService:BindToRenderStep(JMENO_KROKU, Enum.RenderPriority.Camera.Value - 1, krok)

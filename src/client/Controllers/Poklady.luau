@@ -113,22 +113,29 @@ local function truhla(z: any)
 			bod.Transparency = 1
 			jiskry(bod, 40, 22)
 			local druh = if z.vejce then Druhy.najit(z.vejce) else nil
-			local w, h = 260, if druh then 62 else 36
+			-- Zlato a gemy s obrazky vedle sebe, pod nimi pripadne vejce
+			local gemu = Gemy.kolik(z.gemy)
+			local w, h = 240, if druh then 76 else 44
 			local tabule = Instance.new("BillboardGui")
 			tabule.Name = "ChestReward"
-			tabule.Size = UDim2.fromOffset(w + 8, h + 22)
+			tabule.Size = UDim2.fromOffset(w + 24, h + 24)
 			tabule.StudsOffset = Vector3.new(0, 4.5, 0)
 			tabule.AlwaysOnTop = true
 			tabule.LightInfluence = 0
 			tabule.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-			local f = Styl.bublina(tabule, 4, 9, w, h, Styl.PANEL:Lerp(Styl.AKCENT.Obchod, 0.17))
-			local a = Styl.text(f, "Reward", 8, 2, w - 16, 28, 22, Styl.ZLATA)
-			Styl.obrys(a, 2)
-			a.Text = Texty.POKLADY.odmena(z.zlato, Gemy.kolik(z.gemy))
+			local f = Styl.ram(tabule, "Chip", 12, 12, w, h, Styl.PANEL, Styl.ROH)
+			Styl.podlozka(f)
+			local rada = Styl.ram(f, "Reward", 0, 4, w, 36)
+			Styl.rada(rada, 6)
+			Styl.znak(rada, "Zlato", 28, 1)
+			Styl.volnyText(rada, "Gold", 36, 20, nil, 2).Text = `+{Styl.sCarkami(z.zlato)}`
+			if gemu > 0 then
+				Styl.ram(rada, "Gap", 0, 0, 6, 1).LayoutOrder = 3
+				Styl.znak(rada, "Gemy", 28, 4)
+				Styl.volnyText(rada, "Gems", 36, 20, nil, 5).Text = `+{gemu}`
+			end
 			if druh then
-				local b = Styl.text(f, "Egg", 8, 30, w - 16, 25, 20, Styl.TYRKYS)
-				Styl.obrys(b, 2)
-				b.Text = Texty.POKLADY.vejce(druh.jmeno)
+				Styl.text(f, "Egg", 12, 44, w - 24, 22, 16, Styl.TLUMENA).Text = Texty.POKLADY.vejce(druh.jmeno)
 			end
 			Styl.nastred(f)
 			Styl.poskocit(f, 0.4)
@@ -157,6 +164,7 @@ end
 -- Mapa v panelu: tri dily pergamenu se zamky jako skladacka. Chybejici dil je tmava dira, novy priskoci
 -- shora a s poslednim se dily srazi k sobe v jednu mapu s cestou a cervenym X.
 local DIL_X, DIL_Y = 32, 40
+local DIL_VLEVO, DIL_NAHORE = 12, 10 -- kde v pruhu zacina prvni dil
 type Mapa = { nastavit: (mam: number, slozit: boolean) -> () }
 local function mapa(rodic: GuiObject): Mapa
 	local HNEDA, CESTA = rgb(150, 104, 58), rgb(122, 78, 44)
@@ -168,7 +176,7 @@ local function mapa(rodic: GuiObject): Mapa
 		return f
 	end
 	for i = 1, Pravidla.KUSU do
-		local dira = Styl.ram(rodic, "Slot" .. i, 10 + (i - 1) * (DIL_X + 5), 6, DIL_X, DIL_Y, Styl.DRAHA, 5)
+		local dira = Styl.ram(rodic, "Slot" .. i, DIL_VLEVO + (i - 1) * (DIL_X + 5), DIL_NAHORE, DIL_X, DIL_Y, Styl.DRAHA, 5)
 		dira.BackgroundTransparency = 0.3
 		Styl.obtah(dira, Styl.VYPNUTA, 1)
 		local f = Styl.ram(rodic, "Piece" .. i, 0, 0, DIL_X, DIL_Y, if i == 2 then rgb(236, 208, 144) else PERGAMEN, 4)
@@ -203,8 +211,8 @@ local function mapa(rodic: GuiObject): Mapa
 	return {
 		nastavit = function(mam: number, slozit: boolean)
 			for i, d in dily do
-				local volne = UDim2.fromOffset(10 + (i - 1) * (DIL_X + 5) + DIL_X / 2, 6 + DIL_Y / 2)
-				local spolu = UDim2.fromOffset(15 + (i - 1) * DIL_X + DIL_X / 2, 6 + DIL_Y / 2)
+				local volne = UDim2.fromOffset(DIL_VLEVO + (i - 1) * (DIL_X + 5) + DIL_X / 2, DIL_NAHORE + DIL_Y / 2)
+				local spolu = UDim2.fromOffset(DIL_VLEVO + 5 + (i - 1) * DIL_X + DIL_X / 2, DIL_NAHORE + DIL_Y / 2)
 				local novy = i <= mam and (i == mam or slozit) and not (slozit and i <= minule)
 				d.f.Visible = i <= mam
 				d.f.Position = volne
@@ -241,18 +249,19 @@ function Poklady.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- zamky dilu mapy lezi pres souseda i se svou kresbou
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	local ram = Styl.ram(gui, "Toast", 0, 0, 392, 52, Styl.PANEL, 14)
+	-- 360 x 60: dily mapy 12-118, texty 132-348
+	local ram = Styl.ram(gui, "Toast", 0, 0, 360, 60, Styl.PANEL, Styl.ROH)
+	Styl.podlozka(ram)
 	Styl.stin(ram)
-	Styl.obtah(ram, Styl.OKRAJ, 2)
 	local pruh = Pruhy.novy(gui, ram, 0)
 	local obrazek = mapa(ram)
-	local napis = Styl.text(ram, "Label", 130, 5, 252, 40, 19, nil, Enum.TextXAlignment.Left)
-	Styl.obrys(napis, 1.8)
+	local nadpis = Styl.text(ram, "Label", 132, 8, 216, 24, 20, nil, Enum.TextXAlignment.Left)
+	local popis = Styl.text(ram, "Detail", 132, 32, 216, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 
 	-- Novy kus mapy nahradi zpravu o starsim
-	local function ukazat(text: string, mam: number, sekund: number, slozit: boolean)
+	local function ukazat(titul: string, radek: string, mam: number, sekund: number, slozit: boolean)
 		Pruhy.ohlasit(pruh, sekund, function()
-			napis.Text = text
+			nadpis.Text, popis.Text = titul, radek
 			obrazek.nastavit(mam, slozit)
 		end, nil, true)
 	end
@@ -260,11 +269,11 @@ function Poklady.start()
 	Sit.zprava("Poklad").OnClientEvent:Connect(function(z: any)
 		if z.akce == "kus" then
 			if z.majitel == hrac.UserId then
-				ukazat(Texty.POKLADY.kus(z.kusy, Pravidla.KUSU), z.kusy, 4, false)
+				ukazat(Texty.POKLADY.kus, Texty.POKLADY.zbyva(Pravidla.KUSU - z.kusy), z.kusy, 4, false)
 			end
 			kusMapy(z)
 		elseif z.akce == "mapa" then
-			ukazat(Texty.POKLADY.mapa(z.ostrov), Pravidla.KUSU, 8, true)
+			ukazat(Texty.POKLADY.mapa(z.ostrov), Texty.POKLADY.kopej, Pravidla.KUSU, 8, true)
 		elseif z.akce == "truhla" then
 			truhla(z)
 		end

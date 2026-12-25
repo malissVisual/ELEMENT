@@ -1,8 +1,8 @@
 --!strict
 -- Okno Pet Training u krystaloveho oltare v jeskyni (zadani autora 24. 12.: "vylepseni zivotu, zlata a sily").
--- Vlevo zivy mazlicek a rada vsech mazlicku, vpravo tri vlastnosti: kolik stupnu z peti maji, kolik je ted,
--- kolik bude a cena v krystalech. Jedno klepnuti trenuje. Cenu i vysledek urcuje server (Systems/Trenink),
--- cisla jsou ze stejnych vzorcu jako v souboji (Shared.Boj, Shared.Druhy, Shared.Trenink).
+-- Vlevo zivy mazlicek a pod nim karty vsech mazlicku, vpravo tri vlastnosti: kolik je ted, kolik bude, kolik
+-- stupnu z peti maji a tlacitko s cenou v krystalech. Jedno klepnuti trenuje. Cenu i vysledek urcuje server
+-- (Systems/Trenink), cisla jsou ze stejnych vzorcu jako v souboji (Shared.Boj, Shared.Druhy, Shared.Trenink).
 -- Vyzvu Train si dava klient na dil AltarSpot vlastniho oltare (stejne jako Controllers/Dojo).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,7 +29,6 @@ local OKNO = "Trenink"
 local DOSAH = 8 -- vyzva u oltare
 local ODCHOD = 17 -- dal od oltare se okno zavre (server dovoli 22)
 local POTVRZENI = 2 -- sekund, po ktere tlacitko ceka na odpoved serveru
-local FIALOVA = Color3.fromHex("8A5AD6")
 local KRYSTAL = Color3.fromHex("C9A2FF")
 
 type Tvor = { id: number, druh: string, level: number, trenink: Pravidla.Stupne? }
@@ -78,9 +77,13 @@ end
 ---------------------------------------------------------------------------------------------------
 
 type Radek = { karta: Frame, bonus: TextLabel, cislo: TextLabel, dilky: { Frame }, b: Styl.Tlacitko }
-type Dlazdice = { t: TextButton, obraz: Frame, obtah: UIStroke, id: number }
+type Karta = { t: TextButton, portret: Frame, uroven: TextLabel, obtah: UIStroke, id: number }
 
-local JW, JH = 324, 244 -- jeviste
+-- Rozvrzeni v bodech navrhu: vlevo jeviste a karty mazlicku, vpravo tri vlastnosti a jedna veta
+local LEVY, HORE, DOLE = 8, 36, 392
+local JW, JH = 320, 236 -- jeviste
+local KARTA_W, KARTA_H, ROZTEC, NAJEDNOU = 74, 108, 82, 4
+local PRAVY_X, PRAVY_W, RADEK_H = 340, 412, 104
 
 local function postavit()
 	local okno = Okna.nove(OKNO, "PetTraining", "Krystal", T.jmeno, 214)
@@ -89,43 +92,39 @@ local function postavit()
 	-- Krystaly jsou videt vzdy: v Hud pocitadlo nemaji
 	local mamText = Styl.cip(hlavni, "Crystals", 586, -13, 110, 34, Styl.VNITREK, "Krystal", 19)
 
-	-- Jeviste s mazlickem
-	local jeviste = Styl.ram(hlavni, "Stage", 14, 40, JW, JH, Color3.new(1, 1, 1), 16)
-	jeviste.ClipsDescendants = true
-	Styl.obtah(jeviste, Styl.OKRAJ, 2)
-	Zivly.karta(jeviste, "Voda", 16)
-	local zar = Styl.ram(jeviste, "Glow", 0, 0, JW, JH, KRYSTAL)
-	zar.BackgroundTransparency = 1
-	local plocha = Styl.ram(jeviste, "Pet", 0, 0, JW, JH - 40)
-	plocha.ZIndex = 2
-	local scena = Obrazky.scena(plocha, JW / (JH - 40))
-	local jmeno = Styl.text(jeviste, "Name", 52, JH - 50, JW - 104, 26, 21)
-	jmeno.ZIndex = 4
-	Styl.obrys(jmeno, 2.2)
-	local stupne = Styl.text(jeviste, "Training", 52, JH - 25, JW - 104, 20, 16, KRYSTAL)
-	stupne.ZIndex = 4
-	Styl.obrys(stupne, 1.6)
-	local prazdno = Styl.text(jeviste, "Empty", 40, 90, JW - 80, 60, 20)
-	prazdno.ZIndex = 4
-	prazdno.Text = T.zadny
-	Styl.obrys(prazdno, 2.5)
+	-- Bez mazlicka neni koho trenovat: jedna karta pres cele okno
+	local prazdno = Styl.ram(hlavni, "Empty", LEVY, HORE, 744, DOLE - HORE, Styl.KARTA, Styl.ROH)
+	Obrazky.ikona(prazdno, "Hnizdo", UDim2.fromOffset(372, 146), 96)
+	Styl.text(prazdno, "Text", 40, 206, 664, 34, 22).Text = T.zadny
 
-	-- Rada mazlicku pod jevistem
+	-- Jeviste s mazlickem
+	local jeviste = Styl.ram(hlavni, "Stage", LEVY, HORE, JW, JH, Styl.VNITREK, Styl.ROH)
+	jeviste.ClipsDescendants = true
+	local zar = Styl.ram(jeviste, "Glow", 0, 0, JW, JH, KRYSTAL, Styl.ROH)
+	zar.BackgroundTransparency = 1
+	local plocha = Styl.ram(jeviste, "Pet", 0, 0, JW, JH - 36)
+	plocha.ZIndex = 2
+	local scena = Obrazky.scena(plocha, JW / (JH - 36))
+	local stitek = Styl.ram(jeviste, "NameTag", 70, JH - 36, JW - 140, 28, Styl.DRAHA, 8)
+	stitek.BackgroundTransparency = 0.15
+	stitek.ZIndex = 4
+	local jmeno = Styl.text(stitek, "Name", 6, 3, JW - 152, 22, 17)
+
+	-- Karty mazlicku pod jevistem. Seznam je o 3 body vetsi, aby neorizl okraj vybrane.
 	local rada = Instance.new("ScrollingFrame")
 	rada.Name = "Pets"
-	rada.Position = UDim2.fromOffset(14, 292)
-	rada.Size = UDim2.fromOffset(JW, 62)
-	rada.BackgroundColor3 = Styl.VNITREK
+	rada.Position = UDim2.fromOffset(LEVY - 3, DOLE - KARTA_H - 3)
+	rada.Size = UDim2.fromOffset(JW + 6, KARTA_H + 6)
+	rada.BackgroundTransparency = 1
 	rada.BorderSizePixel = 0
-	rada.ScrollBarThickness = 4
+	rada.ScrollBarThickness = 5
 	rada.ScrollBarImageColor3 = Styl.TLUMENA
 	rada.ScrollingDirection = Enum.ScrollingDirection.X
 	rada.CanvasSize = UDim2.new()
 	rada.Parent = hlavni
-	Styl.zaoblit(rada, 12)
-	local dlazdice: { Dlazdice } = {}
+	local karty: { Karta } = {}
 
-	local napoveda = Styl.text(hlavni, "Hint", 14, 360, 732, 30, 17, Styl.TLUMENA)
+	local napoveda = Styl.text(hlavni, "Hint", PRAVY_X, DOLE - 24, PRAVY_W, 24, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 
 	local cas = 0 -- vlastni hodiny predstaveni mazlicka, pri treninku skoci na radost
 	local skokOd = -10
@@ -140,92 +139,78 @@ local function postavit()
 			end
 		end
 	end
-	local function posunout(o: number)
-		local s = stav
-		if not s or #s.tvorove == 0 then
-			return
-		end
-		local kde = 1
-		for i, tvor in s.tvorove do
-			if tvor.id == vybrany then
-				kde = i
-			end
-		end
-		local novy = (kde - 1 + o) % #s.tvorove + 1
-		vybrat(s.tvorove[novy].id)
-		rada.CanvasPosition = Vector2.new(math.max(0, ((novy - 1) * 58 - JW / 2 + 32) * rada.AbsoluteSize.X / JW), 0)
-	end
-	local sipky: { TextButton } = {}
-	for i, o in { -1, 1 } do
-		local b = Styl.tlacitko(jeviste, if o < 0 then "Previous" else "Next", if o < 0 then 6 else JW - 50, JH - 50, 44, 44, Styl.MODRA, 22)
-		b.napis.Text = if o < 0 then "<" else ">"
-		b.t.ZIndex = 5
-		prst(b.t, function()
-			posunout(o)
-		end)
-		sipky[i] = b.t
-	end
 
 	local function kreslitRadu(s: Stav)
+		local pocet = #s.tvorove
+		local vyska = if pocet > NAJEDNOU then KARTA_H - 9 else KARTA_H -- pod kartami je posuvnik
 		for i, tvor in s.tvorove do
-			local d = dlazdice[i]
-			if not d then
+			local k = karty[i]
+			if not k then
 				local t = Instance.new("TextButton")
 				t.Name = "Pet" .. i
-				t.Position = UDim2.fromOffset(6 + (i - 1) * 58, 5)
-				t.Size = UDim2.fromOffset(52, 48)
-				t.BackgroundColor3 = Styl.KARTA
+				t.Size = UDim2.fromOffset(KARTA_W, vyska)
 				t.BorderSizePixel = 0
 				t.Text = ""
 				t.AutoButtonColor = false
 				t.Parent = rada
-				Styl.zaoblit(t, 9)
-				local nova: Dlazdice = { t = t, obraz = Obrazky.misto(t, UDim2.fromOffset(26, 24), 42), obtah = Styl.obtah(t, Styl.OKRAJ, 2), id = 0 }
-				dlazdice[i] = nova
+				Styl.zaoblit(t, Styl.ROH)
+				local uroven = Styl.text(t, "Level", 3, 0, KARTA_W - 6, 22, 16)
+				uroven.AnchorPoint = Vector2.new(0, 1)
+				uroven.Position = UDim2.new(0, 3, 1, -4)
+				uroven.ZIndex = 4
+				local nova: Karta = {
+					t = t, portret = Obrazky.misto(t, UDim2.fromOffset(KARTA_W / 2, 43), 66), uroven = uroven,
+					obtah = Styl.obtah(t, Styl.OKRAJ, 3, true), id = 0,
+				}
+				karty[i] = nova
 				prst(t, function()
 					vybrat(nova.id)
 				end)
-				d = nova
+				k = nova
 			end
-			d.id = tvor.id
-			d.t.Visible = true
+			k.id = tvor.id
+			k.t.Visible = true
+			k.t.Size = UDim2.fromOffset(KARTA_W, vyska)
+			k.t.Position = UDim2.fromOffset(3 + (i - 1) * ROZTEC, 3)
+			k.uroven.Text = Texty.urovenKratce(tvor.level)
 			local druh = Druhy.najit(tvor.druh)
 			if druh then
-				Obrazky.portret(d.obraz, tvor.druh, false, Druhy.faze(tvor.level))
-				d.t.BackgroundColor3 = Styl.KARTA:Lerp(Druhy.BARVY_ELEMENTU[druh.elementy[1]], 0.16)
+				Zivly.karta(k.t, druh.elementy[1], Styl.ROH)
+				Obrazky.portretPozdeji(k.portret, tvor.druh, Druhy.faze(tvor.level))
 			end
-			d.obtah.Color = if tvor.id == vybrany then Styl.VYBER else Styl.OKRAJ
-			d.obtah.Thickness = if tvor.id == vybrany then 3 else 2
+			k.obtah.Color = if tvor.id == vybrany then Styl.VYBER else Styl.OKRAJ
 		end
-		for i = #s.tvorove + 1, #dlazdice do
-			dlazdice[i].t.Visible = false
+		for i = pocet + 1, #karty do
+			karty[i].t.Visible = false
 		end
 		-- Panel ma meritko (Okna), do CanvasSize se pocita samo
-		rada.CanvasSize = UDim2.fromOffset(8 + #s.tvorove * 58, 0)
+		rada.CanvasSize = UDim2.fromOffset(if pocet > NAJEDNOU then 6 + pocet * ROZTEC - (ROZTEC - KARTA_W) else 0, 0)
+	end
+
+	-- Vybrany mazlicek ma byt v rade videt hned po otevreni
+	local function kVybranemu()
+		for i, tvor in if stav then stav.tvorove else {} do
+			if tvor.id == vybrany then
+				rada.CanvasPosition = Vector2.new(math.max(0, ((i - 0.5) * ROZTEC - JW / 2) * rada.AbsoluteSize.X / (JW + 6)), 0)
+			end
+		end
 	end
 
 	-- Tri vlastnosti
 	local radky: { Radek } = {}
 	for i, r in RADKY do
-		local karta = Styl.ram(hlavni, "Stat" .. i, 350, 46 + (i - 1) * 104, 396, 98, Styl.KARTA:Lerp(r.barva, 0.22), 14)
-		Styl.obtah(karta, Styl.OKRAJ, 2)
-		local znak = Styl.ram(karta, "Icon", 12, 14, 48, 48, r.barva, 11)
-		Styl.obtah(znak, Styl.OKRAJ, 2)
-		Obrazky.ikona(znak, r.ikona, UDim2.fromOffset(24, 23), 34)
-		local nazev = Styl.text(karta, "Label", 72, 8, 110, 22, 18, nil, Enum.TextXAlignment.Left)
+		local karta = Styl.ram(hlavni, "Stat" .. i, PRAVY_X, HORE + (i - 1) * (RADEK_H + 8), PRAVY_W, RADEK_H, Styl.KARTA, Styl.ROH)
+		local znak = Styl.ram(karta, "Icon", 12, 12, 52, 52, Styl.VNITREK, 8)
+		Obrazky.ikona(znak, r.ikona, UDim2.fromOffset(26, 26), 38)
+		local nazev = Styl.text(karta, "Label", 76, 12, 110, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 		nazev.Text = T.vlastnosti[r.klic]
-		Styl.obrys(nazev, 1.8)
-		local bonus = Styl.text(karta, "Bonus", 184, 8, 70, 22, 16, KRYSTAL, Enum.TextXAlignment.Right)
-		Styl.obrys(bonus, 1.6)
-		local cislo = Styl.text(karta, "Value", 72, 31, 184, 30, 23, nil, Enum.TextXAlignment.Left)
-		Styl.obrys(cislo, 2)
+		local bonus = Styl.text(karta, "Bonus", 190, 12, 78, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Right)
+		local cislo = Styl.text(karta, "Value", 76, 34, 192, 30, 22, nil, Enum.TextXAlignment.Left)
 		local dilky: { Frame } = {}
 		for d = 1, Pravidla.STUPNU do
-			local f = Styl.ram(karta, "Stage" .. d, 12 + (d - 1) * 49, 72, 45, 15, Styl.DRAHA, 5)
-			Styl.obtah(f, Styl.OKRAJ, 1.5)
-			dilky[d] = f
+			dilky[d] = Styl.ram(karta, "Stage" .. d, 12 + (d - 1) * 52, 78, 48, 12, Styl.DRAHA, 5)
 		end
-		local b = Styl.tlacitko(karta, "Train", 268, 16, 116, 62, Styl.ZELENA, 24, "Krystal", 30)
+		local b = Styl.tlacitko(karta, "Train", PRAVY_W - 124, (RADEK_H - 40) / 2, 112, 40, Styl.VYLEPSENI, 19, "Krystal", 24)
 		prst(b.t, function()
 			local tvor, s = najitTvora(vybrany), stav
 			local cena = if tvor then Pravidla.cena(tvor.trenink, r.klic) else nil
@@ -251,30 +236,25 @@ local function postavit()
 		kreslitRadu(s)
 		local tvor = najitTvora(vybrany)
 		local druh = if tvor then Druhy.najit(tvor.druh) else nil
-		prazdno.Visible = druh == nil
-		plocha.Visible = druh ~= nil
-		for _, t in sipky do
-			t.Visible = #s.tvorove > 1
+		local je = druh ~= nil
+		prazdno.Visible = not je
+		jeviste.Visible, rada.Visible, napoveda.Visible = je, je, je
+		for _, r in radky do
+			r.karta.Visible = je
 		end
 		if not tvor or not druh then
-			jmeno.Text, stupne.Text, napoveda.Text = "", "", T.rada
-			for _, r in radky do
-				r.karta.Visible = false
-			end
 			return
 		end
-		Zivly.karta(jeviste, druh.elementy[1], 16)
+		Zivly.jeviste(jeviste, druh.elementy[1], Styl.ROH)
 		scena.ukaz(druh.id, Druhy.faze(tvor.level), Druhy.BARVY_ELEMENTU[druh.elementy[1]])
-		jmeno.Text = `{druh.jmeno} Lv {tvor.level}`
-		local celkem, nejlevnejsi = 0, math.huge
+		jmeno.Text = druh.jmeno
+		local nejlevnejsi = math.huge
 		for i, popis in RADKY do
 			local r = radky[i]
 			local ma = Pravidla.stupen(tvor.trenink, popis.klic)
 			local cena = Pravidla.cena(tvor.trenink, popis.klic)
-			celkem += ma
-			r.karta.Visible = true
 			for d, f in r.dilky do
-				f.BackgroundColor3 = if d <= ma then popis.barva else Styl.DRAHA
+				f.BackgroundColor3 = if d <= ma then Styl.ZELENA else Styl.DRAHA
 			end
 			r.bonus.Text = if ma > 0 then `+{math.floor((Pravidla.nasobek(tvor.trenink, popis.klic) - 1) * 100 + 0.5)}%` else ""
 			local ted = hodnota(druh, tvor.level, tvor.trenink, popis.klic)
@@ -291,10 +271,9 @@ local function postavit()
 				r.b.znak.Visible = cena ~= nil
 			end
 			local jde = cena ~= nil and mam >= cena
-			Styl.zapnout(r.b, jde, Styl.ZELENA)
+			Styl.zapnout(r.b, jde, Styl.VYLEPSENI)
 			r.b.napis.TextColor3 = if cena and not jde then Styl.CHYBI else Styl.TEXT
 		end
-		stupne.Text = T.stupne(celkem, #RADKY * Pravidla.STUPNU)
 		napoveda.Text = if nejlevnejsi == math.huge then T.plny elseif mam < nejlevnejsi then T.chybi(nejlevnejsi - mam) else T.rada
 	end
 	kreslit = prekreslit
@@ -312,10 +291,10 @@ local function postavit()
 			local r = radky[i]
 			local f = r.dilky[stupen]
 			if f then
-				Styl.poskocit(f, 1.7)
+				Styl.poskocit(f, 1.4)
 			end
 			Styl.poskocit(r.b.obsah, 0.8)
-			Styl.vyletet(r.karta, 160, 26, T.stoupl(T.vlastnosti[vlastnost]), popis.barva:Lerp(Color3.new(1, 1, 1), 0.55))
+			Styl.vyletet(r.karta, 172, 44, T.stoupl(T.vlastnosti[vlastnost]), popis.barva:Lerp(Color3.new(1, 1, 1), 0.55))
 			Zvuky.hrat(if stupen >= Pravidla.STUPNU then "vzacna" else "level")
 			-- Radost s otockou je v predstaveni mazlicka od 9,4. sekundy (Pohyb.predstaveni)
 			cas = 9.5
@@ -359,6 +338,7 @@ local function postavit()
 		end
 		ceka = 0
 		prekreslit()
+		task.delay(0.05, kVybranemu) -- az bude mit seznam spocitanou velikost
 		bezeni = RunService.RenderStepped:Connect(function(dt: number)
 			cas += dt
 			local u = (os.clock() - skokOd - 0.32) / 0.5

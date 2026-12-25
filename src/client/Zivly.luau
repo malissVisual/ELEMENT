@@ -5,7 +5,6 @@ local ContentProvider = game:GetService("ContentProvider")
 
 local Zivly = {}
 
-local DILY = "rbxassetid://95711851372714"
 local KARTY = "rbxassetid://94928520355632"
 local POZADI: { [string]: string } = {
 	Ohen = "rbxassetid://137544330659051",
@@ -17,10 +16,6 @@ Zivly.UVOD_LEVY = "rbxassetid://108317826152858"
 Zivly.UVOD_PRAVY = "rbxassetid://84160166463185"
 Zivly.UVOD_PETI = "rbxassetid://137061106324774" -- nahore logo, pod nim 2 x 2 mazlicci
 
-type Vyrez = { x: number, y: number, w: number, h: number, roh: number }
-local VYREZY: { [string]: Vyrez } = {
-	mena = { x = 0, y = 520, w = 384, h = 128, roh = 62 },
-}
 local KDE_KARTA = { Ohen = Vector2.new(0, 0), Voda = Vector2.new(512, 0), Zeme = Vector2.new(0, 512), Vzduch = Vector2.new(512, 512) } :: { [string]: Vector2 }
 -- Temna barva pod kartou: podle ni si text na karte vybere bilou (Styl.citelny)
 local TEMNA = { Ohen = Color3.fromHex("4A1A12"), Voda = Color3.fromHex("123A6B"), Zeme = Color3.fromHex("1F4220"), Vzduch = Color3.fromHex("23508C") } :: { [string]: Color3 }
@@ -35,18 +30,6 @@ local function obrazek(rodic: GuiObject, jmeno: string, zdroj: string, presah: n
 	o.Image = zdroj
 	o.ZIndex = vrstva
 	o.Parent = rodic
-	return o
-end
-
--- Natahovaci dil. meritko = kolik bodu navrhu ma bod obrazku, presah = o kolik precniva pres prvek.
-function Zivly.dil(rodic: GuiObject, druh: string, meritko: number, presah: number, vrstva: number): ImageLabel
-	local v = VYREZY[druh]
-	local o = obrazek(rodic, "Skin", DILY, presah, vrstva)
-	o.ImageRectOffset = Vector2.new(v.x, v.y)
-	o.ImageRectSize = Vector2.new(v.w, v.h)
-	o.ScaleType = Enum.ScaleType.Slice
-	o.SliceCenter = Rect.new(v.roh, v.roh, v.w - v.roh, v.h - v.roh)
-	o.SliceScale = meritko
 	return o
 end
 
@@ -123,7 +106,7 @@ end
 
 -- Nacte obrazky dopredu, aby okna pri prvnim otevreni neblikla prazdna. Vola client/Uvod.
 function Zivly.nacist()
-	local vsechny = { DILY, KARTY }
+	local vsechny = { KARTY }
 	for _, zdroj in POZADI do
 		table.insert(vsechny, zdroj)
 	end

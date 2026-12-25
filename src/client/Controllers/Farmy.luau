@@ -350,7 +350,7 @@ local function ohlasit(f: Farma)
 		return
 	end
 	local nad = f.misto.Position + Vector3.new(0, 6, 0)
-	Efekty.cislo(nad, Texty.vzacnaPlodina(vzacna, plodina.jmeno), if vzacna == "zlata" then rgb(255, 214, 92) else rgb(180, 255, 140), 13, 3)
+	Efekty.cislo(nad, Texty.vzacnaPlodina(vzacna, plodina.jmeno), 3, "Farma")
 	Efekty.castice(f.misto.Position + Vector3.new(0, 2.5, 0), {
 		barva = if vzacna == "zlata" then rgb(255, 206, 70) else plodina.barva, pocet = 30, velikost = 0.9,
 		rychlost = NumberRange.new(8, 15), zivot = NumberRange.new(0.6, 1.1), rozptyl = 60, tiha = 22,

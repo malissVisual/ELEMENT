@@ -1,7 +1,8 @@
 --!strict
 -- Vyzvy k akci ("E  Build", "C  Cut") ve stylu hry misto sedeho okenka Robloxu (zadani autora 24. 12.:
--- "predelat cele UI vcetne pop-up ikonek, aby melo vlastni styl"). Je to mala tmava kostka s klavesou: visi pod
--- mistem, ke kteremu patri, takze nezakryva hrace ani bublinu s udery nad nim (Controllers/Znacky).
+-- "predelat cele UI vcetne pop-up ikonek, aby melo vlastni styl"). Na pocitaci a ovladaci tmava karticka
+-- s klavesou, na telefonu tlacitko. Visi pod mistem, ke kteremu patri, takze nezakryva hrace ani pruh uderu nad nim
+-- (Controllers/Znacky).
 -- Pravidla vyzev se nemeni, jen je kresli tenhle soubor. Vyzvy, ktere uz styl Custom maji (navstevy a vlajky,
 -- Controllers/Pisen), si dal kresli jejich majitel.
 local Players = game:GetService("Players")
@@ -9,15 +10,14 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local Obrazky = require(script.Parent.Parent.Obrazky)
 local Styl = require(script.Parent.Parent.Styl)
 
 local Vyzvy = {}
 
-local SIRKA = 340 -- plocha, ve ktere kostka lezi uprostred (px)
-local VYSKA, VYSKA_DOTYK = 42, 52
-local KLAVESA = 30
-local POD_VEDLEJSI = 50 -- vyzva na druhe klavese (sekani porostu) visi o radek niz
+local SIRKA = 340 -- plocha, ve ktere karticka lezi uprostred (px)
+local VYSKA, VYSKA_DOTYK = 40, 48
+local KLAVESA = 26
+local OKRAJ = 14 -- vlevo a vpravo od textu
 
 type Tabulka = { gui: BillboardGui, uklid: { RBXScriptConnection } }
 
@@ -56,7 +56,7 @@ local function ukazat(vyzva: ProximityPrompt, vstup: Enum.ProximityPromptInputTy
 	local dotyk = vstup == Enum.ProximityPromptInputType.Touch
 	local vedlejsi = vyzva.Name == "Trim"
 	local vyska = if dotyk then VYSKA_DOTYK else VYSKA
-	local posun = vyzva.UIOffset.Y + (if vedlejsi then POD_VEDLEJSI else 0)
+	local posun = vyzva.UIOffset.Y + (if vedlejsi then vyska + 8 else 0) -- vyzva na druhe klavese (sekani porostu) visi o radek niz
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "ActionPrompt"
@@ -69,71 +69,84 @@ local function ukazat(vyzva: ProximityPrompt, vstup: Enum.ProximityPromptInputTy
 	gui.Active = true
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	-- Cela kostka je tlacitko: na dotyku se na ni klepne, mysi jde kliknout taky
+	-- Cela karticka je tlacitko: na dotyku se na ni klepne, mysi jde kliknout taky
 	local deska = Instance.new("TextButton")
 	deska.Name = "Plate"
 	deska.AnchorPoint = Vector2.new(0.5, 0.5)
 	deska.Position = UDim2.fromScale(0.5, 0.5)
-	deska.BackgroundColor3 = Styl.PANEL
+	Styl.podlozka(deska)
+	if dotyk then
+		deska.BackgroundColor3 = Styl.MODRA -- na telefonu je vyzva obycejne tlacitko, zadna klavesa
+	end
 	deska.BorderSizePixel = 0
 	deska.AutoButtonColor = false
 	deska.Text = ""
-	Styl.zaoblit(deska, 11)
-	Styl.obtah(deska, Styl.OKRAJ, 2)
+	Styl.zaoblit(deska, Styl.ROH)
 	Styl.stin(deska)
 	local meritko = Instance.new("UIScale")
 	meritko.Scale = 0.6
 	meritko.Parent = deska
 	deska.Parent = gui
 
-	local klavesaY = (vyska - KLAVESA) / 2 - 1
-	local klavesa = Styl.ram(deska, "Key", 8, klavesaY, KLAVESA, KLAVESA, Styl.BILA, 7)
-	Styl.obtah(klavesa, Styl.OKRAJ, 2)
-	if dotyk then
-		Obrazky.ikona(klavesa, "Mavani", UDim2.fromScale(0.5, 0.45), 24)
-	elseif vstup == Enum.ProximityPromptInputType.Gamepad then
-		local obrazek = Instance.new("ImageLabel")
-		obrazek.BackgroundTransparency = 1
-		obrazek.Size = UDim2.fromScale(1, 1)
-		obrazek.Image = UserInputService:GetImageForKeyCode(vyzva.GamepadKeyCode)
-		obrazek.ImageColor3 = Styl.INK
-		obrazek.Parent = klavesa
-	else
-		local pismeno = Styl.text(klavesa, "Letter", 0, 0, KLAVESA, KLAVESA - 4, 20, Styl.INK)
-		pismeno.Text = nazevKlavesy(vyzva.KeyboardKeyCode)
+	local klavesaY = (vyska - KLAVESA) / 2
+	local klavesa: Frame? = nil
+	if not dotyk then
+		local f = Styl.ram(deska, "Key", klavesaY, klavesaY, KLAVESA, KLAVESA, Styl.BILA, 6)
+		klavesa = f
+		if vstup == Enum.ProximityPromptInputType.Gamepad then
+			local obrazek = Instance.new("ImageLabel")
+			obrazek.BackgroundTransparency = 1
+			obrazek.Size = UDim2.fromScale(1, 1)
+			obrazek.Image = UserInputService:GetImageForKeyCode(vyzva.GamepadKeyCode)
+			obrazek.ImageColor3 = Styl.INK
+			obrazek.Parent = f
+		else
+			local pismeno = Styl.text(f, "Letter", 1, 0, KLAVESA - 2, KLAVESA, 18, Styl.INK)
+			pismeno.Text = nazevKlavesy(vyzva.KeyboardKeyCode)
+		end
 	end
 
-	local textX = 8 + KLAVESA + 9
-	local akce = Styl.text(deska, "Action", textX, 0, 10, vyska - 3, 20, Styl.TEXT, Enum.TextXAlignment.Left)
-	local predmet = Styl.text(deska, "Object", textX, 0, 10, vyska - 3, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	akce.TextScaled = false -- sirka kostky se pocita podle textu, ne naopak
+	local textX = if dotyk then OKRAJ else klavesaY + KLAVESA + 9
+	local akce = Styl.text(deska, "Action", textX, 0, 10, vyska, 19, Styl.TEXT, Enum.TextXAlignment.Left)
+	local predmet = Styl.text(deska, "Object", textX, 0, 10, vyska, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	akce.TextScaled = false -- sirka karticky se pocita podle textu, ne naopak
 	predmet.TextScaled = false
 	akce.TextWrapped = false
 	predmet.TextWrapped = false
 
 	local function rozlozit()
 		akce.Text = vyzva.ActionText
-		-- Co hrac dela, je velke, u ceho stoji, je jen vedle; stejne slovo se neopakuje
-		predmet.Text = if vedlejsi or vyzva.ObjectText == vyzva.ActionText then "" else vyzva.ObjectText
-		local a = if akce.TextBounds.X > 0 then akce.TextBounds.X else #akce.Text * 10
-		local p = if predmet.Text == "" then 0 elseif predmet.TextBounds.X > 0 then predmet.TextBounds.X else #predmet.Text * 8
-		akce.Size = UDim2.fromOffset(a + 2, vyska - 3)
-		predmet.Position = UDim2.fromOffset(textX + a + 8, 1)
-		predmet.Size = UDim2.fromOffset(p + 2, vyska - 3)
-		deska.Size = UDim2.fromOffset(math.min(SIRKA - 8, textX + a + (if p > 0 then p + 8 else 0) + 14), vyska)
+		local a = if akce.TextBounds.X > 0 then akce.TextBounds.X else #akce.Text * 9
+		-- Co hrac dela, je velke, u ceho stoji, je jen vedle; stejne slovo se neopakuje. Dlouhe jmeno
+		-- (mazlicek jineho hrace) se zkrati, aby nepreteklo pres okraj.
+		local popis = if vedlejsi or vyzva.ObjectText == vyzva.ActionText then "" else vyzva.ObjectText
+		local vejde = math.max(0, (SIRKA - 8 - textX - a - 8 - OKRAJ) // 9)
+		if (utf8.len(popis) or #popis) > vejde then
+			local konec = utf8.offset(popis, math.max(1, vejde))
+			popis = if vejde < 4 or not konec then "" else string.sub(popis, 1, konec - 1) .. "…"
+		end
+		predmet.Text = popis
+		local p = if popis == "" then 0 elseif predmet.TextBounds.X > 0 then predmet.TextBounds.X else #popis * 8
+		akce.Size = UDim2.fromOffset(a + 2, vyska)
+		predmet.Position = UDim2.fromOffset(textX + a + 8, 0)
+		predmet.Size = UDim2.fromOffset(p + 2, vyska)
+		local sirka = textX + a + (if p > 0 then p + 8 else 0) + OKRAJ
+		deska.Size = UDim2.fromOffset(math.clamp(sirka, if dotyk then 72 else 0, SIRKA - 8), vyska)
 	end
 
 	-- Vyzva, ktera se drzi, ma dole pruh
 	local pruh: Frame? = nil
 	if vyzva.HoldDuration > 0 then
-		local f = Styl.ram(deska, "Hold", 9, vyska - 8, 0, 4, Styl.ZLATA, 2)
+		local f = Styl.ram(deska, "Hold", klavesaY, vyska - 5, 0, 3, Styl.ZELENA, 2)
 		pruh = f
 	end
 
 	local function stisk(dole: boolean)
-		klavesa.Position = UDim2.fromOffset(8, klavesaY + (if dole then 2 else 0))
+		if klavesa then
+			klavesa.Position = UDim2.fromOffset(klavesaY, klavesaY + (if dole then 2 else 0))
+		end
 		if pruh then
-			local cil = if dole then UDim2.new(1, -18, 0, 4) else UDim2.fromOffset(0, 4)
+			local cil = if dole then UDim2.new(1, -2 * klavesaY, 0, 3) else UDim2.fromOffset(0, 3)
 			TweenService:Create(pruh, TweenInfo.new(if dole then vyzva.HoldDuration else 0.12, Enum.EasingStyle.Linear), { Size = cil }):Play()
 		end
 	end

@@ -109,13 +109,11 @@ end
 local function popisek(rodic: Instance, y: number, vyska: number, barva: Color3, text: string): TextLabel
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
-	t.Position = UDim2.fromScale(0.04, y)
-	t.Size = UDim2.fromScale(0.92, vyska)
-	t.FontFace = Sceny.FONT
+	t.Position = UDim2.fromScale(0.05, y)
+	t.Size = UDim2.fromScale(0.9, vyska)
+	t.FontFace = Styl.PISMO
 	t.TextScaled = true
 	t.TextColor3 = barva
-	t.TextStrokeColor3 = Sceny.TMAVA
-	t.TextStrokeTransparency = 0
 	t.Text = text
 	t.Parent = rodic
 	return t
@@ -130,7 +128,8 @@ local function novyVykricnik(p: RybarskyPrut.Prut): BillboardGui
 	g.LightInfluence = 0
 	g.AlwaysOnTop = true
 	g.Enabled = false
-	popisek(g, 0, 1, Styl.CERVENA, "!")
+	local znak = popisek(g, 0, 1, Styl.CERVENA, "!")
+	znak.TextStrokeColor3, znak.TextStrokeTransparency = Styl.INK, 0
 	g.Adornee = p.dily[6]
 	g.Parent = p.slozka
 	return g
@@ -146,7 +145,7 @@ local function novaKarta(kdo: Player, r: Rybar, kde: BasePart): BillboardGui?
 	local stupen = Krizeni.STUPNE[ryba.vzacnost]
 	local g = Instance.new("BillboardGui")
 	g.Name = "CatchCard"
-	g.Size = UDim2.fromScale(7, 2.7)
+	g.Size = UDim2.fromScale(6.4, 2.5)
 	g.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
 	g.MaxDistance = 90
 	g.LightInfluence = 0
@@ -156,9 +155,17 @@ local function novaKarta(kdo: Player, r: Rybar, kde: BasePart): BillboardGui?
 		elseif ryba.id == "lahev" then T.zlato(z.zlato)
 		else `{T.delka(z.cm)}  {stupen.jmeno}`
 	local navic = if z.nej then T.nej elseif z.rekord then T.rekord elseif z.prvni then T.prvni else nil
-	popisek(g, 0, 0.25, if navic then Sceny.ZLATA else Styl.BILA, navic or T.chytil(kdo.DisplayName))
-	popisek(g, 0.26, 0.42, if ryba.id == "bota" then Styl.BILA else stupen.barva:Lerp(Sceny.BILA, 0.2), ryba.jmeno)
-	popisek(g, 0.7, 0.28, Styl.BILA, popis)
+	local deska = Instance.new("Frame")
+	deska.Size = UDim2.fromScale(1, 1)
+	deska.BorderSizePixel = 0
+	Styl.podlozka(deska)
+	local roh = Instance.new("UICorner")
+	roh.CornerRadius = UDim.new(0.12, 0)
+	roh.Parent = deska
+	deska.Parent = g
+	popisek(deska, 0.08, 0.22, if navic then Styl.BILA else Styl.TLUMENA, navic or T.chytil(kdo.DisplayName))
+	popisek(deska, 0.31, 0.36, if ryba.id == "bota" then Styl.BILA else stupen.barva:Lerp(Styl.BILA, 0.2), ryba.jmeno)
+	popisek(deska, 0.69, 0.23, Styl.BILA, popis)
 	g.Parent = slozka
 	return g
 end
@@ -483,29 +490,18 @@ local function kolik(skupina: string): number
 	return n
 end
 
-local function popisUlovku(z: any): string
-	local casti: { string } = {}
-	if z.jidlo > 0 then
-		table.insert(casti, T.jidlo(z.jidlo))
-	end
-	if z.zlato > 0 then
-		table.insert(casti, T.zlato(z.zlato))
-	end
-	return if #casti > 0 then table.concat(casti, "  ") else T.mapa
-end
-
 local function mujKrok(r: Rybar, clovek: Humanoid, dt: number, ted: number)
 	if ted - r.sedOd > 0.4 and (clovek.MoveDirection.Magnitude > 0.1 or clovek.Jump) then
 		dost()
 		return
 	end
 	if r.faze == "zaber" then
-		panel.ukazat(T.zaber, Styl.ZLATA, "", Styl.BILA)
+		panel.ukazat(T.zaber, Styl.ZELENA, "")
 	elseif r.faze == "tah" then
 		local tahne = next(drzi) ~= nil or ted - tuk < TUKNUTI
 		r.postup = math.clamp(r.postup + dt * (if tahne then 1 / (r.doba * SKORO) else -0.18), 0, 1)
 		panel.plnit(r.postup)
-		panel.ukazat(if r.velka then T.velka else T.drz, Styl.VNITREK, "", Styl.BILA)
+		panel.ukazat(if r.velka then T.velka else T.drz, Styl.VNITREK, "")
 		if tahne and ted > tikOd then
 			tikOd = ted + 0.15
 			Zvuky.hrat("klik", 0.8 + 0.7 * r.postup)
@@ -515,19 +511,18 @@ local function mujKrok(r: Rybar, clovek: Humanoid, dt: number, ted: number)
 			Sit.zprava("Rybareni"):FireServer("vytahl")
 		end
 	elseif r.faze == "ulovek" then
-		local ryba = Ryby.najit(r.ulovek.ryba)
-		if ryba and r.ukazano then
-			local popis = if ryba.tretka then ryba.jmeno else `{ryba.jmeno}, {T.delka(r.ulovek.cm)}`
-			panel.ukazat(popisUlovku(r.ulovek), Styl.ZELENA, popis, Krizeni.STUPNE[ryba.vzacnost].barva:Lerp(Sceny.BILA, 0.3))
+		if r.ukazano then
+			local z = r.ulovek
+			panel.ulovek(z.jidlo, z.zlato, if z.mapa then T.mapa else "")
 		end
 	else
 		local brzy = ted - r.skub < 1.1
 		local utekla = ted - r.utekla < 1.6
 		panel.ukazat(
 			if brzy then T.brzy elseif utekla then T.utekla else T.ceka,
-			if brzy or utekla then Styl.VYPNUTA else Styl.MODRA,
+			Styl.VYPNUTA,
 			if kolik(r.misto.skupina) > 1 then T.spolu elseif ted - r.sedOd < 9 then T.odejit else "",
-			Styl.BILA
+			if brzy or utekla then Styl.CHYBI else nil
 		)
 	end
 end
@@ -641,7 +636,7 @@ local function zprava(z: any)
 		cakni(r.plave * VODOROVNE + Vector3.new(0, r.misto.splavek.Y, 0), 1.7)
 		if kdo == ja then
 			panel.plnit(0)
-			panel.ukazat("", Styl.ZELENA, "", Styl.BILA)
+			panel.ulovek(0, 0, "") -- odmena se ukaze, az ryba doleti
 			Zvuky.hrat("uderSlaby", 1.2)
 		end
 	end

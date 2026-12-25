@@ -11,6 +11,7 @@ local Pravidla = require(ReplicatedStorage.Shared.Dul)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Gemy = require(script.Parent.Parent.Gemy)
+local Obrazky = require(script.Parent.Parent.Obrazky)
 local Styl = require(script.Parent.Parent.Styl)
 local Zvuky = require(script.Parent.Zvuky)
 
@@ -99,12 +100,17 @@ local function gemy(z: any)
 	bod.CFrame = kde * CFrame.new(0, 2, 0)
 	bod.Parent = slozka
 	local tabule = Instance.new("BillboardGui")
-	tabule.Size = UDim2.fromOffset(300, 40)
+	tabule.Size = UDim2.fromOffset(140, 60)
 	tabule.StudsOffset = Vector3.new(0, 4, 0)
 	tabule.AlwaysOnTop = true
-	local t = Styl.text(tabule, "Reward", 0, 0, 300, 40, 26, Styl.TYRKYS)
-	t.Text = Texty.DUL.odmena(z.gemy)
-	t.TextStrokeColor3, t.TextStrokeTransparency = Styl.INK, 0
+	tabule.LightInfluence = 0
+	local karta = Styl.ram(tabule, "Reward", 20, 8, 100, 44, Styl.PANEL, Styl.ROH)
+	Styl.podlozka(karta)
+	Styl.rada(karta, 6)
+	Styl.znak(karta, "Gemy", 30, 1)
+	Styl.volnyText(karta, "Value", 44, 22, nil, 2).Text = `+{z.gemy}`
+	Styl.nastred(karta)
+	Styl.poskocit(karta, 0.5)
 	tabule.Parent = bod
 	local kusy: { Kus } = {}
 	local kusu = 6 + z.davek * 3
@@ -140,11 +146,14 @@ local function cedule(model: Instance): TextLabel?
 	if not gui then
 		local nova = Instance.new("BillboardGui")
 		nova.Name = "CartSign"
-		nova.Size = UDim2.fromOffset(190, 32)
+		nova.Size = UDim2.fromOffset(188, 36)
 		nova.StudsOffset = Vector3.new(0, 3, 0)
 		nova.MaxDistance = 45
-		local ram = Styl.ram(nova, "Panel", 0, 0, 190, 32, Styl.PANEL, 10)
-		Styl.text(ram, "Label", 6, 4, 178, 24, 17)
+		nova.LightInfluence = 0
+		local ram = Styl.ram(nova, "Panel", 0, 0, 188, 36, Styl.PANEL, 8)
+		Styl.podlozka(ram)
+		Obrazky.ikona(ram, "Gemy", UDim2.fromOffset(22, 18), 26)
+		Styl.text(ram, "Label", 42, 7, 134, 22, 17, nil, Enum.TextXAlignment.Left)
 		nova.Parent = kotva
 		gui = nova
 	end
@@ -212,7 +221,7 @@ function Dul.start()
 						napis.Text = if davek > 0
 							then Texty.DUL.hotovo(davek, Pravidla.ZASOBA)
 							else Texty.DUL.dalsi(math.max(0, math.ceil(dalsi - workspace:GetServerTimeNow())))
-						napis.TextColor3 = if davek > 0 then Styl.ZLATA else Styl.TEXT
+						napis.TextColor3 = if davek > 0 then Styl.ZELENA else Styl.TEXT
 					end
 				end
 			end

@@ -30,7 +30,7 @@ local POJISTKA = 25
 local KROKU = 10 -- dilku v pruhu nacitani
 local CAS_KROKU = 0.07 -- nejkratsi doba mezi dvema dilky
 local ROZJEZD = 0.75
-local W, H = 520, 46 -- pruh nacitani
+local W, H = 440, 64 -- karticka s pruhem nacitani
 
 -- Klid: za jak dlouho po poslednim zaseknuti snimku nebo velke davce novych dilu je svet usazeny
 local NOVYCH = 25 -- dilu za snimek
@@ -135,26 +135,19 @@ function Uvod.ukazat()
 	local mera = Instance.new("UIScale")
 	mera.Parent = nazev
 
-	local pruh = Styl.ram(gui, "Loading", 0, 0, W, H)
+	-- Karticka: nahore veta, pod ni pruh
+	local pruh = Styl.ram(gui, "Loading", 0, 0, W, H, nil, Styl.ROH)
+	Styl.podlozka(pruh)
 	pruh.AnchorPoint = Vector2.new(0.5, 0.5)
 	pruh.Position = UDim2.fromScale(0.5, 0.925)
 	pruh.ZIndex = 4
-	pruh:SetAttribute("NaObrazku", true)
 	local meraPruhu = Instance.new("UIScale")
 	meraPruhu.Parent = pruh
-	Zivly.dil(pruh, "mena", 0.42, 4, 0)
-	local draha = Styl.ram(pruh, "Track", 7, 7, W - 14, H - 14)
-	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 0, Styl.BILA, (H - 14) // 2)
-	vypln.Size = UDim2.fromScale(0, 1)
-	local zlato = Instance.new("UIGradient")
-	zlato.Rotation = 90
-	zlato.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromHex("FFF3A0")), ColorSequenceKeypoint.new(0.5, Color3.fromHex("FFB52E")), ColorSequenceKeypoint.new(1, Color3.fromHex("EE7A1A")),
-	})
-	zlato.Parent = vypln
-	local popis = Styl.text(pruh, "Hint", 20, 6, W - 40, H - 12, 24)
-	popis.ZIndex = 3
+	local popis = Styl.text(pruh, "Hint", 16, 10, W - 32, 24, 19)
 	popis.Text = Texty.UVOD.nacita
+	local draha = Styl.ram(pruh, "Track", 16, H - 24, W - 32, 10, Styl.DRAHA, 5)
+	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 10, Styl.ZELENA, 5)
+	vypln.Size = UDim2.fromScale(0, 1)
 	task.spawn(function()
 		ContentProvider:PreloadAsync({ leva, prava, nazev })
 		Zivly.nacist()
@@ -175,7 +168,7 @@ function Uvod.ukazat()
 		if v.X < 2 and kamera then
 			v = kamera.ViewportSize
 		end
-		meraPruhu.Scale = math.clamp(math.min(v.X / 1000, v.Y / 560), 0.6, 1.8)
+		meraPruhu.Scale = math.clamp(math.min(v.X / 1000, v.Y / 560), 0.8, 1.8) -- na telefonu ma veta 15 px
 	end
 	prizpusobit()
 	table.insert(z.spojeni, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit))

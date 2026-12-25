@@ -1,9 +1,9 @@
 --!strict
--- Ukoly u leveho okraje (autor 24. 12.: rada nema byt uprostred, ale v rozbalovacim panelu vlevo). Je to dlazdice
--- se svitkem a cervenym poctem ukolu; klepnuti nebo klavesa Q vysune seznam. Prvni radek je ukol, ktery hrac
--- sleduje (vede k nemu cesta ve svete), pod nim jsou dalsi, ktere si klepnutim muze vzit misto nej.
--- Novackovi se novy ukol na chvili sam vysune. Potom (Odemceni.prvniKroky) panel mlci a sipky vedou jen
--- k ukolu, na ktery hrac v seznamu klepne; druhe klepnuti vedeni zrusi. Splneny se odskrtne a vyleti konfety.
+-- Ukoly vlevo pod menami. Karta ukazuje ukol, ktery hrac sleduje (vede k nemu cesta ve svete): obrazek, nadpis,
+-- jedna veta a u setreni pruh postupu. Klepnuti nebo klavesa Q pod ni rozbali seznam, ve kterem si hrac muze
+-- vzit jiny ukol; druhe klepnuti na stejny vedeni zrusi. Pocet ukolu je u obrazku, u noveho zcervena.
+-- Novackovi (Odemceni.prvniKroky) se novy ukol ozve a jednou za cas pripomene. Potom karta mlci a sipky vedou
+-- jen k ukolu, na ktery hrac v seznamu klepne. Splneny se odskrtne a vyleti konfety.
 -- Denni ukoly sem nepatri, maji vlastni nastenku vpravo (Controllers/Ukoly).
 -- Co je ukol, rozhoduje Controllers/Hud a client/RadyNovinek, texty jsou v Texty.RADY (nadpis, upresneni, citac).
 local Players = game:GetService("Players")
@@ -11,12 +11,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local HudLista = require(script.Parent.HudLista)
 local Klavesy = require(script.Parent.Klavesy)
 local Obrazky = require(script.Parent.Obrazky)
 local Odemceni = require(script.Parent.Odemceni)
 local Styl = require(script.Parent.Styl)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
-
 
 local HudRada = {}
 
@@ -24,25 +24,24 @@ export type Ukol = { text: string, obrazek: string }
 export type Karta = {
 	ram: Frame,
 	tlacitko: TextButton,
-	klepnout: () -> (), -- vysune nebo schova seznam
-	-- Vola se petkrat za sekundu. text = sledovany ukol (nil = zadny), dalsi = ostatni, smi = panel smi byt videt.
-	-- Vraci text sledovaneho ukolu, kdyz je panel na obrazovce (pri oslave a schovanem panelu nil).
+	klepnout: () -> (), -- rozbali nebo sbali seznam
+	-- Vola se petkrat za sekundu. text = sledovany ukol (nil = zadny), dalsi = ostatni, smi = karta smi byt videt.
+	-- Vraci text sledovaneho ukolu, kdyz je karta na obrazovce (pri oslave a schovane karte nil).
 	obnovit: (text: string?, obrazek: string, smi: boolean, dalsi: { Ukol }) -> string?,
 	sledovany: () -> string?, -- nadpis ukolu, ktery si hrac vybral ze seznamu
 	pustit: () -> (), -- vybrany ukol uz neplati, vede zase hlavni
 }
 type Citace = { [string]: number }
-type Radek = { t: TextButton, obtah: UIStroke, kostka: Frame, obrazek: Frame, nadpis: TextLabel, detail: TextLabel, zlab: Frame, pruh: Frame, titul: string }
+type Radek = { t: TextButton, obrazek: Frame, nadpis: TextLabel, detail: TextLabel, znacka: Frame, titul: string }
 
 local hex = Color3.fromHex
-local DLAZDICE = 58
-local PANEL_X, PANEL_W = 72, 316
-local HLAVA, RADEK, MEZERA, PATA = 38, 50, 6, 24
+HudRada.SIRKA = 276 -- konci na delici lince pred gemy
+local W = HudRada.SIRKA
+local HLAVA, HLAVA_PRUH = 58, 68 -- vyska karty bez pruhu a s pruhem postupu
+local RADEK, PRST = 50, 44 -- vyska radku seznamu; na telefonu vyroste, aby mel aspon 44 px
+local TEXT_X = 54
+local TEXT_W = W - TEXT_X - 10
 local RADKU = 4
-local PRECTENO = 6 -- po kolika sekundach se novy ukol sam schova
-local PRECTENO_NOVACEK = 9
-local PLNI = 3.5 -- hrac uz jde nebo neco otevrel: staci tolik
-local ODESEL = 22 -- studu od mista, kde se ukol ukazal
 local STABILNI = 0.35 -- tak dlouho musi novy ukol platit, nez vystrida stary (zlato a stav chodi zvlast)
 local OSLAVA = 1.5
 local PRIPOMENOUT = 45
@@ -51,11 +50,6 @@ local PRIPOMENOUT = 45
 local DOKOLA: { [string]: boolean } = { parcel = true, useku = true }
 local KONFETY = { Styl.ZLATA, Styl.TYRKYS, hex("FF7AA8"), hex("8BF08B"), Styl.BILA }
 local T = Texty.UKOLY_PANEL
-
-local function misto(): Vector3?
-	local postava = Players.LocalPlayer.Character
-	return if postava then postava:GetPivot().Position else nil
-end
 
 local function rozdelit(text: string): (string, string, string)
 	local casti = string.split(text, "\n")
@@ -67,26 +61,34 @@ local function cilZlata(podle: string): number?
 	return if cil then tonumber(cil) else nil
 end
 
-local function postavitRadek(panel: Frame, i: number, klik: (titul: string) -> ()): Radek
+local function plochaTlacitka(rodic: Frame, jmeno: string, vyska: number): TextButton
 	local t = Instance.new("TextButton")
-	t.Name = "Quest" .. i
-	t.Position = UDim2.fromOffset(8, HLAVA + (i - 1) * (RADEK + MEZERA))
-	t.Size = UDim2.fromOffset(PANEL_W - 16, RADEK)
-	t.BackgroundColor3 = Styl.KARTA
+	t.Name = jmeno
+	t.Size = UDim2.fromOffset(W, vyska)
+	t.BackgroundColor3 = Styl.VYBRANA
+	t.BackgroundTransparency = 1
 	t.BorderSizePixel = 0
 	t.Text = ""
+	t.AutoButtonColor = false
+	t.Parent = rodic
+	return t
+end
+
+local function postavitRadek(panel: Frame, i: number, klik: (titul: string) -> ()): Radek
+	local t = plochaTlacitka(panel, "Quest" .. i, RADEK)
 	t.Visible = false
-	t.Parent = panel
-	Styl.zaoblit(t, 11)
-	local obtah = Styl.obtah(t, Styl.OKRAJ, 2)
-	local kostka = Styl.ram(t, "Tile", 5, 5, 40, 40, Styl.VNITREK, 12)
-	local obrazek = Obrazky.misto(kostka, UDim2.fromScale(0.5, 0.5), 32)
-	local nadpis = Styl.text(t, "Title", 53, 3, PANEL_W - 78, 23, 20, Styl.TEXT, Enum.TextXAlignment.Left)
-	local detail = Styl.text(t, "Detail", 53, 23, PANEL_W - 78, 21, 20, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	local zlab = Styl.ram(t, "Track", 53, 43, PANEL_W - 82, 4, Styl.DRAHA, 2)
-	local pruh = Styl.ram(zlab, "Fill", 0, 0, 0, 4, Styl.ZLATA, 2)
-	pruh.Size = UDim2.fromScale(0, 1)
-	local r: Radek = { t = t, obtah = obtah, kostka = kostka, obrazek = obrazek, nadpis = nadpis, detail = detail, zlab = zlab, pruh = pruh, titul = "" }
+	Styl.zaoblit(t, Styl.ROH) -- vybrany radek ma plochu, posledni lezi v rohu karty
+	local linka = Styl.ram(t, "Line", 0, -1, W, 2, Styl.OKRAJ)
+	linka.BackgroundTransparency = 0.4
+	local obrazek = Obrazky.misto(t, UDim2.new(0, 26, 0.5, 0), 32)
+	local nadpis = Styl.text(t, "Title", TEXT_X, 0, TEXT_W, 22, 18, Styl.TEXT, Enum.TextXAlignment.Left)
+	nadpis.Position = UDim2.new(0, TEXT_X, 0.5, -21)
+	local detail = Styl.text(t, "Detail", TEXT_X, 0, TEXT_W, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	detail.Position = UDim2.new(0, TEXT_X, 0.5, 1)
+	-- Stejna sipka, jaka hrace vede ve svete
+	local znacka = Obrazky.ikona(t, "Sipka", UDim2.new(1, -20, 0.5, 0), 22)
+	znacka.Visible = false
+	local r: Radek = { t = t, obrazek = obrazek, nadpis = nadpis, detail = detail, znacka = znacka, titul = "" }
 	t.Activated:Connect(function()
 		if r.titul ~= "" then
 			klik(r.titul)
@@ -96,47 +98,38 @@ local function postavitRadek(panel: Frame, i: number, klik: (titul: string) -> (
 end
 
 function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
-	local ram = Instance.new("Frame")
-	ram.Name = "Rada"
-	ram.Position = UDim2.fromOffset(16, 76)
-	ram.Size = UDim2.fromOffset(DLAZDICE, DLAZDICE)
-	ram.BackgroundTransparency = 1
+	local ram = Styl.ram(rodic, "Rada", 0, 0, W, HLAVA)
 	ram.Visible = false
 	ram.ZIndex = 3
-	ram.Parent = rodic
 
-	local tl = Styl.tlacitko(ram, "Quests", 0, 0, DLAZDICE, DLAZDICE, Styl.PANEL, 18, "Ukol", 50)
-	Styl.podlozka(tl.t)
-	Styl.nastred(tl.t)
-	local tecka = Styl.ram(tl.t, "Dot", DLAZDICE - 18, -10, 28, 26, Styl.CERVENA, 13)
-	tecka.ZIndex = 6
-	local pocet = Styl.text(tecka, "Count", 2, 2, 24, 22, 18, Styl.TEXT)
-	Klavesy.stitek(tl.t, "Q", UDim2.new(0, 2, 1, -4))
-
-	local panel = Styl.ram(ram, "Drawer", PANEL_X, 0, PANEL_W, HLAVA, Styl.PANEL, 20)
-	panel.Active = true -- klepnuti do seznamu nema propadnout na ostrov
-	panel.Visible = false
+	local panel = Styl.ram(ram, "Drawer", 0, 0, W, HLAVA, Styl.PANEL, Styl.ROH)
+	panel.Active = true -- klepnuti do karty nema propadnout na ostrov
+	Styl.podlozka(panel)
 	Styl.stin(panel)
-	local obtahPanelu = Styl.obtah(panel, Styl.OKRAJ, 3)
-	local hlava = Styl.text(panel, "Header", 14, 5, PANEL_W - 28, 28, 22, Styl.TEXT, Enum.TextXAlignment.Left)
-	local pata = Styl.text(panel, "Hint", 10, 0, PANEL_W - 20, 20, 16, Styl.TLUMENA)
-	pata.Text = T.pata
+	local obtahKarty = Styl.obtah(panel, Styl.OKRAJ, 3, true)
+
+	-- Tlacitko lezi v ram, aby jeho plocha pro prst smela presahnout kartu
+	local hlava = plochaTlacitka(ram, "Quests", HLAVA)
+	local ikona = Obrazky.misto(hlava, UDim2.fromOffset(26, HLAVA / 2), 38)
+	local nadpis = Styl.text(panel, "Title", TEXT_X, 6, TEXT_W - 24, 25, 19, Styl.TEXT, Enum.TextXAlignment.Left)
+	local detail = Styl.text(panel, "Detail", TEXT_X, 30, TEXT_W, 21, 17, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local zlab = Styl.ram(panel, "Track", TEXT_X, 54, TEXT_W, 6, Styl.DRAHA, 3)
+	local pruh = Styl.ram(zlab, "Fill", 0, 0, 0, 6, Styl.ZELENA, 3)
+	local odznak = Styl.ram(hlava, "Dot", 34, 4, 20, 20, Styl.VYBRANA, 10)
+	odznak.ZIndex = 6
+	local pocet = Styl.text(odznak, "Count", 0, 0, 20, 20, 17)
+	Klavesy.stitek(hlava, "Q", UDim2.fromOffset(W - 19, 18))
 
 	local sledovany: string? = nil
 	local ukazana, celyText, citac, obrazekTed = "", "", "", "" -- sledovany ukol, "" = zadny
 	local vedlejsi: { Ukol } = {}
 	local naZacatku: Citace = {}
 	local kandidat, kandidatOd = "", 0
-	local otevreno = false -- hrac si seznam vysunul
-	local nahled = false -- novy ukol se vysunul sam
-	local videnaS = 0 -- kolik sekund uz je nahled na ocich
-	local kde: Vector3? = nil -- odkud hrac vysel
-	local bylaSchovana = false -- od ukazani hrac neco otevrel nebo bezela scena
+	local otevreno = false -- hrac si seznam rozbalil
 	local slaviDo = 0
 	local hotovy: Ukol? = nil -- prave splneny ukol
 	local pripomenuto, kyv = 0, 0
 	local neprecteno = false
-	local minule = os.clock()
 	local videne: { [string]: boolean } = {}
 	local znamy: { [string]: { citac: string, od: number } } = {} -- ostatni ukoly a stav citace, kdyz prisly
 	local nakresleno = ""
@@ -162,26 +155,38 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 		local cil = cilZlata(citac)
 		if cil then
 			local zlato = Players.LocalPlayer:GetAttribute("Zlato")
-			local podil = if typeof(zlato) == "number" then math.clamp(zlato / cil, 0, 1) else 0
-			radky[1].pruh.Size = UDim2.fromScale(podil, 1)
+			local podil = if typeof(zlato) == "number" then math.clamp(zlato / math.max(cil, 1), 0, 1) else 0
+			pruh.Size = UDim2.fromScale(podil, 1)
 		end
 	end
 
-	-- Prekresli dlazdici a seznam, kdyz se neco zmenilo
+	-- Vyska radku a kolik se jich vejde nad dolni listu
+	local function misto(): (number, number)
+		local mera = rodic:FindFirstChildOfClass("UIScale")
+		local vyska = math.max(RADEK, math.ceil(PRST / math.max(if mera then mera.Scale else 1, 0.25)))
+		local dole = rodic.Size.Y.Offset - HudLista.VYSKA - HudLista.ODSPODU - 8
+		return vyska, math.clamp((dole - ram.Position.Y.Offset - HLAVA) // vyska, 1, RADKU)
+	end
+
+	-- Prekresli kartu a seznam, kdyz se neco zmenilo
 	local function kreslit()
 		local slavi = hotovy
+		local rozbaleno = otevreno and slavi == nil
+		local radek, vejdeSe = misto()
 		local seznam: { Ukol } = {}
-		if slavi then
-			table.insert(seznam, slavi)
-		elseif otevreno or nahled then
-			table.insert(seznam, { text = celyText, obrazek = obrazekTed })
-			for _, u in if otevreno then vedlejsi else {} do
-				if #seznam < RADKU then
+		if rozbaleno then
+			if ukazana ~= "" then
+				table.insert(seznam, { text = celyText, obrazek = obrazekTed })
+			end
+			for _, u in vedlejsi do
+				if #seznam < vejdeSe then
 					table.insert(seznam, u)
 				end
 			end
 		end
-		local popis = `{slavi ~= nil}|{otevreno}|{nahled}|{#vedlejsi}|{ukazana}|{sledovany}`
+		local ted: Ukol = slavi or { text = celyText, obrazek = obrazekTed }
+		local ukolu = (if ukazana ~= "" then 1 else 0) + #vedlejsi
+		local popis = `{slavi ~= nil}|{rozbaleno}|{ukolu}|{neprecteno}|{sledovany}|{radek}|{ted.text}{ted.obrazek}`
 		for _, u in seznam do
 			popis ..= "|" .. u.text .. u.obrazek
 		end
@@ -189,66 +194,62 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 			return
 		end
 		nakresleno = popis
-		local ukolu = (if ukazana ~= "" then 1 else 0) + #vedlejsi
-		tecka.Visible = ukolu > 0
+
+		local titul, veta, podle = rozdelit(ted.text)
+		local maPruh = slavi == nil and not rozbaleno and cilZlata(podle) ~= nil
+		nadpis.RichText = slavi ~= nil
+		nadpis.Text = if slavi then `<s>{titul}</s>` elseif rozbaleno then T.nadpis else titul
+		nadpis.TextColor3 = if slavi then Styl.ZELENA else Styl.TEXT
+		detail.Text = if slavi then Texty.RADY.HOTOVO elseif rozbaleno then T.pata else veta
+		Obrazky.nastav(ikona, if slavi then "Fajfka" elseif rozbaleno then "Ukol" else ted.obrazek)
+		odznak.Visible = slavi == nil and not rozbaleno and ukolu > 1
+		odznak.BackgroundColor3 = if neprecteno then Styl.CERVENA else Styl.VYBRANA
 		pocet.Text = tostring(ukolu)
-		local bylVidet = panel.Visible
-		panel.Visible = #seznam > 0
-		if #seznam == 0 then
-			ram.Size = UDim2.fromOffset(DLAZDICE, DLAZDICE)
-			return
-		end
-		hlava.Text = if slavi then T.splneno elseif otevreno then T.nadpis else T.novy
-		local radi = otevreno and slavi == nil
-		pata.Visible = radi
-		local vyska = HLAVA + #seznam * (RADEK + MEZERA) + (if radi then PATA else 2)
-		pata.Position = UDim2.fromOffset(10, vyska - PATA)
-		panel.Size = UDim2.fromOffset(PANEL_W, vyska)
-		ram.Size = UDim2.fromOffset(PANEL_X + PANEL_W, math.max(DLAZDICE, vyska))
+		zlab.Visible = maPruh
+
+		local vyskaHlavy = if maPruh then HLAVA_PRUH else HLAVA
+		local vyska = vyskaHlavy + #seznam * radek
+		hlava.Size = UDim2.fromOffset(W, vyskaHlavy)
+		panel.Size = UDim2.fromOffset(W, vyska)
+		ram.Size = UDim2.fromOffset(W, vyska)
 		for i, r in radky do
 			local u = seznam[i]
 			r.t.Visible = u ~= nil
 			if u then
-				local titul, detail, podle = rozdelit(u.text)
-				r.titul = titul
-				r.nadpis.RichText = slavi ~= nil
-				r.nadpis.Text = if slavi then `<s>{titul}</s>` else titul
-				r.nadpis.TextColor3 = if slavi then Styl.ZELENA else Styl.TEXT
-				r.detail.Text = if slavi then Texty.RADY.HOTOVO else detail
-				r.t.BackgroundColor3 = if i == 1 then Styl.KARTA else Styl.VNITREK
-				r.obtah.Color = if slavi then Styl.ZELENA elseif titul == sledovany then Styl.VYBER else Styl.OKRAJ
-				r.kostka.BackgroundColor3 = if slavi then Styl.pastel(Styl.ZELENA) else Styl.VNITREK
-				r.zlab.Visible = i == 1 and slavi == nil and cilZlata(podle) ~= nil
-				Obrazky.nastav(r.obrazek, if slavi then "Fajfka" else u.obrazek)
+				local jmeno, popisUkolu = rozdelit(u.text)
+				local vybrany = jmeno == sledovany
+				r.titul = jmeno
+				r.nadpis.Text = jmeno
+				r.detail.Text = popisUkolu
+				r.t.Position = UDim2.fromOffset(0, vyskaHlavy + (i - 1) * radek)
+				r.t.Size = UDim2.fromOffset(W, radek)
+				r.t.BackgroundTransparency = if vybrany then 0 else 1
+				r.znacka.Visible = vybrany
+				local sirka = if vybrany then TEXT_W - 24 else TEXT_W
+				r.nadpis.Size = UDim2.fromOffset(sirka, 22)
+				r.detail.Size = UDim2.fromOffset(sirka, 20)
+				Obrazky.nastav(r.obrazek, u.obrazek)
 			end
 		end
 		naplnitPruh()
-		if not bylVidet then
-			Styl.poskocit(panel, 0.8)
-		end
 	end
 
-	local function zablesknout(b: Color3)
-		obtahPanelu.Color = b
-		TweenService:Create(obtahPanelu, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Color = Styl.OKRAJ }):Play()
-	end
-
-	local function odpocet()
-		videnaS, kde, bylaSchovana = 0, misto(), false
-		pripomenuto = os.clock()
+	-- Karta se ozve: obrazek poskoci a okraj na chvili zesvetli
+	local function ozvatSe(barva: Color3, skok: number)
+		obtahKarty.Color = barva
+		TweenService:Create(obtahKarty, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Color = Styl.OKRAJ }):Play()
+		Styl.poskocit(ikona, skok)
 	end
 
 	local function ukazat(text: string, obrazek: string)
 		local titul, _, podle = rozdelit(text)
 		ukazana, celyText, citac, obrazekTed = titul, text, podle, obrazek
 		naZacatku = citace()
-		nahled = Odemceni.prvniKroky() and not otevreno and not videne[titul]
-		videne[titul] = true
-		odpocet()
-		if nahled then
-			zablesknout(Styl.ZLATA)
-			Styl.poskocit(tl.t, 1.2)
+		pripomenuto = os.clock()
+		if Odemceni.prvniKroky() and not otevreno and not videne[titul] then
+			ozvatSe(Styl.BILA, 1.4)
 		end
+		videne[titul] = true
 	end
 
 	local function vzrostl(podle: string, od: number): boolean
@@ -272,11 +273,9 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 		end
 		videne[(rozdelit(u.text))] = nil -- az prijde priste, zase se predstavi
 		kreslit()
-		zablesknout(Styl.ZELENA)
-		Styl.poskocit(tl.t, 1.3)
-		Styl.poskocit(radky[1].kostka, 1.6, 0.06)
+		ozvatSe(Styl.ZELENA, 1.6)
 		Zvuky.hrat("plod", 1.5)
-		local stred = Vector2.new(DLAZDICE / 2, DLAZDICE / 2)
+		local stred = Vector2.new(26, HLAVA / 2)
 		for i, k in konfety do
 			local uhel = i / #konfety * 2 * math.pi
 			local kam = stred + Vector2.new(math.cos(uhel) * (46 + i % 3 * 14), math.sin(uhel) * 40)
@@ -292,7 +291,7 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 		end)
 	end
 
-	-- Ostatni ukoly: novy rozsviti tecku, splneny se oslavi. Vraci splneny ukol.
+	-- Ostatni ukoly: novy zacerveni pocet, splneny se oslavi. Vraci splneny ukol.
 	local minulyDalsi: { [string]: Ukol } = {}
 	local function srovnatVedlejsi(dalsi: { Ukol }, hlavni: string): Ukol?
 		local ted: { [string]: Ukol } = {}
@@ -321,19 +320,15 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 
 	return {
 		ram = ram,
-		tlacitko = tl.t,
+		tlacitko = hlava,
 		klepnout = function()
 			if not ram.Visible or os.clock() < slaviDo then
 				return
 			end
 			Zvuky.hrat("klik")
-			Styl.poskocit(tl.t, 0.88)
-			otevreno = not (otevreno or nahled)
-			nahled = false
-			if otevreno then
-				neprecteno = false
-			end
-			odpocet()
+			otevreno = not otevreno
+			neprecteno = false
+			pripomenuto = os.clock()
 			kreslit()
 		end,
 		sledovany = function(): string?
@@ -344,12 +339,9 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 		end,
 		obnovit = function(text: string?, obrazek: string, smi: boolean, dalsi: { Ukol }): string?
 			local ted = os.clock()
-			local dt = math.min(ted - minule, 0.5)
-			minule = ted
 			if not smi then
 				-- Splneni i dalsi ukol pockaji, az se bude na co divat
 				ram.Visible = false
-				bylaSchovana = true
 				return nil
 			end
 			if ted < slaviDo then
@@ -402,23 +394,13 @@ function HudRada.postavit(rodic: Frame, citace: () -> Citace): Karta
 			if ukazana == "" then
 				return nil
 			end
-			local novacek = Odemceni.prvniKroky()
-			if nahled then
-				videnaS += dt
-				local tady, odkud = misto(), kde
-				local jde = bylaSchovana or (tady ~= nil and odkud ~= nil and (tady - odkud).Magnitude > ODESEL)
-				if videnaS > (if novacek then PRECTENO_NOVACEK else PRECTENO) or (jde and videnaS > PLNI) then
-					nahled = false
-					pripomenuto = ted
-				end
-			elseif novacek and not otevreno and ted - pripomenuto > PRIPOMENOUT then
-				odpocet()
-				nahled = true -- novemu hraci se ukol pripomene cely
-				Styl.poskocit(tl.t, 1.15)
+			if not otevreno and Odemceni.prvniKroky() and ted - pripomenuto > PRIPOMENOUT then
+				pripomenuto = ted
+				ozvatSe(Styl.BILA, 1.4)
 			end
 			if neprecteno and not otevreno and ted - kyv > 4 then
 				kyv = ted
-				Styl.poskocit(tecka, 1.5)
+				Styl.poskocit(odznak, 1.4)
 			end
 			kreslit()
 			naplnitPruh()

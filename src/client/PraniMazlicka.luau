@@ -1,6 +1,6 @@
 --!strict
 -- Co si preje muj mazlicek a co mu chybi do dalsi urovne (24. 12.). Prani prideluje server a posila ho
--- v atributu hrace Prani (shared/Prani); bublinu ve svete kresli Controllers/Prani, stejne obrazky a pocty
+-- v atributu hrace Prani (shared/Prani); karticku ve svete kresli Controllers/Prani, stejne obrazky a pocty
 -- pouzivaji okno My Pets a panel vybehu.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,14 +25,13 @@ end
 -- Kolik hodu zbyva do dalsi urovne, nebo kolik jidla chybi na pristi hod, a barva vety (cisla: Druhy.davka).
 function PraniMazlicka.doUrovne(level: number, xp: number, jidlo: number): (string, Color3)
 	if level >= Config.TVOROVE.MAX_LEVEL then
-		return Texty.PETS_MAX, Styl.ZLATA
+		return Texty.PETS_MAX, Styl.TLUMENA
 	end
 	local davka = Druhy.davka(level, xp)
 	if jidlo < davka then
 		return Texty.petsChybiJidlo(Styl.kratce(davka - jidlo)), Styl.TLUMENA
 	end
-	local hodu = Druhy.zbyvaHodu(level, xp)
-	return Texty.petsDavek(hodu, level + 1), if hodu == 1 then Styl.ZLATA else Styl.BILA
+	return Texty.petsDavek(Druhy.zbyvaHodu(level, xp), level + 1), Styl.TEXT
 end
 
 return PraniMazlicka

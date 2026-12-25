@@ -28,6 +28,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Obrazky = require(script.Parent.Parent.Obrazky)
+local Styl = require(script.Parent.Parent.Styl)
 local Pohybnik = require(script.Parent.Parent.PohybMazlicka)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
 local UtokShow = require(script.Parent.Parent.UtokShow)
@@ -37,12 +38,9 @@ local Zapas = {}
 
 local DOSAH = 220 -- dal od kamery se podoby nehybou
 local BILA = Color3.fromRGB(255, 255, 255)
-local SEDA = Color3.fromRGB(176, 182, 194)
-local ZLATA = Color3.fromRGB(255, 214, 92)
-local TMAVA = Color3.fromRGB(21, 36, 61)
-local ZELENA = Color3.fromRGB(70, 206, 120)
-local ORANZOVA = Color3.fromRGB(240, 180, 50)
-local CERVENA = Color3.fromRGB(230, 80, 80)
+local SEDA = Styl.TLUMENA
+local ZLATA = Color3.fromRGB(255, 214, 92) -- hvezdicky
+local TMAVA = Styl.DRAHA
 local KONFETY = {
 	Color3.fromRGB(255, 96, 110),
 	Color3.fromRGB(255, 214, 92),
@@ -50,7 +48,7 @@ local KONFETY = {
 	Color3.fromRGB(140, 230, 120),
 	Color3.fromRGB(214, 140, 255),
 }
-local FONT = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
+local FONT = Styl.PISMO
 local POMER_STITKU = 0.28 -- vyska pruhu zivotu se jmenem vuci jeho sirce
 local SPECH = 2.4 -- hrac uz vybral dalsi utok: zbytek tahu se dohraje rychleji
 local SPECH_NASTUPU = 7 -- klepnuti pri nastupu
@@ -478,7 +476,7 @@ local function poskozeni(misto: Vector3, text: string, barva: Color3, sirka: num
 	TweenService:Create(napis, mizet, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 end
 -- Pruh zivotu se jmenem nad hlavou. Vraci kotvu, vypln pruhu a napis s cisly.
-local function stitekZivotu(misto: Vector3, jmeno: string, boss: boolean, sirka: number): (Part, Frame, TextLabel)
+local function stitekZivotu(misto: Vector3, jmeno: string, sirka: number): (Part, Frame, TextLabel)
 	local dil = kotva(misto)
 	local stitek = Instance.new("BillboardGui")
 	stitek.Name = "Health"
@@ -493,7 +491,7 @@ local function stitekZivotu(misto: Vector3, jmeno: string, boss: boolean, sirka:
 	napis.FontFace = FONT
 	napis.TextScaled = true
 	napis.Text = jmeno
-	napis.TextColor3 = if boss then ZLATA else BILA
+	napis.TextColor3 = BILA
 	napis.TextStrokeColor3 = TMAVA
 	napis.TextStrokeTransparency = 0
 	napis.Parent = stitek
@@ -505,20 +503,16 @@ local function stitekZivotu(misto: Vector3, jmeno: string, boss: boolean, sirka:
 	pozadi.BorderSizePixel = 0
 	pozadi.Parent = stitek
 	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0.4, 0)
+	roh.CornerRadius = UDim.new(0.3, 0)
 	roh.Parent = pozadi
-	local okraj = Instance.new("UIStroke")
-	okraj.Color = TMAVA
-	okraj.Thickness = 2
-	okraj.Parent = pozadi
 	local pruh = Instance.new("Frame")
 	pruh.Name = "Fill"
 	pruh.Size = UDim2.fromScale(1, 1)
-	pruh.BackgroundColor3 = ZELENA
+	pruh.BackgroundColor3 = Styl.ZELENA
 	pruh.BorderSizePixel = 0
 	pruh.Parent = pozadi
 	local roh2 = Instance.new("UICorner")
-	roh2.CornerRadius = UDim.new(0.4, 0)
+	roh2.CornerRadius = UDim.new(0.3, 0)
 	roh2.Parent = pruh
 	local zivoty = Instance.new("TextLabel")
 	zivoty.Name = "Value"
@@ -570,8 +564,8 @@ local function ukazatStavy(s: Souboj, b: Bojovnik, stav: StavBojovnika?)
 	local function znacka(klic: string)
 		local f = Instance.new("Frame")
 		f.Name = klic
-		f.BackgroundColor3 = TMAVA
-		f.BackgroundTransparency = 0.25
+		f.BackgroundColor3 = Styl.PANEL
+		f.BackgroundTransparency = 0.06
 		f.Size = UDim2.fromScale(1, 1)
 		f.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		local roh = Instance.new("UICorner")
@@ -632,7 +626,7 @@ local function ukazatZivoty(s: Souboj, b: Bojovnik, kolik: number, hned: boolean
 	else
 		TweenService:Create(b.pruh, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = cil }):Play()
 	end
-	b.pruh.BackgroundColor3 = if pomer > 0.5 then ZELENA elseif pomer > 0.2 then ORANZOVA else CERVENA
+	b.pruh.BackgroundColor3 = if pomer > 0.5 then Styl.ZELENA elseif pomer > 0.2 then Styl.AKCENT.Build else Styl.CERVENA
 	b.zivoty.Text = `{math.max(0, kolik)} / {b.max}`
 	b.kotva:SetAttribute("Zivoty", kolik)
 	b.zbyva = kolik
@@ -661,7 +655,7 @@ local function novyBojovnik(h: UtokShow.Hodiny, model: Model, jmeno: string, max
 	-- Pruh zivotu je velky podle bojovnika: nad mladetem maly, nad bossem siroky
 	local sirka = math.clamp(1.3 + vyska * 0.85, 2.4, 5.2)
 	local nadHlavou = vyska + 0.4 + sirka * POMER_STITKU / 2
-	local dil, pruh, zivoty = stitekZivotu((zaklad * CFrame.new(0, nadHlavou, 0)).Position, jmeno, boss, sirka)
+	local dil, pruh, zivoty = stitekZivotu((zaklad * CFrame.new(0, nadHlavou, 0)).Position, jmeno, sirka)
 	return {
 		h = h,
 		model = model,
@@ -776,7 +770,7 @@ local function zasah(s: Souboj, utocnik: Bojovnik, cil: Bojovnik, kolik: number,
 	local nad = (cil.zaklad * CFrame.new(0, cil.vyska * 0.75, 0)).Position
 	poskozeni(nad, if nasobek > 1 or posledni then `-{kolik}!` else `-{kolik}`, barva, sirka)
 	if prvni and nasobek ~= 1 then
-		poskozeni(nad + Vector3.new(0, 1.1, 0), if nasobek > 1 then Texty.BOJ_SUPER else Texty.BOJ_SLABE, if nasobek > 1 then ZLATA else SEDA, 4.6, 0.16)
+		poskozeni(nad + Vector3.new(0, 1.1, 0), if nasobek > 1 then Texty.BOJ_SUPER else Texty.BOJ_SLABE, if nasobek > 1 then UtokEfekt.LECENI else SEDA, 4.6, 0.16)
 	end
 	ukazatZivoty(s, cil, zbyva, false)
 end
@@ -1057,7 +1051,7 @@ local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysl
 	end
 	if v.omracil then
 		if not UtokShow.cekat(h, 0.2) then return false end
-		poskozeni((cil.zaklad * CFrame.new(0, cil.vyska + 0.6, 0)).Position, Texty.UTOK_OMRACEN, ZLATA, 4.4)
+		poskozeni((cil.zaklad * CFrame.new(0, cil.vyska + 0.6, 0)).Position, Texty.UTOK_OMRACEN, BILA, 4.4)
 		zatocit(cil, 3)
 	end
 	local sirka = math.max(kdo.vyska, kdo.nos * 2)
@@ -1065,7 +1059,7 @@ local function zahratUtok(s: Souboj, kdo: Bojovnik, cil: Bojovnik, v: Utoky.Vysl
 		if #v.zasahy > 0 and not UtokShow.cekat(h, 0.45) then return false end
 		tvarit(kdo, "radost", 0.7)
 		UtokEfekt.leceni(stredTela(kdo), sirka * 0.55)
-		poskozeni((kdo.zaklad * CFrame.new(0, kdo.vyska, 0)).Position, `+{v.vyleceno}`, ZELENA, 3.8)
+		poskozeni((kdo.zaklad * CFrame.new(0, kdo.vyska, 0)).Position, `+{v.vyleceno}`, UtokEfekt.LECENI, 3.8)
 		ukazatZivoty(s, kdo, v.moje, false)
 		if nahlas then
 			Zvuky.hrat("krmeni")

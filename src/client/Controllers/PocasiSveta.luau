@@ -9,7 +9,6 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Lov = require(ReplicatedStorage.Shared.Lov)
@@ -17,8 +16,10 @@ local Pravidla = require(ReplicatedStorage.Shared.Pocasi)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Gemy = require(script.Parent.Parent.Gemy)
+local Obrazky = require(script.Parent.Parent.Obrazky)
 local Pruhy = require(script.Parent.Parent.Pruhy)
 local Styl = require(script.Parent.Parent.Styl)
+local Efekty = require(script.Parent.Efekty)
 local Nalada = require(script.Parent.Nalada)
 
 local PocasiSveta = {}
@@ -27,8 +28,8 @@ local rgb = Color3.fromRGB
 local nahoda = Random.new()
 local BILA = Color3.new(1, 1, 1)
 
--- Barva nadpisu na stitku
-local BARVY: { [string]: Color3 } = { golden = rgb(255, 210, 80), rainbow = rgb(150, 232, 130), stars = rgb(190, 170, 255) }
+-- Obrazek vlevo rika, co udalost prinasi: mince, uroda, padajici hvezdy
+local OBRAZKY: { [string]: string } = { golden = "Zlato", rainbow = "Farma", stars = "Hvezda" }
 
 local function dil(jmeno: string, velikost: Vector3): Part
 	local p = Instance.new("Part")
@@ -197,17 +198,10 @@ local function spustit(druh: string): () -> ()
 			bod.Position = z.misto + Vector3.new(0, 2, 0)
 			local e = castice(bod, 0, ColorSequence.new(rgb(255, 236, 130), BILA), 1, 0.7, 14)
 			e.SpreadAngle = Vector2.new(180, 180)
-			local tabule = Instance.new("BillboardGui")
-			tabule.Size = UDim2.fromOffset(220, 34)
-			tabule.AlwaysOnTop = true
-			local t = Styl.text(tabule, "Reward", 0, 0, 220, 34, 24, Styl.ZLATA)
-			t.TextStrokeColor3, t.TextStrokeTransparency = Styl.INK, 0
-			t.Text = Texty.POCASI.hvezda(z.zlato, Gemy.kolik(z.gemy), z.kolik, Pravidla.HVEZD)
-			tabule.Parent = bod
 			bod.Parent = workspace
 			e:Emit(18)
-			TweenService:Create(tabule, TweenInfo.new(1.3), { StudsOffset = Vector3.new(0, 4, 0) }):Play()
 			Debris:AddItem(bod, 1.5)
+			Efekty.cislo(bod.Position, Texty.POCASI.hvezda(z.zlato, Gemy.kolik(z.gemy), z.kolik, Pravidla.HVEZD), 1.8, "Hvezda")
 		end))
 	end
 
@@ -278,21 +272,32 @@ function PocasiSveta.start()
 	plocha.ResetOnSpawn = false
 	plocha.DisplayOrder = -1 -- pod okny HUDu
 	plocha.Parent = hrac:WaitForChild("PlayerGui")
-	-- Prvnich 7 s velky pruh s vysvetlenim (hlaska), potom maly stitek s odpoctem, kdyz je nahore misto
-	local ram = Styl.ram(plocha, "Pill", 0, 0, 230, 32, Styl.PANEL, 12)
-	Styl.obtah(ram, Styl.OKRAJ, 2)
+	plocha.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	-- Prvnich 7 s hlaska s vysvetlenim (360 x 60 jako ostatni hlasky), potom nizky stitek s odpoctem (240 x 40)
+	local ram = Styl.ram(plocha, "Toast", 0, 0, 360, 60, nil, Styl.ROH)
+	Styl.podlozka(ram)
+	Styl.stin(ram)
 	local pruh = Pruhy.novy(plocha, ram, 10)
-	local nadpis = Styl.text(ram, "Title", 10, 4, 210, 24, 19)
-	local popis = Styl.text(ram, "Info", 10, 36, 340, 24, 18)
+	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(31, 30), 38)
+	local nadpis = Styl.text(ram, "Title", 60, 8, 220, 24, 20, nil, Enum.TextXAlignment.Left)
+	local popis = Styl.text(ram, "Info", 60, 32, 288, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local cas = Styl.text(ram, "Clock", 288, 8, 60, 24, 18, nil, Enum.TextXAlignment.Right)
 
 	local function kreslit(druh: string, zbyva: number, velky: boolean)
 		local text = Texty.POCASI[druh]
-		ram.Size = if velky then UDim2.fromOffset(360, 66) else UDim2.fromOffset(230, 32)
-		nadpis.Size = UDim2.fromOffset(if velky then 340 else 210, if velky then 32 else 24)
-		nadpis.TextColor3 = BARVY[druh]
-		nadpis.Text = `{text.jmeno}  {Lov.clock(zbyva)}`
+		local w = if velky then 360 else 240
+		ram.Size = UDim2.fromOffset(w, if velky then 60 else 40)
+		obrazek.Position = if velky then UDim2.fromOffset(31, 30) else UDim2.fromOffset(24, 20)
+		obrazek.Size = if velky then UDim2.fromOffset(38, 38) else UDim2.fromOffset(28, 28)
+		Obrazky.nastav(obrazek, OBRAZKY[druh])
+		nadpis.Position = UDim2.fromOffset(if velky then 60 else 46, 8)
+		nadpis.Size = UDim2.fromOffset(if velky then 220 else 130, 24)
+		nadpis.Text = text.jmeno
 		popis.Text = text.popis
 		popis.Visible = velky
+		cas.Position = UDim2.fromOffset(w - 60, 8)
+		cas.Size = UDim2.fromOffset(48, 24)
+		cas.Text = Lov.clock(zbyva)
 	end
 
 	local minule = ""

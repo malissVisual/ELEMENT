@@ -16,7 +16,7 @@ type Jeviste = { ram: GuiObject, pohled: ViewportFrame, kamera: Camera }
 
 local hex = Color3.fromHex
 local kvadr = Scenka.kvadr
-local ROHY = 12 -- polomer rohu jeviste v okne
+local ROHY = 10 -- polomer rohu jeviste v okne
 
 local function kameraNa(j: Jeviste, y: number, pulVysky: number)
 	local stred = Vector3.new(0, y, 0)
@@ -25,6 +25,13 @@ end
 
 local function krajina(j: Jeviste, zivly: { string }): Hybat
 	local b = Biom.postavit(j.pohled, zivly)
+	-- Jeviste je sirsi nez v Collection Book: zem se protahne az za jeho okraje
+	for _, dil in b.model:GetChildren() do
+		if dil:IsA("BasePart") and (dil.Name == "Ground" or dil.Name == "Edge") then
+			dil.Size += Vector3.new(4, 0, 0)
+			dil.CFrame += Vector3.new(2 * math.sign(dil.Position.X), 0, 0)
+		end
+	end
 	Zivly.jeviste(j.ram, zivly[1], ROHY)
 	return b.hybat
 end
@@ -180,7 +187,7 @@ local SCENY: { [string]: (j: Jeviste) -> Hybat } = {
 	vecer = function(j)
 		kameraNa(j, 2, 3.3)
 		Zivly.jeviste(j.ram, "Vzduch", ROHY, 0.5)
-		kvadr(j.pohled, "Ground", 0, -0.5, 2.5, 16, 1, 14, hex("4E8A5C"))
+		kvadr(j.pohled, "Ground", 0, -0.5, 2.5, 24, 1, 14, hex("4E8A5C"))
 		kvadr(j.pohled, "Hill", 3.6, 0.6, 7, 5, 1.6, 2, hex("3B6E58"))
 		kvadr(j.pohled, "Post", 2, 1.1, 0.6, 0.3, 2.2, 0.3, hex("7A4326"))
 		local svetlo = kvadr(j.pohled, "Lantern", 2, 2.5, 0.6, 0.8, 0.8, 0.8, hex("FFD85A"))
@@ -217,7 +224,7 @@ local SCENY: { [string]: (j: Jeviste) -> Hybat } = {
 			for i, f in mince do
 				local let = (c - 1.2 - i * 0.12) / 1.3
 				f.Visible = let > 0 and let < 1
-				f.Position = UDim2.fromScale(0.34 + (i - 2.5) * 0.13 * let, 0.55 - 0.42 * math.sin(math.clamp(let, 0, 1) * math.pi))
+				f.Position = UDim2.fromScale(0.39 + (i - 2.5) * 0.13 * let, 0.55 - 0.42 * math.sin(math.clamp(let, 0, 1) * math.pi))
 			end
 			hledac(natoceny(-1.8, 0, 0, -0.7), Pohyb.nalada(if c > 1 then "radost" else "zvedavy", t))
 		end

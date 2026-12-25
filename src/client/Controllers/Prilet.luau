@@ -28,6 +28,7 @@ local Sceny = require(script.Parent.Parent.Sceny)
 local Smerovka = require(script.Parent.Parent.Smerovka)
 local Styl = require(script.Parent.Parent.Styl)
 local Uvod = require(script.Parent.Parent.Uvod)
+local Efekty = require(script.Parent.Efekty)
 local Zvuky = require(script.Parent.Zvuky)
 
 local Prilet = {}
@@ -160,7 +161,7 @@ local function prilet(povrch: CFrame): boolean
 				Sceny.napsat(f, { maly = Texty.PRILET_VITEJ, velky = Config.OSTROVY[1].jmeno })
 			elseif napsano == 1 and cas >= NAPIS_CIL then
 				napsano = 2
-				Sceny.napsat(f, { velky = Texty.PRILET_CIL, barva = Sceny.ZLATA })
+				Sceny.napsat(f, { velky = Texty.PRILET_CIL })
 			end
 			local u = Sceny.jizda(cas, LET, ROZJEZD, DOJEZD)
 			return CFrame.lookAt(draha(u), Sceny.krivka(cile, u)), POLE_OD + (POLE_DO - POLE_OD) * Sceny.jemne(cas / LET)
@@ -241,21 +242,14 @@ local function ukazatCil(povrch: CFrame)
 	local sipka = Smerovka.dolu(slozka)
 	local tabule = Instance.new("BillboardGui")
 	tabule.Name = "GoalLabel"
-	tabule.Size = UDim2.fromScale(13, 1.9)
-	tabule.StudsOffsetWorldSpace = Vector3.new(0, 6.2, 0) -- nad spicku sipky i pri pohledu shora
+	tabule.Size = UDim2.fromOffset(320, 44)
+	tabule.SizeOffset = Vector2.new(0, 0.5)
+	tabule.StudsOffsetWorldSpace = Vector3.new(0, 5.6, 0) -- nad sipku i pri pohledu shora
+	tabule.AlwaysOnTop = true
 	tabule.LightInfluence = 0
 	tabule.MaxDistance = DOHLED
 	tabule.Adornee = sipka:FindFirstChildWhichIsA("BasePart")
-	local napis = Instance.new("TextLabel")
-	napis.BackgroundTransparency = 1
-	napis.Size = UDim2.fromScale(1, 1)
-	napis.FontFace = Sceny.FONT
-	napis.TextScaled = true
-	napis.Text = Texty.CIL_VEZ
-	napis.TextColor3 = Sceny.BILA
-	napis.TextStrokeColor3 = Sceny.TMAVA
-	napis.TextStrokeTransparency = 0
-	napis.Parent = tabule
+	Efekty.karticka(tabule, Texty.CIL_VEZ, "Hnizdo")
 	tabule.Parent = sipka
 	-- Svetlo v pruchodu
 	local sloup = Sceny.kotva(slozka, "GoalBeam", Vector3.zero)

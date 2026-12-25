@@ -8,7 +8,7 @@ local Styl = require(script.Parent.Styl)
 
 local Klavesy = {}
 
-local VYSKA = 22
+local VYSKA = 18
 local stitky: { [Frame]: boolean } = {}
 local vstupy: InputContext? = nil
 
@@ -16,15 +16,15 @@ local function naKlavesnici(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 end
 
--- Klavesa nakreslena na tlacitku. kde = stred stitku.
+-- Maly tmavy stitek s klavesou. kde = stred stitku, patri dovnitr tlacitka.
 function Klavesy.stitek(rodic: GuiObject, napis: string, kde: UDim2): Frame
-	local sirka = if #napis == 1 then VYSKA else 14 + #napis * 9
-	local f = Styl.ram(rodic, "Key", 0, 0, sirka, VYSKA, Styl.BILA, 7)
+	local sirka = if #napis == 1 then VYSKA else 10 + #napis * 8
+	local f = Styl.ram(rodic, "Key", 0, 0, sirka, VYSKA, Styl.DRAHA, 5)
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Position = kde
 	f.ZIndex = 7
 	Styl.obtah(f, Styl.OKRAJ, 2)
-	local t = Styl.text(f, "Text", 0, 0, sirka, VYSKA - 1, 16, Styl.INK)
+	local t = Styl.text(f, "Text", 0, 0, sirka, VYSKA, 15, Styl.TLUMENA)
 	t.Text = napis
 	t.ZIndex = 8
 	f.Visible = naKlavesnici()

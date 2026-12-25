@@ -22,7 +22,6 @@ local EvoluceKostky = require(script.Parent.EvoluceKostky)
 local Kvalita = require(script.Parent.Kvalita)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local Scenka = require(script.Parent.Scenka)
-local Styl = require(script.Parent.Styl)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
 local KrmeniScena = {}
@@ -272,7 +271,6 @@ function KrmeniScena.postavit(rodic: GuiObject, pomer: number, sluzby: Sluzby): 
 	local zaber = KAMERA -- odkud se kamera diva na tuhle podobu
 	kamera.CFrame = zaber
 	pohled.BackgroundColor3 = rgb(12, 16, 28)
-	Styl.zaoblit(pohled, 14) -- ztmavene pozadi nesmi pretect pres rohy ramecku
 	local svetlo, stiny = pohled.LightColor, pohled.Ambient
 
 	local kulisy: Model? = nil

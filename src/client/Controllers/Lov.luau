@@ -1,18 +1,17 @@
 --!strict
 -- Pozvanka na Egg Hunt pro hrace mimo pristav (zadani autora 24. 12.: parkour celoserverove a jednou za cas).
 -- Mezi lovy je nahore jen maly stitek s dalsi trati a odpoctem. Jak se u brany zacnou schazet hraci,
--- prijede vetsi pruh s vejcem a tlacitkem Join, ktere jede stejnou cestou jako tlacitko Harbor (zprava Cestovat).
--- Pruh jde zavrit, pak do dalsiho lovu zustane jen stitek. V pristavu je misto nej ukazatel lobby (BlackwakeGui).
+-- prijede karta s vejcem a tlacitkem Join, ktere jede stejnou cestou jako tlacitko Harbor (zprava Cestovat).
+-- Karta jde zavrit, pak do dalsiho lovu zustane jen stitek. V pristavu je misto ni ukazatel lobby (BlackwakeGui).
 -- Kdy se pozvanka a zprava o vitezi vejdou nahoru k ostatnim pruhum, rozhoduje client/Pruhy.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Course = require(ReplicatedStorage.Shared.Blackwake)
-local Druhy = require(ReplicatedStorage.Shared.Druhy)
-local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Rozvrh = require(ReplicatedStorage.Shared.Lov)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Gui = require(script.Parent.Parent.BlackwakeGui)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Styl = require(script.Parent.Parent.Styl)
 local Odemceni = require(script.Parent.Parent.Odemceni)
@@ -23,44 +22,32 @@ local Stavba = require(script.Parent.Parent.Stavba)
 local Text = Texty.BLACKWAKE
 local Lov = {}
 local hrac = Players.LocalPlayer
-local rgb = Color3.fromRGB
-local TMAVA, KREM, ZLATA, ZELENA = Styl.PANEL, Styl.BILA, Styl.ZLATA, Styl.ZELENA
-local PISMO = Styl.PISMO
 
--- Volne misto v horni liste HUDu: mezi pocitadlem gemu (konci na 460) a tlacitkem Harbor (zacina 166 od kraje)
-local HUD_VLEVO, HUD_VPRAVO = 470, 176
+local STITEK = 212 -- sirka maleho stitku, vejde se do nej nejdelsi trat i "left"
+local PRST = 62 -- pri nejmensim meritku pruhu 0,72 (client/Pruhy) je to na dotyk 44 px
 
-local function zaoblit(o: GuiObject, r: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, r)
-	c.Parent = o
+local function karta(rodic: Instance, jmeno: string, w: number, h: number): Frame
+	local f = Styl.ram(rodic, jmeno, 0, 0, w, h, Styl.PANEL, Styl.ROH)
+	Styl.podlozka(f)
+	Styl.stin(f)
+	return f
 end
 
-local function okraj(o: GuiObject, barva: Color3): UIStroke
-	local s = Instance.new("UIStroke")
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Color, s.Thickness = barva, 2
-	s.Parent = o
-	return s
-end
-
-local function napis(rodic: Instance, jmeno: string, pozice: UDim2, velikost: UDim2, nejvic: number, barva: Color3): TextLabel
-	local t = Instance.new("TextLabel")
-	t.Name, t.Position, t.Size = jmeno, pozice, velikost
-	t.BackgroundTransparency = 1
-	t.FontFace, t.TextScaled, t.TextColor3, t.Text = PISMO, true, barva, ""
-	local mez = Instance.new("UITextSizeConstraint")
-	mez.MaxTextSize = nejvic
-	mez.Parent = t
-	t.Parent = rodic
-	Styl.citelny(t, nejvic)
-	return t
-end
-
-local function tlacitko(rodic: Instance, jmeno: string, obsah: string, barva: Color3, x: number, y: number, w: number, h: number): TextButton
-	local b = Styl.tlacitko(rodic, jmeno, x, y, w, h, barva, 24)
-	b.napis.Text = obsah
-	return b.t
+local function klik(t: TextButton, akce: () -> ())
+	local w, h = t.Size.X.Offset, t.Size.Y.Offset
+	local pw, ph = math.max(w, PRST), math.max(h, PRST)
+	local plocha = Instance.new("TextButton")
+	plocha.Name = "Hit"
+	plocha.BackgroundTransparency = 1
+	plocha.Text = ""
+	plocha.AutoButtonColor = false
+	plocha.Selectable = false
+	plocha.ZIndex = 20
+	plocha.Position = UDim2.fromOffset((w - pw) / 2, (h - ph) / 2)
+	plocha.Size = UDim2.fromOffset(pw, ph)
+	plocha.Parent = t
+	plocha.Activated:Connect(akce)
+	t.Activated:Connect(akce) -- ovladac vybira samotne tlacitko
 end
 
 function Lov.start()
@@ -72,50 +59,30 @@ function Lov.start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = plocha
 
-	local stitek = Instance.new("Frame")
-	stitek.Name = "Next"
+	local stitek = karta(gui, "Next", STITEK, 34)
 	stitek.AnchorPoint = Vector2.new(0.5, 0)
-	stitek.BackgroundColor3 = TMAVA
-	stitek.BackgroundTransparency = 0.06
 	stitek.Visible = false
-	stitek.Parent = gui
-	zaoblit(stitek, 13)
-	local stitekOkraj = okraj(stitek, Styl.OKRAJ)
-	local stitekText = napis(stitek, "Label", UDim2.new(0, 10, 0, 4), UDim2.new(1, -20, 1, -8), 21, KREM)
+	Styl.rada(stitek, 8)
+	local stitekTrat = Styl.volnyText(stitek, "Label", 34, 16, Styl.TLUMENA, 1)
+	local stitekCas = Styl.volnyText(stitek, "Clock", 34, 16, nil, 2)
 	local stitekMera = Instance.new("UIScale")
 	stitekMera.Parent = stitek
-	Styl.stin(stitek)
 
-	-- 420 x 66 jednotek. Pri nejmensim meritku 0,72 maji obe tlacitka na dotyk aspon 44 px.
-	local pruh = Instance.new("Frame")
-	pruh.Name = "Invite"
-	pruh.Size = UDim2.fromOffset(420, 66)
-	pruh.BackgroundColor3 = TMAVA
-	pruh.Parent = gui
-	zaoblit(pruh, 14)
-	local pruhOkraj = okraj(pruh, Styl.OKRAJ)
-	Styl.stin(pruh)
+	-- 420 x 60: vejce 10-58, texty 68-258, Join 270-358, krizek 370-410
+	local pruh = karta(gui, "Invite", 420, 60)
 	local pozvanka = Pruhy.novy(gui, pruh, 80)
-	local vejce = Obrazky.misto(pruh, UDim2.fromOffset(34, 33), 58)
-	local nadpis = napis(pruh, "Title", UDim2.fromOffset(68, 4), UDim2.fromOffset(182, 24), 22, KREM)
-	local popis = napis(pruh, "Egg", UDim2.fromOffset(68, 27), UDim2.fromOffset(182, 19), 17, KREM)
-	local cas = napis(pruh, "Clock", UDim2.fromOffset(68, 45), UDim2.fromOffset(182, 18), 17, ZLATA)
-	for _, t in { nadpis, popis, cas } do
-		t.TextXAlignment = Enum.TextXAlignment.Left
-	end
-	local jit = tlacitko(pruh, "Join", Text.join, ZELENA, 254, 3, 98, 58)
-	local zavrit = tlacitko(pruh, "Close", Text.close, Styl.KRIZEK, 357, 3, 58, 58)
+	local vejce = Obrazky.misto(pruh, UDim2.fromOffset(34, 30), 48)
+	local nadpis = Styl.text(pruh, "Title", 68, 8, 190, 24, 20, nil, Enum.TextXAlignment.Left)
+	local cas = Styl.text(pruh, "Clock", 68, 32, 190, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local jit = Styl.tlacitko(pruh, "Join", 270, 10, 88, 40, Styl.ZELENA, 19)
+	jit.napis.Text = Text.join
+	local zavrit = Styl.tlacitko(pruh, "Close", 370, 10, 40, 40, Styl.KRIZEK, 19, "Krizek", 16)
 
 	-- Kratka zprava pro cely server: kdo dobehl prvni
-	local zprava = Instance.new("Frame")
-	zprava.Name = "First"
-	zprava.Size = UDim2.fromOffset(420, 40)
-	zprava.BackgroundColor3 = TMAVA
-	zprava.Parent = gui
-	zaoblit(zprava, 12)
-	okraj(zprava, ZLATA)
-	Styl.stin(zprava)
-	local zpravaText = napis(zprava, "Label", UDim2.fromOffset(10, 4), UDim2.fromOffset(400, 32), 20, KREM)
+	local zprava = karta(gui, "First", 340, 60)
+	local cil = Obrazky.misto(zprava, UDim2.fromOffset(34, 30), 48)
+	local kdoPrvni = Styl.text(zprava, "Label", 68, 8, 260, 24, 20, nil, Enum.TextXAlignment.Left)
+	local kdePrvni = Styl.text(zprava, "Course", 68, 32, 260, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	local vitez = Pruhy.novy(gui, zprava, 0)
 
 	local zavreny = -1 -- poradi lovu, jehoz pruh uz hrac zavrel
@@ -132,23 +99,25 @@ function Lov.start()
 		return Stavba.poklada() or (kamera ~= nil and kamera.CameraType == Enum.CameraType.Scriptable)
 	end
 
-	jit.Activated:Connect(function()
+	klik(jit.t, function()
 		if zaneprazdneny() then
 			varovaniDo = os.clock() + 2.5
 			return
 		end
 		Sit.zprava("Cestovat"):FireServer("pristav")
 	end)
-	zavrit.Activated:Connect(function()
+	klik(zavrit.t, function()
 		zavreny = Rozvrh.state(workspace:GetServerTimeNow()).nextIndex
 	end)
 	Sit.zprava("Blackwake").OnClientEvent:Connect(function(akce: string, hodnota: any)
 		if akce ~= "first" then return end
 		-- Vitez vidi svuj cas v ukazateli trati, druhy pruh s tymz by jen prekazel
 		if hodnota.name == hrac.DisplayName then return end
-		local trat = Text.courses[hodnota.id]
+		local trat, vypis = Course.find(hodnota.id), Text.courses[hodnota.id]
 		Pruhy.ohlasit(vitez, 6, function()
-			zpravaText.Text = Text.first(hodnota.name, if trat then trat.title else "", Rozvrh.time(hodnota.time))
+			if trat then Obrazky.portret(cil, trat.egg, true) end
+			kdoPrvni.Text = Text.first(hodnota.name)
+			kdePrvni.Text = `{if vypis then vypis.title else ""}  {Rozvrh.time(hodnota.time)}`
 		end, 25)
 	end)
 
@@ -157,10 +126,8 @@ function Lov.start()
 		local trat = Course.find(stav.next)
 		local rozmer = gui.AbsoluteSize
 		if not trat or rozmer.X < 1 then return end
-		local druh, vzacnost = Druhy.najit(trat.egg), Krizeni.popis(trat.egg)
 		local jmeno = Text.courses[trat.id].title
-		local barva = vzacnost.barva
-		local meritko = math.clamp(math.min(rozmer.X / 790, rozmer.Y / 500), 0.25, 1) -- stejne jako Hud
+		local meritko = Gui.meritkoHudu(gui)
 
 		local builder = plocha:FindFirstChild("IslandBuilder")
 		local stavi = builder ~= nil and builder:IsA("ScreenGui") and builder.Enabled
@@ -170,29 +137,28 @@ function Lov.start()
 		local bezi = stav.phase ~= "closed"
 		local cisloCasu = Rozvrh.clock(stav.left)
 
-		-- Stitek v mezere horni listy. Na uzke obrazovce (telefon na vysku) by se nevesel, tam zustava jen pruh.
-		local mezera = rozmer.X / meritko - HUD_VLEVO - HUD_VPRAVO
-		local sirka = math.min(mezera, 290)
-		stitekMera.Scale = meritko
-		stitek.Size = UDim2.fromOffset(sirka, 42)
-		-- Kdyz se vejde, stoji na stredu obrazovky nad radou; jinak uprostred mezery mezi pocitadly a tlacitky
-		local stred = rozmer.X / meritko / 2
-		if stred - sirka / 2 < HUD_VLEVO or stred + sirka / 2 > rozmer.X / meritko - HUD_VPRAVO then
-			stred = HUD_VLEVO + mezera / 2
+		-- Stitek v mezere horni listy. Na uzke obrazovce (telefon na vysku) by se nevesel, tam zustava jen karta.
+		local vlevo, vpravo = Gui.horniMezera(gui)
+		local pul = STITEK * meritko / 2
+		-- Kdyz se vejde, stoji na stredu obrazovky; jinak uprostred mezery mezi menami a tlacitky
+		local stred = rozmer.X / 2
+		if stred - pul < vlevo or stred + pul > vpravo then
+			stred = (vlevo + vpravo) / 2
 		end
-		stitek.Position = UDim2.fromOffset(stred * meritko, 14 * meritko)
-		stitekOkraj.Color = if stav.phase == "open" then barva else Styl.OKRAJ -- barvu ma, jen kdyz jde bezet
-		stitekText.Text = if stav.phase == "open" then `{jmeno}  {Text.open}  {cisloCasu}` else `{jmeno}  {cisloCasu}`
+		stitekMera.Scale = meritko
+		stitek.Position = UDim2.fromOffset(stred, 18 * meritko) -- uprostred vysky men (12 az 58)
+		stitekTrat.Text = jmeno
+		stitekCas.Text = if stav.phase == "open" then `{cisloCasu} {Text.under.open}` else cisloCasu
+		stitekCas.TextColor3 = if stav.phase == "open" then Styl.ZELENA else Styl.TEXT -- zelena, jen kdyz jde bezet
 
-		pruhOkraj.Color = barva
 		Obrazky.portret(vejce, trat.egg, true)
 		nadpis.Text = jmeno
-		popis.Text = Text.egg(vzacnost.jmeno, if druh then druh.jmeno else "")
-		popis.TextColor3 = barva:Lerp(KREM, 0.25)
-		cas.Text = if os.clock() < varovaniDo then Text.busy elseif stav.phase == "open" then `{Text.open}  {cisloCasu} {Text.left}` else `{Text.opens} {cisloCasu}`
+		local nejde = os.clock() < varovaniDo
+		cas.Text = if nejde then Text.busy elseif stav.phase == "open" then Text.closesIn(cisloCasu) else Text.opensIn(cisloCasu)
+		cas.TextColor3 = if nejde then Styl.CHYBI else Styl.TLUMENA
 
 		pozvanka.chci = ukazat and bezi and zavreny ~= stav.nextIndex
-		stitek.Visible = ukazat and not Okna.jeOtevrene() and not pozvanka.chci and not pozvanka.videt and sirka >= 150
+		stitek.Visible = ukazat and not Okna.jeOtevrene() and not pozvanka.chci and not Pruhy.nejaky() and vpravo - vlevo >= 2 * pul
 	end
 	while true do
 		obnovit()

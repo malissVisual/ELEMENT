@@ -1,11 +1,11 @@
 --!strict
--- Pocitadla Gold, Food a Gems v horni rade (24. 12.: "mena zije"). Pri prirustku vyleti obrazky od hrace
--- k desticce, ikona u kazdeho poskoci, cislo se dopocita a pod destickou se ukaze "+N". Utrata desticku
--- kratce zacervena. Kdyz je HUD schovany (film, souboj, okno pres cely telefon), zmena pocka a prehraje se,
+-- Pocitadla Gold, Food a Gems vlevo nahore (24. 12.: "mena zije"). Pri prirustku vyleti obrazky od hrace
+-- k pocitadlu, ikona u kazdeho poskoci, cislo se dopocita a pod nim se ukaze "+N". Utrata bunku kratce
+-- zacervena. Kdyz je HUD schovany (film, souboj, okno pres cely telefon), zmena pocka a prehraje se,
 -- az je zase na co koukat. Sklizen a sber z ikon kresli Controllers/Sber sam, tady se pak jen dopocita cislo.
--- Kazda desticka je tmava kapsle se zlatym lemem, pri zmene se na chvili zabarvi.
--- Desticka se jmenuje stejne jako driv ("Zlato", "Jidlo", "Gemy"), je vysoka 46 a stred ikony ma na 25, 23:
--- podle toho k ni miri Sber.
+-- Meny jsou jedna lista s delicimi linkami. Prirustek se na chvili napise pod cislo, zadna bublina navic.
+-- Bunka se jmenuje podle meny ("Zlato", "Jidlo", "Gemy"), je vysoka 46 a stred ikony ma na 25, 23:
+-- podle toho k ni miri Sber a rovna se Jeskyne.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -18,12 +18,12 @@ local HudMena = {}
 
 export type Popis = {
 	jmeno: string, obrazek: string,
-	x: number, sirka: number, barva: Color3,
+	x: number, sirka: number, barva: Color3, -- misto v liste
 	zkratit: number, -- od teto castky se cislo pise zkracene (12.3k), jinak by se neveslo
 }
 export type Pocitadlo = {
 	pod: (popis: string) -> (), -- drobny radek pod cislem (vydelek za minutu)
-	nastavit: (hodnota: number, leti: boolean?) -> (), -- leti = obrazky k desticce uz posila nekdo jiny
+	nastavit: (hodnota: number, leti: boolean?) -> (), -- leti = obrazky k pocitadlu uz posila nekdo jiny
 	tik: () -> (), -- prehraje, co cekalo na schovany HUD
 }
 type Let = { f: Frame, od: number, trva: number, p0: Vector2, p1: Vector2, p2: Vector2, velikost: number, dolet: () -> () }
@@ -31,6 +31,7 @@ type Let = { f: Frame, od: number, trva: number, p0: Vector2, p1: Vector2, p2: V
 local hrac = Players.LocalPlayer
 local nahoda = Random.new()
 local VYSKA = 46
+local ZMENA = 1.3 -- sekund je pod cislem videt "+N"
 local LET = 0.55 -- jak dlouho leti jeden obrazek
 local ROZESTUP = 0.07
 local NEJVYS = 6 -- obrazku na jeden prirustek
@@ -156,32 +157,39 @@ local function letiSber(obrazek: string): boolean
 end
 
 ---------------------------------------------------------------------------------------------------
--- Desticka
+-- Lista a jeji bunky
 ---------------------------------------------------------------------------------------------------
 
--- jeVidet = kouka hrac prave na horni radu?
-function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Pocitadlo
-	local karta = Styl.ram(rodic, p.jmeno, p.x, 12, p.sirka, VYSKA, nil, VYSKA // 2)
-	Styl.podlozka(karta)
-	local DOMA = UDim2.fromOffset(25, 22)
-	local ikona = Obrazky.ikona(karta, p.obrazek, DOMA, 42)
-	local podCislem = Styl.text(karta, "Label", 48, 24, p.sirka - 54, 20, 18, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	local cislo = Styl.text(karta, "Cislo", 48, 10, p.sirka - 54, 26, 23, Styl.TEXT, Enum.TextXAlignment.Left)
-	cislo.Text = "0"
-	Styl.obrys(cislo, 2)
-	Styl.nastred(cislo)
+function HudMena.lista(rodic: Frame, x: number, y: number): Frame
+	local lista = Styl.ram(rodic, "Meny", x, y, 0, VYSKA, Styl.PANEL, Styl.ROH)
+	Styl.podlozka(lista)
+	Styl.stin(lista)
+	return lista
+end
 
-	-- "+N" nebo "-N" pod destickou. Jeden napis pro vsechny zmeny.
-	local zmena = Styl.ram(rodic, p.jmeno .. "Plus", p.x + 46, 0, 0, 26, Styl.PANEL, 13)
-	zmena.AutomaticSize = Enum.AutomaticSize.X
-	zmena.ZIndex = 6
-	zmena.Visible = false
-	local zmenaObtah = Styl.obtah(zmena, p.barva, 2)
-	local odsazeni = Instance.new("UIPadding")
-	odsazeni.PaddingLeft, odsazeni.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
-	odsazeni.Parent = zmena
-	local zmenaText = Styl.volnyText(zmena, "Text", 26, 20, p.barva)
-	local zmenaPoradi = 0
+-- jeVidet = kouka hrac prave na listu?
+function HudMena.pocitadlo(lista: Frame, p: Popis, jeVidet: () -> boolean): Pocitadlo
+	local karta = Styl.ram(lista, p.jmeno, p.x, 0, p.sirka, VYSKA)
+	-- Zabarveni pri zmene, jinak neni videt
+	local zablesk = Styl.ram(karta, "Flash", 4, 4, p.sirka - 8, VYSKA - 8, p.barva, 8)
+	zablesk.BackgroundTransparency = 1
+	if p.x > 0 then
+		local linka = Styl.ram(karta, "Line", -1, 0, 2, VYSKA, Styl.OKRAJ)
+		linka.BackgroundTransparency = 0.4
+	end
+	local DOMA = UDim2.fromOffset(25, 23)
+	local ikona = Obrazky.ikona(karta, p.obrazek, DOMA, 34)
+	local podCislem = Styl.text(karta, "Label", 48, 24, p.sirka - 54, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local cislo = Styl.text(karta, "Cislo", 48, 10, p.sirka - 54, 26, 22, Styl.TEXT, Enum.TextXAlignment.Left)
+	cislo.Text = "0"
+
+	-- Druhy radek: vydelek za minutu, po zmene chvili "+N". Bez nej stoji cislo uprostred vysky.
+	local vydelek = ""
+	local zmenaPoradi, zmenaVidet = 0, false
+	local function druhyRadek(popis: string, barva: Color3)
+		podCislem.Text, podCislem.TextColor3 = popis, barva
+		cislo.Position = UDim2.fromOffset(48, if popis == "" then 10 else 2)
+	end
 
 	local cil: number? = nil -- posledni hodnota ze serveru
 	local prehrano = 0 -- hodnota, ke ktere uz cislo jde
@@ -220,20 +228,19 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 	end
 
 	local function blik(barva: Color3)
-		karta.BackgroundColor3 = barva
-		TweenService:Create(karta, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundColor3 = Styl.INK }):Play()
+		zablesk.BackgroundColor3, zablesk.BackgroundTransparency = barva, 0.65
+		TweenService:Create(zablesk, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
 	end
 
 	local function napisZmeny(popis: string, barva: Color3)
 		zmenaPoradi += 1
 		local poradi = zmenaPoradi
-		zmenaText.Text, zmenaText.TextColor3, zmenaObtah.Color = popis, barva, barva
-		zmena.Position = UDim2.fromOffset(p.x + 46, 12 + VYSKA - 10)
-		zmena.Visible = true
-		TweenService:Create(zmena, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(p.x + 46, 12 + VYSKA + 3) }):Play()
-		task.delay(1.3, function()
+		zmenaVidet = true
+		druhyRadek(popis, barva)
+		task.delay(ZMENA, function()
 			if poradi == zmenaPoradi then
-				zmena.Visible = false
+				zmenaVidet = false
+				druhyRadek(vydelek, Styl.TLUMENA)
 			end
 		end)
 	end
@@ -261,7 +268,7 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 		end
 		if leti then
 			task.delay(LET, function()
-				dopocitat(Styl.ZLATA)
+				dopocitat(p.barva)
 				blik(p.barva)
 				poskok()
 				pristalo()
@@ -270,10 +277,10 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 		end
 		local kolik = math.clamp(math.ceil(math.log10(rozdil + 1) * 2), 1, NEJVYS)
 		local meritko = karta.AbsoluteSize.Y / VYSKA
-		vyslat(p.obrazek, kolik, karta.AbsolutePosition + Vector2.new(25, 22) * meritko, meritko, function(poradi: number)
+		vyslat(p.obrazek, kolik, karta.AbsolutePosition + Vector2.new(25, 23) * meritko, meritko, function(poradi: number)
 			poskok()
 			if poradi == 1 then
-				dopocitat(Styl.ZLATA)
+				dopocitat(p.barva)
 				blik(p.barva)
 				napisZmeny("+" .. Styl.kratce(rozdil), p.barva)
 			end
@@ -285,9 +292,11 @@ function HudMena.pocitadlo(rodic: Frame, p: Popis, jeVidet: () -> boolean): Poci
 
 	return {
 		pod = function(popis: string)
-			if podCislem.Text ~= popis then
-				podCislem.Text = popis
-				cislo.Position = UDim2.fromOffset(cislo.Position.X.Offset, if popis == "" then 23 else 15)
+			if popis ~= vydelek then
+				vydelek = popis
+				if not zmenaVidet then
+					druhyRadek(vydelek, Styl.TLUMENA)
+				end
 			end
 		end,
 		nastavit = function(hodnota: number, leti: boolean?)

@@ -1,9 +1,8 @@
 --!strict
--- Konec souboje (24. 12.): panel misto karet utoku. Vyhra = mince a gemy vyleti z areny a dopocitaji se do
--- dlazdic, mazlicek se raduje a vpravo je postup kampane s dalsim souperem (po kralovi koruny z odvet).
--- V rohu jeviste jsou znaky tymu: kdo stoji a kdo padl (krizek).
--- Prohra = kolik souperu a zivotu jeste zbylo a jedna rada s obrazkem (client/RadaSouboje). Cely panel se kresli
--- z jednoho casu, proto ho klepnuti kamkoli rovnou dokonci. O odmenach rozhodl server, tady se jen ukazuji.
+-- Konec souboje: panel misto karet utoku. Slaviciho nebo sediciho mazlicka je videt v arene a oba tymy nahore
+-- v pruhu souboje, panel proto rika jen to ostatni. Vlevo jak to dopadlo a postup, uprostred odmeny (po prohre
+-- jedna rada s obrazkem, client/RadaSouboje), vpravo kdo prijde priste a Continue.
+-- Cely panel se kresli z jednoho casu, proto ho klepnuti kamkoli rovnou dokonci. O odmenach rozhodl server.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -15,7 +14,6 @@ local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Gemy = require(script.Parent.Gemy)
 local CestaPribehu = require(script.Parent.Controllers.CestaPribehu)
 local Obrazky = require(script.Parent.Obrazky)
-local Pohyb = require(script.Parent.PohybMazlicka)
 local RadaSouboje = require(script.Parent.RadaSouboje)
 local Scenka = require(script.Parent.Scenka)
 local Styl = require(script.Parent.Styl)
@@ -24,13 +22,12 @@ local Zvuky = require(script.Parent.Controllers.Zvuky)
 
 local VysledekSouboje = {}
 
-VysledekSouboje.VYSKA = 126
+VysledekSouboje.SIRKA, VysledekSouboje.VYSKA = 864, 136
 
 export type Konec = {
 	vyhra: boolean,
 	patro: number,
 	ja: Utoky.Bojovnik,
-	souper: Utoky.Bojovnik,
 	mujTym: { Utoky.Bojovnik },
 	jehoTym: { Utoky.Bojovnik },
 	muj: number, -- kdo z tymu bojoval posledni
@@ -57,12 +54,14 @@ export type Panel = {
 	dal: Styl.Tlacitko,
 }
 
-local hex = Color3.fromHex
-local SIRKA, VYSKA = 760, VysledekSouboje.VYSKA
+local SIRKA, VYSKA = VysledekSouboje.SIRKA, VysledekSouboje.VYSKA
+local OKRAJ, OBSAH = 16, VYSKA - 32 -- okraj panelu a vyska obsahu
+local STRED_X, STRED_W = 312, 328 -- odmeny nebo rada
 local MINCI, GEMU = 12, 6 -- nejvic letajicich kousku
 local LET = 0.5 -- jak dlouho mince leti
 
-type Dlazdice = { f: Frame, mera: UIScale, popis: TextLabel, od: number, x: number, celkem: number, pocitat: boolean, letek: { Frame }, videl: number }
+type Odmena = { celkem: number, popis: string?, letek: { Frame }, kresli: (f: Frame) -> () } -- popis nil = cislo se dopocita
+type Dlazdice = { mera: UIScale, popis: TextLabel, od: number, kam: Vector2, celkem: number, pocitat: boolean, letek: { Frame }, videl: number }
 
 local function mera(prvek: GuiObject): UIScale
 	local m = Instance.new("UIScale")
@@ -111,109 +110,64 @@ end
 -- rodic = spodni cast pruhu souboje, y = horni hrana panelu v ni
 function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 	local T = Texty.VYSLEDEK
-	local panel = Styl.ram(rodic, "Result", 0, y, SIRKA, VYSKA, Styl.PANEL, 18)
+	local vlevo = Enum.TextXAlignment.Left
+	local panel = Styl.ram(rodic, "Result", 0, y, SIRKA, VYSKA, Styl.PANEL, Styl.ROH)
 	panel.Visible = false
 	Styl.stin(panel, 2.4)
-	local obtah = Styl.obtah(panel, Styl.ZLATA, 4)
 
-	-- Vlevo mazlicek a jeho nalada
-	local jeviste = Styl.ram(panel, "Pet", 8, 8, 108, 106, Color3.new(1, 1, 1), 14)
-	jeviste.ClipsDescendants = true
-	local pohled, kamera = Scenka.pohled(jeviste, 24)
-	local levelRam = Styl.ram(jeviste, "Level", 4, 84, 42, 19, Styl.DRAHA, 7)
-	levelRam.ZIndex = 3
-	local levelText = Styl.text(levelRam, "Text", 2, 0, 38, 19, 15, Styl.ZLATA)
-	levelText.ZIndex = 4
-	local herec: Scenka.Herec? = nil
-	-- Znaky tymu u praveho kraje jeviste: kdo zustal stat a kdo padl
-	local znaky: { { f: Frame, portret: Frame, krizek: TextLabel } } = {}
-	for i = 1, Boj.TYM do
-		local f = Styl.ram(jeviste, "Team" .. i, 77, 4 + (i - 1) * 33, 28, 28, Styl.KARTA, 8)
-		f.ZIndex = 3
-		Styl.obtah(f, Styl.OKRAJ, 2)
-		local portret = Obrazky.misto(f, UDim2.fromOffset(14, 14), 26)
-		local krizek = Styl.text(f, "Down", 0, 0, 28, 28, 23, Styl.CERVENA)
-		krizek.ZIndex = 6
-		krizek.Text = "X"
-		Styl.obrys(krizek, 2)
-		znaky[i] = { f = f, portret = portret, krizek = krizek }
-	end
+	-- Vlevo: jak to dopadlo a postup (po prohre kolik zivotu jeste zbylo souperum)
+	local titul = Styl.text(panel, "Title", OKRAJ, 12, 280, 32, 26, nil, vlevo)
+	local info = Styl.text(panel, "Info", OKRAJ, 44, 280, 20, 16, Styl.TLUMENA, vlevo)
+	local postupText = Styl.text(panel, "Progress", OKRAJ, 86, 280, 20, 16, nil, vlevo)
+	local draha = Styl.ram(panel, "Bar", OKRAJ, 110, 280, 10, Styl.DRAHA, 5)
+	local pruh = Styl.ram(draha, "Fill", 0, 0, 0, 0, Styl.ZELENA, 5)
 
-	local titul = Styl.text(panel, "Title", 124, 3, 306, 32, 27, Styl.ZLATA, Enum.TextXAlignment.Left)
-	local info = Styl.text(panel, "Info", 124, 34, 306, 20, 15, Styl.TEXT, Enum.TextXAlignment.Left)
-
-	-- Vyhra: odmeny a dalsi souper
-	local odmeny = Styl.ram(panel, "Rewards", 124, 55, 306, 62)
-	local dalsi = Styl.ram(panel, "Next", 438, 8, 176, 108, Styl.VNITREK, 14)
-	Styl.nastred(dalsi)
-	Styl.obtah(dalsi, Styl.OKRAJ, 2.5)
-	local dalsiMera = mera(dalsi)
-	local postupText = Styl.text(dalsi, "Chapter", 8, 3, 160, 19, 15, Styl.ZLATA)
-	local postup = Styl.ram(dalsi, "Progress", 0, 23, 176, 17)
-	Styl.rada(postup, 4)
-	local dalsiPortret = Obrazky.misto(dalsi, UDim2.fromOffset(36, 74), 60)
-	local dalsiNapis = Styl.text(dalsi, "Label", 70, 42, 98, 17, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
-	dalsiNapis.Text = T.dalsi
-	local dalsiJmeno = Styl.text(dalsi, "Name", 70, 58, 100, 28, 16, nil, Enum.TextXAlignment.Left)
-	local dalsiRada = Styl.ram(dalsi, "Stats", 70, 86, 100, 19)
-	Styl.rada(dalsiRada, 4, Enum.HorizontalAlignment.Left)
-	local dalsiLevel = Styl.volnyText(dalsiRada, "Level", 19, 15, nil, 1)
-	local dalsiZivel1 = Styl.znak(dalsiRada, "Ohen", 18, 2)
-	local dalsiZivel2 = Styl.znak(dalsiRada, "Ohen", 18, 3)
-
-	-- Prohra: zbyle zivoty soupere a rada
-	local zbytek = Styl.ram(panel, "Rival", 124, 55, 236, 62)
-	local zbytekPortret = Obrazky.misto(zbytek, UDim2.fromOffset(26, 30), 54)
-	local zbytekJmeno = Styl.text(zbytek, "Name", 58, 0, 176, 19, 15, hex("FFB3A8"), Enum.TextXAlignment.Left)
-	local pozadi = Styl.ram(zbytek, "Bar", 58, 19, 176, 22, Styl.DRAHA, 8)
-	local pruh = Styl.ram(pozadi, "Fill", 0, 0, 0, 0, Styl.CERVENA, 8)
-	pruh.Size = UDim2.fromScale(1, 1)
-	local pruhText = Styl.text(pozadi, "Value", 4, 0, 168, 22, 15)
-	pruhText.ZIndex = 3
-	pruhText.TextStrokeColor3 = Styl.INK
-	pruhText.TextStrokeTransparency = 0.3
-	local zbytekText = Styl.text(zbytek, "Left", 58, 42, 176, 19, 15, Styl.TLUMENA, Enum.TextXAlignment.Left)
-
-	local tip = Styl.ram(panel, "Tip", 368, 8, 246, 108, Styl.VNITREK, 14)
+	-- Uprostred: odmeny, nebo rada
+	local odmeny = Styl.ram(panel, "Rewards", STRED_X, OKRAJ, STRED_W, OBSAH)
+	local tip = Styl.ram(panel, "Tip", STRED_X, OKRAJ, STRED_W, OBSAH, Styl.KARTA, Styl.ROH)
 	Styl.nastred(tip)
-	Styl.obtah(tip, Styl.ZLATA, 2.5)
 	local tipMera = mera(tip)
-	local tipNadpis = Styl.text(tip, "Label", 10, 3, 226, 19, 15, Styl.ZLATA, Enum.TextXAlignment.Left)
+	local tipDlazdice = Styl.ram(tip, "Icon", 16, 16, 72, 72, Styl.VNITREK, 8)
+	local tipObrazek = Obrazky.misto(tipDlazdice, UDim2.fromOffset(36, 36), 64)
+	local tipNadpis = Styl.text(tip, "Label", 100, 10, 116, 20, 16, Styl.TLUMENA, vlevo)
 	tipNadpis.Text = T.zkus
-	local tipObrazek = Obrazky.misto(tip, UDim2.fromOffset(40, 56), 62)
-	local tipZnacky = Styl.ram(tip, "Badges", 4, 82, 72, 24)
-	tipZnacky.ZIndex = 3
-	Styl.rada(tipZnacky, 3)
-	local tipText = Styl.text(tip, "Text", 80, 22, 160, 82, 16, nil, Enum.TextXAlignment.Left)
+	local tipZnacky = Styl.ram(tip, "Badges", 220, 10, 96, 20)
+	Styl.rada(tipZnacky, 4, Enum.HorizontalAlignment.Right)
+	local tipText = Styl.text(tip, "Text", 100, 32, 216, 62, 17, nil, vlevo)
 	tipText.TextWrapped = true
+	tipText.TextYAlignment = Enum.TextYAlignment.Top
 
-	local dal = Styl.tlacitko(panel, "Continue", 622, 23, 130, 74, Styl.ZELENA, 24)
+	-- Vpravo: kdo prijde priste a jedine tlacitko
+	local dalsi = Styl.ram(panel, "Next", 656, OKRAJ, 192, 40)
+	local dalsiDlazdice = Styl.ram(dalsi, "Icon", 0, 0, 40, 40, Styl.KARTA, 8)
+	local dalsiPortret = Obrazky.misto(dalsiDlazdice, UDim2.fromOffset(20, 20), 40)
+	local dalsiJmeno = Styl.text(dalsi, "Name", 48, 0, 144, 21, 17, nil, vlevo)
+	local dalsiPopis = Styl.text(dalsi, "Label", 48, 20, 144, 20, 16, Styl.TLUMENA, vlevo)
+	local dal = Styl.tlacitko(panel, "Continue", 656, 64, 192, 56, Styl.ZELENA, 26)
 	dal.napis.Text = Texty.POKRACOVAT
 
-	-- Letajici mince (kolecka) a gemy (kosoctverce): vzniknou jednou a pouzivaji se porad dokola
-	local function letky(pocet: number, velikost: number, barva: Color3, okraj: Color3, kulate: boolean): { Frame }
+	-- Letajici mince a gemy: vzniknou jednou a pouzivaji se porad dokola
+	local function letky(pocet: number, klic: string): { Frame }
 		local seznam: { Frame } = {}
 		for i = 1, pocet do
-			local f = Styl.ram(panel, "Fly" .. i, 0, 0, velikost, velikost, barva, if kulate then velikost / 2 else 4)
-			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			local f = Obrazky.misto(panel, UDim2.fromOffset(0, 0), 24)
+			f.Name = "Fly" .. i
 			f.ZIndex = 9
 			f.Visible = false
-			Styl.obtah(f, okraj, 2.5)
+			Obrazky.nastav(f, klic)
 			seznam[i] = f
 		end
 		return seznam
 	end
-	local mince = letky(MINCI, 20, Styl.ZLATA, hex("B9791A"), true)
-	local kameny = letky(GEMU, 16, Styl.TYRKYS, hex("2B6FB8"), false)
+	local mince, kameny = letky(MINCI, "Zlato"), letky(GEMU, "Gemy")
 
 	local od = 0 -- os.clock(), kdy se panel ukazal
-	local zbylo, celkem = 0, 1 -- zivoty celeho tymu soupere po prohre
 	local hotovo = true -- vsechno uz doletelo
 	local delka = 0
 	local konec: Konec? = nil
 	local dlazdice: { Dlazdice } = {}
-	local novyDilek: GuiObject? = nil -- prave ziskany kus postupu
-	local novyDilekMera: UIScale? = nil
+	-- Pruh vlevo se z jednoho podilu presune na druhy
+	local pruhZ, pruhNa, pruhOd = 0, 0, 0
 
 	local function vycistit(ram: Frame)
 		for _, prvek in ram:GetChildren() do
@@ -223,63 +177,62 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		end
 	end
 	local function schovatLetky()
-		for _, f in mince do
-			f.Visible = false
-		end
-		for _, f in kameny do
-			f.Visible = false
+		for _, seznam in { mince, kameny } do
+			for _, f in seznam do
+				f.Visible = false
+			end
 		end
 	end
 
-	local function pridat(celkem: number, popis: string?, letek: { Frame }, kresli: (f: Frame) -> ())
-		local i = #dlazdice
-		local f = Styl.ram(odmeny, "Reward" .. i + 1, i * 78, 0, 72, 61, Styl.KARTA, 11)
-		Styl.nastred(f)
-		Styl.obtah(f, Styl.OKRAJ, 2.5)
-		kresli(Obrazky.misto(f, UDim2.fromOffset(36, 21), 34))
-		local t = Styl.text(f, "Text", 2, 38, 68, 19, 17)
-		t.Text = popis or "+0"
-		table.insert(dlazdice, { f = f, mera = mera(f), popis = t, od = 0.25 + i * 0.35, x = 124 + i * 78 + 36, celkem = celkem, pocitat = popis == nil, letek = letek, videl = 0 })
+	-- Odmeny vyplni celou sirku: jedna nebo dve maji cislo vedle obrazku, vic jich ho ma pod nim
+	local function kreslitOdmeny(seznam: { Odmena })
+		vycistit(odmeny)
+		table.clear(dlazdice)
+		local pocet = #seznam
+		local w = (STRED_W - 8 * (pocet - 1)) // math.max(pocet, 1)
+		local vedle = pocet <= 2
+		for i, o in seznam do
+			local x = (i - 1) * (w + 8)
+			local f = Styl.ram(odmeny, "Reward" .. i, x, 0, w, OBSAH, Styl.KARTA, Styl.ROH)
+			Styl.nastred(f)
+			local stred = if vedle then Vector2.new(w / 2 - 44, OBSAH / 2) else Vector2.new(w / 2, 40)
+			o.kresli(Obrazky.misto(f, UDim2.fromOffset(stred.X, stred.Y), 48))
+			local t = if vedle then Styl.text(f, "Text", w / 2 - 12, OBSAH / 2 - 16, 88, 32, 26, nil, vlevo) else Styl.text(f, "Text", 4, 70, w - 8, 24, 19)
+			t.Text = o.popis or "+0"
+			table.insert(dlazdice, {
+				mera = mera(f), popis = t, od = 0.25 + (i - 1) * 0.35, kam = Vector2.new(STRED_X + x + stred.X, OKRAJ + stred.Y),
+				celkem = o.celkem, pocitat = o.popis == nil, letek = o.letek, videl = 0,
+			})
+		end
 	end
 
 	local function kolikLeti(d: Dlazdice): number
 		return math.min(#d.letek, d.celkem)
 	end
 
-	-- Dilky kapitoly (posledni je koruna strazce) nebo koruny z odvet
+	-- Kam dal: stejne misto, jinak prvni otevrene, jinak misto za mostem (jen jeho jmeno), nakonec koruny krale.
+	-- Po vyhre je vlevo postup mista nebo koruny z odvet.
 	local function kreslitPostup(k: Konec)
-		vycistit(postup)
-		novyDilek, novyDilekMera = nil, nil
 		local tahle = Boj.etapa(k.patro)
 		local stary: Boj.Postup = k.postup or { dungeony = { 0, 0, 0 }, kralPadl = false }
-		local ted: Boj.Postup = { dungeony = table.clone(stary.dungeony), kralPadl = stary.kralPadl or tahle.kral }
-		if not tahle.kral then
+		local ted: Boj.Postup = { dungeony = table.clone(stary.dungeony), kralPadl = stary.kralPadl or (tahle.kral and k.vyhra) }
+		if k.vyhra and not tahle.kral then
 			ted.dungeony[tahle.dungeon] = math.max(ted.dungeony[tahle.dungeon] or 0, tahle.patro)
 		end
 		local korun = if not tahle.kral or k.titul then 0 else k.koruna or Boj.KORUN
-		local ma, celkem = 0, 0
-		if tahle.kral then
-			ma, celkem = korun, Boj.KORUN
-			postupText.Text = T.koruny(ma, celkem)
-		else
-			ma, celkem = ted.dungeony[tahle.dungeon], Boj.PATER
-			postupText.Text = `{Boj.DUNGEONY[tahle.dungeon].jmeno} {ma}/{celkem}`
-		end
-		for i = 1, celkem do
-			local prvek: Frame
-			if tahle.kral or i == celkem then
-				prvek = Styl.znak(postup, if i <= ma then "Koruna" else "KorunaNe", 18, i)
-			else
-				prvek = Styl.ram(postup, "Step" .. i, 0, 0, 10, 9, if i <= ma then Styl.ZLATA else Styl.VYPNUTA, 4)
-				prvek.LayoutOrder = i
-				Styl.obtah(prvek, Styl.OKRAJ, 1.5)
-			end
-			if i == ma then
-				novyDilek, novyDilekMera = prvek, mera(prvek)
-			end
+		if k.vyhra then
+			local ma = if tahle.kral then korun else ted.dungeony[tahle.dungeon]
+			local celkem = if tahle.kral then Boj.KORUN else Boj.PATER
+			postupText.Text = if not tahle.kral then `{Boj.DUNGEONY[tahle.dungeon].jmeno} {ma} / {celkem}`
+				elseif ma >= celkem then T.sampion
+				else T.koruny(ma, celkem)
+			-- Opakovana vyhra nad strazcem postup neposune
+			local nove = not tahle.strazce or k.koruna ~= nil or (k.titul ~= nil and not tahle.kral)
+			pruhNa = ma / celkem
+			pruhZ = if nove then math.max(ma - 1, 0) / celkem else pruhNa
+			pruh.BackgroundColor3 = Styl.ZELENA
 		end
 
-		-- Kam dal: stejne misto, jinak prvni otevrene, jinak misto za mostem (jen jeho jmeno), nakonec koruny krale
 		local kam: number? = if Boj.dohrany(tahle.dungeon, ted) then Boj.doporuceny(ted, k.zony) else tahle.dungeon
 		local zamcene = false
 		if not kam and not ted.kralPadl then
@@ -294,20 +247,10 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		local koruna = if tahle.kral and not kam then Boj.koruna(true, korun) else 0
 		local souper = Boj.souper(dalsiPatro, if koruna > 0 then koruna else nil)
 		local etapa, druh = Boj.etapa(dalsiPatro), Druhy.najit(souper.druh)
-		local sampion = tahle.kral and not kam and korun >= Boj.KORUN
+		Zivly.karta(dalsiDlazdice, if druh then druh.elementy[1] else "Voda", 8)
 		Obrazky.portret(dalsiPortret, souper.druh, false, if etapa.strazce then math.max(3, Druhy.faze(souper.level)) else Druhy.faze(souper.level))
-		dalsiNapis.Visible = not sampion
-		dalsiJmeno.Text = if sampion then T.sampion elseif zamcene then Texty.ZRICENINY[etapa.dungeon] else etapa.jmeno or (if druh then druh.jmeno else "?")
-		dalsiJmeno.TextColor3 = if etapa.strazce then Styl.ZLATA else Styl.TEXT
-		dalsiRada.Visible = not sampion and not zamcene
-		dalsiLevel.Text = `Lv {souper.level}`
-		if druh then
-			Obrazky.nastav(dalsiZivel1, druh.elementy[1])
-			dalsiZivel2.Visible = druh.elementy[2] ~= nil
-			if druh.elementy[2] then
-				Obrazky.nastav(dalsiZivel2, druh.elementy[2])
-			end
-		end
+		dalsiJmeno.Text = if zamcene then Texty.ZRICENINY[etapa.dungeon] else etapa.jmeno or (if druh then druh.jmeno else "?")
+		dalsiPopis.Text = if zamcene then T.dalsi else `{T.dalsi} · Lv {souper.level}`
 	end
 
 	local function kreslitRadu(k: Konec)
@@ -319,22 +262,30 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		end
 		tipText.Text = textRady(r, k.jmenoSoupere, k.dojo)
 		local u = if r.utok then Utoky.najit(r.utok) else nil
-		if r.co == "tym" or r.co == "vylihnout" then
-			Obrazky.nastav(tipObrazek, if r.co == "tym" then "Hvezda" else "Hnizdo")
-		elseif r.co == "utok" and u then
-			Obrazky.nastav(tipObrazek, u.znak)
-			Styl.znak(tipZnacky, "Dojo", 22, 1)
-		elseif r.co == "strike" then
-			Obrazky.nastav(tipObrazek, "Souboj")
-		else
-			local krmi = r.co == "krmit" or r.co == "rust"
-			Obrazky.portret(tipObrazek, r.druh, false, if krmi or r.co == "jiny" or r.co == "doplnit" or r.co == "znovu" then Druhy.faze(r.level) else 3)
-			if krmi then
-				Styl.znak(tipZnacky, "bobule", 22, 1)
-			elseif r.co == "zivel" or r.co == "krizit" then
-				for i, zivel in r.zivly do
-					Styl.znak(tipZnacky, zivel, 22, i)
-				end
+		local ikona: string? = if r.co == "tym" then "Hvezda"
+			elseif r.co == "vylihnout" then "Hnizdo"
+			elseif r.co == "strike" then "Souboj"
+			elseif r.co == "utok" and u then u.znak
+			else nil
+		if ikona then
+			Zivly.prazdna(tipDlazdice, Styl.VNITREK)
+			tipObrazek.Size = UDim2.fromOffset(52, 52)
+			Obrazky.nastav(tipObrazek, ikona)
+			if r.co == "utok" then
+				Styl.znak(tipZnacky, "Dojo", 20, 1)
+			end
+			return
+		end
+		local druh = Druhy.najit(r.druh)
+		Zivly.karta(tipDlazdice, if druh then druh.elementy[1] else "Voda", 8)
+		tipObrazek.Size = UDim2.fromOffset(72, 72)
+		local krmi = r.co == "krmit" or r.co == "rust"
+		Obrazky.portret(tipObrazek, r.druh, false, if krmi or r.co == "jiny" or r.co == "doplnit" or r.co == "znovu" then Druhy.faze(r.level) else 3)
+		if krmi then
+			Styl.znak(tipZnacky, "bobule", 20, 1)
+		elseif r.co == "zivel" or r.co == "krizit" then
+			for i, zivel in r.zivly do
+				Styl.znak(tipZnacky, zivel, 20, i)
 			end
 		end
 	end
@@ -344,81 +295,92 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		if not k or not panel.Visible then
 			return
 		end
-		local ted = os.clock()
-		local t = if hotovo then 1000 else ted - od
+		local t = if hotovo then 1000 else os.clock() - od
 		if not hotovo and t >= delka then
 			hotovo = true
 			schovatLetky()
 			t = 1000
 		end
-		if herec then
-			local c = ted - od
-			local poza: Pohyb.Poza
-			local skok = 0
-			if k.vyhra then
-				poza = Pohyb.nalada("radost", c)
-				skok = math.abs(math.sin(c * 5)) * 0.35
-			elseif c < 2.4 then
-				-- Smutne sedi, potom se otrepe a je pripraveny to zkusit znovu
-				poza = { sed = 1, hlava = Vector3.new(-13, 5 * math.sin(c * 1.6), 4 * math.sin(c * 1.1)), oci = if c % 1.7 > 1.35 then "mrk" else nil, ocas = 5 * math.sin(c * 2) }
-			elseif c < 3.15 then
-				poza = Pohyb.nalada("otrepe", c - 2.4)
-			elseif c < 3.95 then
-				poza = Pohyb.nalada("rev", c - 3.15)
-			else
-				poza = Pohyb.nalada("zvedavy", c)
-			end
-			Scenka.hrej(herec, CFrame.new(0, skok, 0) * CFrame.Angles(0, -0.35 + 0.12 * math.sin(c * 0.9), 0), poza)
+		local p = math.clamp((t - pruhOd) / 0.6, 0, 1)
+		pruh.Size = UDim2.fromScale(pruhZ + (pruhNa - pruhZ) * (1 - (1 - p) ^ 3), 1)
+		if not k.vyhra then
+			tipMera.Scale = math.max(Scenka.pruzne((t - 0.9) / 0.3), 0.01)
+			return
 		end
-		if k.vyhra then
-			for _, d in dlazdice do
-				local leti = kolikLeti(d)
-				local prilet = d.od + 0.15 + LET
-				local doba = math.max(leti - 1, 0) * 0.05 + 0.12
-				local u = math.clamp((t - prilet) / doba, 0, 1)
-				local tluce = if u > 0 and u < 1 then 0.1 * math.abs(math.sin(t * 30)) else 0
-				d.mera.Scale = math.max(Scenka.pruzne((t - d.od) / 0.28), 0.01) + tluce
-				if d.pocitat then
-					local kolik = math.floor(d.celkem * u + 0.5)
-					if kolik ~= d.videl then
-						d.videl = kolik
-						d.popis.Text = "+" .. Styl.kratce(kolik)
-					end
-				end
-				for i, f in d.letek do
-					local v = (t - d.od - 0.15 - (i - 1) * 0.05) / LET
-					local videt = i <= leti and v > 0 and v < 1
-					if f.Visible and not videt and v >= 1 and i % 3 == 1 then
-						Zvuky.hrat("zlato", 1 + i * 0.04)
-					end
-					f.Visible = videt
-					if videt then
-						-- Z areny nad panelem obloukem do dlazdice
-						local z = Vector2.new(380 + math.cos(i * 2.4) * 34, -150 + math.sin(i * 2.4) * 22)
-						local pres = z + Vector2.new(math.cos(i * 2.4) * 120, -70)
-						local kam = Vector2.new(d.x, 76)
-						local p = z:Lerp(pres, v):Lerp(pres:Lerp(kam, v), v)
-						f.Position = UDim2.fromOffset(p.X, p.Y)
-						f.Rotation = if d.letek == kameny then 45 + 200 * v else 0
-					end
+		for _, d in dlazdice do
+			local leti = kolikLeti(d)
+			local prilet = d.od + 0.15 + LET
+			local doba = math.max(leti - 1, 0) * 0.05 + 0.12
+			local u = math.clamp((t - prilet) / doba, 0, 1)
+			d.mera.Scale = math.max(Scenka.pruzne((t - d.od) / 0.28), 0.01)
+			if d.pocitat then
+				local kolik = math.floor(d.celkem * u + 0.5)
+				if kolik ~= d.videl then
+					d.videl = kolik
+					d.popis.Text = "+" .. Styl.kratce(kolik)
 				end
 			end
-			dalsiMera.Scale = math.max(Scenka.pruzne((t - delka + 0.75) / 0.3), 0.01)
-			local v = math.clamp((t - delka + 0.4) / 0.35, 0, 1)
-			if novyDilek and novyDilekMera then
-				novyDilekMera.Scale = 1 + 0.9 * math.sin(v * math.pi)
-				if novyDilek.Name:sub(1, 4) == "Step" then
-					novyDilek.BackgroundColor3 = if v > 0.3 then Styl.ZLATA else Styl.VYPNUTA
+			for i, f in d.letek do
+				local v = (t - d.od - 0.15 - (i - 1) * 0.05) / LET
+				local videt = i <= leti and v > 0 and v < 1
+				if f.Visible and not videt and v >= 1 and i % 3 == 1 then
+					Zvuky.hrat("zlato", 1 + i * 0.04)
+				end
+				f.Visible = videt
+				if videt then
+					-- Z areny nad panelem obloukem do dlazdice
+					local z = Vector2.new(SIRKA / 2 + math.cos(i * 2.4) * 34, -150 + math.sin(i * 2.4) * 22)
+					local pres = z + Vector2.new(math.cos(i * 2.4) * 120, -70)
+					local misto = z:Lerp(pres, v):Lerp(pres:Lerp(d.kam, v), v)
+					f.Position = UDim2.fromOffset(misto.X, misto.Y)
 				end
 			end
-		else
-			local podil = math.clamp(zbylo / celkem, 0, 1)
-			local u = math.clamp((t - 0.35) / 0.7, 0, 1)
-			local ukaz = 1 + (podil - 1) * (1 - (1 - u) ^ 3)
-			pruh.Size = UDim2.fromScale(ukaz, 1)
-			pruhText.Text = `{Styl.sCarkami(if u >= 1 then zbylo else celkem * ukaz)} / {Styl.sCarkami(celkem)}`
-			tipMera.Scale = math.max(Scenka.pruzne((t - 1.1) / 0.3), 0.01)
 		end
+	end
+
+	local function vetaVyhry(k: Konec): string
+		if k.vejce then
+			return if k.vRuce then T.vejceNese(k.vejce) else T.vejce(k.vejce)
+		elseif k.titul and Boj.etapa(k.patro).strazce then
+			return if Gemy.videt() then T.vejceNahrada else T.vejceNikam -- plna hnizda i naruc, server dal gemy navic
+		elseif k.koruna then
+			return Texty.korunaZiskana(k.koruna, Boj.KORUN)
+		elseif #k.mujTym > 1 and k.muj == 1 and #k.jehoTym > 1 and k.ja.zivoty < k.ja.maxZivoty then
+			return T.sam((Druhy.najit(k.ja.druh) :: Druhy.Druh).jmeno)
+		elseif #k.mujTym > 1 and k.muj > 1 then
+			return T.stoji(#k.mujTym - k.muj + 1, #k.mujTym)
+		end
+		return T.vyhra(k.ja.zivoty, k.ja.zivoty / math.max(k.ja.maxZivoty, 1))
+	end
+
+	local function seznamOdmen(k: Konec): { Odmena }
+		local seznam: { Odmena } = {}
+		local function ikona(klic: string): (f: Frame) -> ()
+			return function(f: Frame)
+				Obrazky.nastav(f, klic)
+			end
+		end
+		local etapa = Boj.etapa(k.patro)
+		if k.odmena > 0 then
+			table.insert(seznam, { celkem = k.odmena, popis = nil, letek = mince, kresli = ikona("Zlato") })
+		end
+		if k.gemy > 0 then
+			table.insert(seznam, { celkem = k.gemy, popis = nil, letek = kameny, kresli = ikona("Gemy") })
+		end
+		if k.koruna then
+			table.insert(seznam, { celkem = 0, popis = `{k.koruna}/{Boj.KORUN}`, letek = {}, kresli = ikona("Koruna") })
+		end
+		if k.vejce then
+			table.insert(seznam, { celkem = 0, popis = Texty.BOJ.vejce, letek = {}, kresli = function(f: Frame)
+				Obrazky.portret(f, etapa.druh, true) -- strazce dava vejce sveho druhu
+			end })
+		end
+		if k.klic then
+			table.insert(seznam, { celkem = 0, popis = Texty.DUNGEON.klic, letek = {}, kresli = function(f: Frame)
+				CestaPribehu.klic(f, UDim2.fromScale(0.5, 0.5), 44, CestaPribehu.BARVY[etapa.dungeon], true)
+			end })
+		end
+		return seznam
 	end
 
 	local function ukazat(k: Konec)
@@ -426,86 +388,27 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 		od = os.clock()
 		hotovo = GuiService.ReducedMotionEnabled
 		schovatLetky()
-		vycistit(odmeny)
-		table.clear(dlazdice)
-		if herec then
-			herec.model:Destroy()
-		end
-		local h = Scenka.tvor(pohled, k.ja.druh, Druhy.faze(k.ja.level), 2.4)
-		herec = h
-		if h then
-			local dalka = math.max(3.3, h.polomer * 2.2) / (2 * math.tan(math.rad(12))) + h.polomer
-			kamera.CFrame = CFrame.lookAt(Vector3.new(0, 1.9, -dalka), Vector3.new(0, 1.35, 0))
-		end
-		levelText.Text = `Lv {k.ja.level}`
-		for i, znak in znaky do
-			local b = k.mujTym[i]
-			znak.f.Visible = b ~= nil and #k.mujTym > 1
-			if b then
-				Obrazky.portret(znak.portret, b.druh, false, Druhy.faze(b.level))
-				znak.krizek.Visible = b.zivoty <= 0
-				znak.f.BackgroundColor3 = if b.zivoty <= 0 then Styl.VYPNUTA else Styl.VYBRANA
-			end
-		end
-		zbylo, celkem = 0, 0
-		for _, b in k.jehoTym do
-			zbylo += math.max(0, b.zivoty)
-			celkem += b.maxZivoty
-		end
-		celkem = math.max(celkem, 1)
-		local mujDruh = Druhy.najit(k.ja.druh)
-		Zivly.jeviste(jeviste, if mujDruh then mujDruh.elementy[1] else "Vzduch", 14, if k.vyhra then 0 else 0.5)
-		obtah.Color = if k.vyhra then Styl.VYBER else Styl.OKRAJ
-		titul.TextColor3 = if k.vyhra then Styl.ZLATA else Styl.TEXT
-		titul.Size = UDim2.fromOffset(if k.vyhra then 306 else 236, 32)
-		info.Size = UDim2.fromOffset(if k.vyhra then 306 else 236, 20)
-		odmeny.Visible, dalsi.Visible = k.vyhra, k.vyhra
-		zbytek.Visible, tip.Visible = not k.vyhra, not k.vyhra
+		kreslitPostup(k)
+		odmeny.Visible, tip.Visible = k.vyhra, not k.vyhra
 		if k.vyhra then
 			titul.Text = k.titul or Texty.VYHRA
-			info.Text = if k.vejce then (if k.vRuce then T.vejceNese(k.vejce) else T.vejce(k.vejce))
-				elseif k.titul and Boj.etapa(k.patro).strazce then (if Gemy.videt() then T.vejceNahrada else T.vejceNikam) -- plna hnizda i naruc, server dal gemy navic
-				elseif k.koruna then Texty.korunaZiskana(k.koruna, Boj.KORUN)
-				elseif #k.mujTym > 1 and k.muj == 1 and #k.jehoTym > 1 and k.ja.zivoty < k.ja.maxZivoty then T.sam((Druhy.najit(k.ja.druh) :: Druhy.Druh).jmeno)
-				elseif #k.mujTym > 1 and k.muj > 1 then T.stoji(#k.mujTym - k.muj + 1, #k.mujTym)
-				else T.vyhra(k.ja.zivoty, k.ja.zivoty / math.max(k.ja.maxZivoty, 1))
-			if k.odmena > 0 then
-				pridat(k.odmena, nil, mince, function(f: Frame)
-					Obrazky.nastav(f, "Zlato")
-				end)
-			end
-			if k.gemy > 0 then
-				pridat(k.gemy, nil, kameny, function(f: Frame)
-					Obrazky.nastav(f, "Gemy")
-				end)
-			end
-			if k.koruna then
-				pridat(0, `{k.koruna}/{Boj.KORUN}`, {}, function(f: Frame)
-					Obrazky.nastav(f, "Koruna")
-				end)
-			end
-			if k.vejce then
-				local druhVejce = Boj.etapa(k.patro).druh -- strazce dava vejce sveho druhu
-				pridat(0, Texty.BOJ.vejce, {}, function(f: Frame)
-					Obrazky.portret(f, druhVejce, true)
-				end)
-			end
-			if k.klic then
-				pridat(0, Texty.DUNGEON.klic, {}, function(f: Frame)
-					CestaPribehu.klic(f, UDim2.fromScale(0.5, 0.5), 34, CestaPribehu.BARVY[Boj.etapa(k.patro).dungeon], true)
-				end)
-			end
-			kreslitPostup(k)
+			info.Text = vetaVyhry(k)
+			kreslitOdmeny(seznamOdmen(k))
 			delka = 1.9 + #dlazdice * 0.3
+			pruhOd = delka - 0.8
 		else
-			local podil = math.clamp(zbylo / celkem, 0, 1)
-			local strazce = Boj.etapa(k.patro).strazce and k.jeho == #k.jehoTym
+			local zbylo, celkem = 0, 0
+			for _, b in k.jehoTym do
+				zbylo += math.max(0, b.zivoty)
+				celkem += b.maxZivoty
+			end
+			local podil = math.clamp(zbylo / math.max(celkem, 1), 0, 1)
 			titul.Text = if podil <= 0.35 then T.tesne else Texty.PROHRA
 			info.Text = T.prohra(podil)
-			Obrazky.portret(zbytekPortret, k.souper.druh, false, if strazce then math.max(3, Druhy.faze(k.souper.level)) else Druhy.faze(k.souper.level))
-			zbytekJmeno.Text = k.jmenoSoupere
 			local procent = math.max(1, math.floor(podil * 100 + 0.5))
-			zbytekText.Text = if #k.jehoTym > 1 then T.zbyvaTym(#k.jehoTym - k.jeho + 1, procent) else T.zbyva(procent)
+			postupText.Text = if #k.jehoTym > 1 then T.zbyvaTym(#k.jehoTym - k.jeho + 1, procent) else T.zbyva(procent)
+			pruh.BackgroundColor3 = Styl.CERVENA
+			pruhZ, pruhNa, pruhOd = 1, podil, 0.35
 			kreslitRadu(k)
 			delka = 1.5
 		end
@@ -533,10 +436,6 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 			konec = nil
 			hotovo = true
 			schovatLetky()
-			if herec then
-				herec.model:Destroy()
-				herec = nil
-			end
 		end,
 		dal = dal,
 	}

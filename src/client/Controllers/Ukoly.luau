@@ -1,8 +1,8 @@
 --!strict
 -- Kapitanova nastenka (prototyp 24. 12., vypinac Config.PROTOTYP.UKOLY): okno s dennimi ukoly, bonusovou
--- truhlou a kartou s razitky, tlacitko s teckou u praveho okraje a listky s vikem truhly na nastence ve svete.
--- Na karte ukolu ho predvadi hracuv vlastni mazlicek (client/ScenyUkolu). Truhla v okne je 3D a klepe se,
--- kdyz jde otevrit. Splneny ukol a vyzvednuty den dostanou razitko.
+-- truhlou a razitky za kazdy den, bunka s poctem odmen v prave liste a listky s vikem truhly na nastence ve svete.
+-- Vlevo tri ukoly v radcich (predvadi je hracuv mazlicek, client/ScenyUkolu), pod nimi sedm dni, vpravo truhla
+-- a pod ni jedine hlavni tlacitko: vezme odmenu, ktera je prave zlute oramovana. Klepnout jde i primo na ni.
 -- O nicem nerozhoduje: co je hotove a kolik za to je, posila server (Systems/Ukoly).
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -18,28 +18,43 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Gemy = require(script.Parent.Parent.Gemy)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
+local PravaLista = require(script.Parent.Parent.PravaLista)
 local Scenka = require(script.Parent.Parent.Scenka)
 local ScenyUkolu = require(script.Parent.Parent.ScenyUkolu)
 local Styl = require(script.Parent.Parent.Styl)
+local Zivly = require(script.Parent.Parent.Zivly)
 local Zvuky = require(script.Parent.Zvuky)
 
 local Ukoly = {}
 
 local Text = Texty.UKOLY
 local hrac = Players.LocalPlayer
--- Karta ukolu ma barvu toho, s cim ukol pracuje
-local BARVY = {
-	coins = Styl.AKCENT.Obchod, harvest = Styl.AKCENT.Farma, feed = Styl.AKCENT.Krizeni, clear = Color3.fromHex("A8693C"),
-	hatch = Styl.AKCENT.Sbirka, nest = Styl.AKCENT.Pristav, win = Styl.AKCENT.Souboj, breed = Styl.AKCENT.Passy,
-	visit = Styl.AKCENT.Hrad, help = Color3.fromHex("C98A4B"), hunt = Styl.AKCENT.Plachty,
-} :: { [string]: Color3 }
-local BARVY_DARKU = { Zlato = Styl.AKCENT.Obchod, bobule = Styl.AKCENT.Farma, Gemy = Styl.AKCENT.Pristav, Hnizdo = Styl.AKCENT.Sbirka } :: { [string]: Color3 }
 local DREVO, DREVO_TMAVE = Color3.fromHex("9F4F2A"), Color3.fromHex("6B3A22")
 
-type Karta = { ram: Frame, scena: Frame, scenka: string, hybat: ScenyUkolu.Hybat?, kostka: Frame, znak: Frame, text: TextLabel, pruh: Frame, podil: number, pocet: TextLabel, odmena: Frame, vzit: Styl.Tlacitko, obtah: UIStroke, razitko: Frame, ceka: boolean }
+type Karta = { t: TextButton, obtah: UIStroke }
+type Radek = {
+	karta: Karta, scena: Frame, scenka: string, hybat: ScenyUkolu.Hybat?, text: TextLabel, pruh: Frame, podil: number,
+	pocet: TextLabel, odmena: Frame, hotovo: Frame, ceka: boolean,
+}
+
+-- Plocha, na kterou jde klepnout. V klidu bez okraje, odmena na rade ma okraj Styl.VYBER.
+local function novaKarta(rodic: Instance, jmeno: string, x: number, y: number, w: number, h: number): Karta
+	local t = Instance.new("TextButton")
+	t.Name = jmeno
+	t.Position = UDim2.fromOffset(x, y)
+	t.Size = UDim2.fromOffset(w, h)
+	t.BackgroundColor3 = Styl.KARTA
+	t.BorderSizePixel = 0
+	t.Text = ""
+	t.AutoButtonColor = false
+	t.Active = false
+	t.Parent = rodic
+	Styl.zaoblit(t, 10)
+	return { t = t, obtah = Styl.obtah(t, Styl.OKRAJ, 3, true) }
+end
 
 -- Obrazek a cislo za kazdou cast odmeny
-local function ukazOdmenu(rada: Frame, o: Pravidla.Odmena, znak: number, pismo: number)
+local function ukazOdmenu(rada: Frame, o: Pravidla.Odmena, znak: number, pismo: number, zarovnani: Enum.HorizontalAlignment)
 	local gemy = Gemy.kolik(o.gemy)
 	local klic = `{o.zlato},{o.jidlo},{gemy},{o.vejce}`
 	if rada:GetAttribute("Odmena") == klic then
@@ -47,19 +62,18 @@ local function ukazOdmenu(rada: Frame, o: Pravidla.Odmena, znak: number, pismo: 
 	end
 	rada:SetAttribute("Odmena", klic)
 	rada:ClearAllChildren()
-	Styl.rada(rada, 4)
+	Styl.rada(rada, 4, zarovnani)
 	local poradi = 0
 	for _, cast in { { "Zlato", o.zlato }, { "bobule", o.jidlo }, { "Gemy", gemy } } :: { { any } } do
 		if cast[2] > 0 then
 			poradi += 2
 			Styl.znak(rada, cast[1], znak, poradi)
-			local t = Styl.volnyText(rada, "Value", znak, pismo, Styl.TEXT, poradi + 1)
-			Styl.obrys(t, 1.8)
-			t.Text = Styl.kratce(cast[2])
+			Styl.volnyText(rada, "Value", znak, pismo, Styl.TEXT, poradi + 1).Text = Styl.kratce(cast[2])
 		end
 	end
 	if o.vejce then
 		Styl.znak(rada, "Hnizdo", znak, 1)
+		Styl.volnyText(rada, "Value", znak, pismo, Styl.TEXT, 2).Text = Text.vzacne
 	end
 end
 
@@ -68,8 +82,11 @@ type Truhla = { nastavit: (otevrena: boolean, ceka: boolean, hned: boolean) -> (
 -- Truhla ve 3D scence. Ceka-li odmena, poskakuje a viko nadskakuje; otevrena ma viko dozadu a plno zlata.
 local function truhla(rodic: GuiObject): Truhla
 	local pohled, kamera = Scenka.pohled(rodic, 22)
-	local stred = Vector3.new(0, 2.7, 0)
-	kamera.CFrame = CFrame.lookAt(stred + Vector3.new(-0.42, 0.5, -1).Unit * 23, stred)
+	local stred = Vector3.new(0, 2.4, 0)
+	kamera.CFrame = CFrame.lookAt(stred + Vector3.new(-0.42, 0.5, -1).Unit * 27.5, stred)
+	-- Pisek natoceny ke kamere, jeho zadni hrana je vodorovny obzor za truhlou
+	Scenka.kvadr(pohled, "Sand", 0, 0, 0, 40, 1, 13, Color3.fromHex("E8CE8C")).CFrame = CFrame.new(0, -0.5, 0)
+		* CFrame.Angles(0, math.atan(0.42), 0) * CFrame.new(0, 0, -1.5)
 	local telo, viko, zlato = Instance.new("Model"), Instance.new("Model"), Instance.new("Model")
 	Scenka.kvadr(telo, "Body", 0, 1.3, 0, 6, 2.6, 4, DREVO)
 	Scenka.kvadr(telo, "Foot", 0, 0.2, 0, 6.4, 0.4, 4.4, DREVO_TMAVE)
@@ -129,22 +146,10 @@ local function truhla(rodic: GuiObject): Truhla
 	}
 end
 
--- Krive otisknute razitko s fajfkou
-local function razitko(rodic: GuiObject, x: number, y: number, velikost: number): Frame
-	local f = Styl.ram(rodic, "Stamp", x, y, velikost, velikost, Styl.BILA, velikost // 2)
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Rotation = -14
-	f.ZIndex = 4
-	f.Visible = false
-	Styl.obtah(f, Styl.ZELENA, 3)
-	Obrazky.ikona(f, "Fajfka", UDim2.fromScale(0.5, 0.5), velikost - 8)
-	return f
-end
-
--- Razitko dopadne shora, kdyz se odmena prave vzala. Pri otevreni okna uz tam jen je.
-local function otisknout(f: Frame, ma: boolean, dopad: boolean)
+-- Fajfka dopadne shora, kdyz se odmena prave vzala. Pri otevreni okna uz tam jen je.
+local function odskrtnout(f: Frame, ma: boolean, dopad: boolean)
 	if ma and not f.Visible and dopad then
-		Styl.poskocit(f, 2.6)
+		Styl.poskocit(f, 2)
 	end
 	f.Visible = ma
 end
@@ -238,8 +243,21 @@ local function nastenka(model: Instance)
 end
 
 ------------------------------------------------------------------------
--- Okno a tlacitko
+-- Okno a bunka v prave liste
 ------------------------------------------------------------------------
+
+-- Ktera odmena je na rade: hotove ukoly, potom truhla a nakonec darek dne (vejce muze cekat na volne hnizdo)
+local function dalsiOdmena(z: Pravidla.Zaznam): (string?, number?)
+	for i, u in z.seznam do
+		if not u.vzato and u.ma >= u.cil then
+			return "ukol", i
+		end
+	end
+	if Pravidla.truhlaJde(z) then
+		return "truhla", nil
+	end
+	return if z.darek then "razitko" else nil, nil
+end
 
 function Ukoly.start()
 	if not Config.PROTOTYP.UKOLY then
@@ -253,120 +271,103 @@ function Ukoly.start()
 
 	local okno = Okna.nove("Ukoly", "DailyTasks", "Fajfka", Text.nazev, 262)
 	local panel = okno.panel
-	local zbyva = Styl.text(panel, "Reset", 292, -10, 404, 28, 18, Styl.TEXT, Enum.TextXAlignment.Right)
-	Styl.obrys(zbyva, 1.8)
+	local zbyva = Styl.text(panel, "Reset", 400, -10, 296, 28, 16, Styl.TLUMENA, Enum.TextXAlignment.Right)
 
-	local karty: { Karta } = {}
+	-- Tri ukoly: 460 x 66, y 44, 118 a 192
+	local radky: { Radek } = {}
 	for i = 1, 3 do
-		local ram = Styl.ram(panel, "Task" .. i, 16 + (i - 1) * 246, 58, 236, 182, Styl.KARTA, 16)
-		local obtah = Styl.obtah(ram, Styl.OKRAJ, 2)
-		-- Nahore jeviste s mazlickem, na jeho hrane obrazek a zadani, dole postup, odmena a tlacitko
-		local scena = Styl.ram(ram, "Stage", 5, 5, 226, 68, Color3.new(1, 1, 1), 12)
+		local karta = novaKarta(panel, "Task" .. i, 16, 44 + (i - 1) * 74, 460, 66)
+		local scena = Styl.ram(karta.t, "Stage", 0, 0, 150, 66, Styl.VNITREK, 10)
 		scena.ClipsDescendants = true
-		local kostka = Styl.ram(ram, "Tile", 8, 72, 38, 38, Styl.PANEL, 10)
-		kostka.ZIndex = 3
-		Styl.obtah(kostka, Styl.OKRAJ, 2)
-		local znak = Obrazky.misto(kostka, UDim2.fromOffset(19, 18), 28)
-		-- Delsi zadani se zalomi do dvou radku, at pismo zustane citelne
-		local text = Styl.text(ram, "Name", 52, 74, 178, 40, 17, Styl.TEXT, Enum.TextXAlignment.Left)
-		text.TextWrapped = true
-		Styl.obrys(text, 2)
-		local zlab = Styl.ram(ram, "Track", 10, 117, 216, 18, Styl.DRAHA, 9)
-		local pruh = Styl.ram(zlab, "Fill", 0, 0, 0, 18, Styl.TYRKYS, 9)
-		local pocet = Styl.text(zlab, "Count", 0, 0, 216, 18, 17, Styl.TEXT)
-		pocet.ZIndex = 3
-		Styl.obrys(pocet, 1.8)
-		local odmena = Styl.ram(ram, "Reward", 6, 140, 124, 34)
-		local vzit = Styl.tlacitko(ram, "Claim", 134, 138, 94, 36, Styl.ZELENA, 19)
-		okno.prst(vzit.t, function()
+		local text = Styl.text(karta.t, "Name", 162, 8, 286, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left)
+		local zlab = Styl.ram(karta.t, "Track", 162, 44, 96, 8, Styl.DRAHA, 4)
+		local pocet = Styl.text(karta.t, "Count", 266, 38, 44, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+		local hotovo = Obrazky.ikona(karta.t, "Fajfka", UDim2.fromOffset(432, 48), 30)
+		hotovo.Visible = false
+		okno.prst(karta.t, function()
 			zprava:FireServer("ukol", i)
-		end, 1)
-		karty[i] = {
-			ram = ram, scena = scena, scenka = "", hybat = nil, kostka = kostka, znak = znak, text = text, pruh = pruh, podil = 0,
-			pocet = pocet, odmena = odmena, vzit = vzit, obtah = obtah, razitko = razitko(ram, 202, 32, 46), ceka = false,
+		end)
+		radky[i] = {
+			karta = karta, scena = scena, scenka = "", hybat = nil, text = text, pruh = Styl.ram(zlab, "Fill", 0, 0, 0, 8, Styl.ZELENA, 4),
+			podil = 0, pocet = pocet, odmena = Styl.ram(karta.t, "Reward", 310, 35, 138, 26), hotovo = hotovo, ceka = false,
 		}
-		Styl.nastred(ram) -- poskakuje kolem stredu
+		Styl.nastred(karta.t) -- poskakuje kolem stredu
 	end
 
-	-- Karta s razitky
-	local karta = Styl.ram(panel, "Stamps", 16, 252, 482, 132, Styl.VNITREK, 16)
-	Scenka.prechod(karta, Styl.KARTA:Lerp(Styl.AKCENT.Sbirka, 0.14), Styl.VNITREK:Lerp(Styl.AKCENT.Sbirka, 0.1))
-	Styl.obtah(karta, Styl.OKRAJ, 2)
-	local kartaNadpis = Styl.text(karta, "Title", 14, 5, 250, 26, 21, Styl.TEXT, Enum.TextXAlignment.Left)
-	Styl.obrys(kartaNadpis, 2)
-	kartaNadpis.Text = Text.karta
-	local kartaVejce = Styl.text(karta, "Egg", 268, 6, 200, 24, 17, Styl.ZLATA, Enum.TextXAlignment.Right)
-	Styl.obrys(kartaVejce, 1.8)
-	kartaVejce.Text = Text.kartaVejce
-	Styl.nastred(karta)
-	local function obrazekDarku(i: number): string
-		local o = Pravidla.darek(i, 0, Gemy.videt())
-		return if o.vejce then "Hnizdo" elseif o.gemy > 0 then "Gemy" elseif o.jidlo > 0 then "bobule" else "Zlato"
-	end
-	local dny: { { ram: Frame, obtah: UIStroke, znak: Frame, razitko: Frame, barva: Color3 } } = {}
+	-- Sedm dni: 58 x 84, y 300
+	local dnyNadpis = Styl.text(panel, "Days", 16, 270, 460, 22, 18, Styl.TEXT, Enum.TextXAlignment.Left)
+	dnyNadpis.Text = Text.karta
+	local dny: { { karta: Karta, den: TextLabel, znak: Frame, kolik: TextLabel, ma: boolean } } = {}
 	for i = 1, 7 do
-		local ram = Styl.ram(karta, "Day" .. i, 14 + (i - 1) * 65, 34, 60, 50, Styl.KARTA, 12)
-		local den = Styl.text(ram, "Day", 3, 1, 15, 20, 17, Styl.TEXT)
-		Styl.obrys(den, 1.8)
-		den.Text = tostring(i)
-		den.ZIndex = 3
-		local klic = obrazekDarku(i)
-		local znak = Obrazky.ikona(ram, klic, UDim2.fromOffset(34, 26), 34)
-		dny[i] = { ram = ram, obtah = Styl.obtah(ram, Styl.OKRAJ, 2), znak = znak, razitko = razitko(ram, 34, 27, 38), barva = BARVY_DARKU[klic] }
+		local karta = novaKarta(panel, "Day" .. i, 16 + (i - 1) * 67, 300, 58, 84)
+		local den = Styl.text(karta.t, "Day", 3, 5, 52, 18, 15, Styl.TLUMENA)
+		den.Text = Text.den(i)
+		dny[i] = {
+			karta = karta, den = den, znak = Obrazky.misto(karta.t, UDim2.fromOffset(29, 42), 34),
+			kolik = Styl.text(karta.t, "Value", 3, 62, 52, 18, 15, Styl.TEXT), ma = false,
+		}
+		okno.prst(karta.t, function()
+			zprava:FireServer("razitko")
+		end)
+		Styl.nastred(karta.t)
 	end
-	local darekRada = Styl.ram(karta, "Gift", 14, 92, 220, 34)
-	local darek = Styl.tlacitko(karta, "Claim", 308, 90, 160, 36, Styl.ZELENA, 20)
-	okno.prst(darek.t, function()
-		zprava:FireServer("razitko")
-	end, 1)
 
-	-- Bonusova truhla
-	local bonus = Styl.ram(panel, "Bonus", 508, 252, 236, 132, Styl.VNITREK, 16)
-	Styl.nastred(bonus)
-	Scenka.prechod(bonus, Styl.KARTA:Lerp(Styl.AKCENT.Obchod, 0.19), Styl.VNITREK:Lerp(Styl.AKCENT.Obchod, 0.14))
-	local bonusObtah = Styl.obtah(bonus, Styl.OKRAJ, 2)
-	local bonusNadpis = Styl.text(bonus, "Title", 98, 5, 132, 26, 20, Styl.TEXT)
-	Styl.obrys(bonusNadpis, 2)
+	-- Bonusova truhla: 256 x 214
+	local bonus = novaKarta(panel, "Bonus", 488, 44, 256, 214)
+	Zivly.jeviste(bonus.t, "Voda", 10)
+	local bedna = truhla(Styl.ram(bonus.t, "Chest", 0, 0, 256, 214, nil, 10))
+	local bonusNadpis = Styl.text(bonus.t, "Title", 12, 8, 160, 28, 20, Styl.TEXT, Enum.TextXAlignment.Left)
+	bonusNadpis.ZIndex = 3
 	bonusNadpis.Text = Text.truhla
-	local jeviste = Styl.ram(bonus, "Chest", 0, 6, 88, 84)
-	local bedna = truhla(jeviste)
-	local bonusRada = Styl.ram(bonus, "Reward", 86, 32, 148, 50)
-	local otevrit = Styl.tlacitko(bonus, "Open", 38, 92, 160, 36, Styl.ZELENA, 20)
-	okno.prst(otevrit.t, function()
+	local bonusPocet = Styl.text(bonus.t, "Count", 184, 8, 60, 28, 20, Styl.TEXT, Enum.TextXAlignment.Right)
+	bonusPocet.ZIndex = 3
+	local stitek = Styl.ram(bonus.t, "RewardTile", 8, 172, 240, 34, Styl.DRAHA, 8)
+	stitek.BackgroundTransparency = 0.15
+	stitek.ZIndex = 3
+	local bonusRada = Styl.ram(stitek, "Reward", 0, 0, 240, 34)
+	local bonusHotovo = Styl.text(stitek, "Done", 8, 4, 224, 26, 18, Styl.TEXT)
+	bonusHotovo.Text = Text.hotovo
+	okno.prst(bonus.t, function()
 		zprava:FireServer("truhla")
-	end, 1)
+	end)
+	Styl.nastred(bonus.t)
+
+	-- Vpravo dole odmena na rade a hlavni tlacitko
+	local naRade = Styl.ram(panel, "Reward", 488, 280, 256, 36)
+	local duvod = Styl.text(panel, "Reason", 488, 280, 256, 36, 18, Styl.TLUMENA)
+	local hlavni = Styl.tlacitko(panel, "Claim", 488, 328, 256, 56, Styl.ZELENA, 26)
+	okno.prst(hlavni.t, function()
+		local z = stav
+		if z then
+			local co, index = dalsiOdmena(z)
+			if co then
+				zprava:FireServer(co, index)
+			end
+		end
+	end)
 
 	-- Hrac jeste nema mazlicka, nebo kratka zprava po vyzvednuti
-	local hlaska = Styl.text(panel, "Message", 120, 150, 520, 60, 24, Styl.ZLATA)
+	local hlaska = Styl.text(panel, "Message", 150, 158, 460, 48, 20, Styl.TEXT)
+	hlaska.BackgroundColor3 = Styl.DRAHA
 	hlaska.ZIndex = 9
-	Styl.obrys(hlaska, 3)
+	Styl.zaoblit(hlaska, 10)
 	local hlaskaDo = 0
 
-	-- Tlacitko u praveho okraje pod tlacitkem Harbor
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "DailyButton"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = -1
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = hrac:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "Tasks", 0, 0, 58, 58, Styl.PANEL, 18, "Fajfka", 48)
-	Styl.podlozka(tl.t)
-	tl.t.AnchorPoint = Vector2.new(1, 0)
-	tl.t.Visible = false
-	local tlMera = Instance.new("UIScale")
-	tlMera.Parent = tl.t
-	local tecka = Styl.ram(tl.t, "Dot", 38, -8, 28, 26, Styl.CERVENA, 13) -- kolik odmen ceka
-	tecka.ZIndex = 5
-	local teckaPocet = Styl.text(tecka, "Count", 2, 2, 24, 22, 18, Styl.TEXT)
-	Styl.obtah(tecka, Styl.OKRAJ, 2)
-	local bublina = Styl.text(gui, "Toast", 0, 0, 300, 30, 20, Styl.ZLATA, Enum.TextXAlignment.Right)
-	bublina.AnchorPoint = Vector2.new(1, 0.5)
-	Styl.obrys(bublina, 2.5)
-	local bublinaDo = 0
-	tl.t.Activated:Connect(function()
+	-- Prvni bunka prave listy s poctem odmen a kratkou zpravou vedle
+	local function otevritOkno()
 		Zvuky.hrat("klik")
 		Okna.otevrit("Ukoly")
-	end)
+	end
+	local bunka = PravaLista.bunka(1, "DailyButton", "Tasks", "Fajfka", function(): boolean
+		return stav ~= nil and Okna.volno()
+	end, otevritOkno)
+	local bublinaDo = 0
+	local bublina = PravaLista.hlaska(bunka, function(): boolean
+		return os.clock() < bublinaDo
+	end, otevritOkno)
+	bunka.kyvat = function(t: number): number
+		return if bunka.odznak.Visible and t % 4 < 0.7 then 7 * math.sin(t * 18) else 0
+	end
 
 	-- Kolik odmen jde ted vyzvednout
 	local function cekaOdmen(z: Pravidla.Zaznam): number
@@ -385,7 +386,7 @@ function Ukoly.start()
 		if not z or not okno.jeOtevrene() then
 			return
 		end
-		for i, k in karty do
+		for i, k in radky do
 			local u = z.seznam[i]
 			local klic = if u then `{u.druh}:{hrdina.druh}:{hrdina.faze}:{kamarad.druh}:{kamarad.faze}` else ""
 			if u and klic ~= k.scenka then
@@ -395,90 +396,97 @@ function Ukoly.start()
 		end
 	end
 
-	-- otevira = okno se prave otevrelo: razitka i truhla uz jsou na svem miste, nic nedopada
+	local function oznacit(k: Karta, jde: boolean, jeNaRade: boolean)
+		k.t.Active = jde
+		k.obtah.Color = if jeNaRade then Styl.VYBER else Styl.OKRAJ
+	end
+
+	-- otevira = okno se prave otevrelo: fajfky i truhla uz jsou na svem miste, nic nedopada
 	local function prekreslit(otevira: boolean?)
 		local z = stav
 		local dopad = okno.jeOtevrene() and not otevira
-		for i, k in karty do
-			local u = if z then z.seznam[i] else nil
-			k.ram.Visible = u ~= nil
-			if z and u then
-				local hotovo = u.ma >= u.cil
-				Obrazky.nastav(k.znak, Pravidla.OBRAZKY[u.druh] or "Hvezda")
-				k.text.Text = Text.druhy[u.druh] or u.druh
-				k.pocet.Text = `{u.ma}/{u.cil}`
-				local podil = math.clamp(u.ma / u.cil, 0, 1)
-				if otevira then
-					-- Pruh se pri otevreni okna nalije od nuly
-					k.pruh.Size = UDim2.fromScale(0, 1)
-					k.podil = 0
-				end
-				if podil ~= k.podil then
-					k.podil = podil
-					TweenService:Create(k.pruh, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, if otevira then 0.15 * i else 0), { Size = UDim2.fromScale(podil, 1) }):Play()
-				end
-				k.pruh.BackgroundColor3 = if hotovo then Styl.ZELENA else Styl.VYLEPSENI
-				ukazOdmenu(k.odmena, Pravidla.odmena(i, z.prijem), 24, 18)
-				k.vzit.napis.Text = if u.vzato then Text.hotovo else Text.vzit
-				Styl.zapnout(k.vzit, hotovo and not u.vzato, Styl.ZELENA)
-				k.ceka = hotovo and not u.vzato
-				k.obtah.Color = if k.ceka then Styl.ZLATA else Styl.OKRAJ
-				k.obtah.Thickness = if k.ceka then 3 else 2
-				-- Hotova odmena sviti, vyzvednuty ukol zesedne
-				local barva = BARVY[u.druh] or Styl.MODRA
-				local sila = if k.ceka then 0.85 elseif u.vzato then 0.2 else 0.6
-				Scenka.prechod(k.ram, Styl.KARTA:Lerp(barva, sila), Styl.VNITREK:Lerp(barva, sila * 0.35))
-				k.kostka.BackgroundColor3 = barva
-				otisknout(k.razitko, u.vzato, dopad)
-			end
+		PravaLista.odznak(bunka, if z then cekaOdmen(z) else 0)
+		for _, k in radky do
+			k.karta.t.Visible = z ~= nil
 		end
-		karta.Visible = z ~= nil
-		bonus.Visible = z ~= nil
-		local kolik = if z then cekaOdmen(z) else 0
-		tecka.Visible = kolik > 0
-		if teckaPocet.Text ~= tostring(kolik) then
-			teckaPocet.Text = tostring(kolik)
-			Styl.poskocit(tecka, 1.5)
+		for _, d in dny do
+			d.karta.t.Visible = z ~= nil
 		end
+		dnyNadpis.Visible, bonus.t.Visible, hlavni.t.Visible = z ~= nil, z ~= nil, z ~= nil
 		if not z then
+			naRade.Visible, duvod.Visible = false, false
 			hlaska.Text = Text.zacatek
+			hlaska.BackgroundTransparency = 1
 			return
 		end
+		hlaska.BackgroundTransparency = 0
+		local co, index = dalsiOdmena(z)
+		local vzato = 0
+		for i, k in radky do
+			local u = z.seznam[i]
+			vzato += if u.vzato then 1 else 0
+			k.ceka = u.ma >= u.cil and not u.vzato
+			k.text.Text = Text.druhy[u.druh] or u.druh
+			k.text.TextColor3 = if u.vzato then Styl.TLUMENA else Styl.TEXT
+			k.pocet.Text = `{u.ma}/{u.cil}`
+			local podil = math.clamp(u.ma / u.cil, 0, 1)
+			if otevira then
+				-- Pruh se pri otevreni okna nalije od nuly
+				k.pruh.Size = UDim2.fromScale(0, 1)
+				k.podil = 0
+			end
+			if podil ~= k.podil then
+				k.podil = podil
+				TweenService:Create(k.pruh, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, if otevira then 0.15 * i else 0), { Size = UDim2.fromScale(podil, 1) }):Play()
+			end
+			ukazOdmenu(k.odmena, Pravidla.odmena(i, z.prijem), 22, 17, Enum.HorizontalAlignment.Right)
+			k.odmena.Visible = not u.vzato
+			odskrtnout(k.hotovo, u.vzato, dopad)
+			oznacit(k.karta, k.ceka, co == "ukol" and index == i)
+		end
 		for i, d in dny do
-			local klic = obrazekDarku(i) -- s otevrenou jeskyni se cast darku zmeni na gemy
-			Obrazky.nastav(d.znak, klic)
-			d.barva = BARVY_DARKU[klic]
 			local dnesni = i == z.razitko and z.darek
 			local ma = i <= z.razitko and not dnesni
-			d.ram.BackgroundColor3 = if dnesni then d.barva elseif ma then Styl.pastel(Styl.ZELENA) else Styl.KARTA:Lerp(d.barva, 0.1)
-			otisknout(d.razitko, ma, dopad)
-			d.obtah.Color = if i == z.razitko then Styl.VYBER else Styl.OKRAJ
-			d.obtah.Thickness = if i == z.razitko then 3 else 2
+			local o = Pravidla.darek(i, z.prijem, Gemy.videt())
+			Obrazky.nastav(d.znak, if ma then "Fajfka" elseif o.vejce then "Hnizdo" elseif o.gemy > 0 then "Gemy" elseif o.jidlo > 0 then "bobule" else "Zlato")
+			d.kolik.Text = if o.vejce then Text.vzacne else Styl.kratce(math.max(o.zlato, o.jidlo, o.gemy))
+			d.kolik.TextColor3 = if ma then Styl.TLUMENA else Styl.TEXT
+			d.den.TextColor3 = if dnesni then Styl.TEXT else Styl.TLUMENA
+			if ma and not d.ma and dopad then
+				Styl.poskocit(d.znak, 2)
+			end
+			d.ma = ma
+			oznacit(d.karta, dnesni, dnesni and co == "razitko")
 		end
-		ukazOdmenu(darekRada, Pravidla.darek(z.razitko, z.prijem, Gemy.videt()), 28, 20)
-		darek.napis.Text = if z.darek then Text.vzit else Text.hotovo
-		Styl.zapnout(darek, z.darek, Styl.ZELENA)
-		bedna.nastavit(z.truhla, Pravidla.truhlaJde(z), not dopad)
-		bonusObtah.Color = if Pravidla.truhlaJde(z) then Styl.ZLATA else Styl.OKRAJ
-		bonusObtah.Thickness = if Pravidla.truhlaJde(z) then 3 else 2
-		ukazOdmenu(bonusRada, Pravidla.truhla(z.prijem), 17, 15)
-		otevrit.napis.Text = if z.truhla then Text.hotovo else Text.otevritTruhlu
-		Styl.zapnout(otevrit, Pravidla.truhlaJde(z), Styl.ZELENA)
+		local truhlaCeka = Pravidla.truhlaJde(z)
+		bedna.nastavit(z.truhla, truhlaCeka, not dopad)
+		bonusPocet.Text = `{vzato}/{#z.seznam}`
+		ukazOdmenu(bonusRada, Pravidla.truhla(z.prijem), 22, 18, Enum.HorizontalAlignment.Center)
+		bonusRada.Visible, bonusHotovo.Visible = not z.truhla, z.truhla
+		oznacit(bonus, truhlaCeka, co == "truhla")
+
+		naRade.Visible, duvod.Visible = co ~= nil, co == nil
+		if co then
+			ukazOdmenu(naRade, if co == "ukol" then Pravidla.odmena(index or 1, z.prijem) elseif co == "truhla" then Pravidla.truhla(z.prijem)
+				else Pravidla.darek(z.razitko, z.prijem, Gemy.videt()), 28, 22, Enum.HorizontalAlignment.Center)
+		end
+		duvod.Text = if z.truhla then Text.vse else Text.nic
+		hlavni.napis.Text = if co == "truhla" then Text.otevritTruhlu else Text.vzit
+		Styl.zapnout(hlavni, co ~= nil, Styl.ZELENA)
 	end
 
 	okno.poZmene(function(otevrene: boolean)
 		if otevrene then
 			prekreslit(true)
 			postavitScenky()
-			-- Karty prijdou jedna po druhe
-			for i, k in karty do
-				Styl.poskocit(k.ram, 0.86, 0.05 * i)
+			-- Radky prijdou jeden po druhem
+			for i, k in radky do
+				Styl.poskocit(k.karta.t, 0.94, 0.04 * i)
 			end
-			Styl.poskocit(karta, 0.92, 0.2)
-			Styl.poskocit(bonus, 0.86, 0.25)
+			Styl.poskocit(bonus.t, 0.94, 0.16)
 		end
 	end)
-	-- V otevrenem okne se vrti, co jde vyzvednout: obrazek hotoveho ukolu, dnesni den a truhla
+	-- V otevrenem okne se hybou scenky ukolu a truhla
 	local odKresleni = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		if not okno.jeOtevrene() then
@@ -491,17 +499,11 @@ function Ukoly.start()
 		odKresleni = 0
 		local t = os.clock()
 		bedna.hybat(t)
-		local houpani = math.sin(t * 9) * (if t % 1.7 < 0.8 then 9 else 0)
-		for i, k in karty do
-			k.kostka.Rotation = if k.ceka then houpani else 0
+		for i, k in radky do
 			local hrat = k.hybat
-			if hrat and k.ram.Visible then
+			if hrat and k.karta.t.Visible then
 				hrat(t + i * 0.8, k.ceka)
 			end
-		end
-		local z = stav
-		for i, d in dny do
-			d.ram.Rotation = if z and z.darek and i == z.razitko then houpani * 0.7 else 0
 		end
 	end)
 
@@ -509,7 +511,7 @@ function Ukoly.start()
 		if okno.jeOtevrene() then
 			hlaska.Text = text
 			hlaskaDo = os.clock() + 2.5
-			Styl.poskocit(hlaska, 0.6)
+			Styl.poskocit(hlaska, 0.8)
 		else
 			bublina.Text = text
 			bublinaDo = os.clock() + 4
@@ -535,10 +537,12 @@ function Ukoly.start()
 			rict(Text.plno)
 		else
 			Zvuky.hrat(if typ == "truhla" then "vyhra" else "zlato")
-			local prvek: GuiObject = if typ == "truhla" then bonus elseif typ == "razitko" then karta else karty[udalost.index].ram
-			Styl.poskocit(prvek, 0.92)
+			local prvek: GuiObject = if typ == "truhla" then bonus.t
+				elseif typ == "razitko" then dny[math.clamp(if z then z.razitko else 1, 1, 7)].karta.t
+				else radky[udalost.index].karta.t
+			Styl.poskocit(prvek, 0.94)
 			if typ == "truhla" and okno.jeOtevrene() then
-				vysypat(panel, bonus.Position.X.Offset - 64, bonus.Position.Y.Offset - 26)
+				vysypat(panel, bonus.t.Position.X.Offset, bonus.t.Position.Y.Offset)
 			end
 			local o: Pravidla.Odmena = udalost.odmena
 			local druh = if udalost.vejce then Druhy.najit(udalost.vejce) else nil
@@ -576,22 +580,9 @@ function Ukoly.start()
 	zprava:FireServer("stav")
 
 	while true do
-		local v = gui.AbsoluteSize
-		local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
-		tlMera.Scale = math.max(m, 0.77) -- na telefonu aspon 44 px
-		local videt = stav ~= nil and Okna.volno()
-		tl.t.Visible = videt
-		tl.t.Position = UDim2.new(1, -16 * m, 0, 74 * m)
-		bublina.Position = UDim2.new(1, -16 * m - 70 * tlMera.Scale, 0, 74 * m + 29 * tlMera.Scale)
-		bublina.Visible = videt and os.clock() < bublinaDo
-		if tecka.Visible then
-			tl.t.Rotation = math.sin(os.clock() * 9) * (if os.clock() % 4 < 0.7 then 5 else 0)
-		else
-			tl.t.Rotation = 0
-		end
 		hlaska.Visible = stav == nil or os.clock() < hlaskaDo
 		zbyva.Text = if stav then Texty.ukolyZa(Pravidla.DEN - math.floor(workspace:GetServerTimeNow()) % Pravidla.DEN) else ""
-		task.wait(if videt and tecka.Visible then 0.03 else 0.2)
+		task.wait(0.2)
 	end
 end
 

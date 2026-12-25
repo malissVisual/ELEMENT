@@ -9,7 +9,6 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Course = require(ReplicatedStorage.Shared.Blackwake)
-local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Krizeni = require(ReplicatedStorage.Shared.Krizeni)
 local Lov = require(ReplicatedStorage.Shared.Lov)
 local Sit = require(ReplicatedStorage.Shared.Sit)
@@ -26,65 +25,40 @@ local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
 local Prijezd = {}
 local player = Players.LocalPlayer
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
-local FONT = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
-local CREAM = Color3.fromRGB(255, 247, 217)
 
 local LAUGH = Lov.SAIL + 0.2
 local RAISE = Lov.SLAM - 1.1
 local LOOK = Lov.SLAM - 1.1 -- zaber kamery: naprah, dupnuti a prvni plosiny
 local LOOK_TIME = 9.2 -- az vyjede posledni plosina
 local PIER = v(0, 8, 0)
+local WIDTH = 380 -- sirka pruhu s textem
 local AHOY = Lov.SAIL - 4.2 -- lod uz je blizko, kapitan mava
 local FOAM = Color3.fromRGB(236, 250, 255)
 
-local function label(parent: Instance, name: string, y: number, height: number, size: number): TextLabel
-	local t = Instance.new("TextLabel")
-	t.Name = name
-	t.Position, t.Size = UDim2.new(0, 14, 0, y), UDim2.new(1, -28, 0, height)
-	t.BackgroundTransparency = 1
-	t.FontFace, t.TextColor3, t.TextScaled, t.Text = FONT, CREAM, true, ""
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = size
-	limit.Parent = t
-	t.Parent = parent
-	return t
-end
-
--- Pruh pod horni listou. Neni to tlacitko a nezachytava klepnuti.
+-- Pruh pod horni listou. Neni to tlacitko a nezachytava klepnuti. V pristavu rika trat a cas ukazatel
+-- (BlackwakeGui), proto je druhy radek jen u filmu, kdy je ukazatel mimo zaber.
 local function banner()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CaptainArrives"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 41 -- i nad vrstvou, kterou se preskakuje zaber kamery
 	gui.Parent = player:WaitForChild("PlayerGui")
-	local frame = Instance.new("Frame")
-	frame.Name = "Banner"
+	local frame = Styl.ram(gui, "Banner", 0, 0, WIDTH, 44, Styl.PANEL, Styl.ROH)
 	frame.AnchorPoint = Vector2.new(0.5, 0)
-	frame.Size = UDim2.fromOffset(520, 76)
-	frame.BackgroundColor3 = Styl.PANEL
 	frame.Visible = false
-	frame.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 16)
-	corner.Parent = frame
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Parent = frame
+	Styl.podlozka(frame)
+	Styl.stin(frame)
 	local scale = Instance.new("UIScale")
 	scale.Parent = frame
-	Styl.stin(frame)
-	local title, info = label(frame, "Title", 7, 36, 30), label(frame, "Info", 44, 24, 20)
-	title.TextColor3 = Styl.TEXT
-	Styl.citelny(title, 30)
-	Styl.citelny(info, 20)
+	local title = Styl.text(frame, "Title", 16, 8, WIDTH - 32, 28, 22)
+	local info = Styl.text(frame, "Info", 16, 36, WIDTH - 32, 20, 16, Styl.TLUMENA)
 
 	local since, till = 0, 0
 	return {
 		gui = gui,
-		show = function(head: string, line: string, color: Color3, time: number)
+		show = function(head: string, line: string, time: number)
 			title.Text, info.Text = head, line
-			info.TextColor3 = color
-			stroke.Color = color
+			frame.Size = UDim2.fromOffset(WIDTH, if line == "" then 44 else 64)
 			since, till = os.clock(), os.clock() + time
 			frame.Visible = true
 		end,
@@ -98,11 +72,11 @@ local function banner()
 			end
 			local size = gui.AbsoluteSize
 			local k = math.clamp(math.min(size.X / 790, size.Y / 500), 0.6, 1)
-			scale.Scale = math.min(k, (size.X - 16) / 520) * (0.7 + 0.3 * Sceny.pruzne((now - since) / 0.35))
-			-- Pod pozvankou na lov, kdyz je zrovna vysunuta
+			scale.Scale = math.min(k, (size.X - 16) / WIDTH) * (0.7 + 0.3 * Sceny.pruzne((now - since) / 0.35))
+			-- Pod pozvankou na lov a ukazatelem trati, kdyz jsou zrovna videt
 			local y = size.Y * 0.24
-			local hunt = player.PlayerGui:FindFirstChild("EggHunt")
-			for _, name in { "Invite", "First" } do
+			for name, layer in { Invite = "EggHunt", First = "EggHunt", Run = "BlackwakeHUD" } do
+				local hunt = player.PlayerGui:FindFirstChild(layer)
 				local other = hunt and hunt:FindFirstChild(name)
 				if other and other:IsA("GuiObject") and other.Visible then
 					y = math.max(y, other.AbsolutePosition.Y - gui.AbsolutePosition.Y + other.AbsoluteSize.Y + 8)
@@ -122,10 +96,14 @@ local function speech(hat: Model): (string?) -> ()
 	gui.MaxDistance = 420
 	gui.Enabled = false
 	gui.Parent = hat:FindFirstChild("Crown")
-	local t = label(gui, "Line", 0, 0, 100)
-	t.Position, t.Size = UDim2.new(), UDim2.fromScale(1, 1)
+	local t = Instance.new("TextLabel")
+	t.Name = "Line"
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.FontFace, t.TextColor3, t.TextScaled, t.Text = Styl.PISMO, Styl.BILA, true, ""
+	t.Parent = gui
 	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Thickness = Color3.fromRGB(22, 16, 35), 3
+	stroke.Color, stroke.Thickness = Styl.INK, 3
 	stroke.Parent = t
 	return function(line: string?)
 		gui.Enabled = line ~= nil
@@ -335,8 +313,7 @@ function Prijezd.start()
 		local rarity = Krizeni.popis(c.egg)
 
 		if crossed(0) then
-			local druh = Druhy.najit(c.egg)
-			if vPristavu() then strip.show(Text.coming, Text.brings(Text.egg(rarity.jmeno, if druh then druh.jmeno else "")), rarity.barva, 4.5) end
+			if vPristavu() then strip.show(Text.coming, "", 4.5) end
 			sound("volume_slider.ogg", 0.28, 0.9)
 			sound("volume_slider.ogg", 0.21, 0.9)
 		end
@@ -345,7 +322,7 @@ function Prijezd.start()
 		if crossed(LOOK) then startLook(show) end
 		if crossed(Lov.SLAM) then
 			-- Film bere hraci kameru i doma, proto k nemu patri vysvetleni
-			if vPristavu() or look ~= nil then strip.show(Text.spreads(rarity.jmeno), Text.spreadsInfo(Text.courses[c.id].title, Lov.clock(Lov.OPEN - u)), rarity.barva, 5) end
+			if vPristavu() or look ~= nil then strip.show(Text.spreads(Text.courses[c.id].title), if look then Text.opensIn(Lov.clock(Lov.OPEN - u)) else "", 5) end
 			sound("impact_explosion_03.mp3", 0.5, 0.6)
 			sound("impact_water.mp3", 0.6, 0.7)
 			slam(rarity.barva)

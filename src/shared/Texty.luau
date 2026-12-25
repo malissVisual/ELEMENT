@@ -29,10 +29,10 @@ local Texty = {
 	ZDE = "Place",
 	STAVBA = "Tap + to build a free pet home. Select a home to move it.",
 	STAVBA_UKLID = "This land is messy. Go Back, walk to a rock or tree and hit it with E until it breaks.",
-	STAVBA_KOUPIT = "Buy more land, clear the junk, then build on it.",
+	STAVBA_KOUPIT = "Open the Map and buy land first.",
 	ZONA_UKLIZENA = "Plot cleared! Open Build to place pet homes.",
 	ZNACKA_UKLIDU = "🧹",
-	ZONA_NEJDRIV = "Locked",
+	ZONA_NEJDRIV = "Buy the plot before it first.",
 	koupitZonu = function(cena: number, zlato: number): string
 		return if zlato >= cena then `Buy · {cena} gold` else `{cena} gold · need {cena - zlato} more`
 	end,
@@ -74,14 +74,12 @@ local Texty = {
 	end,
 	USEK_UKLIZEN = "Bridge part built!",
 	OSTROV_ODEMCEN = "New island unlocked!", -- pod jmenem ostrova na velkem napisu (Controllers/NovyOstrov)
-	mostStav = function(uklizeno: number, celkem: number): string
-		return `Bridge parts built: {uklizeno}/{celkem}`
-	end,
-	radaMost = function(ostrov: string): string
-		return `Climb to the top of Farmland's hill. Pay at the {ostrov} sign for each part of the bridge and it builds itself.`
+	-- Zamceny ostrov na mape v Build
+	radaMost = function(ostrov: string, stoji: number, celkem: number): string
+		return `Bridge {stoji}/{celkem}. Pay for it at the {ostrov} sign on Farmland's hill.`
 	end,
 	radaMostFarmland = function(ostrov: string, zbyva: number): string
-		return `Unlock all of Farmland first ({zbyva} {if zbyva == 1 then "plot" else "plots"} to go). Then the {ostrov} sign on top of the hill opens the bridge.`
+		return `Buy all of Farmland to open {ostrov}. {zbyva} {if zbyva == 1 then "plot" else "plots"} to go.`
 	end,
 	radaMostHud = function(ostrov: string): string
 		return `Climb to the top of Farmland's hill and pay at the {ostrov} sign for the next part of the bridge!`
@@ -243,8 +241,6 @@ local Texty = {
 	BOJ_VYHODA = "Strong",
 	BOJ_NEVYHODA = "Weak",
 	BOJ_NASTEJNO = "Even",
-	BOJ_NEJLEPSI = "BEST!", -- nalepky v okne Battle: nejlepsi sance, strazce, proti sobe
-	BOJ_STRAZCE = "BOSS!",
 	BOJ_PROTI = "VS",
 	POKRACOVAT = "Continue",
 	SOUBOJ_ZACINA = "Pick an attack!",
@@ -330,7 +326,7 @@ local Texty = {
 			then `Your land is full. Walk to a "Buy land" sign, buy the next parcel ({cena} gold) and clear it!`
 			else `Your land is full. Walk to a "Buy land" sign and buy the next parcel ({cena} gold)!`
 	end,
-	STAVBA_PLNO = "No room on your land. Clear junk with your tools or buy more land first.",
+	STAVBA_PLNO = "No room left. Clear junk or buy land.",
 	CIL_MOST = "the first bridge part",
 	CIL_CHOVNA = "a Breeding Den",
 	CIL_KRIZENI = "breeding",
@@ -357,7 +353,7 @@ local Texty = {
 	PLOUT_DOMU = "Sail home",
 	POSLECH = "Listen",
 	PLACHTY = "Sails",
-	PLACHTY_NAPOVEDA = "Your next clean run at the Egg Hunt brings this sail.",
+	PLACHTY_NAPOVEDA = "Your next clean Egg Hunt run wins it",
 	PLACHTY_VYBER = "Fly it",
 	PLACHTY_VLAJE = "Flying!",
 	PLACHTY_CIL = "Set as goal",
@@ -385,55 +381,54 @@ local Texty = {
 		return `Run to your tower! {klovnuti} pecks and it is gone!`
 	end,
 	DVOREK_NADPIS = "The rooster guards the egg!",
-	dvorekPravidla = function(klovnuti: number): string
-		return `Dig it up, then run to your tower. {klovnuti} pecks and he takes it back.`
-	end,
+	DVOREK_RADA = "Dig it up and run to your tower!",
 	SLEPICE_KLOV = "Peck!",
 	SLEPICE_VZALY = "He took the egg back!",
 	SLEPICE_ZNOVU = "Dig it up and run again.",
 	SLEPICE_BEZPECI = "Safe! He gave up.",
 	PODRZ_STAVBU = "Hold to move",
 	BLACKWAKE = {
-		rule = "Stay dry. The captain is watching!",
+		rule = "Stay dry. He is watching!",
 		walk = "Walk the plank",
 		take = "Walk up to the egg!",
 		hold = "Securing your egg...",
-		full = "Nests full! Hatch an egg in Nests, then touch the treasure.",
+		full = "Nests full!",
+		fullInfo = "Hatch an egg, then touch the treasure",
 		chase = "HE HEARD YOU!",
 		death = "YOU DIED",
 		lost = "No egg this run. Try again before the gate shuts!",
-		checkpoint = "Checkpoint! You restart from here.",
+		checkpoint = "Checkpoint!",
+		checkpointInfo = "You restart from here",
 		hunt = "EGG HUNT",
 		coming = "Captain Blackwake is coming!",
-		brings = function(egg: string): string
-			return `He brings the {egg}`
-		end,
-		spreads = function(rarity: string): string
-			local article = if string.find(rarity, "^[AEIOU]") then "an" else "a"
-			return `Captain Blackwake spreads {article} {string.upper(rarity)} course!`
-		end,
-		spreadsInfo = function(title: string, time: string): string
-			return `{title}  Gate opens in {time}`
+		spreads = function(title: string): string
+			return `{title} is rising!`
 		end,
 		laugh = "HAR HAR HAR!",
 		dare = "Come and get it!",
 		join = "Join",
-		close = "X",
 		opens = "Gate opens in",
+		opensIn = function(time: string): string
+			return `Gate opens in {time}`
+		end,
+		closesIn = function(time: string): string
+			return `Gate open, {time} left`
+		end,
 		open = "GATE OPEN",
 		shut = "SHUT",
-		left = "left",
-		nextHunt = "Next hunt",
-		over = "Time's up! The gate is shut.",
-		busy = "Finish what you are doing first!",
+		-- Slovo pod casem v ukazateli trati (BlackwakeGui)
+		under = { lobby = "to open", open = "left", closed = "next hunt" } :: { [string]: string },
+		over = "Time's up!",
+		overInfo = "The gate is shut",
+		busy = "Finish this first!",
 		finishers = "FINISHERS",
 		nobody = "No one yet. Be the first!",
 		noRecord = "No record yet",
 		record = function(name: string, time: string): string
 			return `Server record  {time}  {name}`
 		end,
-		first = function(name: string, title: string, time: string): string
-			return `{name} finished {title} first! {time}`
+		first = function(name: string): string
+			return `{name} finished first!`
 		end,
 		egg = function(rarity: string, name: string): string
 			return `{rarity} {name} egg`
@@ -442,15 +437,15 @@ local Texty = {
 			return `{name} egg secured!`
 		end,
 		winSail = function(time: string): string
-			return `{time}  New sail! The egg is yours.`
+			return `{time}  New sail!`
 		end,
 		winEgg = function(time: string): string
-			return `{time}  The egg is yours!`
+			return `Finished in {time}`
 		end,
 		again = function(time: string): string
 			return `Finished in {time}`
 		end,
-		againInfo = "You already have this hunt's egg.",
+		againInfo = "You already have this egg",
 		got = {"Gotcha, landlubber!", "Ye swim like a brick!", "The ducks told me.", "That's MY breakfast!"},
 		-- Kapitan krici podle toho, co se deje (Controllers/Blackwake a PiratPrijezd)
 		shouts = {
@@ -514,9 +509,6 @@ local Texty = {
 	vylepsitFarmu = function(cena: number, jmeno: string): string
 		return `Upgrade · {cena} gold\nUnlocks {jmeno}`
 	end,
-	kartaFarmy = function(uroven: number, dalsi: string?): string
-		return if dalsi then `Level {uroven}  ·  Next level unlocks {dalsi}` else `Level {uroven}  ·  All crops unlocked`
-	end,
 	plodinaZamcena = function(jmeno: string, uroven: number): string
 		return `{jmeno}\nNeeds Farm Lv {uroven}`
 	end,
@@ -526,15 +518,15 @@ local Texty = {
 	porostPosekan = function(zlato: number): string
 		return `Plot trimmed! +{zlato} gold`
 	end,
-	NEOBJEVENO = "Not found", -- dlazdice v Build, dokud hrac stavbu neobjevil
+	NEOBJEVENO = "Hidden", -- karta v Build, dokud hrac stavbu neobjevil
 	ruinaDostavit = function(arena: boolean): string -- odkryta ruina: nadpis a rada na karte
 		return `{if arena then "Broken Arena" else "Broken Breeding Den"}  Lv 0\nHit every pile with your hammer!`
 	end,
-	BUDOVA_LEVEL = "LEVEL UP!", -- budova dostavena (Controllers/Objev)
+	BUDOVA_LEVEL = "Level up!", -- budova dostavena (Controllers/Objev)
 	objeveno = function(arena: boolean): string
 		return if arena then "Arena  Level 1" else "Breeding Den  Level 1"
 	end,
-	OBJEVENO_POPIS = "It is yours now. Move it in Build whenever you like.",
+	OBJEVENO_POPIS = "Move it any time in Build.",
 	ARENA_RUINA = "The Arena is still hidden",
 	ARENA_RUINA_POPIS = "Old ruins stand on your island. Buy their plot, clear them and rebuild the Arena with your hammer.",
 	CHOVNA_RUINA = "The Breeding Den is still hidden",
@@ -553,10 +545,6 @@ local Texty = {
 	ARENA = "Arena",
 	ARENA_STOJI = "Built",
 	KARTA_ARENY = "Pick your team at the gate and take on the next floor.",
-	STAVBA_ARENA = "Move your Arena, or walk to its gate to battle.",
-	arenaChybi = function(cena: number): string
-		return if cena > 0 then `Build an Arena to battle · {cena} gold` else "Your Arena is waiting · Free to build"
-	end,
 	ARENA_POPIS = "Your pets face the guardians of the Isles in their own arena. Pick a spot for it on your island.",
 	STAVET_ARENU = "Build Arena",
 	radaArena = function(cena: number): string
@@ -566,19 +554,20 @@ local Texty = {
 	ZRICENINY = { [2] = "Blossom Ruins", [3] = "Frost Ruins" } :: { [number]: string },
 	-- Chovna: budova na krizeni, kterou si hrac koupi a postavi. Okno Breed se otevira u ni nebo ze sbirky.
 	CHOVNA = "Breeding Den",
-	KARTA_CHOVNY = "Two pets meet here and leave an egg to collect.", -- jeden radek karty i na telefonu
-	STAVBA_CHOVNA = "Move your Breeding Den, or walk to it to breed.",
+	KARTA_CHOVNY = "Two pets meet here and leave an egg to collect.",
 	chovnaChybi = function(cena: number): string
-		return if cena > 0 then `Build a Breeding Den · {cena} gold` else "Your Breeding Den is waiting · Free to build"
+		return if cena > 0 then `Build a Breeding Den · {cena} gold` else "Your Breeding Den is free!"
 	end,
-	CHOVNA_POPIS = "Two pets make an egg of a new kind. Rarer mixes take longer. Pick a spot for the den on your island.",
+	CHOVNA_POPIS = "Pick a spot for it. Two pets there make an egg of a new kind.",
 	STAVET_CHOVNU = "Build Den",
 	OKNO_KRIZENI = "Breed",
 	VYZVA_KRIZIT = "Breed",
 	VYZVEDNOUT = "Collect egg",
-	KRIZENI_VYBER = "Pick 2 pets below to see what their egg can be.",
-	KRIZENI_JESTE_JEDEN = "Pick one more pet.",
-	KRIZENI_MALO_ZLATA = "Not enough gold to breed.",
+	KRIZENI_VYBER = "Pick 2 pets",
+	KRIZENI_JESTE_JEDEN = "Pick one more pet",
+	krizeniChybi = function(kolik: number): string
+		return `Need {kolik} more gold`
+	end,
 	-- Sance jednoho vysledku: jmeno druhu, procenta a vzacnost (barvu ma podle vzacnosti)
 	sanceKrizeni = function(jmeno: string, procent: number, vzacnost: string): string
 		return `{jmeno} {procent}%\n{vzacnost}`
@@ -586,64 +575,55 @@ local Texty = {
 	krizeniBezi = function(cas: string): string
 		return `Breeding… {cas}`
 	end,
-	KRIZENI_BEZI_POPIS = "Your pets are at the Breeding Den. Rarer eggs take longer, so the wait is a hint!",
+	KRIZENI_BEZI_POPIS = "Rarer eggs take longer, so the wait is a hint!",
 	KRIZENI_HOTOVO = "Your egg is ready!",
 	KRIZENI_HOTOVO_POPIS = "Collect it to send it to a free tower nest.",
-	KRIZENI_BEZ_HNIZDA = "All tower nests are busy. Hatch an egg, then collect this one.",
+	KRIZENI_BEZ_HNIZDA = "All nests are full. Hatch an egg first.",
 	KRIZENI_VE_SBIRCE = "Breed two pets at your Breeding Den to get a new kind.",
 	-- Okno Breed (client/OknoKrizeni)
 	KRIZENI_MISTO = "Pick a pet",
 	KRIZENI_NOVY = "New!",
-	KRIZENI_NOVE = "New! means you do not have this pet in your Collection yet.",
+	KRIZENI_MUZE = "Egg can be",
+	KRIZENI_UVNITR = "Inside the egg",
+	KRIZENI_ZBYVA = "Egg ready in",
+	KRIZENI_DO_HNIZD = "Open nests",
+	KRIZENI_PRAZDNO = "You need 2 grown pets to breed.",
+	KRIZENI_RUINA = "Buy the plot with the old ruins, clear it and rebuild the den.",
 	KRIZENI_BEZI_TITUL = "Your pets are busy!",
 	krizeniTrva = function(od: string, po: string?): string
-		return if po then `The egg takes {od} to {po}. Rarer eggs take longer.` else `The egg takes {od}.`
+		return if po then `Takes {od} to {po}` else `Takes {od}`
 	end,
 	HABITAT = "Habitat", -- dlazdice v rade staveb, ktera rozbali vyber zivlu
-	STAVBA_ZIVEL = "Pick an element for the new habitat.",
+	STAVBA_ZIVEL = "Pick an element.",
 	-- Hrac bez mazlicka stavi habitat jen pro vejce, ktere ma: ostatni zivly rikaji proc ne
 	stavbaZivelVejce = function(zivel: string): string
-		return `Your egg needs {clen(zivel)} {zivel} Habitat. The first one is free!`
-	end,
-	zivelBezVejce = function(jmeno: string): string
-		return `{jmeno}\nNo egg yet`
-	end,
-	ZPET_NA_STAVBY = "<", -- sipka z vyberu zivlu zpet na radu staveb
-	cenaStavby = function(jmeno: string, cena: number): string
-		return if cena > 0 then `{jmeno}\n{cena} gold` else `{jmeno}\nFree`
-	end,
-	HOTOVO = "Done",
-	stehovat = function(jmeno: string): string
-		return `Move\n{jmeno}`
+		return `Your egg needs {clen(zivel)} {zivel} Habitat.`
 	end,
 	domovPro = function(jmeno: string): string
-		return `{jmeno} has no home. Tap to pick a habitat.`
+		return `{jmeno} has no home`
 	end,
 	pocetHabitatu = function(pocet: number): string
 		return if pocet == 1 then "1 habitat" else `{pocet} habitats`
 	end,
-	STAVBA_KARTA = "Hold it to move it. Upgrade it, or tap a pet to rehome it.",
-	STAVBA_NEPORADEK = "Build anywhere between the junk. Clear junk for gold and more room.",
-	KARTA_ZAHONU = "Plant crops here to grow pet food.",
-	kartaHabitatu = function(obyvatel: number, kapacita: number, zaMinutu: number): string
-		return `Pets {obyvatel}/{kapacita}  ·  +{zaMinutu} gold/min`
+	STAVBA_KARTA = "Hold it on your island to move it.",
+	STAVBA_NEPORADEK = "Clear the junk for gold and more room.",
+	KARTA_ZAHONU = "Grows food for your pets.",
+	kartaHabitatu = function(zaMinutu: number): string
+		return `+{zaMinutu} gold per minute`
 	end,
-	pokladna = function(zlato: number, strop: number): string
-		return if zlato >= strop and strop > 0 then `Full! {zlato} / {strop} gold` else `{zlato} / {strop} gold`
+	pokladna = function(zlato: string, strop: string, plno: boolean): string
+		return if plno then "Full!" else `{zlato} / {strop}`
 	end,
-	STAVBA_VYBER = "Pick what to build, or hold a building to move it.",
-	STAVBA_MISTO = "Hold and drag it. Green fits, red does not. Then confirm.",
-	-- Stitek u tlacitek pri pokladani (Stavba.luau): co se stavi a za kolik, jinak duvod, proc to tu nejde
-	stavbaZa = function(jmeno: string, cena: number): string
-		return if cena > 0 then `{jmeno} · {cena} gold` else `{jmeno} · Free`
-	end,
+	STAVBA_VYBER = "Pick a building, or hold one to move it.",
+	STAVBA_MISTO = "Drag it to a green spot.",
+	-- Proc stavba na tomhle miste stat nesmi: jeden radek na panelu u stavby
 	NEJDE_NIKDE = "No free spot here.",
 	-- Karty staveb v liste Build (KartaStavby.luau): stitek misto ceny a duvod, proc karta ted nejde
 	BUILD_ZDARMA = "Free",
 	BUILD_NENI_VEJCE = "No egg yet",
-	BUILD_BEZ_VEJCE = "Get an egg first, then build its home.",
-	BUILD_UZ_STOJI = "You have it already. Hold it on your island to move it.",
-	BUILD_FARMY_MAX = "You have every farm house. Upgrade the ones you own!",
+	BUILD_BEZ_VEJCE = "Get an egg first.",
+	BUILD_UZ_STOJI = "Already built. Hold it on your island to move it.",
+	BUILD_FARMY_MAX = "No more farms. Upgrade yours!",
 	BUILD_ZLATO_NA_VEJCE = "Save this gold for your first egg.",
 	STAVBA_ZDE = "Build here",
 	PRESUNOUT_SEM = "Move here",
@@ -654,15 +634,15 @@ local Texty = {
 	end,
 	HABITAT_MAX = "Max level",
 	NEJDE_BREH = "Too close to the shore.",
-	NEJDE_CESTA = "Keep the path to the tower and the bridge free.",
-	NEJDE_ZONA = "This land is not yours yet. Buy it first.",
-	NEJDE_NEPORADEK = "Junk is in the way. Clear it or pick another spot.",
-	NEJDE_RUST = "No room to grow here.\nMove it first.",
-	NEJDE_OBSAZENO = "Something already stands here.",
-	NEJDE_TERASA = "Too close to the cliff. Build on one level.",
-	NEJDE_DVERE = "The door would face the cliff. Rotate it.",
-	NEJDE_TESNE = "Too close to another building. Leave a small gap.",
-	NEJDE_RUINA = "Old ruins stand here. Clear and rebuild them first.",
+	NEJDE_CESTA = "Keep the path free.",
+	NEJDE_ZONA = "This land is not yours yet.",
+	NEJDE_NEPORADEK = "Junk is in the way.",
+	NEJDE_RUST = "No room to grow here. Move it first.",
+	NEJDE_OBSAZENO = "Something stands here.",
+	NEJDE_TERASA = "Too close to the cliff.",
+	NEJDE_DVERE = "Door faces the cliff. Rotate it.",
+	NEJDE_TESNE = "Too close to a building.",
+	NEJDE_RUINA = "Old ruins stand here.",
 	NEJDE_ZLATO = "Not enough gold.",
 	NEJDE_ZIVEL = "Build a habitat for your egg first.",
 	-- druhy = druhy zivel krizence: ten muze bydlet v habitatu kterehokoli ze svych dvou zivlu
@@ -673,8 +653,8 @@ local Texty = {
 	end,
 	chybiHabitat = function(zivel: string, druhy: string?): string
 		return if druhy
-			then `No free {zivel} or {druhy} habitat. Build one or upgrade one first.`
-			else `No free {zivel} habitat. Build one or upgrade one first.`
+			then `No free {zivel} or {druhy} habitat. Build one.`
+			else `No free {zivel} habitat. Build one.`
 	end,
 	PRESADIT = "Pick another habitat for this pet.",
 	radaHabitat = function(zivel: string): string
@@ -688,7 +668,9 @@ local Texty = {
 	VEZ = "Tower", -- co vyzva u veze otevira (druhy radek vyzvy)
 	HNIZDO_KUP_VEJCE = "Empty nest · buy an egg in the Shop",
 	HNIZDO_HOTOVE = "Ready!",
-	HNIZDO_ODEMKNOUT = "Unlock",
+	hnizdoOdemknout = function(cislo: number): string
+		return `Unlock Nest {cislo}`
+	end,
 	hnizdoNejdriv = function(cislo: number): string
 		return `Unlock Nest {cislo} first`
 	end,
@@ -704,15 +686,23 @@ local Texty = {
 	end,
 	HNIZDO_PRAZDNE = "Empty",
 	HNIZDO_DO_OBCHODU = "Get an egg",
-	hnizdaRychleji = function(kolikrat: number): string
-		return `{kolikrat}x speed`
+	-- Rychlost hnizd ted a po dalsim vylepseni
+	hnizdaRychleji = function(kolikrat: number, potom: number?): string
+		return if potom then `{kolikrat}x → {potom}x` else `{kolikrat}x`
 	end,
 	OBCHOD_PLNO = "Nests are full",
+	OBCHOD_HNIZDA = "Open nests",
+	OBCHOD_DOMOV = "Build home",
+	obchodBezDomova = function(zivel: string): string
+		return `No free {zivel} home`
+	end,
+	obchodChybi = function(kolik: string): string
+		return `Need {kolik} more`
+	end,
 	obchodDomov = function(zivel: string): string
 		return `Build {zivel} home`
 	end,
 	HNIZDO_ZAMCENE = "Locked",
-	VYLEPSIT = "Upgrade",
 	VYLEPSENI_MAX = "Max",
 	VIC_HNIZD = "More nests",
 	vicHnizdPopis = function(mam: number, nejvic: number): string
@@ -727,11 +717,8 @@ local Texty = {
 	end,
 	-- Dokud je jeskyne zavrena, o gemech se nemluvi (client/Gemy)
 	JESKYNE_NEJDRIV = "Open the cave",
-	JESKYNE_RADA = "Open the cave at the end of Farmland. It makes your nests faster!",
-	GEMY_RADA = "Your mine digs gems. Win battles and hatch new species for more.",
-	balicekGemu = function(gemy: number, robux: number): string
-		return `+{gemu(gemy)}\n{robux} Robux`
-	end,
+	JESKYNE_RADA = "Open the cave in Farmland",
+	GEMY_RADA = "Your mine digs gems",
 	gemyZaVyhru = function(gemy: number): string
 		return `+{gemu(gemy)}`
 	end,
@@ -742,11 +729,12 @@ local Texty = {
 	PASS_NEDOSTUPNY = "Not available",
 	PASS_BRZY = "Coming soon", -- pass jeste neni v prodeji
 	PASS_RYCHLE_LIHNUTI = "Fast Hatching",
-	PASS_RYCHLE_LIHNUTI_POPIS = "All your eggs hatch twice as fast.",
+	PASS_NACITA = "Loading",
+	PASS_RYCHLE_LIHNUTI_POPIS = "Eggs hatch 2x faster",
 	PASS_DVOJITE_JIDLO = "Double Food",
-	PASS_DVOJITE_JIDLO_POPIS = "Every harvest gives twice as much food.",
+	PASS_DVOJITE_JIDLO_POPIS = "2x food per harvest",
 	PASS_DRUHA_LIHEN = "Extra Nest",
-	PASS_DRUHA_LIHEN_POPIS = "One more tower nest: hatch two eggs at once.",
+	PASS_DRUHA_LIHEN_POPIS = "Hatch one more egg",
 	cenaPassu = function(robux: number): string
 		return `{robux} Robux`
 	end,
@@ -762,7 +750,7 @@ function Texty.pisenZacina(jmeno: string): string
 end
 
 function Texty.navstivit(jmeno: string): string
-	return `Visit {jmeno}'s island`
+	return `Visit {jmeno}`
 end
 
 function Texty.poslechnout(jmeno: string): string
@@ -796,10 +784,9 @@ Texty.NAVSTEVY = {
 	end,
 	zacina = "Just started",
 	sam = "You have the sea to yourself!",
-	samPopis = "When someone joins, their island shows up here. Visit it and leave a heart!",
+	samPopis = "New islands show up here.",
 	pozvat = "Invite friends",
 	pozvatNejde = "Can't invite right now",
-	pristav = "Go to the harbor",
 	doPristavu = "Harbor",
 	domu = "Home",
 	srdci = function(kolik: string): string
@@ -837,7 +824,6 @@ Texty.NAVSTEVY = {
 		return `{chybi} more {if chybi == 1 then "heart" else "hearts"} to a {ram}!`
 	end,
 	ramNejvyssi = "Your island has the best frame!",
-	ramRada = "Visitors can leave a heart at your pier.",
 } :: any
 
 function Texty.plachty(mam: number, celkem: number): string
@@ -855,8 +841,7 @@ end
 -- Sber z budov, vyloha farmy a pass Collect All (zadani autora 20. 12.; Controllers/Sber,
 -- Controllers/Vyloha, okno Farm a tlacitko Collect v Hud)
 Texty.PASS_SBER_VSEHO = "Collect All"
-Texty.PASS_SBER_VSEHO_POPIS = "One tap collects all gold and every ripe crop."
-Texty.OBCHOD_VYBER = "Pick an egg" -- nadpis nad vejci v okne Shop
+Texty.PASS_SBER_VSEHO_POPIS = "All gold and crops"
 Texty.SBER_VEJCE = "Egg ready"
 Texty.VYLOHA_CEKA = "Growing..."
 Texty.VYLOHA_ZAMCENO = "Locked"
@@ -942,19 +927,18 @@ function Texty.ucinekVybavy(id: string, ucinek: number): string
 	end
 	return `{p}% double`
 end
-function Texty.dalsiUcinek(id: string, ucinek: number): string
-	return `Next {procenta(id, ucinek)}%{if id == "strasak" then " double" else ""}`
+-- Co zmeni dalsi stupen: "10% > 20% faster"
+function Texty.vybavaZmena(id: string, ted: number, potom: number): string
+	local slovo = if id == "kropeni" then "faster" elseif id == "puda" then "more food" else "double"
+	return `{procenta(id, ted)}% > {procenta(id, potom)}% {slovo}`
 end
 
 -- Okno Farm (navrh z Figmy, 24. 12.)
-Texty.FARMA_PLODINY = "Plant"
+Texty.FARMA_PLODINY = "Crops"
 Texty.FARMA_VYBAVA = "Upgrades"
 Texty.FARMA_TAHLE = "Growing"
-Texty.FARMA_ODEMKNOUT = "Unlock"
 Texty.FARMA_DUM = "House"
-Texty.FARMA_VETSI_DUM = "Bigger Farm"
-Texty.FARMA_NEJLEPSI = "BEST!"
-Texty.FARMA_VYBER = "Pick a crop"
+Texty.FARMA_NEJLEPSI = "Best"
 Texty.FARMA_VYLEPSIT_DUM = "Upgrade house"
 Texty.FARMA_DUM_MAX = "Max level"
 Texty.FARMA_VSE_ODEMCENO = "Every crop unlocked"
@@ -966,23 +950,12 @@ Texty.FARMA_MAX = "Max"
 Texty.FARMA_MALO_ZLATA = "You need more gold"
 Texty.FARMA_ROSTE = "This farm is already growing"
 Texty.PLEVEL = "Weeds"
-Texty.FARMA_ZAROSTLA = "Overgrown"
 Texty.FARMA_ZAROSTLA_RADA = "Cut all the weeds on your farm first!"
-Texty.FARMA_STAVI_SE = "Under construction"
-function Texty.farmaPotrebaDum(uroven: number): string
-	return `House {uroven}`
-end
 function Texty.farmaPotrebuje(uroven: number): string
 	return `Needs farm Lv {uroven}`
 end
 function Texty.farmaOdemkne(plodina: string): string
 	return `Unlocks {plodina}`
-end
-function Texty.farmaDalsi(plodina: string): string
-	return `Next: grows {plodina}`
-end
-function Texty.farmaSklidit(jidlo: string): string
-	return `Harvest +{jidlo}`
 end
 function Texty.farmaZisk(jidlo: string): string
 	return `+{jidlo} food`
@@ -1006,31 +979,17 @@ end
 -- Okno My Pets (navrh z Figmy, 24. 12.)
 Texty.PETS_KRIZIT = "Breed"
 Texty.PETS_VSE = "All"
-Texty.PETS_NAJIT = "Find"
 Texty.PETS_VZIT = "Take along"
 Texty.PETS_DOMU = "Send home"
--- Karta v okne My Pets: k cemu je mazlicek, kdyz jde s hracem (cisla jsou v Shared.Partak)
+-- Pruh na jevisti okna My Pets: co mazlicek da hraci, kdyz s nim jde (cisla jsou v Shared.Partak)
 Texty.PETS_SEBOU = {
-	kdyby = "When it walks with you",
-	jde = "Walking with you!",
-	odznak = "With you",
-	utok = function(kolik: number): string
-		return `Hits {kolik}`
-	end,
-	mec = function(kolik: number): string
-		return `+{kolik}`
-	end,
-	srdce = function(kolik: number, odUrovne: number): string
-		return if kolik <= 0 then `+1 at Lv {odUrovne}` else `+{kolik}`
-	end,
+	kdyby = "As buddy",
+	jde = "With you", -- i odznak na karte
 }
 Texty.PETS_MAX = "Max level"
 Texty.PETS_VEJCE = "Hatch an egg"
 Texty.PETS_ZADNY = "Your pets will show up here."
 Texty.PETS_RAZENI = { "Best earners", "Highest level", "Rarest" }
-function Texty.petsSbirka(mam: number, celkem: number): string
-	return `Collection {mam}/{celkem}`
-end
 function Texty.petsKrmit(jidlo: string): string
 	return `Feed {jidlo}`
 end
@@ -1062,24 +1021,19 @@ Texty.PANEL_MALO_JIDLA = "No food left. Harvest your farms!"
 Texty.PANEL_PRAZDNY = "No pets live here yet. Hatch an egg at the tower!"
 Texty.MAZLICCI_ZADNI = "No pets yet. Take your first egg to the tower and hatch it!"
 Texty.MAZLICCI_BEZ_DOMOVA = "No home"
-Texty.KNIHA = "Collection Book"
-Texty.KNIHA_ZPET = "< My Pets"
+Texty.KNIHA = "Collection"
+Texty.KNIHA_ZPET = "Back"
 Texty.KNIHA_NEZNAMY = "???"
 Texty.KNIHA_NEOBJEVEN = "Not discovered yet"
 Texty.KNIHA_JAK = "How to get"
 Texty.KNIHA_NOVY = "NEW!"
--- Obrazkova kniha (24. 12.): obsah, recept a zlata kniha za celou sbirku
-Texty.KNIHA_PRVNI = "First pets"
-Texty.KNIHA_KRIZENCI = "Hybrids"
+-- Navod, jak druh ziskat, a zlata kniha za celou sbirku
 Texty.KNIHA_VEJCE_OBCHOD = "Shop"
 Texty.KNIHA_HNIZDO = "Sea nest"
 Texty.KNIHA_LOV = "Egg Hunt"
 Texty.KNIHA_ZLATA = "Golden Book"
-Texty.KNIHA_ZLATA_POPIS = "Find every pet to turn this book gold"
-Texty.KNIHA_ZLATA_HOTOVO = "You found them all. What a collector!"
-function Texty.knihaMinuta(zlato: string): string
-	return `{zlato}/min`
-end
+Texty.KNIHA_ZLATA_POPIS = "Find every pet!"
+Texty.KNIHA_ZLATA_HOTOVO = "All pets found!"
 -- Rada, kdyz hrac nema co delat a na skalkach v mori ceka vejce (Systems/Skalky)
 Texty.RADA_SKALKY = "Egg nests wait on the rocks in the sea. Swim out and bring an egg home!"
 
@@ -1092,35 +1046,42 @@ end
 
 -- Okno Battle po porazeni krale (pruh pribehu je cely zlaty, kral jde vyzvat znovu)
 -- Stitek s dalsim milnikem souostrovi (Controllers/Milnik) a rada u cedule mostu
-function Texty.milnikParcely(mam: number, celkem: number): string
-	return `Farmland {mam}/{celkem} plots`
-end
-function Texty.milnikMost(ostrov: string, stoji: number, celkem: number): string
-	return `Bridge to {ostrov} {stoji}/{celkem}`
+Texty.MILNIK_PARCELY = "Farmland plots"
+function Texty.milnikMost(ostrov: string): string
+	return `Bridge to {ostrov}`
 end
 Texty.MILNIK_HOTOVO = "All islands unlocked"
 function Texty.radaMostTady(ostrov: string): string
 	return `You are at the bridge signs! Step up to the {ostrov} sign and pay: the next part builds itself.`
 end
 
--- Dungeony (docs/Dungeony): pruh okna Battle a panel po vyhre. Kratce, stoji vedle cesty deseti pater.
+-- Dungeony (docs/Dungeony): okno Battle a panel po vyhre. Duvody (most, klice, staviSe) stoji nad tlacitkem Fight.
 Texty.DUNGEON = {
+	kral = "The King",
 	patro = function(patro: number, celkem: number): string
-		return `Floor {patro} of {celkem}`
+		return `Floor {patro} / {celkem}`
 	end,
-	hotovo = "Cleared! Fight the boss again?",
+	klicu = function(mam: number, celkem: number): string
+		return `{mam} / {celkem} keys`
+	end,
+	korun = function(mam: number, celkem: number): string
+		return `Crowns {mam} / {celkem}`
+	end,
+	souper = function(misto: string, patro: number): string
+		return `{misto} Floor {patro}`
+	end,
+	hotovo = "Cleared",
+	odmena = "Win",
 	most = function(ostrov: string): string
 		return `Build the bridge to {ostrov}`
 	end,
-	klice = "The King hides behind three locks. Beat the boss of each place!",
+	klice = "Beat all three bosses first",
+	staviSe = "The Arena is being built",
+	zdarma = "Free to build",
 	zamceno = "Locked",
 	klic = "Key",
 }
--- Odveta krale (T42): veta v okne Battle a radek po vyhre
-function Texty.odvetaUvod(koruna: number, zlato: number, gemy: number): string
-	return `The King is back and stronger. Win crown {koruna}: {zlato} gold{if gemy > 0 then ` and {gemy} gems` else ""}!`
-end
-Texty.ODVETA_HOTOVO = "You wear every crown! The Ember King still loves a duel."
+-- Odveta krale (T42): radek po vyhre
 function Texty.korunaZiskana(koruna: number, celkem: number): string
 	return `Crown {koruna} of {celkem} is yours!`
 end
@@ -1207,7 +1168,12 @@ Texty.UKOLY = {
 	otevritTruhlu = "Open",
 	truhla = "Finish all 3",
 	karta = "Come back every day!",
-	kartaVejce = "Day 7: a rare egg",
+	den = function(i: number): string
+		return `Day {i}`
+	end,
+	vzacne = "Rare",
+	nic = "Finish a task first",
+	vse = "All done for today!",
 	plno = "Your nests are full. Hatch an egg first!",
 	zacatek = "Hatch your first pet to get daily tasks!",
 	splneno = "Task done! Claim your reward.",
@@ -1224,17 +1190,16 @@ end
 Texty.POKLADY = {
 	truhla = "Buried treasure",
 	tady = "Dig here!",
-	kus = function(mam: number, celkem: number): string
-		return `Map piece {mam} of {celkem} found!`
+	kus = "Map piece found!",
+	zbyva = function(kolik: number): string
+		return `{kolik} more to go`
 	end,
 	mapa = function(ostrov: string): string
-		return `X marks the spot on {ostrov}! Dig there.`
+		return `Treasure on {ostrov}!`
 	end,
-	odmena = function(zlato: number, gemy: number): string
-		return `+{zlato} gold{if gemy > 0 then `  +{gemy} gems` else ""}`
-	end,
+	kopej = "Dig at the red X",
 	vejce = function(jmeno: string): string
-		return `{jmeno} egg! It is in your nest.`
+		return `{jmeno} egg, now in your nest`
 	end,
 }
 
@@ -1269,10 +1234,8 @@ Texty.UTOK_VYNECHAL = "Dizzy..."
 Texty.UTOK_JISTY = "Steady hit"
 Texty.UTOK_ZIVLU = "Element hit"
 Texty.KARTA_DOJA = "Teach your pets new attacks"
-Texty.STAVBA_DOJO = "Hold it to move it. Walk in to train a pet"
-function Texty.utokZasah(kdo: string, utok: string, kolik: number, nasobek: number): string
-	local dodatek = if kolik == 0 then "" elseif nasobek > 1 then " Super effective!" elseif nasobek < 1 then " Not very effective." else ""
-	return if kolik > 0 then `{kdo}: {utok} for {kolik}.{dodatek}` else `{kdo}: {utok}!`
+function Texty.utokZasah(kdo: string, utok: string): string
+	return `{kdo}: {utok}!`
 end
 function Texty.utokChysta(kdo: string, utok: string): string
 	return `{kdo} gets ready: {utok}!`
@@ -1284,19 +1247,15 @@ end
 Texty.BOJ_SUPER = "Super effective!"
 Texty.BOJ_SLABE = "Not very effective"
 Texty.BOJ = {
-	tvujTah = "Your turn!",
-	jehoTah = "Watch out!",
-	mujUtok = "Go!",
-	proti = "VS",
-	konec = "The end",
+	patro = function(patro: number): string
+		return `Floor {patro}`
+	end,
 	silny = function(zivel: string): string
 		return `Strong vs {zivel}`
 	end,
 	slaby = function(zivel: string): string
 		return `Weak vs {zivel}`
 	end,
-	beze = "Normal damage",
-	pomoc = "Helps you",
 	zivlem = function(zivel: string): string
 		return `{zivel} power`
 	end,
@@ -1305,26 +1264,19 @@ Texty.BOJ = {
 	end,
 	hori = "Burning",
 	stit = "Shield",
-	posila = "Powered up",
+	posila = "Power up",
 	vejce = "Egg",
 }
 -- Tym do areny (client/OknoBoj, PruhSouboje)
 Texty.TYM = {
 	nejlepsi = "Best team",
-	pridej = "Add",
-	vylihni = "Hatch more",
-	silny = "Strong",
-	slaby = "Weak",
+	muj = "Your team",
+	pridej = "Add a pet",
 	snadny = "Looks good!",
 	tesny = "Close fight",
 	tezky = "Very hard",
-	padl = "Down!",
-	dalsi = "Next up!",
 	padlKdo = function(kdo: string): string
 		return `{kdo} is down!`
-	end,
-	nastupuje = function(kdo: string): string
-		return `{kdo} steps in!`
 	end,
 	mujNastup = function(zbyva: number): string
 		return if zbyva <= 0 then "Your last pet. Give it all!" else `{zbyva} more waiting behind.`
@@ -1410,17 +1362,16 @@ Texty.DOJO = {
 	kratce = "Dojo",
 	vyzva = "Train",
 	vrozeny = "Born with it",
-	prazdny = "Empty slot",
+	prazdny = "Empty",
 	nauc = "Learn",
 	vylepsi = "Upgrade",
 	pouzij = "Use",
 	nejvys = "MAX",
-	vyber = "Tap an attack to swap out",
+	vyber = "Tap the attack to swap out",
 	zrusit = "Cancel",
 	zadny = "Hatch a pet first!",
 	slotu = "Ready for battle",
-	umi = "Learned",
-	vSouboji = "Ready",
+	cena = "Cost",
 	odLevelu = function(level: number): string
 		return `Needs Lv {level}`
 	end,
@@ -1431,15 +1382,8 @@ Texty.DOJO = {
 	stit = "Blocks",
 	omraceni = "Stun chance",
 	posila = "Next hit",
-	obecny = "Any pet",
 	nabijeni = "Rests",
 	hned = "Never",
-	uroven = function(level: number): string
-		return `Pet Lv {level}`
-	end,
-	nabiji = function(tahu: number): string
-		return if tahu <= 1 then "Rests 1 turn" else `Rests {tahu} turns`
-	end,
 	hotovo = function(co: string, utok: string, uroven: number): string
 		return if co == "vys" then `{utok} is now level {uroven}!` elseif co == "slot" then `{utok} is ready!` else `Learned {utok}!`
 	end,
@@ -1495,11 +1439,11 @@ Texty.POZDRAVY = {
 -- Rybareni (24. 12., jmena ryb jsou v Shared.Ryby)
 Texty.RYBARENI = {
 	vyzva = "Fish",
-	ceka = "Wait for a bite...",
-	zaber = "NOW! Tap!",
+	ceka = "Waiting...",
+	zaber = "Pull now!",
 	drz = "Hold to reel!",
 	velka = "Big one! Hold!",
-	brzy = "Too early! Wait...",
+	brzy = "Too early!",
 	utekla = "It got away!",
 	spolu = "Fishing together: faster bites!",
 	odejit = "Walk away to stop",
@@ -1508,9 +1452,6 @@ Texty.RYBARENI = {
 	end,
 	delka = function(cm: number): string
 		return `{cm} cm`
-	end,
-	jidlo = function(kolik: number): string
-		return `+{kolik} food`
 	end,
 	zlato = function(kolik: number): string
 		return `+{kolik} gold`
@@ -1531,16 +1472,16 @@ Texty.RYBARENI = {
 -- Ozdoby ostrova (24. 12., Shared.Dekorace; jmena a popisy druhu jsou tam)
 Texty.OZDOBY = {
 	karta = "Decor",
-	vyber = "Decorate your island! Pick one and place it anywhere.",
+	vyber = "Pick one and place it anywhere.",
 	zasoba = function(kolik: number): string
 		return `{kolik} free` -- uz zaplacene, ze zasoby
 	end,
 	schovat = "Store it",
-	stavba = "Move it, or store it and place it again for free.",
-	plno = "Your island has all the decor it can hold. Store or move one.",
-	druhPlny = "You have enough of these. Hold one on your island to move it.",
+	stavba = "Store it and place it again for free.",
+	plno = "Your island is full. Store some decor first.",
+	druhPlny = "You have all of these.",
 	malo = "Not enough gems.",
-	jeskyne = "Open the cave at the end of Farmland first.",
+	jeskyne = "Open the cave in Farmland first.",
 	zaGemy = function(jmeno: string, gemy: number): string
 		return `{jmeno} · {gemy} {if gemy == 1 then "gem" else "gems"}`
 	end,
@@ -1595,117 +1536,115 @@ Texty.ODEMCENO = {
 	Passy = { obrazek = "Passy", nazev = "Passes", popis = "Extra perks for your island." },
 	Novinky = { obrazek = "Kniha", nazev = "What's new", popis = "See the latest updates." },
 } :: { [string]: { obrazek: string, nazev: string, popis: string } }
-function Texty.milnikKroky(hotovo: number, celkem: number): string
-	return `First steps {hotovo}/{celkem}`
-end
+Texty.MILNIK_KROKY = "First steps"
 Texty.MILNIK_KROKY_HOTOVO = "First steps done!"
 
 -- Kratke rady hlavni obrazovky (client/HudRada, 24. 12.). Prvni radek je nadpis, druhy upresneni a treti neni
 -- videt: jmeno citace v Hud (citace), ktery vzroste, kdyz hrac radu splni. "zlato:300" = splneno od 300 zlata.
 Texty.RADY = {
 	VEZMI_VEJCE = "Find your first egg\nDig in the chicken yard!\nnese",
-	UTEC = "Run to your tower!\n3 pecks and he takes it back!\nvajec",
+	UTEC = "Run to your tower!\n3 pecks and it is gone!\nvajec",
 	NES_DONES = "Carry the egg home\nBring it to your tower.\nvajec",
 	NES_PLNO = "Your nests are full\nHatch an egg to make room.\nmazlicku",
 	KUP_VEJCE = "Buy an egg\nOpen the Shop.\nvajec",
-	LIHNE_SE_ZAHON = "Build a farm house\nOpen Build while the egg hatches.\nfarem",
+	LIHNE_SE_ZAHON = "Build a farm house\nOpen Build to place it.\nfarem",
 	PLEVEL = "Clear your old farm\nCut the weeds to open it.\nvypleto",
-	LIHNE = "Your egg is hatching\nAny second now! Clear some junk.\n",
+	LIHNE = "Your egg is hatching\nClear some junk meanwhile.\n",
 	VYLIHNI = "Your egg is ready!\nOpen Nests and press Hatch!\nmazlicku",
-	BOJUJ = "Win your first fight\nOpen Battle and pick your team.\npatro",
-	NAKRM = "Feed your baby\nTap its habitat or open Pets.\nvyvoj",
-	SKLID = "Harvest your crops\nTap the crop above your farm.\njidlo",
+	BOJUJ = "Win your first fight\nOpen Battle, pick a team.\npatro",
+	NAKRM = "Feed your baby\nTap its habitat or Pets.\nvyvoj",
+	SKLID = "Harvest your crops\nTap the crop at your farm.\njidlo",
 	ROSTE = "Crops are growing\nCollect your gold meanwhile.\n",
 	ZAHON = "Build a farm house\nPets need food. Open Build.\nfarem",
 	VYBER_ZLATO = "Collect your gold\nTap Collect on the left.\nzlato",
 	VYBER_MINCE = "Collect your gold\nTap the coins above habitats.\nzlato",
 	PLNY_HABITAT = "A habitat is full!\nTap the coin above it.\nzlato",
-	MINCE_BRZY = "Gold is on its way\nCoins pop up above habitats soon.\n",
+	MINCE_BRZY = "Gold is on its way\nCoins will pop up soon.\n",
 	CEKEJ = "Earn some gold\nClear junk with your tools.\n",
 	SKALKY = "Find a sea nest\nSwim to the rocks for an egg.\nnese",
 	KRIZ = "Breed two pets\nWalk to your Breeding Den.\nkrizeni",
 	VEJCE_V_CHOVNE = "New egg in the Den!\nWalk there and collect it.\nvajec",
-	PRISTAV = "Join the Egg Hunt\nTap Harbor. Win an egg and a sail!\n",
+	PRISTAV = "Join the Egg Hunt\nTap Harbor to win a sail!\n",
 	HOTOVO = "Done!",
 	-- Predstaveni jedne nove veci, kdyz hrac zrovna ceka (client/RadyNovinek)
 	PARTAK = "Take a buddy along\nOpen Pets, tap Take along.\npartak",
-	OZDOBY = "Decorate your island\nOpen Build and pick a decoration.\nozdob",
-	POZDRAVY = "Someone is here!\nTap the hand on the right to wave.\n",
+	OZDOBY = "Decorate your island\nOpen Build and pick one.\nozdob",
+	POZDRAVY = "Someone is here!\nTap the hand to wave.\n",
 	-- Po prvnim souboji: dalsi cil pribehu a co delat, kdyz je vsechno ostatni hotove
 	zkouska = function(misto: string, patro: number, souper: string?): string
 		local cil = if souper then `Beat {souper}` else `Win {misto} floor {patro}`
-		return `{cil}\nYour team is ready. Open Battle!\npatro`
+		return `{cil}\nOpen Battle, you are ready!\npatro`
 	end,
 	pripravit = function(misto: string, patro: number, souper: string?): string
 		local cil = if souper then `Beat {souper}` else `Win {misto} floor {patro}`
-		return `{cil}\nLearn moves in the Dojo or breed.\npatro`
+		return `{cil}\nTrain in the Dojo or breed.\npatro`
 	end,
 	zriceniny = function(ostrov: string): string
 		return `Find the {ostrov} Ruins\nBuild the bridge to {ostrov}.\n`
 	end,
-	KORUNA = "Win a crown\nChallenge the Ember King again!\nkral",
+	KORUNA = "Win a crown\nFight the Ember King again!\nkral",
 	druhy = function(chybi: number): string
-		return `Fill your Pet Book\n{chybi} more to find. Breed or buy eggs.\nobjeveno`
+		return `Fill your Pet Book\n{chybi} more pets to find.\nobjeveno`
 	end,
 	navsteva = function(jmeno: string): string
-		return `Visiting {jmeno}\nClear junk: you both earn gold!\n`
+		return `Visiting {jmeno}\nClear junk, you both earn!\n`
 	end,
 	habitat = function(zivel: string): string
-		return `Build {clen(zivel)} {zivel} Habitat\nOpen Build. The first one is free!\nhabitatu`
+		return `Build {clen(zivel)} {zivel} Habitat\nOpen Build. It is free!\nhabitatu`
 	end,
 	druhyHabitat = function(zivel: string, cena: number): string
-		return `Build {clen(zivel)} {zivel} Habitat\nTwo kinds of pets can breed. {cena} gold\nhabitatu`
+		return `Build {clen(zivel)} {zivel} Habitat\nSo two pets can breed. {cena} gold\nhabitatu`
 	end,
 	druheVejce = function(zivel: string): string
 		return `Buy {clen(zivel)} {zivel} egg\nIts habitat is waiting.\nvajec`
 	end,
 	chybiDomov = function(zivel: string, druhy: string?): string
 		local jaky = if druhy then `{zivel} or {druhy}` else zivel
-		return `Make room for a pet\nBuild or upgrade {clen(zivel)} {jaky} habitat.\nhabitatu`
+		return `Make room for a pet\nAdd {clen(zivel)} {jaky} habitat.\nhabitatu`
 	end,
 	zasad = function(kdy: string, plodina: string, farmaNa: string?): string
 		local jak = if farmaNa then `Your farm is on {farmaNa}.`
-			elseif kdy == "mlade" then "Baby is hungry! Tap the seed bag."
-			else "Tap the seed bag above your farm."
+			elseif kdy == "mlade" then "Baby is hungry! Plant food."
+			else "Tap the seed bag on the farm."
 		return `Plant {plodina}\n{jak}\nosazeno`
 	end,
 	vyber = function(co: string): string
-		return `Collect your gold\nEnough for {co}. Tap Collect!\nzlato`
+		return `Collect your gold\nEnough for {co}!\nzlato`
 	end,
 	vyberMince = function(co: string): string
-		return `Collect your gold\nEnough for {co}. Tap the coins!\nzlato`
+		return `Tap your coins\nEnough for {co}!\nzlato`
 	end,
 	setri = function(co: string, cena: number): string
 		return `Save {cena} gold\nFor {co}.\nzlato:{cena}`
 	end,
 	setriMost = function(ostrov: string, cena: number, chybi: number): string
-		return `Save for the bridge\n{chybi} more gold to reach {ostrov}.\nzlato:{cena}`
+		return `Save for the bridge\n{chybi} more to reach {ostrov}.\nzlato:{cena}`
 	end,
 	mistoUklid = function(co: string): string
-		return `Clear the glowing junk\nIt makes room for {co}.\nuklid`
+		return `Clear the glowing junk\nRoom for {co}.\nuklid`
 	end,
 	parcela = function(cena: number): string
-		return `Buy more land\nFind a "Buy land" sign. {cena} gold\nparcel`
+		return `Buy more land\nFind a land sign. {cena} gold\nparcel`
 	end,
 	ruinaParcela = function(cena: number, hned: boolean): string
-		return `Buy the next plot\n{if hned then "Something old stands there!" else "Old ruins wait further on."} {cena} gold\nparcel`
+		return `Buy the next plot\n{if hned then "Ruins stand there!" else "Ruins lie ahead."} {cena} gold\nparcel`
 	end,
 	ruinaUklid = function(arena: boolean): string
-		return `Clear the old ruins\n{if arena then "Then rebuild the Arena!" else "Then rebuild the den!"} Junk glows.\nbudov`
+		return `Clear the {if arena then "Arena" else "Den"} ruins\nClear the glowing junk.\nbudov`
 	end,
 	ruinaDostavit = function(arena: boolean): string
-		return `Rebuild the {if arena then "Arena" else "Breeding Den"}\nHit every pile with your hammer!\nbudov`
+		return `Rebuild the {if arena then "Arena" else "Den"}\nHit all piles with a hammer!\nbudov`
 	end,
 	arena = "Place your Arena\nOpen Build. It is free!\nbudov",
 	chovna = "Place your Breeding Den\nOpen Build. It is free!\nbudov",
 	most = function(ostrov: string): string
-		return `Build the bridge\nPay at the {ostrov} sign on the hill.\nuseku`
+		return `Build the bridge\nPay at the {ostrov} sign.\nuseku`
 	end,
 	mostTady = function(ostrov: string): string
 		return `Pay at the {ostrov} sign\nThe next part builds itself.\nuseku`
 	end,
 	prejdiMost = function(ostrov: string): string
-		return `Visit {ostrov}\nYour bridge is finished. Cross it!\n`
+		return `Visit {ostrov}\nCross your new bridge!\n`
 	end,
 	novyOstrov = function(cislo: number, jmeno: string): string
 		return `Welcome to {jmeno}!\n{if cislo == 2 then "Find the great cherry tree!" elseif cislo == 3 then "Find the frozen pond!" else "More room for habitats."}\n`
@@ -1715,8 +1654,6 @@ Texty.RADY = {
 -- Panel ukolu vlevo (client/HudRada)
 Texty.UKOLY_PANEL = {
 	nadpis = "Quests",
-	novy = "New quest!",
-	splneno = "Quest done!",
 	pata = "Tap a quest to follow it",
 }
 
@@ -1745,9 +1682,6 @@ Texty.DUL = {
 	dalsi = function(sekund: number): string
 		return `Next gem in {math.floor(sekund / 60)}:{string.format("%02d", sekund % 60)}`
 	end,
-	odmena = function(gemy: number): string
-		return `+{gemu(gemy)}!`
-	end,
 }
 
 -- Stavebni rezim (OvladaniStavby, VyberDomova, Stavba, KartaStavby)
@@ -1762,26 +1696,22 @@ Texty.STAVBA_UI = {
 	vylepsuje = function(sekund: number): string
 		return `Upgrading {Texty.STAVBA_UI.cas(math.max(1, sekund))}`
 	end,
-	pracuje = "The builder is still working here. Wait until it is done.",
-	zavreno = "Under construction. No gold until it is done.",
+	pracuje = "Wait until the builder is done.",
+	zavreno = "No gold until it is done.",
+	ruina = "Clear the old ruins on your island and rebuild it.",
 	presun = "Drop it here",
 	mapa = "Map",
-	mapaRada = "Your island from above. Buy land or tap a building.",
-	koupit = function(cena: number): string
-		return `Buy · {cena}`
-	end,
-	chybi = function(kolik: number): string
-		return `Need {kolik} more`
-	end,
+	mapaRada = "Buy land or tap a building.",
 	vylepsit = "Upgrade",
-	vylepsovani = "Upgrading",
 	staveni = "Building",
 	malo = function(kolik: number): string
-		return `You need {kolik} more gold for this upgrade.`
+		return `Need {kolik} more gold.`
 	end,
 	vetsi = function(kapacita: number): string
-		return `Upgrade it to fit {kapacita} pets.`
+		return `Upgrade to fit {kapacita} pets.`
 	end,
+	presadit = "Tap a pet to move it to another home.",
+	najitDomov = "Find home",
 	domov = function(jmeno: string): string
 		return `A home for {jmeno}`
 	end,
@@ -1793,34 +1723,31 @@ Texty.STAVBA_UI = {
 Texty.KRMENI = {
 	titul = "Feeding",
 	otevrit = "Feed", -- tlacitko v My Pets a v panelu vybehu
-	uroven = function(cislo: number): string
-		return `Lv {cislo}`
-	end,
 	povysil = function(cislo: number): string
-		return `LEVEL {cislo}!`
+		return `Level {cislo}!`
 	end,
 	radky = { sila = "Attack", zivoty = "Health", zlato = "Gold/min" },
 	hodit = "Throw",
-	kolikaty = function(hod: number, celkem: number): string
-		return `Throw {hod} of {celkem}`
+	hodyDo = function(uroven: number): string
+		return `Throws to Lv {uroven}`
 	end,
-	-- Dilek hodu je uzky: tisice se vejdou jen bez XP
-	dilek = function(xp: number): string
-		return if xp < 1000 then `+{xp} XP` else `+{xp // 1000},{string.format("%03d", xp % 1000)}`
+	pocet = function(hod: number, celkem: number): string
+		return `{hod} / {celkem}`
 	end,
-	rada = "Drag food and flick it, or just tap!",
-	hladit = "Tap your pet to cuddle it.",
-	dojedl = function(chybi: string): string
-		return `{chybi} more food for a throw. Harvest your farm!`
+	cena = "Cost",
+	chybi = function(jidlo: string): string
+		return `Need {jidlo} more`
 	end,
-	bezFarmy = function(chybi: string): string
-		return `{chybi} more food for a throw. Build a farm!`
-	end,
+	rada = "Tap or flick the food!",
 	naFarmu = "Go to Farm",
 	postavitFarmu = "Build a farm",
-	hotovo = "Fully trained! Nothing left to learn from food.",
+	hotovo = "Fully trained!",
+	preskocit = "Skip", -- behem promeny
 	zpet = "Back",
 	krizeni = "Can breed now!",
+	-- Popisky dvou podob po promene (client/EvoluceKarta)
+	predtim = "Before",
+	ted = "Now",
 } :: any
 
 -- Krystalove zily a trenink mazlicku v jeskyni (Shared.Jeskyne, Controllers/Jeskyne, Controllers/Trenink)
@@ -1846,15 +1773,11 @@ Texty.TRENINK = {
 	trenovat = "Train",
 	hotovo = "MAX",
 	zadny = "Hatch a pet first!",
-	-- Pod mazlickem: kolik stupnu uz ma ze vsech
-	stupne = function(ma: number, zeVsech: number): string
-		return `Training {ma}/{zeVsech}`
-	end,
 	rada = "Crystals make a pet stronger forever.",
 	chybi = function(kolik: number): string
-		return `{kolik} more {if kolik == 1 then "crystal" else "crystals"} needed. Mine the veins in this cave!`
+		return `Need {kolik} more {if kolik == 1 then "crystal" else "crystals"}. Mine them in this cave.`
 	end,
-	plny = "This pet is fully trained. Amazing!",
+	plny = "This pet is fully trained!",
 	stoupl = function(vlastnost: string): string
 		return `{vlastnost} up!`
 	end,

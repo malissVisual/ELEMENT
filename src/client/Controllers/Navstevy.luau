@@ -28,7 +28,7 @@ local Navstevy = {}
 local hrac = Players.LocalPlayer
 local T = Texty.NAVSTEVY
 local RUZOVA, RUZOVA_SVETLA = Color3.fromHex("FF5C84"), Color3.fromHex("FFD0DC")
-local PRUH_W, PRUH_H = 440, 66
+local PRUH_W, PRUH_H = 412, 56
 local VYDRZI = 5 -- sekund jeden pruh nahore
 local DOHLED = 260 -- dal od kamery se srdce nestavi
 local LETI, SRDCI = 1.7, 6
@@ -135,13 +135,13 @@ function Navstevy.start()
 	------------------------------------------------------------------------
 	-- Hlasky nahore
 	------------------------------------------------------------------------
-	local ram = Styl.ram(gui, "Toast", 0, 0, 392, 56, Styl.PANEL, 14)
-	Styl.obtah(ram, RUZOVA, 2)
+	local ram = Styl.ram(gui, "Toast", 0, 0, 360, 60, Styl.PANEL, 10)
+	Styl.podlozka(ram)
 	Styl.stin(ram)
 	local pruh = Pruhy.novy(gui, ram, 0)
-	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(32, 28), 42)
-	local nadpis = Styl.text(ram, "Title", 62, 5, 320, 24, 19, nil, Enum.TextXAlignment.Left)
-	local popis = Styl.text(ram, "Text", 62, 29, 320, 22, 18, Styl.ZLATA, Enum.TextXAlignment.Left)
+	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(31, 30), 38)
+	local nadpis = Styl.text(ram, "Title", 60, 8, 288, 24, 20, Styl.TEXT, Enum.TextXAlignment.Left)
+	local popis = Styl.text(ram, "Text", 60, 32, 288, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	local function ohlasit(titul: string, radek: string, znak: string, zvuk: string?, pri: (() -> ())?)
 		Pruhy.ohlasit(pruh, VYDRZI, function()
 			nadpis.Text, popis.Text = titul, radek
@@ -159,27 +159,40 @@ function Navstevy.start()
 	------------------------------------------------------------------------
 	-- Pruh hosta nad menu
 	------------------------------------------------------------------------
-	local lista = Styl.ram(gui, "GuestBar", 0, 0, PRUH_W, PRUH_H, Styl.PANEL, 16)
+	local lista = Styl.ram(gui, "GuestBar", 0, 0, PRUH_W, PRUH_H, Styl.PANEL, 10)
+	Styl.podlozka(lista)
 	lista.AnchorPoint = Vector2.new(0.5, 1)
 	lista.Visible = false
 	lista.Active = true
 	Styl.stin(lista)
-	Styl.obtah(lista, Styl.OKRAJ, 3)
 	local mera = Instance.new("UIScale")
 	mera.Parent = lista
-	local srdicko = Obrazky.ikona(lista, "Krizeni", UDim2.fromOffset(32, 31), 40)
-	local jmenoOstrova = Styl.text(lista, "Island", 60, 7, 150, 24, 18, Styl.TEXT, Enum.TextXAlignment.Left)
-	local pocet = Styl.text(lista, "Hearts", 60, 32, 150, 24, 18, Styl.ZLATA, Enum.TextXAlignment.Left)
-	local function tlacitkoCesty(jmeno: string, x: number, w: number, barva: Color3, znak: string, napis: string, kam: string)
-		local tl = Styl.tlacitko(lista, jmeno, x, 4, w, 58, barva, 19, znak, 30)
+	local srdicko = Obrazky.ikona(lista, "Krizeni", UDim2.fromOffset(30, 28), 36)
+	local jmenoOstrova = Styl.text(lista, "Island", 58, 6, 150, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left)
+	local pocet = Styl.text(lista, "Hearts", 58, 30, 150, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local function tlacitkoCesty(jmeno: string, x: number, w: number, barva: Color3, napis: string, kam: string)
+		local tl = Styl.tlacitko(lista, jmeno, x, 8, w, 40, barva, 19)
 		tl.napis.Text = napis
-		tl.t.Activated:Connect(function()
+		local function plout()
 			Zvuky.hrat("klik")
 			Sit.zprava("Cestovat"):FireServer(kam)
-		end)
+		end
+		tl.t.Activated:Connect(plout)
+		-- Prst ma na telefonu celou vysku pruhu: 58 bodu je i v meritku 0,77 aspon 44 px
+		local plocha = Instance.new("TextButton")
+		plocha.Name = "Hit"
+		plocha.BackgroundTransparency = 1
+		plocha.Text = ""
+		plocha.AutoButtonColor = false
+		plocha.Selectable = false
+		plocha.Position = UDim2.fromOffset(0, -9)
+		plocha.Size = UDim2.new(1, 0, 0, 58)
+		plocha.ZIndex = 5
+		plocha.Parent = tl.t
+		plocha.Activated:Connect(plout)
 	end
-	tlacitkoCesty("Harbor", 216, 118, Styl.MODRA, "Pristav", T.doPristavu, "pristav")
-	tlacitkoCesty("Home", 340, 96, Styl.ZELENA, "Domu", T.domu, "domov")
+	tlacitkoCesty("Harbor", 220, 92, Styl.MODRA, T.doPristavu, "pristav")
+	tlacitkoCesty("Home", 320, 84, Styl.ZELENA, T.domu, "domov")
 
 	------------------------------------------------------------------------
 	-- Vyzvy

@@ -126,7 +126,7 @@ local function kopka(polomer: number): Model
 	return m
 end
 
--- Cislo zasahu: jen obkreslene cislice, chodi rychle za sebou. Zpravy a odmeny jsou kostky (Efekty.cislo).
+-- Cislo zasahu: jen obkreslene cislice, chodi rychle za sebou. Zpravy a odmeny jsou karticky (Efekty.cislo).
 local function napsat(misto: Vector3, text: string, barva: Color3, velikost: number, doba: number)
 	local kotva = Sceny.kotva(workspace, "MonsterText", misto, doba)
 	local tabule = Instance.new("BillboardGui")
@@ -139,7 +139,7 @@ local function napsat(misto: Vector3, text: string, barva: Color3, velikost: num
 	napis.FontFace = Sceny.FONT
 	napis.TextSize = velikost
 	napis.TextColor3 = barva
-	Styl.obrys(napis, 2.5)
+	Styl.obrys(napis, 2)
 	napis.Text = text
 	napis.Parent = tabule
 	tabule.Parent = kotva
@@ -175,26 +175,15 @@ local function pridat(kotva: Instance)
 	end
 	local hlina = kopka(druh.polomer)
 	local tabule = Instance.new("BillboardGui")
-	tabule.Size = UDim2.fromOffset(80, 16)
+	tabule.Size = UDim2.fromOffset(72, 10)
 	tabule.StudsOffsetWorldSpace = Vector3.new(0, druh.vyska + 1.1, 0)
 	tabule.AlwaysOnTop = true
 	tabule.LightInfluence = 0
 	tabule.MaxDistance = 70
 	tabule.Enabled = false
 	tabule.Adornee = kotva
-	local ram = Instance.new("Frame")
-	ram.Size = UDim2.fromScale(1, 1)
-	ram.BackgroundColor3 = Styl.DRAHA
-	ram.BorderSizePixel = 0
-	ram.Parent = tabule
-	Styl.zaoblit(ram, 6)
-	local zivot = Instance.new("Frame")
-	zivot.Position = UDim2.fromOffset(2, 2)
-	zivot.Size = UDim2.new(1, -4, 1, -4)
-	zivot.BackgroundColor3 = Styl.CERVENA
-	zivot.BorderSizePixel = 0
-	zivot.Parent = ram
-	Styl.zaoblit(zivot, 4)
+	local ram = Styl.ram(tabule, "Health", 0, 0, 72, 10, Styl.DRAHA, 5)
+	local zivot = Styl.ram(ram, "Fill", 1, 1, 70, 8, Styl.CERVENA, 4)
 	tabule.Parent = model
 	hlina:PivotTo(kotva.CFrame)
 	model:PivotTo(kotva.CFrame * CFrame.new(0, -druh.vyska - 2, 0))
@@ -258,7 +247,7 @@ local function kreslit(p: Prisera, dt: number, ted: number)
 	end
 	local zivoty, plne = p.kotva:GetAttribute("Zivoty"), p.kotva:GetAttribute("Plne")
 	if typeof(zivoty) == "number" and typeof(plne) == "number" then
-		p.zivot.Size = UDim2.new(math.clamp(zivoty / plne, 0, 1), -4, 1, -4)
+		p.zivot.Size = UDim2.fromOffset(70 * math.clamp(zivoty / plne, 0, 1), 8)
 		p.tabule.Enabled = stav ~= "hlina" and stav ~= "zahrabava"
 	end
 end
@@ -313,7 +302,10 @@ local function sekat(jenBlizko: boolean): boolean
 	return true
 end
 
-type Panel = { gui: ScreenGui, tlacitko: TextButton, rana: Frame, rada: Frame?, srdci: number, srdce: { Frame } }
+type Panel = { gui: ScreenGui, tlacitko: TextButton, rana: Frame, rada: Frame, srdci: number, srdce: { Frame } }
+
+local KRAJ = 28 -- mezera od praveho okraje obrazovky
+local SRDCE = 28 -- roztec srdci
 
 local function postavitPanel(): Panel
 	local gui = Instance.new("ScreenGui")
@@ -329,63 +321,46 @@ local function postavitPanel(): Panel
 	rana.BorderSizePixel = 0
 	rana.Active = false
 	rana.Parent = gui
-	-- Nad skokem na telefonu, na pocitaci vpravo dole
-	local t = Instance.new("TextButton")
-	t.Name = "Attack"
-	t.AnchorPoint = Vector2.new(1, 1)
-	t.Position = UDim2.new(1, -28, 1, -130)
-	t.Size = UDim2.fromOffset(84, 84)
-	t.BackgroundColor3 = Styl.AKCENT.Souboj
-	t.BorderSizePixel = 0
-	t.Text = ""
-	t.AutoButtonColor = true
-	t.Parent = gui
-	Styl.zaoblit(t, 16)
-	Styl.stin(t)
-	Styl.obtah(t, Styl.OKRAJ, 2.5)
-	Obrazky.ikona(t, "Souboj", UDim2.fromOffset(42, 32), 46)
-	Klavesy.stitek(t, "F", UDim2.fromOffset(4, 4))
-	local popis = Instance.new("TextLabel")
-	popis.BackgroundTransparency = 1
-	popis.Position = UDim2.fromOffset(0, 55)
-	popis.Size = UDim2.new(1, 0, 0, 20)
-	popis.FontFace = Styl.PISMO
-	popis.TextSize = 17
-	popis.TextColor3 = Styl.TEXT
-	popis.Text = T.utok
-	popis.ZIndex = 3
-	Styl.obrys(popis, 2)
-	popis.Parent = t
+	-- Hlavni tlacitko: na telefonu nad skokem (tablet ho ma vetsi a vys), na pocitaci vpravo dole
+	local b = Styl.tlacitko(gui, "Attack", 0, 0, 148, 56, Styl.ZELENA, 26)
+	b.napis.Text = T.utok
+	b.t.AnchorPoint = Vector2.new(1, 1)
+	Styl.stin(b.t)
+	Klavesy.stitek(b.t, "F", UDim2.new(0, 18, 0.5, 0))
+	-- Srdce hned nad tlacitkem, delsi rada roste doleva
+	local rada = Styl.ram(gui, "Hearts", 0, 0, 0, 36, nil, Styl.ROH)
+	Styl.podlozka(rada)
+	rada.AnchorPoint = Vector2.new(1, 1)
+	local function umistit()
+		local dole = if UserInputService.TouchEnabled and gui.AbsoluteSize.Y > 500 then 222 else 130
+		b.t.Position = UDim2.new(1, -KRAJ, 1, -dole)
+		rada.Position = UDim2.new(1, -KRAJ, 1, -dole - 56 - 8)
+	end
+	umistit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(umistit)
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	return { gui = gui, tlacitko = t, rana = rana, rada = nil, srdci = 0, srdce = {} }
+	return { gui = gui, tlacitko = b.t, rana = rana, rada = rada, srdci = 0, srdce = {} }
 end
 
--- Srdce lezi v kostce nad tlacitkem, za ztracenym zustane tmavy dulek. Pocet se meni s partakem,
--- srdce od nej maji dulek v jeho barve.
+-- Rada srdci. Ztracene zustane jako tmavy obrys. Pocet se meni s partakem.
 local function ukazatSrdce(panel: Panel)
 	local srdci = Pravidla.srdci(hrac:GetAttribute("PartakLevel"))
 	if srdci ~= panel.srdci then
-		if panel.rada then
-			panel.rada:Destroy()
+		panel.srdci = srdci
+		panel.rada.Size = UDim2.fromOffset(srdci * SRDCE + 8, 36)
+		for _, s in panel.srdce do
+			s:Destroy()
 		end
-		local sirka = srdci * 34 + 10
-		local rada = Styl.ram(panel.gui, "Hearts", 0, 0, sirka, 42, Styl.PANEL, 12)
-		rada.AnchorPoint = Vector2.new(0.5, 1)
-		rada.Position = UDim2.new(1, -math.max(70, sirka / 2 + 14), 1, -224) -- nad tlacitkem, delsi rada roste doleva
-		Styl.stin(rada)
-		Styl.obtah(rada, Styl.OKRAJ, 2)
-		panel.rada, panel.srdci = rada, srdci
 		table.clear(panel.srdce)
 		for i = 1, srdci do
-			local x = 5 + (i - 1) * 34
-			Styl.ram(rada, "Slot", x + 3, 5, 28, 28, if i > Pravidla.RAN then Styl.pastel(Styl.ZELENA) else Styl.DRAHA, 8)
-			table.insert(panel.srdce, Obrazky.ikona(rada, "Krizeni", UDim2.fromOffset(x + 17, 19), 28))
+			table.insert(panel.srdce, Obrazky.ikona(panel.rada, "Krizeni", UDim2.fromOffset(4 + (i - 0.5) * SRDCE, 18), 24))
 		end
 	end
 	-- Kdo zraneny poslal partaka domu, ma jeste jedno srdce (stejne pocita server)
 	local zbyva = math.max(1, srdci - ran)
 	for i, s in panel.srdce do
-		s.Visible = i <= zbyva
+		local obrazek = s:FindFirstChild("Obrazek") :: ImageLabel
+		obrazek.ImageColor3 = if i <= zbyva then Styl.BILA else Styl.MODRA:Lerp(Styl.INK, 0.5)
 	end
 end
 
@@ -426,10 +401,10 @@ function Prisery.start()
 		if z.akce == "vlna" then
 			Zvuky.hrat("boss", 1.3)
 			if ja then
-				Efekty.cislo(ja + Vector3.new(0, 5, 0), T.vlna(z.pocet), Styl.CERVENA, nil, 2.4)
+				Efekty.cislo(ja + Vector3.new(0, 5, 0), T.vlna(z.pocet), 2.4, "Souboj")
 				if z.prvni then
 					task.delay(2.2, function()
-						Efekty.cislo((mojeMisto() or ja) + Vector3.new(0, 5, 0), T.rada, Styl.MODRA, nil, 3.4)
+						Efekty.cislo((mojeMisto() or ja) + Vector3.new(0, 5, 0), T.rada, 3.4, "Hrad")
 					end)
 				end
 			end
@@ -469,7 +444,7 @@ function Prisery.start()
 			end
 			Zvuky.hrat("sklizen", 0.8)
 			if z.zlato > 0 then
-				Efekty.cislo(z.kde + Vector3.new(0, 4, 0), T.odmena(z.zlato, z.jidlo), Styl.ZLATA, nil, 1.8, "Zlato")
+				Efekty.cislo(z.kde + Vector3.new(0, 4, 0), T.odmena(z.zlato, z.jidlo), 1.8, "Zlato")
 				Zvuky.hrat("zlato")
 			end
 		elseif z.akce == "rana" then
@@ -483,7 +458,7 @@ function Prisery.start()
 		elseif z.akce == "vzdaly" then
 			local kde = mojeMisto()
 			if kde then
-				Efekty.cislo(kde + Vector3.new(0, 5, 0), T.vzdaly, Styl.ZELENA, nil, 2)
+				Efekty.cislo(kde + Vector3.new(0, 5, 0), T.vzdaly, 2, "Stit")
 			end
 			Zvuky.hrat("vylepseni")
 		elseif z.akce == "omdlel" then
@@ -494,7 +469,7 @@ function Prisery.start()
 			task.delay(1, function()
 				local kde = mojeMisto()
 				if kde then
-					Efekty.cislo(kde + Vector3.new(0, 5, 0), T.omdlel, Styl.ZELENA, nil, 2.6)
+					Efekty.cislo(kde + Vector3.new(0, 5, 0), T.omdlel, 2.6, "Stit")
 				end
 			end)
 		end

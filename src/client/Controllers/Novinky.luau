@@ -1,18 +1,16 @@
 --!strict
--- Okno What's new s update logem (shared/Novinky). Vlevo hraje ukazka vybrane novinky (client/ScenyNovinek)
--- a listuje se verzemi, vpravo jsou karty novinek dane verze. Ukazky se samy stridaji, dokud si hrac nejakou
--- nevybere. Okno se otevre samo jednou po updatu, jinak tlacitkem s knihou vpravo pod dennimi ukoly.
-local Players = game:GetService("Players")
+-- Okno What's new s update logem (shared/Novinky). Vlevo nahore se listuje verzemi a pod tim je seznam jejich
+-- novinek, vpravo hraje ukazka vybrane novinky (client/ScenyNovinek) a pod ni je jeji popis. Ukazky se samy
+-- stridaji, dokud si hrac nejakou nevybere. Okno se otevre samo jednou po updatu, jinak knihou v prave liste.
 local RunService = game:GetService("RunService")
 
 local Klient = script.Parent.Parent
 local Obrazky = require(Klient.Obrazky)
 local Odemceni = require(Klient.Odemceni)
 local Okna = require(Klient.Okna)
-local Scenka = require(Klient.Scenka)
+local PravaLista = require(Klient.PravaLista)
 local ScenyNovinek = require(Klient.ScenyNovinek)
 local Styl = require(Klient.Styl)
-local Zivly = require(Klient.Zivly)
 local Seznam = require(game:GetService("ReplicatedStorage").Shared.Novinky)
 local Sit = require(game:GetService("ReplicatedStorage").Shared.Sit)
 local Texty = require(game:GetService("ReplicatedStorage").Shared.Texty)
@@ -20,21 +18,12 @@ local Zvuky = require(script.Parent.Zvuky)
 
 local Novinky = {}
 
-local KARTA_W, KARTA_H, MEZERA = 376, 76, 9
+local SIRKA, RADEK, MEZERA = 284, 60, 8 -- radek seznamu: s mezerou 68 bodu, na telefonu 44 px
+local OKRAJ = 3 -- okraj vybraneho radku se musi vejit do posuvneho seznamu
+local VYSKA = 298 -- posuvny seznam
 local STRIDAT = 7 -- po kolika sekundach prijde dalsi ukazka
 
--- Barva karty podle obrazku novinky. Co nema barvu okna, vezme si ji odsud nebo z rady podle poradi.
-local hex = Color3.fromHex
-local BARVY = {
-	Hvezda = hex("E0A52E"), Zlato = hex("E0A52E"), Koruna = hex("E0A52E"), Gemy = hex("2FA3B5"), Zeme = hex("5DAA3F"), Voda = hex("3E95DC"),
-	Ryba = hex("3E95DC"), Most = hex("A8693C"), Hnizdo = hex("C98A4B"), Cas = hex("4E86D8"), Mavani = hex("E0679A"),
-} :: { [string]: Color3 }
-local RADA = { hex("9A62D8"), hex("2FA3B5"), hex("E08A3C"), hex("5DAA3F"), hex("D45F9E") }
-local function barvaZmeny(ikona: string, i: number): Color3
-	return Styl.AKCENT[ikona] or BARVY[ikona] or RADA[(i - 1) % #RADA + 1]
-end
-
-type Karta = { t: TextButton, okraj: UIStroke, kostka: Frame, znak: Frame, nazev: TextLabel, popis: TextLabel }
+type Radek = { t: TextButton, okraj: UIStroke, znak: Frame, nazev: TextLabel }
 
 function Novinky.start()
 	local okno = Okna.nove("Novinky", "WhatsNew", "Kniha", Texty.NOVINKY_TITUL, 230)
@@ -44,30 +33,15 @@ function Novinky.start()
 	local odkdy = 0
 	local hybat: ((t: number) -> ())? = nil
 
-	-- Jeviste s nazvem verze, pod nim listovani
-	local scena = Styl.ram(okno.panel, "Stage", 16, 60, 330, 268, Color3.new(1, 1, 1), 12)
-	scena.ClipsDescendants = true
-	local stitek = Styl.ram(scena, "Caption", 10, 224, 310, 34, Styl.DRAHA, 11)
-	stitek.BackgroundTransparency = 0.15
-	stitek.ZIndex = 5
-	local stitekText = Styl.text(stitek, "Text", 8, 3, 294, 28, 20, Styl.ZLATA)
-	Styl.obrys(stitekText, 2)
-	local nova = Styl.nalepka(scena, 238, 12, 84, 22) -- jen u nejnovejsi verze
-	nova.Text = Texty.KNIHA_NOVY
-	local starsi = Styl.tlacitko(okno.panel, "Older", 16, 340, 50, 46, Styl.MODRA, 24)
-	starsi.napis.Text = "<"
-	local novejsi = Styl.tlacitko(okno.panel, "Newer", 296, 340, 50, 46, Styl.MODRA, 24)
-	novejsi.napis.Text = ">"
-	local listovani = Styl.ram(okno.panel, "Version", 74, 340, 214, 46, Styl.VNITREK, 12)
-	Styl.obtah(listovani, Styl.OKRAJ, 2)
-	local jmenoVerze = Styl.text(listovani, "Name", 6, 2, 202, 25, 20, Styl.ZLATA)
-	Styl.obrys(jmenoVerze, 2)
-	local cisloVerze = Styl.text(listovani, "Number", 6, 26, 202, 18, 15, Styl.TEXT)
-
+	-- Vlevo verze (y 44 az 84) a jeji novinky (y 92 az 384)
+	local starsi = Styl.tlacitko(okno.panel, "Older", 16, 44, 40, 40, Styl.MODRA, 19, "Vlevo", 20)
+	local novejsi = Styl.tlacitko(okno.panel, "Newer", 260, 44, 40, 40, Styl.MODRA, 19, "Vpravo", 20)
+	local jmenoVerze = Styl.text(okno.panel, "Name", 64, 42, 188, 24, 19, Styl.TEXT)
+	local cisloVerze = Styl.text(okno.panel, "Number", 64, 66, 188, 19, 15, Styl.TLUMENA)
 	local posuv = Instance.new("ScrollingFrame")
 	posuv.Name = "List"
-	posuv.Position = UDim2.fromOffset(356, 56)
-	posuv.Size = UDim2.fromOffset(392, 334)
+	posuv.Position = UDim2.fromOffset(16 - OKRAJ, 92 - OKRAJ)
+	posuv.Size = UDim2.fromOffset(SIRKA + 2 * OKRAJ, VYSKA)
 	posuv.BackgroundTransparency = 1
 	posuv.BorderSizePixel = 0
 	posuv.ScrollBarThickness = 6
@@ -75,7 +49,14 @@ function Novinky.start()
 	posuv.ScrollingDirection = Enum.ScrollingDirection.Y
 	posuv.Parent = okno.panel
 
-	local karty: { Karta } = {}
+	-- Vpravo ukazka 432 x 256 a popis
+	local scena = Styl.ram(okno.panel, "Stage", 312, 44, 432, 256, Styl.VNITREK, 10)
+	scena.ClipsDescendants = true
+	local popis = Styl.text(okno.panel, "Text", 312, 312, 432, 72, 19, Styl.TEXT, Enum.TextXAlignment.Left)
+	popis.TextWrapped = true
+	popis.TextYAlignment = Enum.TextYAlignment.Top
+
+	local radky: { Radek } = {}
 	local vyber: (i: number) -> ()
 	local nejvic = 0
 	for _, vydani in Seznam do
@@ -87,69 +68,67 @@ function Novinky.start()
 		t.Text = ""
 		t.AutoButtonColor = false
 		t.BorderSizePixel = 0
-		t.Position = UDim2.fromOffset(4, 4 + (i - 1) * (KARTA_H + MEZERA))
-		t.Size = UDim2.fromOffset(KARTA_W, KARTA_H)
+		t.BackgroundColor3 = Styl.KARTA
+		t.Position = UDim2.fromOffset(OKRAJ, OKRAJ + (i - 1) * (RADEK + MEZERA))
+		t.Size = UDim2.fromOffset(SIRKA, RADEK)
 		t.Parent = posuv
-		Styl.zaoblit(t, 13)
-		local okraj = Styl.obtah(t, Styl.OKRAJ, 2)
-		local kostka = Styl.ram(t, "Tile", 9, 11, 54, 54, Styl.PANEL, 12)
-		Styl.obtah(kostka, Styl.OKRAJ, 2)
-		local nazev = Styl.text(t, "Title", 74, 5, 294, 26, 21, Styl.TEXT, Enum.TextXAlignment.Left)
-		Styl.obrys(nazev, 2)
-		local popis = Styl.text(t, "Text", 74, 32, 294, 38, 16, Styl.TEXT, Enum.TextXAlignment.Left)
-		popis.TextWrapped = true
-		Styl.obrys(popis, 1.4)
-		popis.TextYAlignment = Enum.TextYAlignment.Top
-		karty[i] = {
-			t = t, okraj = okraj, kostka = kostka,
-			znak = Obrazky.misto(kostka, UDim2.fromOffset(27, 27), 44),
-			nazev = nazev,
-			popis = popis,
-		}
+		Styl.zaoblit(t, 10)
+		local nazev = Styl.text(t, "Title", 58, 6, SIRKA - 68, RADEK - 12, 18, Styl.TEXT, Enum.TextXAlignment.Left)
+		nazev.TextWrapped = true
+		radky[i] = { t = t, okraj = Styl.obtah(t, Styl.OKRAJ, OKRAJ, true), znak = Obrazky.misto(t, UDim2.fromOffset(30, RADEK / 2), 36), nazev = nazev }
 		okno.prst(t, function()
 			sam = false
 			vyber(i)
 		end)
 	end
 
+	-- Kdyz hrac seznamem posune, ukazky se prestanou stridat a seznam mu neutika
+	local kamPosunuto = 0
+	posuv:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		if math.abs(posuv.CanvasPosition.Y - kamPosunuto) > 3 then
+			sam = false
+		end
+	end)
+
 	vyber = function(i: number)
-		local vydani = Seznam[verze]
-		local zmena = vydani.zmeny[i]
+		local zmena = Seznam[verze].zmeny[i]
 		if not zmena then
 			return
 		end
 		vybrana, odkdy = i, os.clock()
 		hybat = ScenyNovinek.postavit(scena, zmena.ikona)
-		stitekText.Text = zmena.nazev
-		Styl.poskocit(stitek, 1.12)
-		for k, karta in karty do
-			local jeji = vydani.zmeny[k]
-			if jeji then
-				local barva = barvaZmeny(jeji.ikona, k)
-				Scenka.prechod(karta.t, Styl.KARTA:Lerp(barva, if k == i then 0.26 else 0.16), Styl.VNITREK:Lerp(barva, if k == i then 0.4 else 0.14))
-				karta.kostka.BackgroundColor3 = barva
-			end
-			karta.okraj.Color = if k == i then Styl.VYBER else Styl.OKRAJ
-			karta.okraj.Thickness = if k == i then 3 else 2
+		popis.Text = zmena.popis
+		for k, radek in radky do
+			radek.okraj.Color = if k == i then Styl.VYBER else Styl.OKRAJ
+		end
+		if sam then
+			-- Vybrany radek zustane videt i v dlouhem seznamu
+			local celkem = posuv.AbsoluteCanvasSize.Y
+			local kousek = celkem / math.max(posuv.CanvasSize.Y.Offset, 1)
+			kamPosunuto = math.clamp((i - 2) * (RADEK + MEZERA) * kousek, 0, math.max(celkem - posuv.AbsoluteWindowSize.Y, 0))
+			posuv.CanvasPosition = Vector2.new(0, kamPosunuto)
 		end
 	end
 
 	local function ukazatVerzi(ktera: number)
 		verze = math.clamp(ktera, 1, #Seznam)
 		local vydani = Seznam[verze]
-		nova.Visible = verze == 1
 		jmenoVerze.Text = vydani.nazev
 		cisloVerze.Text = `{vydani.verze}  ·  {vydani.den}`
-		for i, karta in karty do
+		local vyska = #vydani.zmeny * (RADEK + MEZERA) - MEZERA + 2 * OKRAJ
+		local sirka = if vyska > VYSKA then SIRKA - 10 else SIRKA -- vedle dlouheho seznamu je posuvnik
+		for i, radek in radky do
 			local zmena = vydani.zmeny[i]
-			karta.t.Visible = zmena ~= nil
+			radek.t.Visible = zmena ~= nil
 			if zmena then
-				Obrazky.nastav(karta.znak, zmena.ikona)
-				karta.nazev.Text = zmena.nazev
-				karta.popis.Text = zmena.popis
+				Obrazky.nastav(radek.znak, zmena.ikona)
+				radek.nazev.Text = zmena.nazev
+				radek.nazev.Size = UDim2.fromOffset(sirka - 68, RADEK - 12)
+				radek.t.Size = UDim2.fromOffset(sirka, RADEK)
 			end
 		end
-		posuv.CanvasSize = UDim2.fromOffset(0, 8 + #vydani.zmeny * (KARTA_H + MEZERA))
+		posuv.CanvasSize = UDim2.fromOffset(0, vyska)
+		kamPosunuto = 0
 		posuv.CanvasPosition = Vector2.zero
 		Styl.zapnout(starsi, verze < #Seznam, Styl.MODRA)
 		Styl.zapnout(novejsi, verze > 1, Styl.MODRA)
@@ -158,10 +137,10 @@ function Novinky.start()
 	end
 	okno.prst(starsi.t, function()
 		ukazatVerzi(verze + 1)
-	end, 1)
+	end, -1)
 	okno.prst(novejsi.t, function()
 		ukazatVerzi(verze - 1)
-	end, 1)
+	end, -1)
 
 	local minule = 0
 	RunService.RenderStepped:Connect(function()
@@ -178,20 +157,7 @@ function Novinky.start()
 		f(ted - odkdy)
 	end)
 
-	-- Tlacitko pod dennimi ukoly
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "WhatsNewButton"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = -1
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local tl = Styl.tlacitko(gui, "News", 0, 0, 58, 58, Styl.PANEL, 18, "Kniha", 48)
-	Styl.podlozka(tl.t)
-	tl.t.AnchorPoint = Vector2.new(1, 0)
-	tl.t.Visible = false
-	local mera = Instance.new("UIScale")
-	mera.Parent = tl.t
-	tl.t.Activated:Connect(function()
+	PravaLista.bunka(2, "WhatsNewButton", "News", "Kniha", Okna.volno, function()
 		Zvuky.hrat("klik")
 		Okna.otevrit("Novinky")
 	end)
@@ -215,13 +181,7 @@ function Novinky.start()
 	end)
 
 	while true do
-		local v = gui.AbsoluteSize
-		local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
-		mera.Scale = math.max(m, 0.77)
-		tl.t.Position = UDim2.new(1, -16 * m, 0, 74 * m + 72 * mera.Scale)
-		local volno = Okna.volno()
-		tl.t.Visible = volno
-		if nove and volno and Odemceni.ma("Novinky") then -- novy hrac je dostane az po prvnim souboji
+		if nove and Okna.volno() and Odemceni.ma("Novinky") then -- novy hrac je dostane az po prvnim souboji
 			nove = false
 			Okna.otevrit("Novinky")
 		end

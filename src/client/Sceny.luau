@@ -182,6 +182,7 @@ function Sceny.preskoceni(jmeno: string, naKlik: () -> ()): ScreenGui?
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.None -- pruhy az ke kraji i pod vyrezem telefonu
 	gui.DisplayOrder = 40
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local plocha = Instance.new("TextButton")
 	plocha.Name = "Skip"
 	plocha.BackgroundTransparency = 1
@@ -189,23 +190,19 @@ function Sceny.preskoceni(jmeno: string, naKlik: () -> ()): ScreenGui?
 	plocha.Text = ""
 	plocha.AutoButtonColor = false
 	plocha.Parent = gui
-	local rada = Instance.new("TextLabel")
-	rada.Name = "Hint"
-	rada.BackgroundTransparency = 1
+	-- Tmavy stitek, sirku urci text. Film si ho presune do dolniho pruhu.
+	local rada = Styl.volnyText(plocha, "Hint", 32, 16, Styl.TLUMENA)
+	Styl.podlozka(rada)
+	Styl.zaoblit(rada, 8)
 	rada.AnchorPoint = Vector2.new(0.5, 1)
 	rada.Position = UDim2.fromScale(0.5, 0.86)
-	rada.Size = UDim2.new(0.6, 0, 0, 26)
-	rada.FontFace = Sceny.FONT
-	rada.TextScaled = true
+	local okraj = Instance.new("UIPadding")
+	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
+	okraj.Parent = rada
 	local vstup = UserInputService.PreferredInput
 	rada.Text = if vstup == Enum.PreferredInput.Touch then Texty.PRESKOCIT_KLEP
 		elseif vstup == Enum.PreferredInput.Gamepad then Texty.PRESKOCIT_OVLADAC
 		else Texty.PRESKOCIT_KLIK
-	rada.TextColor3 = Sceny.BILA
-	rada.TextTransparency = 0.15
-	rada.TextStrokeColor3 = Sceny.TMAVA
-	rada.TextStrokeTransparency = 0.3
-	rada.Parent = plocha
 	plocha.Activated:Connect(naKlik)
 	gui.Parent = rodic
 	return gui
@@ -666,11 +663,14 @@ function Sceny.film(p: Popis): Film?
 	local rada = gui:FindFirstChild("Hint", true)
 	if rada and rada:IsA("TextLabel") then
 		-- Rada sedi v dolnim pruhu, obraz zustane cisty
+		rada.Parent = gui -- nad pruhy
 		rada.AnchorPoint = Vector2.new(0.5, 0.5)
 		rada.Position = UDim2.fromScale(0.5, 1 - PRUH / 2)
 		rada.Size = UDim2.new(0.6, 0, PRUH * 0.62, 0)
+		rada.BackgroundTransparency = 1
+		rada.AutomaticSize = Enum.AutomaticSize.None
 		rada.ZIndex = 3
-		Obrazky.limit(rada, 24)
+		Obrazky.limit(rada, 20)
 	end
 	local platno = Instance.new("Frame")
 	platno.Name = "Canvas"
@@ -775,10 +775,10 @@ end
 
 export type Srovnani = { klic: string, popis: string, od: number, na: number }
 export type Titulek = {
-	maly: string?, -- zlaty radek nad jmenem
+	maly: string?, -- drobny radek nad jmenem
 	velky: string,
 	pod: string?, -- veta pod jmenem
-	stitek: { text: string, barva: Color3 }?, -- barevna karticka (vzacnost)
+	stitek: { text: string, barva: Color3 }?, -- barevny stitek pod jmenem (vzacnost)
 	srovnani: { Srovnani }?, -- predtim a potom, nove cislo dobehne
 	barva: Color3?,
 }
@@ -802,77 +802,55 @@ function Sceny.napsat(f: Film?, t: Titulek)
 		return
 	end
 	Sceny.skrytTitulek(f)
-	local ram = Instance.new("Frame")
-	ram.Name = "Title"
-	ram.BackgroundTransparency = 1
+	-- Tmava karta: maly radek, jmeno, stitek nebo veta, srovnani. Sirku urci nejdelsi radek (delsi text se zmensi),
+	-- vysku pocet radku; se vsim je vysoka 148 a nad ni zbyva misto na podoby z promeny (client/Evoluce).
+	local srovnani = t.srovnani
+	local sirkaCipu = if srovnani then 312 * #srovnani - 8 else 0
+	local w = math.min(32 + math.max(320, 22 * (utf8.len(t.velky) or #t.velky), 10 * #(t.pod or ""), sirkaCipu), 744)
+	local ram = Styl.ram(f.platno, "Title", 0, 0, w, 0, nil, Styl.ROH)
+	Styl.podlozka(ram)
+	Styl.stin(ram)
 	ram.AnchorPoint = Vector2.new(0.5, 1)
 	ram.Position = UDim2.fromScale(0.5, 1)
-	ram.Size = UDim2.fromScale(1, 1)
 	ram.ZIndex = 3
-	ram.Parent = f.platno
-	local svisle = Instance.new("UIListLayout")
-	svisle.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	svisle.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	svisle.SortOrder = Enum.SortOrder.LayoutOrder
-	svisle.Padding = UDim.new(0, 5)
-	svisle.Parent = ram
-	local function radek(jmeno: string, text: string, vyska: number, velikost: number, barva: Color3, poradi: number): TextLabel
-		local napis = Styl.text(ram, jmeno, 0, 0, 740, vyska, velikost, barva)
-		napis.LayoutOrder = poradi
-		napis.ZIndex = 3
-		napis.Text = text
-		local obrys = Instance.new("UIStroke")
-		obrys.Color = Styl.INK
-		obrys.Thickness = if velikost > 30 then 3.5 else 2.5
-		obrys.Parent = napis
-		return napis
+	local y = 12
+	local function radek(jmeno: string, text: string, vyska: number, velikost: number, barva: Color3)
+		Styl.text(ram, jmeno, 16, y, w - 32, vyska, velikost, barva).Text = text
+		y += vyska + 4
 	end
 	if t.maly then
-		radek("Small", t.maly, 26, 24, Styl.ZLATA, 1)
+		radek("Small", t.maly, 24, 20, Styl.TLUMENA)
 	end
-	radek("Big", t.velky, 54, 52, t.barva or Styl.BILA, 2)
+	radek("Big", t.velky, 44, 38, t.barva or Styl.TEXT)
 	local stitek = t.stitek
 	if stitek then
-		local karta = Styl.ram(ram, "Plate", 0, 0, 150, 32, stitek.barva, 10)
-		karta.LayoutOrder = 3
-		karta.ZIndex = 3
-		Styl.obtah(karta, Styl.OKRAJ, 3)
-		local napis = Styl.text(karta, "Value", 8, 3, 134, 26, 21, Styl.TEXT)
-		napis.ZIndex = 4
-		napis.Text = stitek.text
-		local obrys = Instance.new("UIStroke")
-		obrys.Color = Styl.INK
-		obrys.Thickness = 1.5
-		obrys.Parent = napis
+		local karta = Styl.ram(ram, "Plate", (w - 140) / 2, y, 140, 28, stitek.barva, 6)
+		Styl.text(karta, "Value", 8, 2, 124, 24, 20).Text = stitek.text
+		y += 32
 	end
 	if t.pod then
-		radek("Below", t.pod, 24, 21, Styl.BILA, 4)
+		radek("Below", t.pod, 24, 20, Styl.TLUMENA)
 	end
-	local srovnani = t.srovnani
 	if srovnani then
-		local rada = Styl.ram(ram, "Compare", 0, 0, 740, 52)
-		rada.LayoutOrder = 5
-		Styl.rada(rada, 14)
+		y += 4
 		for i, c in srovnani do
-			local cip = Styl.ram(rada, c.klic, 0, 0, 304, 50, Styl.PANEL, 12)
-			cip.LayoutOrder = i
-			cip.ZIndex = 3
-			Styl.obtah(cip, Styl.OKRAJ, 3)
-			Styl.rada(cip, 7)
-			Styl.znak(cip, c.klic, 34, 1)
+			local cip = Styl.ram(ram, c.klic, (w - sirkaCipu) / 2 + (i - 1) * 312, y, 304, 44, Styl.KARTA, 8)
+			Styl.rada(cip, 8)
+			Styl.znak(cip, c.klic, 30, 1)
 			local function slovo(jmeno: string, text: string, velikost: number, barva: Color3, poradi: number): TextLabel
-				local napis = Styl.volnyText(cip, jmeno, 46, velikost, barva, poradi)
-				napis.ZIndex = 4
+				local napis = Styl.volnyText(cip, jmeno, 44, velikost, barva, poradi)
 				napis.Text = text
 				return napis
 			end
-			slovo("Name", c.popis, 18, Styl.TLUMENA, 2)
-			slovo("Before", Styl.sCarkami(c.od), 21, Styl.BILA, 3)
+			slovo("Name", c.popis, 20, Styl.TLUMENA, 2)
+			slovo("Before", Styl.sCarkami(c.od), 20, Styl.TLUMENA, 3)
 			slovo("Arrow", "→", 20, Styl.TLUMENA, 4)
-			local nove = slovo("After", Styl.sCarkami(c.od), 28, Styl.ZLATA, 5)
+			local nove = slovo("After", Styl.sCarkami(c.od), 24, Styl.TEXT, 5)
 			table.insert(f.cisla, { napis = nove, od = c.od, na = c.na, kdy = f.t + 0.3 })
 		end
+		y += 48
 	end
+	ram.Size = UDim2.fromOffset(w, y + 8)
 	f.titulek = ram
 	Styl.poskocit(ram, 0.4)
 end

@@ -4,6 +4,7 @@
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
+local Boj = require(game:GetService("ReplicatedStorage").Shared.Boj)
 local Pozemky = require(game:GetService("ReplicatedStorage").Shared.Pozemky)
 local Sit = require(game:GetService("ReplicatedStorage").Shared.Sit)
 local Zony = require(game:GetService("ReplicatedStorage").Shared.Zony)
@@ -163,6 +164,14 @@ function Zkouska.start()
 			workspace:SetAttribute("DobaTed", dalsi[tostring(workspace:GetAttribute("DobaTed") or "")] or "")
 		elseif co == "ostrovy" and (hodnota == "2" or hodnota == "3") then
 			naOstrov(hrac, data, if hodnota == "2" then 2 else 3)
+		elseif co == "dungeony" then
+			-- Farmland pred bossem, tri klice, nebo porazeny kral se dvema korunami
+			data.dungeony = if hodnota == "boss" then { 9, 4, 0 } else { 10, 10, 10 }
+			data.kralPadl = hodnota == "kral"
+			data.kral = if hodnota == "kral" then 2 else 0
+			data.patro = Boj.vyhranych(data)
+			Data.zmeneno(hrac)
+			Tvorove.obnovit(hrac)
 		elseif co == "novinky" then
 			data.novinky = nil
 			Sit.zprava("Novinky"):FireClient(hrac, true)

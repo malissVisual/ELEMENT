@@ -1,5 +1,5 @@
 --!strict
--- Kolo pozdravu (prototyp, Config.PROTOTYP.POZDRAVY). Male tlacitko vpravo (klavesa G) otevre client/KoloPozdravu.
+-- Kolo pozdravu (prototyp, Config.PROTOTYP.POZDRAVY). Bunka v prave liste (klavesa G) otevre client/KoloPozdravu.
 --   mavani, tanec, jasot   standardni animace ze skriptu Animate vlastni postavy, ostatnim je preda Animator
 --   sed, ruka na placnuti, ukazka partaka   poza z client/PozaPostavy, kresli ji kazdy klient sam po zprave
 --   placnuti               dva hraci k sobe pristoupi a pleskne to; koho s kym spojit, urci Systems/Pozdravy
@@ -15,10 +15,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Pravidla = require(ReplicatedStorage.Shared.Pozdravy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
+local Klavesy = require(script.Parent.Parent.Klavesy)
 local KoloPozdravu = require(script.Parent.Parent.KoloPozdravu)
 local Obrazky = require(script.Parent.Parent.Obrazky)
 local Odemceni = require(script.Parent.Parent.Odemceni)
 local Okna = require(script.Parent.Parent.Okna)
+local PravaLista = require(script.Parent.Parent.PravaLista)
 local PozaPostavy = require(script.Parent.Parent.PozaPostavy)
 local Sceny = require(script.Parent.Parent.Sceny)
 local Stavba = require(script.Parent.Parent.Stavba)
@@ -43,7 +45,6 @@ type Aktivni = {
 
 local ja = Players.LocalPlayer
 local T = Texty.POZDRAVY
-local BARVA, BARVA_VYZVY = Styl.INK, Styl.ZELENA
 local VODOROVNE = Vector3.new(1, 0, 1)
 local DOHLED = 120
 local ROZESTUP = 3.1 -- studu mezi postavami, kdy se dlane potkaji
@@ -124,13 +125,12 @@ local function novaBublina(postava: Model, p: Pravidla.Pozdrav, trva: number): B
 	kruh.AnchorPoint = Vector2.new(0.5, 0.5)
 	kruh.Position = UDim2.fromScale(0.5, 0.5)
 	kruh.Size = UDim2.fromScale(0.2, 0.2)
-	kruh.BackgroundColor3 = p.barva
+	kruh.BackgroundColor3 = Styl.PANEL
 	kruh.BorderSizePixel = 0
 	kruh.Parent = g
 	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0.3, 0)
+	roh.CornerRadius = UDim.new(0.2, 0)
 	roh.Parent = kruh
-	Styl.obtah(kruh, Styl.OKRAJ, 2.5)
 	Obrazky.ikona(kruh, p.ikona, UDim2.fromScale(0.5, 0.5), 10).Size = UDim2.fromScale(0.74, 0.74)
 	g.Parent = vrstva
 	TweenService:Create(kruh, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(0.86, 0.86) }):Play()
@@ -416,44 +416,6 @@ function Pozdravy.start()
 		zdravit(id)
 	end)
 
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "GreetingButton"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = -1
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = plocha
-	local tl = Styl.tlacitko(gui, "Greet", 0, 0, 58, 58, Styl.PANEL, 18, "Mavani", 48)
-	Styl.podlozka(tl.t)
-	tl.t.AnchorPoint = Vector2.new(1, 0)
-	tl.t.Visible = false
-	tl.napis.Visible = false
-	local mera = Instance.new("UIScale")
-	mera.Parent = tl.t
-	local klavesa = Styl.ram(tl.t, "Key", -7, 38, 24, 24, Styl.BILA, 7)
-	klavesa.ZIndex = 3
-	Styl.obtah(klavesa, Styl.OKRAJ, 2)
-	Styl.text(klavesa, "Text", 0, 0, 24, 23, 17, Styl.INK).Text = "G"
-	-- Vyzva k placnuti vlevo od tlacitka, taky jde zmacknout
-	local bublina = Instance.new("TextButton")
-	bublina.Name = "Invite"
-	bublina.AnchorPoint = Vector2.new(1, 0.5)
-	bublina.AutomaticSize = Enum.AutomaticSize.X
-	bublina.Size = UDim2.fromOffset(0, 44)
-	bublina.BackgroundColor3 = Styl.PANEL
-	bublina.BorderSizePixel = 0
-	bublina.AutoButtonColor = false
-	bublina.FontFace = Styl.PISMO
-	bublina.TextSize = 19
-	bublina.TextColor3 = Styl.TEXT
-	bublina.Visible = false
-	bublina.Parent = gui
-	Styl.zaoblit(bublina, 13)
-	Styl.obtah(bublina, Styl.OKRAJ, 2.5)
-	Styl.citelny(bublina, 19)
-	local kraj = Instance.new("UIPadding")
-	kraj.PaddingLeft, kraj.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
-	kraj.Parent = bublina
-
 	local function vyzvaPlati(): boolean
 		local od = vyzvaOd
 		if not od or os.clock() > vyzvaDo then
@@ -475,8 +437,16 @@ function Pozdravy.start()
 			end
 		end
 	end
-	tl.t.Activated:Connect(zmacknout)
-	bublina.Activated:Connect(zmacknout)
+	-- Treti bunka prave listy, vedle ni vyzva k placnuti. Novy hrac ji poprve uvidi, az bude koho pozdravit
+	-- (client/Odemceni); vyzva plati vzdycky.
+	local bunka = PravaLista.bunka(3, "GreetingButton", "Greet", "Mavani", function(): boolean
+		return not kolo.jeOtevrene() and povoleno() and (Odemceni.ma("Pozdravy") or vyzvaPlati())
+	end, zmacknout)
+	local bublina = PravaLista.hlaska(bunka, vyzvaPlati, zmacknout)
+	bunka.kyvat = function(t: number): number
+		return if vyzvaPlati() then 9 * math.sin(t * 12) else 0
+	end
+	Klavesy.stitek(bunka.b.t, "G", UDim2.fromOffset(14, 14))
 
 	-- Klavesa G a sipka nahoru na ovladaci (Input Action System). B na ovladaci zavira otevrene kolo.
 	local vstupy = Instance.new("InputContext")
@@ -535,40 +505,16 @@ function Pozdravy.start()
 	end)
 
 	while true do
-		local v = gui.AbsoluteSize
-		local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
-		mera.Scale = math.max(m, 0.77) -- na telefonu aspon 44 px
-		local smi = povoleno()
-		if kolo.jeOtevrene() and not smi then
+		if kolo.jeOtevrene() and not povoleno() then
 			kolo.zavrit()
 		end
 		zavirani.Enabled = kolo.jeOtevrene()
-		-- Doma pod ukoly, novinkami a plachtami (sloupec s rozestupem 72), v pristavu pod tlacitky Home a Sails
-		local krok = 72 * mera.Scale
-		local plachty = plocha:FindFirstChild("SailsButton")
-		local jejich = plachty and plachty:FindFirstChild("Sails")
-		local x, y = 16 * m, 74 * m + (if jejich and jejich:IsA("GuiObject") and jejich.Visible then 3 else 2) * krok
-		if ja:GetAttribute("VPristavu") == true or ja:GetAttribute("OnCourse") == true then
-			y = 146 * m
-		elseif UserInputService.PreferredInput == Enum.PreferredInput.Touch and y + 58 * mera.Scale > v.Y - 100 then
-			-- Vpravo dole je tlacitko skoku: ustoupi o sloupec vlevo a o radu vys
-			x += krok
-			y -= krok
+		local zve = vyzvaPlati()
+		PravaLista.podbarvit(bunka, if zve then Styl.ZELENA else nil)
+		if bunka.b.znak then
+			Obrazky.nastav(bunka.b.znak, if zve then "Petka" else "Mavani")
 		end
-		tl.t.Position = UDim2.new(1, -x, 0, y)
-		-- Novy hrac tlacitko poprve uvidi, az bude koho pozdravit (client/Odemceni); vyzva plati vzdycky
-		tl.t.Visible = smi and not kolo.jeOtevrene() and (Odemceni.ma("Pozdravy") or vyzvaPlati())
-		klavesa.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-		local zve = smi and not kolo.jeOtevrene() and vyzvaPlati()
-		bublina.Position = UDim2.new(1, -x - 70 * mera.Scale, 0, y + 29 * mera.Scale)
-		bublina.Visible = zve
-		tl.t.BackgroundColor3 = if zve then BARVA_VYZVY else BARVA
-		local znak = tl.znak
-		if znak then
-			Obrazky.nastav(znak, if zve then "Petka" else "Mavani")
-		end
-		tl.t.Rotation = if zve then 9 * math.sin(os.clock() * 12) else 0
-		task.wait(if zve then 0.03 else 0.15)
+		task.wait(0.15)
 	end
 end
 

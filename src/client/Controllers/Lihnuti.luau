@@ -282,7 +282,7 @@ local function postavitStitek(s: Scena, misto: Vector3): Part
 		napis.Parent = obsah
 		return napis
 	end
-	-- Vzacnost je barevna karticka s tmavym obrysem
+	-- Vzacnost je barevna karticka
 	local function karticka(y: number, vyska: number)
 		local ram = Instance.new("Frame")
 		ram.Name = "RarityPlate"
@@ -292,18 +292,13 @@ local function postavitStitek(s: Scena, misto: Vector3): Part
 		ram.BackgroundColor3 = vzacnost.barva
 		ram.Parent = obsah
 		local roh = Instance.new("UICorner")
-		roh.CornerRadius = UDim.new(0.4, 0)
+		roh.CornerRadius = UDim.new(0.2, 0)
 		roh.Parent = ram
-		local okraj = Instance.new("UIStroke")
-		okraj.Color = TMAVA
-		okraj.Thickness = 3
-		okraj.Parent = ram
 		local napis = radek("Rarity", vzacnost.jmeno, BILA, 0.12, 0.76)
 		napis.Parent = ram
 	end
 	if s.z.novy then
 		local novy = radek("New", Texty.NOVY_DRUH, ZLATA, 0, 0.3)
-		novy.Rotation = -5
 		local tep = Instance.new("UIScale")
 		tep.Parent = novy
 		TweenService:Create(tep, TweenInfo.new(0.32, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.16 }):Play()

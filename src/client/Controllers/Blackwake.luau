@@ -17,6 +17,7 @@ local Pirate = require(script.Parent.Parent.BlackwakePirate)
 local Gui = require(script.Parent.Parent.BlackwakeGui)
 local Motion = require(script.Parent.Parent.BlackwakeMotion)
 local Dojem = require(script.Parent.Parent.TrateDojem)
+local Styl = require(script.Parent.Parent.Styl)
 local Controller = {}
 local player = Players.LocalPlayer
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
@@ -117,12 +118,12 @@ local function speech(head: Model)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.TextColor3 = white
-	label.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
+	label.TextColor3 = Styl.BILA
+	label.FontFace = Styl.PISMO
 	label.TextScaled, label.TextWrapped = true, true
 	label.Parent = gui
 	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Thickness = Color3.fromRGB(22, 16, 35), 2
+	stroke.Color, stroke.Thickness = Styl.INK, 2
 	stroke.Parent = label
 	return gui, label
 end

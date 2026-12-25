@@ -1,8 +1,8 @@
 --!strict
--- Okno Breed podle navrhu z Figmy (24. 12.): dvorek chovny (stejny model jako na ostrove). Rodice na nem
--- stoji proti sobe, po vyberu obou mezi nimi stoupaji srdicka a v hnizde se klepe tajemne vejce. Dole jsou
--- mazlicci na vyber a vpravo druhy, ktere muzou vyjit; co hrac jeste nema, je jen silueta. Behem cekani
--- ma vejce pruh s casem, hotove si hrac odnese velkym tlacitkem. Bez chovny je tu jeji ruina.
+-- Okno Breed: dvorek chovny (stejny model jako na ostrove). Rodice na nem stoji proti sobe, po vyberu obou
+-- mezi nimi stoupaji srdicka a v hnizde se klepe tajemne vejce. Pod nim jsou mazlicci na vyber (vybrani maji
+-- cislo 1 a 2), vpravo sloupec: co muze vyjit, cena a hlavni tlacitko. Co hrac jeste nema, je jen silueta.
+-- Behem cekani je na miste tlacitka pruh s casem. Bez chovny je tu jeji ruina.
 -- O krizeni, case i vysledku rozhoduje server, okno jen posila zpravy Krizit a VyzvednoutVejce.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -45,47 +45,39 @@ export type Sluzby = {
 }
 
 type Karta = {
-	b: TextButton, obtah: UIStroke, portret: Frame, uroven: TextLabel, popis: TextLabel,
-	zivel1: Frame, zivel2: Frame, srdce: Frame, nove: TextLabel, tvor: number, mlade: boolean,
+	b: TextButton, obtah: UIStroke, portret: Frame, popis: TextLabel, cislo: Frame, cisloText: TextLabel,
+	zivel1: Frame, zivel2: Frame, clona: Frame, nove: Frame, tvor: number, mlade: boolean,
 }
-type Dite = { f: Frame, portret: Frame, otaznik: TextLabel, sance: Frame, procenta: TextLabel, jmeno: TextLabel, vzacnost: TextLabel }
+type Dite = { f: Frame, dlazdice: Frame, portret: Frame, procenta: TextLabel, jmeno: TextLabel, vzacnost: TextLabel }
 type Postava = { h: Scenka.Herec?, klic: string, prisla: number, x: number }
 type Jmenovka = { ram: Frame, jmeno: TextLabel, zivel1: Frame, zivel2: Frame }
 
 local hex = Color3.fromHex
 local BILA = Color3.new(1, 1, 1)
-local BARVA = Styl.AKCENT.Krizeni
 local STIN = Color3.fromRGB(10, 16, 30) -- silueta neobjeveneho druhu jako v knize sbirky
-local W, H = 732, 214
-local FOV = 22
+local FOV = 19
 local HNIZDO = Chovna.VEJCE.Position
 local SRDCI = 6
 
--- Jmenovka v barve zivlu. Krizenec prechazi z prvniho zivlu do druheho.
-local function obarvitZivlem(prvek: GuiObject, druh: Druhy.Druh, nahore: number, dole: number)
-	local prvni = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
-	local druha = Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]]
-	Scenka.prechod(prvek, Styl.KARTA:Lerp(prvni, nahore), Styl.VNITREK:Lerp(druha, dole))
-end
-
--- Klidna karta s nadechem barvy (rada, cekani, sance)
-local function podbarvit(prvek: GuiObject, barva: Color3)
-	Scenka.prechod(prvek, Styl.KARTA:Lerp(barva, 0.16), Styl.VNITREK:Lerp(barva, 0.14))
-end
+-- Rozvrzeni v bodech navrhu. Vlevo jeviste a pod nim karty, vpravo sloupec s vysledkem a tlacitkem.
+local LEVY, HORE, DOLE = 8, 36, 392
+local W, H = 512, 224 -- jeviste
+local SIROKE = 744 -- jeviste a zprava pres cele okno, dokud chovna nestoji
+local KARTY_Y, KARTY_H = 272, 120
+local KARTA_W, ROZTEC, NAJEDNOU = 77, 87, 6 -- karet vedle sebe bez posouvani
+local PRAVY_X, PRAVY_W = 532, 220
+local DETI_Y, DETI_H = 60, 232
 
 function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	local okno = Okna.nove("Krizeni", "Breed", "Krizeni", Texty.OKNO_KRIZENI, 176)
 	local panel, prst = okno.panel, okno.prst
-	local rada = Styl.text(panel, "Hint", 206, -18, 340, 44, 18, nil, Enum.TextXAlignment.Left)
-	rada.TextWrapped = true
-	Styl.obrys(rada, 1.8)
-	local penize = Styl.cip(panel, "Gold", 556, -16, 138, 40, Styl.VNITREK, "Zlato", 19)
+	local penize = Styl.cip(panel, "Gold", 584, -13, 112, 34, Styl.VNITREK, "Zlato", 19)
 	local penizeRam = penize.Parent :: Frame
 
 	-- Jeviste: dvorek pred chovnou
-	local jeviste = Styl.ram(panel, "Den", 14, 56, W, H, nil, 16)
+	local jeviste = Styl.ram(panel, "Den", LEVY, HORE, W, H, nil, Styl.ROH)
 	jeviste.ClipsDescendants = true
-	Zivly.jeviste(jeviste, "Vzduch", 16)
+	Zivly.jeviste(jeviste, "Vzduch", Styl.ROH)
 	local pohled, kamera = Scenka.pohled(jeviste, FOV)
 	pohled.ZIndex = 1
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3.6, -24.6), Vector3.new(0, 2, -4.4))
@@ -152,111 +144,78 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		srdce[i] = f
 	end
 	local otaznik = Styl.text(jeviste, "Secret", 0, 0, 50, 50, 42)
-	Styl.obrys(otaznik, 3)
+	Styl.obrys(otaznik, 2)
 	otaznik.AnchorPoint = Vector2.new(0.5, 0.5)
 	otaznik.ZIndex = 3
 	otaznik.Text = "?"
 
-	-- Jmenovky rodicu, mezi nimi tlacitko nebo pruh cekani
-	local function jmenovka(jmenoRamu: string, x: number): (Frame, Jmenovka)
-		local f = Styl.ram(jeviste, jmenoRamu, x, 162, 218, 42, Styl.KARTA, 12)
+	-- Jmenovky pod rodici
+	local function jmenovka(jmenoRamu: string, x: number): Jmenovka
+		local f = Styl.ram(jeviste, jmenoRamu, x, H - 40, 158, 28, Styl.DRAHA, 8)
+		f.BackgroundTransparency = 0.15
 		f.ZIndex = 4
-		Styl.obtah(f, Styl.OKRAJ, 2)
-		local jmeno = Styl.text(f, "Name", 12, 6, 140, 30, 20, nil, Enum.TextXAlignment.Left)
-		Styl.obrys(jmeno, 2)
-		return f, { ram = f, jmeno = jmeno, zivel1 = Obrazky.misto(f, UDim2.fromOffset(198, 21), 26), zivel2 = Obrazky.misto(f, UDim2.fromOffset(168, 21), 26) }
+		Styl.rada(f, 5)
+		local zivel1, zivel2 = Styl.znak(f, "Ohen", 20, 1), Styl.znak(f, "Voda", 20, 2)
+		return { ram = f, jmeno = Styl.volnyText(f, "Name", 28, 16, nil, 3), zivel1 = zivel1, zivel2 = zivel2 }
 	end
-	local ramA, jmenoA = jmenovka("ParentA", 12)
-	local ramB, jmenoB = jmenovka("ParentB", W - 230)
-	local jmenovky = { jmenoA, jmenoB }
-	local akce = Styl.tlacitko(jeviste, "Action", 252, 148, 228, 58, Styl.ZELENA, 24, "Zlato", 30)
-	akce.t.ZIndex = 5
-	Styl.nastred(akce.t)
-	local pruh = Styl.ram(jeviste, "Progress", 246, 160, 240, 44, Styl.DRAHA, 13)
-	pruh.ZIndex = 5
-	Styl.nastred(pruh)
-	Styl.obtah(pruh, Styl.OKRAJ, 3)
-	local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 44, BARVA, 13)
-	local casRada = Styl.ram(pruh, "Row", 0, 0, 240, 44)
-	casRada.ZIndex = 2
-	Styl.rada(casRada, 8)
-	local hodiny = Styl.znak(casRada, "Cas", 28, 1)
-	local cas = Styl.volnyText(casRada, "Time", 44, 24, nil, 2)
-	Styl.obrys(cas, 2.2)
-	local zablesk = Styl.ram(jeviste, "Flash", 0, 0, W, H, BILA, 16)
+	local jmenovky = { jmenovka("ParentA", 12), jmenovka("ParentB", W - 170) }
+	local zablesk = Styl.ram(jeviste, "Flash", 0, 0, W, H, BILA, Styl.ROH)
 	zablesk.BackgroundTransparency = 1
 	zablesk.ZIndex = 6
 
-	-- Dole vlevo: mazlicci na vyber
-	local pas = Styl.ram(panel, "Pets", 14, 278, 372, 112) -- bez podkladu: karty lezi primo v okne
+	-- Dole vlevo: mazlicci na vyber. Seznam je o 3 body vetsi nez karty, aby neorizl okraj vybrane.
 	local seznam = Instance.new("ScrollingFrame")
-	seznam.Name = "List"
-	seznam.Position = UDim2.fromOffset(6, 3)
-	seznam.Size = UDim2.fromOffset(360, 106)
+	seznam.Name = "Pets"
+	seznam.Position = UDim2.fromOffset(LEVY - 3, KARTY_Y - 3)
+	seznam.Size = UDim2.fromOffset(W + 6, KARTY_H + 6)
 	seznam.BackgroundTransparency = 1
 	seznam.BorderSizePixel = 0
 	seznam.ScrollBarThickness = 5
 	seznam.ScrollBarImageColor3 = Styl.TLUMENA
 	seznam.ScrollingDirection = Enum.ScrollingDirection.X
 	seznam.CanvasSize = UDim2.new()
-	seznam.Parent = pas
-	local zadny = Styl.text(pas, "Empty", 16, 26, 340, 60, 19)
-	zadny.TextWrapped = true
-	zadny.Text = Texty.ZADNY_TVOR
-
-	-- Na stejnem miste behem cekani: co se deje, a u hotoveho vejce proc (ne)jde vyzvednout
-	local zprava = Styl.ram(panel, "Message", 14, 278, 372, 112, Styl.KARTA, 14)
-	Styl.obtah(zprava, Styl.OKRAJ, 2)
-	local zpravaObr = Obrazky.misto(zprava, UDim2.fromOffset(48, 56), 72)
-	local zpravaTitul = Styl.text(zprava, "Title", 94, 7, 268, 28, 23, Styl.ZLATA, Enum.TextXAlignment.Left)
-	Styl.obrys(zpravaTitul, 2.2)
-	local zpravaDruh = Styl.text(zprava, "Kind", 94, 35, 268, 23, 19, nil, Enum.TextXAlignment.Left)
-	Styl.obrys(zpravaDruh, 2)
-	local zpravaText = Styl.text(zprava, "Info", 94, 58, 268, 48, 16, nil, Enum.TextXAlignment.Left)
+	seznam.Parent = panel
+	-- Na stejnem miste: co se deje behem cekani, proc (ne)jde vyzvednout vejce, prazdna sbirka a ruina
+	local zprava = Styl.ram(panel, "Message", LEVY, KARTY_Y, W, KARTY_H, Styl.KARTA, Styl.ROH)
+	local zpravaObr = Obrazky.misto(zprava, UDim2.fromOffset(60, 60), 80)
+	local zpravaTitul = Styl.text(zprava, "Title", 116, 24, W - 128, 30, 22, nil, Enum.TextXAlignment.Left)
+	local zpravaText = Styl.text(zprava, "Info", 116, 58, W - 128, 42, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	zpravaText.TextYAlignment = Enum.TextYAlignment.Top
 	zpravaText.TextWrapped = true
 
-	-- Dole vpravo: co muze z dvojice vyjit
-	local deti = Styl.ram(panel, "Chances", 396, 278, 350, 112, Styl.KARTA, 14)
-	podbarvit(deti, BARVA)
-	Styl.obtah(deti, Styl.OKRAJ, 2)
+	-- Vpravo: co muze z dvojice vyjit (nejvys ctyri druhy, radky vyplni celou vysku)
+	local detiNadpis = Styl.text(panel, "ChancesTitle", PRAVY_X, HORE, PRAVY_W, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local prazdneDeti = Styl.ram(panel, "NoChances", PRAVY_X, DETI_Y, PRAVY_W, DETI_H, Styl.VNITREK, Styl.ROH)
+	Styl.text(prazdneDeti, "Unknown", 0, DETI_H / 2 - 40, PRAVY_W, 80, 64, Styl.TLUMENA).Text = "?"
 	local dilky: { Dite } = {}
 	for i = 1, 4 do
-		local f = Styl.ram(deti, "Chance" .. i, 9 + (i - 1) * 84, 9, 78, 94, Styl.KARTA, 12)
-		Styl.obtah(f, Styl.OKRAJ, 2)
-		local portret = Obrazky.misto(f, UDim2.fromOffset(39, 30), 56)
-		local q = Styl.text(f, "Unknown", 0, 24, 78, 44, 38, Styl.TLUMENA)
-		Styl.obrys(q, 2.5)
-		q.Text = "?"
-		local sance = Styl.ram(f, "Percent", -4, -5, 48, 24, Styl.DRAHA, 8)
-		sance.ZIndex = 4
-		local procenta = Styl.text(sance, "Text", 2, 1, 44, 22, 18)
-		procenta.ZIndex = 5
-		local jmeno = Styl.text(f, "Name", 2, 54, 74, 21, 17)
-		jmeno.ZIndex = 3
-		Styl.obrys(jmeno, 2)
-		local vzacnost = Styl.text(f, "Rarity", 2, 74, 74, 18, 16)
-		Styl.obrys(vzacnost, 1.5)
+		local f = Styl.ram(panel, "Chance" .. i, PRAVY_X, DETI_Y, PRAVY_W, 52, Styl.KARTA, Styl.ROH)
+		local dlazdice = Styl.ram(f, "Tile", 4, 4, 44, 44, Styl.DRAHA, 8)
 		dilky[i] = {
-			f = f, portret = portret, otaznik = q, sance = sance, procenta = procenta,
-			jmeno = jmeno, vzacnost = vzacnost,
+			f = f, dlazdice = dlazdice, portret = Obrazky.misto(dlazdice, UDim2.fromScale(0.5, 0.5), 44),
+			procenta = Styl.text(f, "Percent", PRAVY_W - 60, 13, 50, 26, 19, nil, Enum.TextXAlignment.Right),
+			jmeno = Styl.text(f, "Name", 58, 5, 100, 22, 18, nil, Enum.TextXAlignment.Left),
+			vzacnost = Styl.text(f, "Rarity", 58, 27, 100, 19, 15, nil, Enum.TextXAlignment.Left),
 		}
 	end
-	local vysvetleni = Styl.text(deti, "NewInfo", 0, 16, 10, 80, 16, nil, Enum.TextXAlignment.Left)
-	vysvetleni.TextWrapped = true
-	vysvetleni.Text = Texty.KRIZENI_NOVE
 
-	-- Bez chovny: rada pres celou sirku, na jevisti prohledava ruinu hracuv mazlicek
-	local bezChovny = Styl.ram(panel, "NoDen", 14, 278, W, 112, Styl.KARTA, 14)
-	podbarvit(bezChovny, BARVA)
-	Styl.obtah(bezChovny, Styl.OKRAJ, 2)
-	local znakChovny = Obrazky.ikona(bezChovny, "Chovna", UDim2.fromOffset(58, 56), 76)
-	local titulChovny = Styl.text(bezChovny, "Title", 112, 14, 600, 32, 25, Styl.ZLATA, Enum.TextXAlignment.Left)
-	Styl.obrys(titulChovny, 2.4)
-	local popisChovny = Styl.text(bezChovny, "Info", 112, 48, 600, 48, 17, nil, Enum.TextXAlignment.Left)
-	popisChovny.TextWrapped = true
-	local postavChovnu = Styl.tlacitko(bezChovny, "BuildDen", 496, 28, 220, 54, Styl.ZELENA, 21, "Build", 28)
-	postavChovnu.napis.Text = Texty.STAVET_CHOVNU
-	prst(postavChovnu.t, sluzby.stavetChovnu)
+	-- Vpravo dole: proc to (ne)jde a cena, pod tim hlavni tlacitko nebo pruh cekani
+	local rada = Styl.text(panel, "Hint", PRAVY_X, 302, 146, 24, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local cenaRam = Styl.ram(panel, "Price", PRAVY_X + 150, 302, PRAVY_W - 150, 24)
+	Styl.rada(cenaRam, 5, Enum.HorizontalAlignment.Right)
+	Styl.znak(cenaRam, "Zlato", 22, 1)
+	local cena = Styl.volnyText(cenaRam, "Value", 24, 19, nil, 2)
+	cena.Text = Styl.sCarkami(Boj.CENA_KRIZENI)
+	local akce = Styl.tlacitko(panel, "Action", PRAVY_X, DOLE - 56, PRAVY_W, 56, Styl.ZELENA, 26)
+	Styl.nastred(akce.t)
+	local akceMisto = akce.t.Position
+	local pruh = Styl.ram(panel, "Progress", PRAVY_X, DOLE - 56, PRAVY_W, 56, Styl.DRAHA, Styl.ROH)
+	local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 56, Styl.ZALOZKA, Styl.ROH)
+	local casRada = Styl.ram(pruh, "Row", 0, 0, PRAVY_W, 56)
+	casRada.ZIndex = 2
+	Styl.rada(casRada, 8)
+	Styl.znak(casRada, "Cas", 28, 1)
+	local cas = Styl.volnyText(casRada, "Time", 56, 26, nil, 2)
 
 	local rezim = "" -- "ruina", "vyber", "ceka" nebo "hotovo"; "" = okno se prave otevrelo
 	local vybrani = { 0, 0 } -- id rodicu vlevo a vpravo, 0 = volne misto
@@ -361,13 +320,8 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 
 	local function popisJmenovky(j: Jmenovka, tvor: Tvor?)
 		local druh = if tvor then Druhy.najit(tvor.druh) else nil
-		j.jmeno.Text = if tvor and druh then Texty.level(druh.jmeno, tvor.level) else Texty.KRIZENI_MISTO
+		j.jmeno.Text = if druh then druh.jmeno else Texty.KRIZENI_MISTO
 		j.jmeno.TextColor3 = if druh then Styl.TEXT else Styl.TLUMENA
-		if druh then
-			obarvitZivlem(j.ram, druh, 0.85, 0.4)
-		else
-			Scenka.prechod(j.ram, Styl.KARTA, Styl.VNITREK)
-		end
 		for i, znak in { j.zivel1, j.zivel2 } do
 			local zivel = if druh then druh.elementy[i] else nil
 			znak.Visible = zivel ~= nil
@@ -377,38 +331,58 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		end
 	end
 
-	-- moznosti = druhy s procenty; bezProcent = vejce uz je na ceste a sance by jen matly
+	local function rozmer(prvek: GuiObject, x: number, y: number, w: number, h: number)
+		prvek.Position = UDim2.fromOffset(x, y)
+		prvek.Size = UDim2.fromOffset(w, h)
+	end
+
+	-- moznosti = druhy s procenty; bezProcent = vejce uz je na ceste a sance by jen matly.
+	-- Jediny druh ma velkou kartu, vic druhu jsou radky pod sebou.
 	local function ukazDeti(s: Stav, moznosti: { { id: string, procent: number } }, bezProcent: boolean)
-		local neco = #moznosti > 0
-		local nove = false
+		local pocet = #moznosti
+		prazdneDeti.Visible = pocet == 0
+		local h = math.floor((DETI_H - (pocet - 1) * 8) / math.max(pocet, 1))
 		for i, d in dilky do
 			local m = moznosti[i]
 			local druh = if m then Druhy.najit(m.id) else nil
-			d.f.Visible = druh ~= nil or not neco
-			d.portret.Visible = druh ~= nil
-			d.otaznik.Visible = druh == nil
-			d.sance.Visible = druh ~= nil and not bezProcent
-			d.jmeno.Text, d.vzacnost.Text = "", ""
-			if not druh then
-				Scenka.prechod(d.f, Styl.KARTA, Styl.VNITREK)
+			d.f.Visible = druh ~= nil
+			if not m or not druh then
+				continue
 			end
-			if m and druh then
-				local mam = objeveny(s, druh.id)
-				local stupen = Krizeni.popis(druh.id)
-				nove = nove or not mam
-				Obrazky.portret(d.portret, druh.id, false)
-				obarvit(d.portret, if mam then BILA else STIN)
-				d.procenta.Text = `{m.procent}%`
-				d.jmeno.Text = if mam then druh.jmeno else Texty.KRIZENI_NOVY
-				d.jmeno.TextColor3 = if mam then Styl.TEXT else Styl.ZLATA
-				d.vzacnost.Text = stupen.jmeno
-				-- Dilek ma barvu vzacnosti
-				Scenka.prechod(d.f, Styl.KARTA:Lerp(stupen.barva, 0.3), Styl.VNITREK:Lerp(stupen.barva, 0.45))
+			local mam = objeveny(s, druh.id)
+			local stupen = Krizeni.popis(druh.id)
+			rozmer(d.f, PRAVY_X, DETI_Y + (i - 1) * (h + 8), PRAVY_W, h)
+			local velka = pocet == 1
+			if velka then
+				local popisky = if bezProcent then 58 else 84
+				rozmer(d.dlazdice, 8, 8, PRAVY_W - 16, h - 16 - popisky)
+				d.portret.Size = UDim2.fromOffset(h - 24 - popisky, h - 24 - popisky)
+				rozmer(d.jmeno, 8, h - popisky, PRAVY_W - 16, 26)
+				rozmer(d.vzacnost, 8, h - popisky + 26, PRAVY_W - 16, 20)
+				rozmer(d.procenta, 8, h - 34, PRAVY_W - 16, 26)
+			else
+				local strana = math.min(h - 8, 60)
+				local x = math.min((h - strana) / 2, 12)
+				local textX = x + strana + 10
+				local textW = PRAVY_W - textX - (if bezProcent then 10 else 64)
+				rozmer(d.dlazdice, x, (h - strana) / 2, strana, strana)
+				d.portret.Size = UDim2.fromOffset(strana, strana)
+				rozmer(d.jmeno, textX, h / 2 - 21, textW, 22)
+				rozmer(d.vzacnost, textX, h / 2 + 1, textW, 19)
+				rozmer(d.procenta, PRAVY_W - 60, h / 2 - 13, 50, 26)
 			end
+			local zarovnani = if velka then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+			d.jmeno.TextXAlignment, d.vzacnost.TextXAlignment = zarovnani, zarovnani
+			d.procenta.TextXAlignment = if velka then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+			Zivly.karta(d.dlazdice, druh.elementy[1], 8)
+			Obrazky.portret(d.portret, druh.id, false)
+			obarvit(d.portret, if mam then BILA else STIN)
+			d.procenta.Visible = not bezProcent
+			d.procenta.Text = `{m.procent}%`
+			d.jmeno.Text = if mam then druh.jmeno else Texty.KRIZENI_NOVY
+			d.vzacnost.Text = stupen.jmeno
+			d.vzacnost.TextColor3 = stupen.barva
 		end
-		vysvetleni.Visible = nove and #moznosti <= 2
-		vysvetleni.Position = UDim2.fromOffset(9 + #moznosti * 84 + 6, 16)
-		vysvetleni.Size = UDim2.fromOffset(350 - 9 - #moznosti * 84 - 18, 80)
 	end
 
 	local function vybrat(id: number)
@@ -427,32 +401,38 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		local b = Instance.new("TextButton")
 		b.Name = "Pet" .. i
 		b.AnchorPoint = Vector2.new(0.5, 0.5)
-		b.Position = UDim2.fromOffset(4 + (i - 1) * 90 + 42, 50)
-		b.Size = UDim2.fromOffset(84, 92)
+		b.Size = UDim2.fromOffset(KARTA_W, KARTY_H)
 		b.BorderSizePixel = 0
 		b.Text = ""
 		b.AutoButtonColor = false
 		b.Parent = seznam
-		Styl.zaoblit(b, 12)
-		local obtah = Styl.obtah(b, Styl.OKRAJ, 2)
-		local portret = Obrazky.misto(b, UDim2.fromOffset(40, 36), 62)
-		local uroven = Styl.ram(b, "Level", 3, 3, 28, 22, Styl.DRAHA, 7)
-		uroven.ZIndex = 4
-		local cislo = Styl.text(uroven, "Text", 1, 0, 26, 22, 17)
-		cislo.ZIndex = 5
-		local zivel1 = Obrazky.misto(b, UDim2.fromOffset(71, 14), 19)
-		local zivel2 = Obrazky.misto(b, UDim2.fromOffset(71, 35), 19)
-		local popis = Styl.text(b, "Name", 3, 67, 78, 21, 17)
+		Styl.zaoblit(b, Styl.ROH)
+		local obtah = Styl.obtah(b, Styl.OKRAJ, 3, true)
+		local portret = Obrazky.misto(b, UDim2.fromOffset(KARTA_W / 2, 50), 70)
+		local zivel1 = Obrazky.misto(b, UDim2.fromOffset(KARTA_W - 14, 14), 20)
+		local zivel2 = Obrazky.misto(b, UDim2.fromOffset(KARTA_W - 14, 36), 20)
+		-- Mlade se jeste nekrizi: karta je ztmavena a rekne, od jake urovne to pujde
+		local clona = Styl.ram(b, "Young", 0, 0, KARTA_W, KARTY_H, Styl.INK, Styl.ROH)
+		clona.Size = UDim2.fromScale(1, 1)
+		clona.BackgroundTransparency = 0.45
+		clona.ZIndex = 3
+		local popis = Styl.text(b, "Level", 3, 0, KARTA_W - 6, 22, 16)
+		popis.AnchorPoint = Vector2.new(0, 1)
+		popis.Position = UDim2.new(0, 3, 1, -5)
 		popis.TextWrapped = true
-		popis.ZIndex = 3
-		Styl.obrys(popis, 2)
-		local znak = Obrazky.ikona(b, "Krizeni", UDim2.fromOffset(69, 58), 24)
-		znak.ZIndex = 5
-		local nove = Styl.nalepka(b, 14, 43, 56, 20) -- s vybranym rodicem vyjde druh, ktery hrac jeste nema
-		nove.Text = Texty.KRIZENI_NOVY
+		popis.ZIndex = 4
+		local cislo = Styl.ram(b, "Order", 5, 5, 24, 24, Styl.VYBER, 7)
+		cislo.ZIndex = 5
+		local cisloText = Styl.text(cislo, "Text", 0, 1, 24, 22, 17)
+		-- S vybranym rodicem vyjde druh, ktery hrac jeste nema
+		local nove = Styl.ram(b, "New", (KARTA_W - 48) / 2, 0, 48, 20, Styl.ZALOZKA, 7)
+		nove.AnchorPoint = Vector2.new(0, 1)
+		nove.Position = UDim2.new(0, (KARTA_W - 48) / 2, 1, -28)
+		nove.ZIndex = 5
+		Styl.text(nove, "Text", 3, 0, 42, 20, 15).Text = Texty.KRIZENI_NOVY
 		local k: Karta = {
-			b = b, obtah = obtah, portret = portret, uroven = cislo, popis = popis, zivel1 = zivel1, zivel2 = zivel2,
-			srdce = znak, nove = nove, tvor = 0, mlade = false,
+			b = b, obtah = obtah, portret = portret, popis = popis, cislo = cislo, cisloText = cisloText,
+			zivel1 = zivel1, zivel2 = zivel2, clona = clona, nove = nove, tvor = 0, mlade = false,
 		}
 		prst(b, function()
 			if k.mlade then
@@ -461,13 +441,14 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			end
 			vybrat(k.tvor)
 			zmena = true
-			Styl.poskocit(b, 1.12)
+			Styl.poskocit(b, 1.06)
 			kreslit()
 		end)
 		return k
 	end
 
-	local function kreslitKarty(s: Stav)
+	-- Vraci, jestli je z ceho vybirat
+	local function kreslitKarty(s: Stav): boolean
 		-- Dorostli prvni, mladata (jeste se nekrizi) za nimi
 		local poradi: { Tvor } = {}
 		for _, dorostly in { true, false } do
@@ -477,10 +458,10 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 				end
 			end
 		end
-		zadny.Visible = #poradi == 0
 		-- S jednim vybranym ukaze stitek New!, s kym vyjde druh, ktery hrac jeste nema
 		local jediny = if vybrani[1] ~= 0 and vybrani[2] == 0 then najit(s, vybrani[1]) elseif vybrani[2] ~= 0 and vybrani[1] == 0 then najit(s, vybrani[2]) else nil
 		local druhJediny = if jediny then Druhy.najit(jediny.druh) else nil
+		local vyska = if #poradi > NAJEDNOU then KARTY_H - 9 else KARTY_H -- pod kartami je posuvnik
 		for i, t in poradi do
 			local druh = Druhy.najit(t.druh) :: Druhy.Druh
 			local k = karty[i]
@@ -488,17 +469,15 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 				k = novaKarta(i)
 				karty[i] = k
 			end
-			local vybrany = vybrani[1] == t.id or vybrani[2] == t.id
+			local misto = if vybrani[1] == t.id then 1 elseif vybrani[2] == t.id then 2 else 0
 			k.tvor = t.id
 			k.mlade = t.level < Druhy.LEVEL_KRIZENI
 			k.b.Visible = true
-			-- Karta s obrazkem zivlu jako v Battle, mlade ji ma ztlumenou
-			Zivly.karta(k.b, druh.elementy[1], 12).ImageColor3 = if k.mlade then Color3.fromRGB(110, 118, 140) else BILA
-			k.obtah.Color = if vybrany then Styl.VYBER else Styl.OKRAJ
-			k.obtah.Thickness = if vybrany then 3 else 2
-			k.uroven.Text = tostring(t.level)
-			Obrazky.portret(k.portret, druh.id, false, Druhy.faze(t.level))
-			obarvit(k.portret, if k.mlade then Color3.fromRGB(110, 118, 140) else BILA)
+			k.b.Size = UDim2.fromOffset(KARTA_W, vyska)
+			k.b.Position = UDim2.fromOffset(3 + (i - 1) * ROZTEC + KARTA_W / 2, 3 + vyska / 2)
+			Zivly.karta(k.b, druh.elementy[1], Styl.ROH)
+			k.obtah.Color = if misto > 0 then Styl.VYBER else Styl.OKRAJ
+			Obrazky.portretPozdeji(k.portret, druh.id, Druhy.faze(t.level))
 			for j, znak in { k.zivel1, k.zivel2 } do
 				local zivel = druh.elementy[j]
 				znak.Visible = zivel ~= nil
@@ -506,11 +485,11 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 					Obrazky.nastav(znak, zivel)
 				end
 			end
-			k.popis.Text = if k.mlade then Texty.dospejeNa(Druhy.LEVEL_KRIZENI) else druh.jmeno
-			k.popis.TextColor3 = if k.mlade then Styl.TLUMENA else Styl.TEXT
-			k.popis.Position = UDim2.fromOffset(3, if k.mlade then 49 else 67)
-			k.popis.Size = UDim2.fromOffset(78, if k.mlade then 40 else 21)
-			k.srdce.Visible = vybrany
+			k.clona.Visible = k.mlade
+			k.popis.Text = if k.mlade then Texty.dospejeNa(Druhy.LEVEL_KRIZENI) else Texty.urovenKratce(t.level)
+			k.popis.Size = UDim2.fromOffset(KARTA_W - 6, if k.mlade then 40 else 22)
+			k.cislo.Visible = misto > 0
+			k.cisloText.Text = tostring(misto)
 			local novinka = false
 			if druhJediny and jediny and t.id ~= jediny.id and not k.mlade then
 				for _, id in Boj.moznosti(druhJediny, druh) do
@@ -523,16 +502,17 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			karty[i].b.Visible = false
 			karty[i].tvor = 0
 		end
-		seznam.CanvasSize = UDim2.fromOffset(4 + #poradi * 90, 0)
+		seznam.CanvasSize = UDim2.fromOffset(if #poradi > NAJEDNOU then 6 + #poradi * ROZTEC - (ROZTEC - KARTA_W) else 0, 0)
+		return #poradi > 0
 	end
 
 	-- Vyzvednute vejce odleti z hnizda nahoru
 	local function odletet(id: string)
 		local x, y = naPlatno(HNIZDO + Vector3.new(0, 1.3, 0))
-		local f = Obrazky.misto(panel, UDim2.fromOffset(14 + x, 56 + y), 90)
+		local f = Obrazky.misto(panel, UDim2.fromOffset(LEVY + x, HORE + y), 90)
 		f.ZIndex = 12
 		Obrazky.portret(f, id, true)
-		TweenService:Create(f, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = UDim2.fromOffset(14 + x, -90), Rotation = 360 }):Play()
+		TweenService:Create(f, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = UDim2.fromOffset(LEVY + x, -90), Rotation = 360 }):Play()
 		task.delay(0.62, function()
 			f:Destroy()
 		end)
@@ -543,24 +523,32 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		rezim = novy
 		local stoji = novy ~= "ruina"
 		krajina(stoji)
-		bezChovny.Visible = not stoji
-		ramA.Visible, ramB.Visible = stoji, stoji
-		pas.Visible = novy == "vyber"
-		zprava.Visible = novy == "ceka" or novy == "hotovo"
-		deti.Visible = stoji
+		local sirka = if stoji then W else SIROKE
+		jeviste.Size = UDim2.fromOffset(sirka, H)
+		zablesk.Size = UDim2.fromOffset(sirka, H)
+		zprava.Size = UDim2.fromOffset(sirka, KARTY_H)
+		for _, j in jmenovky do
+			j.ram.Visible = stoji
+		end
+		seznam.Visible = novy == "vyber"
+		zprava.Visible = novy ~= "vyber"
+		detiNadpis.Visible = stoji
+		rada.Visible = novy == "vyber" or novy == "ceka"
+		cenaRam.Visible = novy == "vyber"
 		pruh.Visible = novy == "ceka"
 		akce.t.Visible = novy == "vyber" or novy == "hotovo"
-		penizeRam.Visible = stoji and Okna.zakryva() -- jinak je zlato videt nahore v Hud
+		-- Bez chovny lezi tlacitko uvnitr karty se zpravou
+		akce.t.Position = if stoji then akceMisto else UDim2.fromOffset(LEVY + SIROKE - 12 - PRAVY_W / 2, KARTY_Y + KARTY_H / 2)
+		penizeRam.Visible = stoji
 		if novy == "ceka" then
 			vybrani[1], vybrani[2] = 0, 0
 			if stary == "vyber" then
 				davka = os.clock()
-				Styl.poskocit(pruh, 1.25)
 			end
 		elseif novy == "hotovo" and stary == "ceka" then
 			zablesk.BackgroundTransparency = 0.1
 			TweenService:Create(zablesk, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-			Styl.poskocit(akce.t, 1.35)
+			Styl.poskocit(akce.t, 1.12)
 		elseif novy == "vyber" and stary == "hotovo" and vejceKlic ~= "" and vejceKlic ~= "?" then
 			odletet(vejceKlic)
 		end
@@ -568,6 +556,10 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			vybrani[1], vybrani[2] = minuli[1], minuli[2]
 		end
 		if not stoji then
+			prazdneDeti.Visible = false
+			for _, d in dilky do
+				d.f.Visible = false
+			end
 			obsad(postavy[1], nil, 0)
 			obsad(postavy[2], nil, 0)
 			polozVejce("")
@@ -582,6 +574,13 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		else
 			obsad(hledac, nil, 0)
 		end
+	end
+
+	-- sirka = misto pro text (bez obrazku vlevo)
+	local function ukazZpravu(titul: string, popis: string, sirka: number)
+		zpravaTitul.Text, zpravaText.Text = titul, popis
+		zpravaTitul.Size = UDim2.fromOffset(sirka, 30)
+		zpravaText.Size = UDim2.fromOffset(sirka, 42)
 	end
 
 	function kreslit()
@@ -601,14 +600,19 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		if novyRezim ~= rezim then
 			prejit(novyRezim, s)
 		end
-		rada.Text = ""
 		if rezim == "ruina" then
 			-- Chovna se nekupuje: hrac ji objevi jako ruinu. Tlacitko do Build ma jen stary profil se stavbou v zasobe.
-			titulChovny.Text = if s.chovnaZdarma then Texty.chovnaChybi(0) else Texty.CHOVNA_RUINA
-			popisChovny.Text = if s.chovnaZdarma then Texty.CHOVNA_POPIS else Texty.CHOVNA_RUINA_POPIS
-			popisChovny.Size = UDim2.fromOffset(if s.chovnaZdarma then 370 else 600, 48)
-			titulChovny.Size = UDim2.fromOffset(if s.chovnaZdarma then 370 else 600, 32) -- vpravo je tlacitko
-			postavChovnu.t.Visible = s.chovnaZdarma == true
+			local zdarma = s.chovnaZdarma == true
+			Obrazky.nastav(zpravaObr, "Chovna")
+			if zdarma then
+				ukazZpravu(Texty.chovnaChybi(0), Texty.CHOVNA_POPIS, SIROKE - 140 - PRAVY_W)
+			else
+				ukazZpravu(Texty.CHOVNA_RUINA, Texty.KRIZENI_RUINA, SIROKE - 128)
+			end
+			akce.t.Visible = zdarma
+			akce.napis.Text = Texty.STAVET_CHOVNU
+			akce.napis.TextSize = 26
+			Styl.zapnout(akce, true, Styl.ZELENA)
 			return
 		end
 		local mam = sluzby.zlato()
@@ -631,13 +635,19 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 				obsad(postavy[i], tvor, 2.3)
 				popisJmenovky(jmenovky[i], tvor)
 			end
+			detiNadpis.Text = if rezim == "hotovo" then Texty.KRIZENI_UVNITR else Texty.KRIZENI_MUZE
 		end
 
 		if rezim == "vyber" then
 			local oba = a ~= nil and b ~= nil
 			local moznosti = sanceDvojice(a, b)
 			if cele then
-				kreslitKarty(s)
+				local jsou = kreslitKarty(s)
+				seznam.Visible, zprava.Visible = jsou, not jsou
+				if not jsou then
+					Obrazky.nastav(zpravaObr, "Hnizdo")
+					ukazZpravu(Texty.ZADNY_TVOR, Texty.KRIZENI_PRAZDNO, W - 128)
+				end
 				ukazDeti(s, moznosti, false)
 				polozVejce("?")
 			end
@@ -647,7 +657,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			if not hotova then
 				rada.Text = Texty.STAVBA_UI.stavi(Stavenist.zbyva(chovna.stavi, workspace:GetServerTimeNow()))
 			elseif oba and not dost then
-				rada.Text = Texty.KRIZENI_MALO_ZLATA
+				rada.Text = Texty.krizeniChybi(Boj.CENA_KRIZENI - mam)
 			elseif oba and #moznosti > 0 then
 				local od, po = math.huge, 0
 				for _, m in moznosti do
@@ -657,62 +667,49 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			else
 				rada.Text = if a or b then Texty.KRIZENI_JESTE_JEDEN else Texty.KRIZENI_VYBER
 			end
-			rada.TextColor3 = Styl.TEXT; -- ruzova by na ruzove hlavicce splynula
-			(akce.znak :: Frame).Visible = true
-			Obrazky.nastav(akce.znak :: Frame, "Zlato")
-			akce.napis.Text = `{Texty.OKNO_KRIZENI}  {Boj.CENA_KRIZENI}`
-			akce.napis.TextSize = 24
+			local malo = hotova and oba and not dost
+			rada.TextColor3 = if malo then Styl.CHYBI else Styl.TLUMENA
+			cena.TextColor3 = if dost then Styl.TEXT else Styl.CHYBI
+			akce.napis.Text = Texty.OKNO_KRIZENI
+			akce.napis.TextSize = 26
 			Styl.zapnout(akce, oba and dost and hotova, Styl.ZELENA)
 		elseif rezim == "ceka" then
 			if cele then
 				polozVejce("?")
 				ukazDeti(s, sanceDvojice(a, b), true)
-				podbarvit(zprava, BARVA)
 				Obrazky.nastav(zpravaObr, "Krizeni")
-				zpravaTitul.Text = Texty.KRIZENI_BEZI_TITUL
-				zpravaDruh.Text = ""
-				zpravaText.Text = Texty.KRIZENI_BEZI_POPIS
-				zpravaText.Position = UDim2.fromOffset(94, 38)
-				zpravaText.Size = UDim2.fromOffset(268, 66)
+				ukazZpravu(Texty.KRIZENI_BEZI_TITUL, Texty.KRIZENI_BEZI_POPIS, W - 128)
+				rada.Text = Texty.KRIZENI_ZBYVA
+				rada.TextColor3 = Styl.TLUMENA
 			end
 		elseif druhVejce then
 			-- Vejce jde vyzvednout, kdyz ma kam (stejne rozhoduje server). Jinak tlacitko vede tam, kde to jde napravit.
-			local stupen = Krizeni.popis(druhVejce.id)
 			if cele then
 				polozVejce(druhVejce.id)
 				ukazDeti(s, { { id = druhVejce.id, procent = 100 } }, true)
-				podbarvit(zprava, stupen.barva)
 				Obrazky.portret(zpravaObr, druhVejce.id, true)
-				zpravaTitul.Text = Texty.KRIZENI_HOTOVO
-				zpravaDruh.Text = `{druhVejce.jmeno} · {stupen.jmeno}`
-				zpravaDruh.TextColor3 = stupen.barva:Lerp(BILA, 0.45)
-				zpravaText.Position = UDim2.fromOffset(94, 58)
-				zpravaText.Size = UDim2.fromOffset(268, 48)
-				local znak = akce.znak :: Frame
-				if sluzby.muzeVejce(druhVejce) then
-					duvod = "vyzvednout"
-					zpravaText.Text = Texty.KRIZENI_HOTOVO_POPIS
-					akce.napis.Text = Texty.VYZVEDNOUT
-					Obrazky.nastav(znak, "Hnizdo")
-				elseif not sluzby.volneHnizdo() then
-					duvod = "hnizda"
-					zpravaText.Text = Texty.KRIZENI_BEZ_HNIZDA
-					akce.napis.Text = Texty.OBCHOD_PLNO
-					Obrazky.nastav(znak, "Hrad")
-				else
-					duvod = "stavet"
-					zpravaText.Text = Texty.PLNO
-					akce.napis.Text = Texty.obchodDomov(Druhy.JMENA_ELEMENTU[druhVejce.elementy[1]])
-					Obrazky.nastav(znak, "Build")
-				end
-				akce.napis.TextSize = if duvod == "vyzvednout" then 23 else 18
-				Styl.zapnout(akce, true, if duvod == "vyzvednout" then Styl.ZELENA else Styl.VYLEPSENI)
 			end
+			local popis: string
+			if sluzby.muzeVejce(druhVejce) then
+				duvod, popis = "vyzvednout", Texty.KRIZENI_HOTOVO_POPIS
+				akce.napis.Text = Texty.VYZVEDNOUT
+			elseif not sluzby.volneHnizdo() then
+				duvod, popis = "hnizda", Texty.KRIZENI_BEZ_HNIZDA
+				akce.napis.Text = Texty.KRIZENI_DO_HNIZD
+			else
+				duvod, popis = "stavet", Texty.PLNO
+				akce.napis.Text = Texty.obchodDomov(Druhy.JMENA_ELEMENTU[druhVejce.elementy[1]])
+			end
+			ukazZpravu(Texty.KRIZENI_HOTOVO, popis, W - 128)
+			akce.napis.TextSize = if duvod == "stavet" then 20 else 26
+			Styl.zapnout(akce, true, Styl.ZELENA)
 		end
 	end
 
 	prst(akce.t, function()
-		if rezim == "hotovo" then
+		if rezim == "ruina" then
+			sluzby.stavetChovnu()
+		elseif rezim == "hotovo" then
 			if duvod == "hnizda" then
 				sluzby.hnizda()
 			elseif duvod == "stavet" then
@@ -787,7 +784,6 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 		local t = os.clock()
 		if rezim == "ruina" then
 			-- Prochazi se pred ruinou od kraje ke kraji, na koncich se rozhledne a zaraduje
-			znakChovny.Rotation = math.sin(t * 1.6) * 5
 			otaznik.Visible = false
 			for _, f in srdce do
 				f.Visible = false
@@ -817,9 +813,8 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 			local s = sluzby.stav()
 			local k = if s then s.krizeni else nil
 			local podil = if k then math.clamp(1 - zbyva / math.max(1, k.cas), 0, 1) else 0
-			vypln.Size = UDim2.fromOffset(math.max(26, 240 * podil), 44)
+			vypln.Size = UDim2.fromOffset(math.max(2 * Styl.ROH, PRAVY_W * podil), 56)
 			cas.Text = Texty.casLihnuti(math.ceil(zbyva))
-			hodiny.Rotation = if t % 3 > 2.5 then (t % 3 - 2.5) / 0.5 * 180 else 0
 		end
 
 		-- Vejce v hnizde
@@ -872,7 +867,7 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 				local x, y = naPlatno(HNIZDO + Vector3.new(0, 1.4, -1))
 				local daleko = 1 - (1 - vybuch) * (1 - vybuch)
 				f.Visible = true
-				f.Position = UDim2.fromOffset(x + math.cos(uhel) * 190 * daleko, y + math.sin(uhel) * 90 * daleko)
+				f.Position = UDim2.fromOffset(x + math.cos(uhel) * 150 * daleko, y + math.sin(uhel) * 90 * daleko)
 				f.Rotation = vybuch * 180 * (if i % 2 == 0 then 1 else -1)
 			elseif oba and rezim ~= "hotovo" and t - math.max(postavy[1].prisla, postavy[2].prisla) > 0.5 then
 				local u = (t / 2.6 + i / SRDCI) % 1
@@ -884,7 +879,6 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 				f.Visible = false
 			end
 		end
-		akce.t.Rotation = if akce.t.Active and t % 3 < 0.4 then math.sin(t % 3 * 45) * 2 else 0
 	end)
 	return kreslit
 end

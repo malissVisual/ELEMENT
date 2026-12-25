@@ -64,11 +64,6 @@ function Styl.naBarve(podklad: Color3): Color3
 	return if Styl.kontrast(Styl.BILA, podklad) >= 3 then Styl.BILA else Styl.TEXT
 end
 
--- Karta jen s nadechem barvy: cele podbarvene karty vypadaly spinave a kazda jinak
-function Styl.pastel(barva: Color3): Color3
-	return Styl.KARTA:Lerp(barva, 0.12)
-end
-
 local function prizpusobit(chce: Color3, podklad: Color3, velky: boolean): Color3
 	local jiste = Styl.naBarve(podklad)
 	if chce == Styl.TEXT or chce == Styl.BILA then
@@ -90,6 +85,7 @@ local naPodkladu: { [Instance]: { [Instance]: boolean } } = setmetatable({}, { _
 local cekaji: { [TextLabel | TextButton]: boolean } = {}
 local planovano = false
 local vyhodnotit: (t: TextLabel | TextButton) -> ()
+local podleOkna: (t: Instance) -> ()
 
 local function naplanovat(t: TextLabel | TextButton)
 	cekaji[t] = true
@@ -165,6 +161,7 @@ function vyhodnotit(t: TextLabel | TextButton)
 	local barva = if podklad then prizpusobit(z.chce, podklad, z.velky) elseif z.chce == Styl.TEXT then Styl.BILA else z.chce
 	z.dal = barva
 	t.TextColor3 = barva
+	podleOkna(t)
 	if not podklad and z.stin == nil then
 		-- Pismena primo na obrazku nebo nad svetem maji vzdy tmavy obrys
 		z.stin = true
@@ -266,6 +263,48 @@ function Styl.ram(rodic: Instance, jmeno: string, x: number, y: number, w: numbe
 	return f
 end
 
+-- Pismo roste s oknem: strop velikosti (UITextSizeConstraint) je v pixelech obrazovky a UIScale ho nezvetsi,
+-- proto ho podle meritka okna nastavuje Styl.dorovnat. Meritko si okno pamatuje v atributu pro pozdejsi texty.
+local MERITKO = "Meritko"
+local stropy: { [Instance]: { limit: UITextSizeConstraint, zaklad: number } } = setmetatable({}, { __mode = "k" }) :: any
+local volne: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+local function zvetsit(t: Instance, meritko: number)
+	local strop, zaklad = stropy[t], volne[t]
+	if strop then
+		strop.limit.MaxTextSize = math.round(strop.zaklad * math.max(meritko, 1))
+	elseif zaklad then
+		-- Text v rade zmensuje meritko okna. Na telefonu se proto dorovna, aby radek mel aspon 15 px.
+		(t :: TextLabel).TextSize = zaklad * math.clamp(15 / (zaklad * meritko), 1, 1.25)
+	end
+end
+
+function podleOkna(t: Instance)
+	local p = t.Parent
+	while p and p:IsA("GuiObject") do
+		local m = p:GetAttribute(MERITKO)
+		if typeof(m) == "number" then
+			zvetsit(t, m)
+			return
+		end
+		p = p.Parent
+	end
+end
+
+function Styl.dorovnat(okno: Instance, meritko: number)
+	okno:SetAttribute(MERITKO, meritko)
+	for t in stropy do
+		if t:IsDescendantOf(okno) then
+			zvetsit(t, meritko)
+		end
+	end
+	for t in volne do
+		if t:IsDescendantOf(okno) then
+			zvetsit(t, meritko)
+		end
+	end
+end
+
 -- Text v ramecku. Kdyz se nevejde, zmensi se.
 function Styl.text(rodic: Instance, jmeno: string, x: number, y: number, w: number, h: number, velikost: number, barva: Color3?, zarovnani: Enum.TextXAlignment?): TextLabel
 	local t = Instance.new("TextLabel")
@@ -278,20 +317,11 @@ function Styl.text(rodic: Instance, jmeno: string, x: number, y: number, w: numb
 	t.TextColor3 = barva or Styl.TEXT
 	t.TextXAlignment = zarovnani or Enum.TextXAlignment.Center
 	t.Text = ""
-	Obrazky.limit(t, if velikost <= DROBNE then velikost + 1 else velikost) -- drobne pismo je opticky mensi
+	local zaklad = if velikost <= DROBNE then velikost + 1 else velikost -- drobne pismo je opticky mensi
+	stropy[t] = { limit = Obrazky.limit(t, zaklad), zaklad = zaklad }
 	t.Parent = rodic
 	Styl.citelny(t, velikost)
 	return t
-end
-
--- Text v rade zmensuje meritko okna. Na telefonu se proto dorovna, aby radek mel aspon 15 px.
-local volne: { [TextLabel]: number } = setmetatable({}, { __mode = "k" }) :: any
-function Styl.dorovnat(okno: Instance, meritko: number)
-	for t, zaklad in volne do
-		if t:IsDescendantOf(okno) then
-			t.TextSize = zaklad * math.clamp(15 / (zaklad * meritko), 1, 1.25)
-		end
-	end
 end
 
 -- Text, ktery si sirku urci sam (do rady vedle obrazku)
@@ -326,21 +356,6 @@ function Styl.obrys(t: TextLabel, sila: number?, barva: Color3?): UIStroke
 	return cara
 end
 
--- Zlata nalepka pres roh karty ("BEST!")
-function Styl.nalepka(rodic: Instance, x: number, y: number, sirka: number, velikost: number): TextLabel
-	local t = Styl.text(rodic, "Sticker", x, y, sirka, velikost + 6, velikost, Styl.TEXT)
-	t.BackgroundTransparency = 0
-	t.BackgroundColor3 = Styl.ZLATA
-	t.ZIndex = 6
-	Styl.zaoblit(t, (velikost + 6) // 2)
-	-- Prazdna nalepka neni videt
-	t:GetPropertyChangedSignal("Text"):Connect(function()
-		t.BackgroundTransparency = if t.Text == "" then 1 else 0
-	end)
-	t.BackgroundTransparency = 1
-	return t
-end
-
 -- Vodorovna rada: deti se skladaji vedle sebe podle LayoutOrder
 function Styl.rada(prvek: GuiObject, mezera: number, zarovnani: Enum.HorizontalAlignment?)
 	local r = Instance.new("UIListLayout")
@@ -369,18 +384,8 @@ end
 
 export type Tlacitko = { t: TextButton, napis: TextLabel, znak: Frame?, obtah: UIStroke, obsah: Frame }
 
--- Bublina s hrotem dolu: ikony nad budovami (Controllers/Sber)
-function Styl.bublina(rodic: Instance, x: number, y: number, w: number, h: number, barva: Color3): Frame
-	local hrot = Styl.ram(rodic, "Pointer", x + w / 2 - 7, y + h - 10, 14, 14, barva, 3)
-	hrot.Rotation = 45
-	local f = Styl.ram(rodic, "Chip", x, y, w, h, barva, math.min(h // 2, 16))
-	f.ZIndex = 2
-	Styl.stin(f)
-	return f
-end
-
 -- Hlavni tlacitko: barva dolu mirne tmavne. Zadna silna spodni hrana, ta vypadala jako hracka.
-function Styl.lem(t: GuiObject, _h: number)
+local function lem(t: GuiObject)
 	local g = Instance.new("UIGradient")
 	g.Name = "Lip"
 	g.Rotation = 90
@@ -427,7 +432,7 @@ function Styl.tlacitko(rodic: Instance, jmeno: string, x: number, y: number, w: 
 	-- Prechod ma jen hlavni tlacitko. Filtry, zalozky a vedlejsi tlacitka jsou plocha.
 	local vedlejsi = barva == Styl.KARTA or barva == Styl.MODRA or barva == Styl.PANEL
 	if not vedlejsi then
-		Styl.lem(t, h)
+		lem(t)
 		-- Vypnute tlacitko nejde zmacknout, proto je uplne ploche
 		local hrana = t:FindFirstChild("Lip") :: UIGradient
 		local function podleBarvy()
@@ -467,16 +472,6 @@ function Styl.hlavicka(panel: GuiObject, _sirka: number, klic: string, popis: st
 	f.ZIndex = 1
 	Obrazky.ikona(f, klic, UDim2.fromOffset(42, 27), 40)
 	local t = Styl.text(f, "Title", 72, 6, sirkaTitulu - 58, 42, 28, nil, Enum.TextXAlignment.Left)
-	t.Text = popis
-end
-
--- Nadpis listy Build: stitek pres horni hranu. visi = nad listou.
-function Styl.titul(rodic: Instance, klic: string, popis: string, sirka: number, visi: boolean?)
-	local f = Styl.ram(rodic, "TitleTile", if visi then 16 else 10, if visi then -36 else -17, sirka, 44, Styl.PANEL, 22)
-	f.ZIndex = 5
-	Styl.stin(f)
-	Obrazky.ikona(f, klic, UDim2.fromOffset(28, 22), 32)
-	local t = Styl.text(f, "Title", 50, 2, sirka - 64, 40, 23, nil, Enum.TextXAlignment.Left)
 	t.Text = popis
 end
 

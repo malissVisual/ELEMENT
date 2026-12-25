@@ -1,8 +1,8 @@
 --!strict
 -- Ikony nad budovami (zadani autora 20. 12.: "nad budovami chci ikonky, kdyz uz pujde neco sebrat;
 -- kliknu na ikonku nad farmou, animace, jak se mi prida food; to same nad kazdou budovou").
---   zrala farma     nad domkem poskakuje kostickova plodina; klik, klepnuti nebo E sklidi (Sklidit)
---   prazdna farma   pytlik se sazenici; klik nebo E otevre vylohu (Controllers/Vyloha)
+--   zrala farma     nad domkem poskakuje stitek s plodinou; klik, klepnuti nebo E sklidi (Sklidit)
+--   prazdna farma   stitek s mrkvi; klik nebo E otevre vylohu (Controllers/Vyloha)
 --   farma roste     stitek s plodinou a casem (jen na pohled, za zdi neni videt); klik na farmu otevre
 --                   vylohu se zbyvajicim casem
 --   chovna          hotove vejce nad chovnou; klik ho posle do veze (Hud.vyzvaChovny)
@@ -41,7 +41,6 @@ local Sber = {}
 
 local hrac = Players.LocalPlayer
 local rgb = Color3.fromRGB
-local FONT = Styl.PISMO
 
 local PREHLED = 0.25 -- jak casto se ikony porovnaji se svetem (sekundy)
 local PRST = 72 -- plocha pro prst kolem ikony v pixelech
@@ -93,7 +92,7 @@ type Ikona = {
 	gui: BillboardGui?,
 	vyzva: ProximityPrompt?,
 	cas: TextLabel?,
-	bublina: BillboardGui?, -- kostka s obrazkem nad vlastni budovou (host vidi 3D model)
+	bublina: BillboardGui?, -- stitek s obrazkem nad vlastni budovou (host vidi 3D model)
 }
 
 local stav: Stav? = nil
@@ -132,15 +131,6 @@ local function castHud(jmeno: string): (GuiObject?, ScreenGui?)
 		casti[jmeno] = cast
 	end
 	return cast, hud
-end
-
-local function sCarkami(cislo: number): string
-	local text = tostring(math.floor(cislo))
-	local pocet = 1
-	while pocet > 0 do
-		text, pocet = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
-	end
-	return text
 end
 
 type Let = { ramecek: Frame, od: number, trva: number, start: Vector2, p0: Vector2, p1: Vector2, p2: Vector2, cil: string, velikost: number }
@@ -242,38 +232,30 @@ local function stitek(cil: string, popis: string, barva: Color3, radek: number)
 			return
 		end
 		local m = karta.AbsoluteSize.Y / 46
-		-- Stitek s vlastnim podkladem: pod pocitadlem Gold lezi tlacitko Collect a cislo by se v nem ztratilo
+		-- Stitek ma vlastni podklad: pod pocitadlem Gold lezi tlacitko Collect a cislo by se v nem ztratilo
 		local napis = Instance.new("TextLabel")
 		napis.Name = "Plus"
 		napis.AnchorPoint = Vector2.new(0.5, 0)
-		napis.BackgroundColor3 = Styl.PANEL
+		Styl.podlozka(napis)
 		napis.AutomaticSize = Enum.AutomaticSize.X
 		napis.Size = UDim2.fromOffset(0, 26 * m)
 		napis.Position = UDim2.fromOffset(karta.AbsolutePosition.X + karta.AbsoluteSize.X / 2, karta.AbsolutePosition.Y + karta.AbsoluteSize.Y + (radek * 32 - 6) * m)
-		napis.FontFace = FONT
-		napis.TextSize = math.max(14, 22 * m)
+		napis.FontFace = Styl.PISMO
+		napis.TextSize = math.max(15, 20 * m)
 		napis.TextColor3 = barva
 		Styl.citelny(napis, 18)
 		napis.Text = popis
 		napis.ZIndex = 5
-		local roh = Instance.new("UICorner")
-		roh.CornerRadius = UDim.new(0.5, 0)
-		roh.Parent = napis
+		Styl.zaoblit(napis, 8)
 		local okraj = Instance.new("UIPadding")
 		okraj.PaddingLeft = UDim.new(0, 10 * m)
 		okraj.PaddingRight = UDim.new(0, 10 * m)
 		okraj.Parent = napis
-		local cara = Instance.new("UIStroke")
-		cara.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		cara.Color = barva
-		cara.Thickness = math.max(1, 2 * m)
-		cara.Parent = napis
 		napis.Parent = plochaLetu
 		local dolu = UDim2.fromOffset(napis.Position.X.Offset, napis.Position.Y.Offset + 10 * m)
 		TweenService:Create(napis, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = dolu }):Play()
 		local zmizet = TweenInfo.new(0.3, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.9)
 		TweenService:Create(napis, zmizet, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
-		TweenService:Create(cara, zmizet, { Transparency = 1 }):Play()
 		task.delay(1.3, function()
 			napis:Destroy()
 		end)
@@ -281,7 +263,7 @@ local function stitek(cil: string, popis: string, barva: Color3, radek: number)
 end
 
 local function plus(cil: string, kolik: number)
-	stitek(cil, "+" .. sCarkami(kolik), BARVA_PLUS[cil] or Color3.new(1, 1, 1), 0)
+	stitek(cil, "+" .. Styl.sCarkami(kolik), BARVA_PLUS[cil] or Color3.new(1, 1, 1), 0)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -545,26 +527,33 @@ local function plochaProPrst(klic: string, kotva: Part, sirka: number, vyska: nu
 	return g, t
 end
 
--- Kostka s obrazkem nad vlastni budovou: co se da sebrat, nebo ze farma ceka na sazenici
-local function bublina(c: Chci, kotva: Part): BillboardGui
-	local plodina = Plodiny.najit(c.id)
-	local barva = if c.vzacna == "zlata" then Styl.ZLATA
-		elseif c.druh == "plod" and plodina then plodina.barva
-		elseif c.druh == "seminko" then Styl.AKCENT.Farma
-		else Styl.AKCENT.Hrad
+-- Tmavy stitek nad budovou ve svete, stejny pro vsechny ikony. Obsah se sklada vedle sebe.
+local function stitekNadBudovou(rodic: BillboardGui, y: number, w: number, h: number): Frame
+	local f = Styl.ram(rodic, "Chip", (rodic.Size.X.Offset - w) / 2, y, w, h, nil, Styl.ROH)
+	Styl.podlozka(f)
+	Styl.stin(f)
+	Styl.rada(f, 5)
+	return f
+end
+
+-- Stitek s obrazkem nad vlastni budovou: co se da sebrat, nebo ze farma ceka na sazenici. Vzacna uroda ma
+-- vedle sebe hvezdu a je sirsi.
+local function stitekSberu(c: Chci, kotva: Part): BillboardGui
 	local g = Instance.new("BillboardGui")
 	g.Name = "SberBublina"
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	g.Adornee = kotva
-	g.Size = UDim2.fromOffset(64, 72)
+	g.Size = UDim2.fromOffset(100, 68)
 	g.AlwaysOnTop = true
 	g.LightInfluence = 0
 	g.MaxDistance = 170
 	g.ResetOnSpawn = false
 	g.Enabled = false
-	local f = Styl.bublina(g, 7, 10, 50, 48, barva)
-	local velikost = if c.vzacna == "obri" then 42 else 36
-	Obrazky.ikona(f, if c.druh == "plod" then c.id elseif c.druh == "seminko" then "Farma" else "Hnizdo", UDim2.fromOffset(25, 22), velikost)
+	local f = stitekNadBudovou(g, 10, if c.vzacna then 80 else 48, 48)
+	Styl.znak(f, if c.druh == "plod" then c.id elseif c.druh == "seminko" then "Farma" else "Hnizdo", 36, 1)
+	if c.vzacna then
+		Styl.znak(f, "Hvezda", 26, 2)
+	end
 	Styl.nastred(f)
 	Styl.poskocit(f, 0.3)
 	g.Parent = playerGui
@@ -585,9 +574,9 @@ local function postavit(klic: string, c: Chci): Ikona
 	kotva.Parent = slozka
 
 	local model: Model? = nil
-	local kostka = c.moje and c.akce ~= nil and c.druh ~= "cas"
-	if kostka then
-		model = nil -- majitel vidi kostku s obrazkem (bublina)
+	local sObrazkem = c.moje and c.akce ~= nil and c.druh ~= "cas"
+	if sObrazkem then
+		model = nil -- majitel vidi stitek s obrazkem
 	elseif c.druh == "plod" then
 		local plod = ZivaFarma.plod(c.id, false, c.vzacna)
 		plod:ScaleTo(if c.vzacna == "obri" then 2.2 else 1.5)
@@ -630,8 +619,8 @@ local function postavit(klic: string, c: Chci): Ikona
 		zaklad = CFrame.new(c.misto),
 		faze = (c.misto.X * 0.37 + c.misto.Z * 0.61) % (2 * math.pi),
 	}
-	if kostka then
-		ik.bublina = bublina(c, kotva)
+	if sObrazkem then
+		ik.bublina = stitekSberu(c, kotva)
 	end
 	if c.moje and c.akce then
 		if c.druh == "cas" then
@@ -643,23 +632,12 @@ local function postavit(klic: string, c: Chci): Ikona
 			g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			g.Size = UDim2.fromOffset(100, 48)
 			g.AlwaysOnTop = false
+			g.LightInfluence = 0
 			g.MaxDistance = 110
 			g.ResetOnSpawn = false
-			local plodina = Plodiny.najit(c.id)
-			local stitek = Styl.bublina(g, 4, 8, 92, 30, if plodina then plodina.barva:Lerp(Styl.PANEL, 0.45) else Styl.PANEL)
-			Obrazky.ikona(stitek, c.id, UDim2.fromOffset(17, 13), 22)
-			local cas = Instance.new("TextLabel")
-			cas.Name = "Time"
-			cas.BackgroundTransparency = 1
-			cas.Position = UDim2.fromOffset(30, 0)
-			cas.Size = UDim2.new(1, -34, 1, -4)
-			cas.FontFace = FONT
-			cas.TextSize = 18
-			cas.TextColor3 = Color3.new(1, 1, 1)
-			cas.Text = ""
-			cas.ZIndex = 3
-			Styl.obrys(cas, 1.8)
-			cas.Parent = stitek
+			local f = stitekNadBudovou(g, 8, 84, 32)
+			Styl.znak(f, c.id, 22, 1)
+			local cas = Styl.volnyText(f, "Time", 32, 17, nil, 2)
 			ik.cas = cas
 			ik.gui = g
 			g.Parent = playerGui

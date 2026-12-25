@@ -309,17 +309,17 @@ local function najitModel(a: Akt): Model?
 	return if model and model:IsA("Model") and Prochazka.uplny(model) then model else nil
 end
 
--- Kostka s napisem na neviditelne kotve nad mazlickem, v barve jeho zivlu. radky = { text, barva, velikost }.
+-- Mala tmava cedulka na neviditelne kotve nad mazlickem. radky = { text, barva, velikost }.
 local function tabule(a: Akt, jmeno: string, w: number, radky: { { any } }): Part
-	local h = 9
+	local h = 8
 	for _, radek in radky do
 		h += radek[3] + 5
 	end
 	local dil = Sceny.kotva(a.slozka, "Sign", Vector3.zero)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = jmeno
-	gui.Size = UDim2.fromOffset(w + 8, h + 22)
-	gui.SizeOffset = Vector2.new(0, 0.5) -- hrot miri na mazlicka i z dalky
+	gui.Size = UDim2.fromOffset(w + 8, h + 8)
+	gui.SizeOffset = Vector2.new(0, 0.5) -- spodni hrana stoji nad mazlickem i z dalky
 	gui.LightInfluence = 0
 	gui.MaxDistance = NAPIS_DOHLED
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -334,11 +334,11 @@ local function tabule(a: Akt, jmeno: string, w: number, radky: { { any } }): Par
 	local mera = Instance.new("UIScale")
 	mera.Scale = 0.2
 	mera.Parent = obsah
-	local f = Styl.bublina(obsah, 4, 9, w, h, (a.barvy[1] or Styl.MODRA):Lerp(Styl.PANEL, 0.4))
-	local y = 2
+	local f = Styl.ram(obsah, "Chip", 4, 4, w, h, Styl.PANEL, 8)
+	Styl.podlozka(f)
+	local y = 4
 	for i, radek in radky do
 		local napis = Styl.text(f, "Row" .. i, 6, y, w - 12, radek[3] + 5, radek[3], radek[2])
-		Styl.obrys(napis, 2)
 		napis.Text = radek[1]
 		y += radek[3] + 5
 	end
@@ -410,45 +410,29 @@ local function ukazatKartu(druh: Druhy.Druh, pred: number, faze: number, urovenP
 	local ram = Instance.new("Frame")
 	ram.Name = "Card"
 	ram.AnchorPoint = Vector2.new(0.5, 0)
-	ram.Position = UDim2.new(0.5, 12, 0, shora)
-	ram.Size = UDim2.fromOffset(400, 64)
-	local zivel = Druhy.BARVY_ELEMENTU[druh.elementy[1]] or Styl.MODRA
-	ram.BackgroundColor3 = Styl.PANEL:Lerp(zivel, 0.2)
+	ram.Position = UDim2.new(0.5, 0, 0, shora)
+	ram.Size = UDim2.fromOffset(428, 64)
 	ram.BorderSizePixel = 0
 	ram.Parent = plocha
-	Styl.zaoblit(ram, 14)
+	Styl.podlozka(ram)
+	Styl.zaoblit(ram, 10)
 	Styl.stin(ram)
-	Styl.obtah(ram, Styl.OKRAJ, 2)
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.6
 	pop.Parent = ram
 
-	local stary = Obrazky.misto(ram, UDim2.fromOffset(30, 32), 40)
+	-- Predtim 12 az 52, sipka 56 az 76, potom 80 az 132, texty od 144
+	local stary = Obrazky.misto(ram, UDim2.fromOffset(32, 34), 40)
 	stary.Name = "Before"
 	Obrazky.portret(stary, druh.id, false, pred)
-	local sipka = Instance.new("TextLabel")
-	sipka.Name = "Arrow"
-	sipka.BackgroundTransparency = 1
-	sipka.AnchorPoint = Vector2.new(0.5, 0.5)
-	sipka.Position = UDim2.fromOffset(64, 31)
-	sipka.Size = UDim2.fromOffset(22, 26)
-	sipka.FontFace = Styl.PISMO
-	sipka.TextScaled = true
-	sipka.Text = "→"
-	sipka.TextColor3 = Styl.TEXT
-	sipka.Parent = ram
-	Styl.citelny(sipka, 20)
-	local novy = Obrazky.misto(ram, UDim2.fromOffset(106, 30), 52)
+	Styl.text(ram, "Arrow", 56, 20, 20, 24, 20, Styl.TLUMENA).Text = "→"
+	local novy = Obrazky.misto(ram, UDim2.fromOffset(106, 32), 52)
 	novy.Name = "After"
 	Obrazky.portret(novy, druh.id, false, faze)
-
-	local function radek(jmeno: string, text: string, barva: Color3, y: number, vyska: number, velikost: number)
-		local napis = Styl.text(ram, jmeno, 140, y, 250, vyska, velikost, barva, Enum.TextXAlignment.Left)
-		Styl.obrys(napis, 1.8)
-		napis.Text = text
-	end
-	radek("Title", Texty.vyrostl(druh.jmeno, faze), Styl.ZLATA, 6, 26, 21)
-	radek("Phases", `{Texty.VYROSTL_SILA} {Boj.bojovnik(druh, urovenPred, nil, trenink).sila}  →  {Boj.bojovnik(druh, uroven, nil, trenink).sila}`, Styl.BILA, 32, 23, 18)
+	Styl.text(ram, "Title", 144, 9, 272, 25, 20, nil, Enum.TextXAlignment.Left).Text = Texty.vyrostl(druh.jmeno, faze)
+	local silaPred, sila = Boj.bojovnik(druh, urovenPred, nil, trenink).sila, Boj.bojovnik(druh, uroven, nil, trenink).sila
+	Styl.text(ram, "Phases", 144, 35, 272, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left).Text =
+		`{Texty.VYROSTL_SILA} {Styl.sCarkami(math.round(silaPred))} → {Styl.sCarkami(math.round(sila))}`
 
 	gui.Parent = rodic
 	prizpusobit()
@@ -928,8 +912,8 @@ local function kresli(a: Akt, t: number, rychlost: number)
 				stary:Destroy()
 			end
 			a.stitek = tabule(a, "GrewUp", 140, {
-				{ Texty.VYROSTL, Styl.ZLATA, 24 },
-				{ Texty.FAZE[a.rustFaze] or "", Styl.BILA, 18 },
+				{ Texty.VYROSTL, Styl.TEXT, 22 },
+				{ Texty.FAZE[a.rustFaze] or "", Styl.TLUMENA, 18 },
 			})
 			a.stitekOd = t
 			local gui = (a.stitek :: Part):FindFirstChildOfClass("BillboardGui")
@@ -978,7 +962,7 @@ local function kresli(a: Akt, t: number, rychlost: number)
 		if stare then
 			stare:Destroy()
 		end
-		a.cislo = tabule(a, "LevelUp", 66, { { Texty.urovenKratce(a.uroven), Styl.ZLATA, 19 } })
+		a.cislo = tabule(a, "LevelUp", 66, { { Texty.urovenKratce(a.uroven), Styl.TEXT, 19 } })
 		a.cisloOd = t
 	end
 

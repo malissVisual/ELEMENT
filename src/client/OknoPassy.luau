@@ -1,7 +1,8 @@
 --!strict
--- Okno Passes podle navrhu z Figmy (24. 12.): kazdy pass predvadi, co dela. Vejce s hodinami se lihne
--- dvakrat rychleji, mazlicek chyta dvojitou urodu, druhe hnizdo priskoci vedle prvniho a Collect All
--- stahne mince ze vsech stran. Cenu urcuje Roblox, nakup resi MarketplaceService.
+-- Okno Passes: ctyri karty, kazda predvadi, co pass dela. Vejce s hodinami se lihne dvakrat rychleji, mazlicek
+-- chyta dvojitou urodu, druhe hnizdo priskoci vedle prvniho a Collect All stahne mince ze vsech stran.
+-- Tlacitko ma jen pass, ktery se da koupit. Ostatni maji na jeho miste klidny text (Coming soon, Owned).
+-- Cenu urcuje Roblox, nakup resi MarketplaceService.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,13 +22,14 @@ local Zivly = require(script.Parent.Zivly)
 local OknoPassy = {}
 
 local hrac = Players.LocalPlayer
-local W, H = 178, 196 -- velikost scenky na karte
+local W, H = 180, 244 -- velikost scenky na karte
+local KARTA_H = 356
 
 type Hybat = (t: number) -> ()
 
--- Kamera stejna pro vsechny mazlicky: tlapky na radku 164, usi pod nalepkou v pravem hornim rohu
+-- Kamera stejna pro vsechny mazlicky: tlapky na radku 204
 local function jeviste(scena: Frame): ViewportFrame
-	local stin = Styl.ram(scena, "Shadow", W / 2 - 48, 153, 96, 24, Styl.INK, 12)
+	local stin = Styl.ram(scena, "Shadow", W / 2 - 54, 198, 108, 16, Styl.INK, 8)
 	stin.BackgroundTransparency = 0.6
 	stin.ZIndex = 0 -- nad obrazkem zivlu, pod scenkou
 	local pohled, kamera = Scenka.pohled(scena, 26)
@@ -48,7 +50,7 @@ local function rychle(scena: Frame): Hybat
 	local pohled = jeviste(scena)
 	local vejce = Scenka.vejce(pohled, "blesk", 3.3)
 	local herec = Scenka.tvor(pohled, "blesk", 1, 3.2)
-	local hodiny = Obrazky.ikona(scena, "Cas", UDim2.fromOffset(30, 164), 46)
+	local hodiny = Obrazky.ikona(scena, "Cas", UDim2.fromOffset(34, 206), 48)
 	hodiny.ZIndex = 5
 	return function(t: number)
 		local c = t % 5
@@ -72,7 +74,7 @@ local function dvojite(scena: Frame): Hybat
 	local herec = Scenka.tvor(jeviste(scena), "vodni", 2, 3.3)
 	local kusy: { Frame } = {}
 	for i, klic in { "bobule", "bobule", "meloun", "meloun" } do
-		local k = Obrazky.ikona(scena, klic, UDim2.fromOffset(0, 0), 36)
+		local k = Obrazky.ikona(scena, klic, UDim2.fromOffset(0, 0), 40)
 		k.ZIndex = 5
 		kusy[i] = k
 	end
@@ -81,8 +83,8 @@ local function dvojite(scena: Frame): Hybat
 			local par = (i - 1) // 2
 			local u = (t * 0.55 + par * 0.5) % 1
 			local strana = if i % 2 == 0 then 1 else -1
-			local velky = 36 * math.min(1, u * 6, (1 - u) * 4)
-			k.Position = UDim2.fromOffset(W / 2 + strana * (68 - 62 * u * u), 72 + 30 * u - 14 * math.sin(u * math.pi))
+			local velky = 40 * math.min(1, u * 6, (1 - u) * 4)
+			k.Position = UDim2.fromOffset(W / 2 + strana * (66 - 60 * u * u), 90 + 37 * u - 17 * math.sin(u * math.pi))
 			k.Size = UDim2.fromOffset(velky, velky)
 			k.Rotation = strana * u * 120
 		end
@@ -113,7 +115,7 @@ local function hnizdoNavic(scena: Frame): Hybat
 	end
 	local prvni, druhe = hnizdo("vodni"), hnizdo("priroda")
 	local stred, rozmer = prvni:GetBoundingBox()
-	-- Prvni vlevo vpredu, druhe vpravo o kus vzadu. Obe se vejdou do sirky karty i pod nalepku.
+	-- Prvni vlevo vpredu, druhe vpravo o kus vzadu. Obe se vejdou do sirky karty.
 	local krok = rozmer.X * 0.4
 	local cil = Vector3.new(0, stred.Position.Y + rozmer.Y * 0.18, 0)
 	local dalka = (krok + rozmer.X / 2) * (H / W) * 1.08 / math.tan(math.rad(14))
@@ -127,7 +129,7 @@ local function hnizdoNavic(scena: Frame): Hybat
 	end
 end
 
--- Mince a uroda z obou stran leti k mazlickovi. Uhly: po trech na kazde strane, nad hlavou a pod nalepkou nic.
+-- Mince a uroda z obou stran leti k mazlickovi. Uhly: po trech na kazde strane, nad hlavou nic.
 local SBER = {
 	{ uhel = -48, klic = "Zlato" }, { uhel = -4, klic = "dyne" }, { uhel = 40, klic = "Zlato" },
 	{ uhel = 228, klic = "Zlato" }, { uhel = 184, klic = "bobule" }, { uhel = 140, klic = "Zlato" },
@@ -136,7 +138,7 @@ local function sberVseho(scena: Frame): Hybat
 	local herec = Scenka.tvor(jeviste(scena), "ohnivy", 2, 3.3)
 	local kusy: { Frame } = {}
 	for i, s in SBER do
-		local k = Obrazky.ikona(scena, s.klic, UDim2.fromOffset(0, 0), 34)
+		local k = Obrazky.ikona(scena, s.klic, UDim2.fromOffset(0, 0), 38)
 		k.ZIndex = 5
 		kusy[i] = k
 	end
@@ -147,7 +149,7 @@ local function sberVseho(scena: Frame): Hybat
 			local u = math.clamp((c - 1.1 - i * 0.06) / 0.5, 0, 1)
 			local dal = 1 - u * u
 			local houpe = math.sin(t * 3 + i) * 3
-			k.Position = UDim2.fromOffset(W / 2 + math.cos(a) * 68 * dal, 108 + (math.sin(a) * 58 + houpe) * dal)
+			k.Position = UDim2.fromOffset(W / 2 + math.cos(a) * 66 * dal, 134 + (math.sin(a) * 72 + houpe) * dal)
 			k.Visible = u < 1
 		end
 		if herec then
@@ -160,32 +162,28 @@ end
 function OknoPassy.postavit(): () -> ()
 	local okno = Okna.nove("Passy", "Passes", "Passy", Texty.PASSY, 184)
 	local passy = {
-		{ klic = "RYCHLE_LIHNUTI", znak = "x2", jmeno = Texty.PASS_RYCHLE_LIHNUTI, popis = Texty.PASS_RYCHLE_LIHNUTI_POPIS, zivel = "Vzduch", scena = rychle },
-		{ klic = "DVOJITE_JIDLO", znak = "x2", jmeno = Texty.PASS_DVOJITE_JIDLO, popis = Texty.PASS_DVOJITE_JIDLO_POPIS, zivel = "Zeme", scena = dvojite },
-		{ klic = "DRUHA_LIHEN", znak = "+1", jmeno = Texty.PASS_DRUHA_LIHEN, popis = Texty.PASS_DRUHA_LIHEN_POPIS, zivel = "Ohen", scena = hnizdoNavic },
-		{ klic = "SBER_VSEHO", znak = "ALL", jmeno = Texty.PASS_SBER_VSEHO, popis = Texty.PASS_SBER_VSEHO_POPIS, zivel = "Voda", scena = sberVseho },
+		{ klic = "RYCHLE_LIHNUTI", jmeno = Texty.PASS_RYCHLE_LIHNUTI, popis = Texty.PASS_RYCHLE_LIHNUTI_POPIS, zivel = "Vzduch", scena = rychle },
+		{ klic = "DVOJITE_JIDLO", jmeno = Texty.PASS_DVOJITE_JIDLO, popis = Texty.PASS_DVOJITE_JIDLO_POPIS, zivel = "Zeme", scena = dvojite },
+		{ klic = "DRUHA_LIHEN", jmeno = Texty.PASS_DRUHA_LIHEN, popis = Texty.PASS_DRUHA_LIHEN_POPIS, zivel = "Ohen", scena = hnizdoNavic },
+		{ klic = "SBER_VSEHO", jmeno = Texty.PASS_SBER_VSEHO, popis = Texty.PASS_SBER_VSEHO_POPIS, zivel = "Voda", scena = sberVseho },
 	}
 	local hybat: { Hybat } = {}
 	local obnovit: { () -> () } = {}
 	for i, pass in passy do
 		local id: number = (Config.PASSY :: { [string]: number })[pass.klic] or 0
-		local karta = Styl.ram(okno.panel, pass.klic, 14 + (i - 1) * 184, 60, W, 328, Styl.VNITREK, 16)
-		local barva = (Druhy.BARVY_ELEMENTU :: { [string]: Color3 })[pass.zivel]
-		Scenka.prechod(karta, Styl.KARTA:Lerp(barva, 0.17), Styl.VNITREK:Lerp(barva, 0.14))
-		Styl.obtah(karta, Styl.OKRAJ, 2)
-		local scena = Styl.ram(karta, "Scene", 0, 0, W, H, nil, 16)
-		scena.BackgroundTransparency = 0
+		local karta = Styl.ram(okno.panel, pass.klic, 8 + (i - 1) * (W + 8), 36, W, KARTA_H, Styl.KARTA, 10)
+		local scena = Styl.ram(karta, "Scene", 0, 0, W, H, Styl.VNITREK, 10)
 		scena.ClipsDescendants = true
-		Zivly.karta(scena, pass.zivel, 16)
+		Zivly.karta(scena, pass.zivel, 10)
 		table.insert(hybat, pass.scena(scena))
-		Styl.nalepka(karta, W - 60, 8, 52, 22).Text = pass.znak -- co pass pridava
-		local jmeno = Styl.text(karta, "Name", 8, 199, W - 16, 29, 22)
-		Styl.obrys(jmeno, 2.2)
-		jmeno.Text = pass.jmeno
-		local popis = Styl.text(karta, "Info", 10, 229, W - 20, 42, 16)
-		popis.TextWrapped = true
-		popis.Text = pass.popis
-		local kup = Styl.tlacitko(karta, "Buy", 12, 275, W - 24, 45, Styl.ZELENA, 20, "Fajfka", 24)
+		Styl.text(karta, "Name", 8, 250, W - 16, 28, 20).Text = pass.jmeno
+		Styl.text(karta, "Info", 8, 276, W - 16, 24, 16, Styl.TLUMENA).Text = pass.popis
+		local kup = Styl.tlacitko(karta, "Buy", 12, 306, W - 24, 40, Styl.ZELENA, 19)
+		-- Co neni na prodej, nema tlacitko, jen obrazek a slovo
+		local stav = Styl.ram(karta, "State", 12, 306, W - 24, 40)
+		Styl.rada(stav, 6)
+		local znak = Styl.znak(stav, "Cas", 24, 1)
+		local slovo = Styl.volnyText(stav, "Value", 40, 16, Styl.TLUMENA, 2)
 
 		local cena: number? = nil
 		local nacteno = id == 0
@@ -193,15 +191,16 @@ function OknoPassy.postavit(): () -> ()
 		local function kreslit()
 			local mam = hrac:GetAttribute("Pass_" .. pass.klic) == true
 			local c = cena
-			kup.napis.Text = if mam then Texty.PASS_MAM elseif c then Texty.cenaPassu(c) elseif brzy then Texty.PASS_BRZY elseif nacteno then Texty.PASS_NEDOSTUPNY else "..."
-			Styl.zapnout(kup, not mam and c ~= nil, Styl.ZELENA)
-			local fajfka = kup.znak
-			if fajfka then
-				fajfka.Visible = mam
+			local naProdej = not mam and c ~= nil
+			kup.t.Visible, stav.Visible = naProdej, not naProdej
+			if naProdej and c then
+				kup.napis.Text = Texty.cenaPassu(c)
+				return
 			end
-			if mam then
-				kup.t.BackgroundColor3 = Styl.MODRA
-			end
+			znak.Visible = mam or brzy or not nacteno
+			Obrazky.nastav(znak, if mam then "Fajfka" else "Cas")
+			slovo.Text = if mam then Texty.PASS_MAM elseif brzy then Texty.PASS_BRZY elseif nacteno then Texty.PASS_NEDOSTUPNY else Texty.PASS_NACITA
+			slovo.TextColor3 = if mam then Styl.TEXT else Styl.TLUMENA
 		end
 		table.insert(obnovit, kreslit)
 		if id ~= 0 then
@@ -222,7 +221,7 @@ function OknoPassy.postavit(): () -> ()
 			if id ~= 0 and cena then
 				MarketplaceService:PromptGamePassPurchase(hrac, id)
 			end
-		end, 1)
+		end)
 	end
 	local function kreslitVse()
 		for _, f in obnovit do

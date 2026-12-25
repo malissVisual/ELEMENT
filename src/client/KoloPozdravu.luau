@@ -1,11 +1,10 @@
 --!strict
--- Kolo pozdravu (Controllers/Pozdravy): sest velkych dlazdic kolem partaka, ktery uprostred zkousi, co hrac
--- prave vybira. Zavira ho volba, klepnuti vedle, stred kola nebo B na ovladaci.
+-- Nabidka pozdravu (Controllers/Pozdravy): vlevo partak, ktery zkousi, co hrac prave vybira, vpravo sest
+-- pozdravu ve dvou radach. Zavira ji volba, klepnuti vedle, klavesa G nebo B na ovladaci.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
@@ -20,11 +19,10 @@ local Zivly = require(script.Parent.Zivly)
 local KoloPozdravu = {}
 
 export type Kolo = { otevrit: () -> (), zavrit: () -> (), jeOtevrene: () -> boolean }
-type Dlazdice = { t: TextButton, obtah: UIStroke, p: Pravidla.Pozdrav, misto: UDim2 }
+type Dlazdice = { t: TextButton, obtah: UIStroke, p: Pravidla.Pozdrav }
 
-local CELE = 380 -- strana kola v bodech navrhu
-local W, H, R = 108, 100, 132
-local STRED = UDim2.fromOffset(CELE / 2, CELE / 2)
+local SIRKA, VYSKA = 516, 240 -- okraj 16, jeviste 156 x 208, dlazdice 100 x 100 s mezerou 8
+local DLAZDICE, SLOUPCU = 100, 3
 local STRIDAT = 1.7 -- po kolika sekundach partak zkusi dalsi pozdrav, kdyz hrac na zadny neukazuje
 local NALADY: { [string]: string } = { mava = "mava", tanec = "radost", jasa = "rev", sedi = "sedi", petka = "mava", ukaz = "leti" }
 
@@ -50,44 +48,35 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 	vedle.Visible = false
 	vedle.Parent = gui
 
-	local kolo = Styl.ram(gui, "Wheel", 0, 0, CELE, CELE)
+	local kolo = Styl.ram(gui, "Wheel", 0, 0, SIRKA, VYSKA, Styl.PANEL, Styl.ROH_OKNA)
 	kolo.AnchorPoint = Vector2.new(0.5, 0.5)
 	kolo.Position = UDim2.fromScale(0.5, 0.5)
 	kolo.ZIndex = 2
+	kolo.Active = true -- klepnuti mezi dlazdice nabidku nezavre
 	kolo.Visible = false
+	Styl.stin(kolo, 2.4)
 	local mera = Instance.new("UIScale")
 	mera.Parent = kolo
 
-	-- Stred: partak (bez nej mavajici ruka)
-	local stred = Instance.new("TextButton")
-	stred.Name = "Buddy"
-	stred.Text = ""
-	stred.AutoButtonColor = false
-	stred.Selectable = false
-	stred.BorderSizePixel = 0
-	stred.AnchorPoint = Vector2.new(0.5, 0.5)
-	stred.Position = STRED
-	stred.Size = UDim2.fromOffset(106, 106)
-	stred.Parent = kolo
-	Styl.zaoblit(stred, 53)
-	Styl.obtah(stred, Styl.OKRAJ, 4)
-	Zivly.jeviste(stred, "Vzduch", 53)
-	local ruka = Obrazky.ikona(stred, "Mavani", UDim2.fromScale(0.5, 0.5), 60)
-	local pohled, kamera = Scenka.pohled(stred, 24)
-	local oko = Vector3.new(0, 1.1, 0)
-	kamera.CFrame = CFrame.lookAt(oko + Vector3.new(0, 0.9, -8.4), oko)
+	-- Partak (bez nej mavajici ruka a proc nejde ukazat)
+	local jeviste = Styl.ram(kolo, "Buddy", 16, 16, 156, 208, Styl.VNITREK, 10)
+	jeviste.ClipsDescendants = true
+	Zivly.jeviste(jeviste, "Vzduch", 10)
+	local ruka = Obrazky.ikona(jeviste, "Mavani", UDim2.fromOffset(78, 84), 80)
+	local pohled, kamera = Scenka.pohled(jeviste, 24)
+	local oko = Vector3.new(0, 1.3, 0)
+	-- Kamera odstoupi tak, aby se cely vesel i siroky mazlicek, kdyz se toci (jeviste je 156 x 208)
+	local function odstoupit(polomer: number)
+		kamera.CFrame = CFrame.lookAt(oko + Vector3.new(0, 0.09, -1).Unit * math.max(10.4, polomer * 1.1 / (math.tan(math.rad(12)) * 0.75)), oko)
+	end
+	odstoupit(0)
 	local herec: Scenka.Herec? = nil
 	local klicHerce = ""
-
-	-- Proc nejde ukazat partaka: hlaska pres stred kola
-	local rada = Styl.text(kolo, "Hint", CELE / 2 - 130, CELE / 2 - 22, 260, 44, 19, Styl.ZLATA)
-	rada.BackgroundTransparency = 0
-	rada.BackgroundColor3 = Styl.PANEL
+	local rada = Styl.text(jeviste, "Hint", 8, 148, 140, 48, 18, Styl.TEXT)
 	rada.Text = T.bezPartaka
+	rada.TextWrapped = true
 	rada.ZIndex = 8
-	rada.Visible = false
-	Styl.zaoblit(rada, 12)
-	Styl.obtah(rada, Styl.OKRAJ, 3)
+	Styl.nastred(rada)
 
 	local dlazdice: { Dlazdice } = {}
 	local otevrene, otevrenoOd = false, 0
@@ -115,32 +104,28 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 		end
 	end
 	vedle.Activated:Connect(zavrit)
-	stred.Activated:Connect(zavrit)
 
 	for i, p in Pravidla.SEZNAM do
-		local uhel = (i - 1) / #Pravidla.SEZNAM * 2 * math.pi
 		local t = Instance.new("TextButton")
 		t.Name = p.id
 		t.Text = ""
 		t.AutoButtonColor = false
 		t.BorderSizePixel = 0
-		t.AnchorPoint = Vector2.new(0.5, 0.5)
-		t.Size = UDim2.fromOffset(W, H)
-		t.BackgroundColor3 = Styl.PANEL
-		t.Position = STRED
+		t.Position = UDim2.fromOffset(184 + (i - 1) % SLOUPCU * (DLAZDICE + 8), 16 + (i - 1) // SLOUPCU * (DLAZDICE + 8))
+		t.Size = UDim2.fromOffset(DLAZDICE, DLAZDICE)
+		t.BackgroundColor3 = Styl.KARTA
 		t.Parent = kolo
-		Styl.zaoblit(t, 18)
-		Styl.stin(t)
-		local obtah = Styl.obtah(t, Styl.OKRAJ, 3.5)
-		Obrazky.ikona(t, p.ikona, UDim2.fromOffset(W / 2, 39), 54)
-		local napis = Styl.text(t, "Caption", 4, 67, W - 8, 24, 19)
+		Styl.zaoblit(t, 10)
+		Styl.nastred(t)
+		local obtah = Styl.obtah(t, Styl.OKRAJ, 3, true)
+		Obrazky.ikona(t, p.ikona, UDim2.fromOffset(DLAZDICE / 2, 40), 52)
+		local napis = Styl.text(t, "Caption", 6, 70, DLAZDICE - 12, 24, 18)
 		napis.Text = T[p.id]
-		local d: Dlazdice = { t = t, obtah = obtah, p = p, misto = STRED + UDim2.fromOffset(math.sin(uhel) * R, -math.cos(uhel) * R) }
-		dlazdice[i] = d
+		dlazdice[i] = { t = t, obtah = obtah, p = p }
 		local function pod(ano: boolean)
 			if ano then
 				ukazuje = p.id
-				Styl.poskocit(t, 1.1)
+				Styl.poskocit(t, 1.04)
 			elseif ukazuje == p.id then
 				ukazuje = nil
 			end
@@ -160,9 +145,8 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 		end)
 		t.Activated:Connect(function()
 			if p.id == "ukaz" and not maPartaka() then
-				rada.Visible = true
-				Styl.poskocit(rada, 0.6)
-				Styl.poskocit(t, 0.9)
+				Styl.poskocit(rada, 1.25)
+				Styl.poskocit(t, 0.94)
 				return
 			end
 			pod(false)
@@ -181,10 +165,12 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 				herec.model:Destroy()
 			end
 			local popis = if typeof(druh) == "string" then Druhy.najit(druh) else nil
-			Zivly.jeviste(stred, if popis then popis.elementy[1] else "Vzduch", 53)
+			Zivly.jeviste(jeviste, if popis then popis.elementy[1] else "Vzduch", 10)
 			herec = if typeof(druh) == "string" then Scenka.tvor(pohled, druh, faze, 1.75 + faze * 0.2) else nil
+			odstoupit(if herec then herec.polomer else 0)
 		end
 		ruka.Visible = herec == nil
+		rada.Visible = not maPartaka()
 	end
 
 	local minule = 0
@@ -209,7 +195,7 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 
 	local function prizpusobit()
 		local v = gui.AbsoluteSize
-		mera.Scale = math.clamp(math.min((v.X - 12) / CELE, (v.Y - 12) / CELE), 0.4, 1.15)
+		mera.Scale = math.clamp(math.min((v.X - 24) / SIRKA, (v.Y - 24) / VYSKA), 0.4, 1.15)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(prizpusobit)
 	gui.Parent = hrac:WaitForChild("PlayerGui")
@@ -227,15 +213,10 @@ function KoloPozdravu.postavit(vybrano: (id: string) -> ()): Kolo
 			otevrene, otevrenoOd = true, os.clock()
 			obsadit()
 			vedle.Visible, kolo.Visible = true, true
-			rada.Visible = false
-			Styl.poskocit(stred, 0.5)
 			for i, d in dlazdice do
-				-- Dlazdice vyleti ze stredu jedna po druhe
 				d.obtah.Color = Styl.OKRAJ
-				d.t.Position = STRED
-				TweenService:Create(d.t, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, (i - 1) * 0.025), { Position = d.misto }):Play()
-				Styl.poskocit(d.t, 0.3, (i - 1) * 0.025)
-				d.t.BackgroundColor3 = if d.p.id == "ukaz" and not maPartaka() then Styl.VYPNUTA else d.p.barva
+				d.t.BackgroundColor3 = if d.p.id == "ukaz" and not maPartaka() then Styl.VYPNUTA else Styl.KARTA
+				Styl.poskocit(d.t, 0.8, (i - 1) * 0.02)
 			end
 			if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 				GuiService.SelectedObject = dlazdice[1].t

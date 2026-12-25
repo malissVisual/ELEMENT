@@ -23,7 +23,6 @@ local v = Vector3.new
 local TEXT = Texty.BLACKWAKE.spyglass
 local OKO = Molo.STRED * (Nabrezi.VYHLIDKA + v(0, 11.5, 0)) -- nad strechou vyhlidky, na vsechny trate je volno
 local TRVA = 45
-local INK, KREM = Color3.fromRGB(28, 29, 53), Color3.fromRGB(255, 245, 215)
 
 type Pohled = {
 	od: number,
@@ -73,6 +72,7 @@ local function maska(): (ScreenGui, TextLabel)
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.DisplayOrder = 39
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local plocha = Instance.new("TextButton")
 	plocha.Name = "Next"
 	plocha.BackgroundTransparency = 1
@@ -92,44 +92,31 @@ local function maska(): (ScreenGui, TextLabel)
 	roh.CornerRadius = UDim.new(0.5, 0)
 	roh.Parent = kruh
 	local obtah = Instance.new("UIStroke")
-	obtah.Color, obtah.Thickness = INK, 2400
+	obtah.Color, obtah.Thickness = Styl.INK, 2400
 	obtah.Parent = kruh
-	local napis = Instance.new("TextLabel")
-	napis.Name = "Who"
-	napis.AnchorPoint = Vector2.new(0.5, 1)
-	napis.Position = UDim2.fromScale(0.5, 0.95)
-	napis.Size = UDim2.new(0.7, 0, 0, 34)
-	napis.BackgroundTransparency = 1
-	napis.FontFace = Sceny.FONT
-	napis.TextColor3 = KREM
-	napis.TextScaled = true
-	napis.ZIndex = 3
-	napis.Text = ""
-	napis.Parent = gui
-	local obrys = Instance.new("UIStroke")
-	obrys.Color, obrys.Thickness = INK, 3
-	obrys.Parent = napis
-	local krizek = Instance.new("TextButton")
-	krizek.Name = "Close"
-	krizek.AnchorPoint = Vector2.new(1, 0)
-	krizek.Position = UDim2.new(1, -20, 0, 64)
-	krizek.Size = UDim2.fromOffset(56, 56)
-	krizek.BackgroundColor3 = Styl.PANEL
-	krizek.FontFace = Sceny.FONT
-	krizek.TextColor3 = Styl.TEXT
-	krizek.TextSize = 30
-	krizek.ZIndex = 4
-	krizek.Text = Texty.BLACKWAKE.close
-	krizek.Parent = gui
-	Styl.citelny(krizek, 30)
-	local rohKrizku = Instance.new("UICorner")
-	rohKrizku.CornerRadius = UDim.new(0.5, 0)
-	rohKrizku.Parent = krizek
+	-- Dole karticka s tim, na koho se hrac diva; sirku urci jmeno
+	local karta = Styl.ram(gui, "Who", 0, 0, 0, 40, nil, Styl.ROH)
+	Styl.podlozka(karta)
+	Styl.stin(karta)
+	karta.AnchorPoint = Vector2.new(0.5, 1)
+	karta.Position = UDim2.new(0.5, 0, 1, -24)
+	karta.AutomaticSize = Enum.AutomaticSize.X
+	karta.ZIndex = 3
+	local okraj = Instance.new("UIPadding")
+	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 8), UDim.new(0, 14)
+	okraj.Parent = karta
+	Styl.rada(karta, 8)
+	Styl.znak(karta, "Najit", 28, 1)
+	local napis = Styl.volnyText(karta, "Label", 40, 19, nil, 2)
+	local krizek = Styl.tlacitko(gui, "Close", 0, 0, 48, 48, Styl.KRIZEK, 22, "Krizek", 20)
+	krizek.t.AnchorPoint = Vector2.new(1, 0)
+	krizek.t.Position = UDim2.new(1, -20, 0, 64)
+	krizek.t.ZIndex = 4
 	plocha.Activated:Connect(function()
 		local p = pohled
 		if p then p.koho = dalsiBezec(p.koho) end
 	end)
-	krizek.Activated:Connect(function() skoncit(true) end)
+	krizek.t.Activated:Connect(function() skoncit(true) end)
 	return gui, napis
 end
 

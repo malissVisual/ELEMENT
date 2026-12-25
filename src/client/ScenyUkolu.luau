@@ -1,6 +1,6 @@
 --!strict
 -- Zive scenky na kartach Captain's Board (24. 12.): co ukol chce, predvede hracuv vlastni mazlicek.
--- Karta ma jeviste sirsi nez vysoke, kamera proto stoji blizko a vsechno je v jedne rade.
+-- Jeviste v radku ukolu je 150 x 66, kamera proto stoji blizko a vsechno je v jedne rade (X zhruba -5 az 5).
 -- Kamera je na strane -Z (viz Scenka), kladne X je na obrazovce VLEVO: mazlicek stoji vlevo, rekvizita vpravo.
 -- Otoceni s kladnym uhlem kouka doprava, se zapornym doleva.
 -- Kresli jen Controllers/Ukoly, a jen kdyz je okno otevrene.
@@ -252,9 +252,9 @@ function ScenyUkolu.postavit(ram: GuiObject, ukol: string, hrdina: Tvor, druhy: 
 		end
 	end
 	local pohled, kamera = Scenka.pohled(ram, 22)
-	local stred = Vector3.new(0, 1.45, 0)
-	kamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 0.2, -1).Unit * (2.1 / math.tan(math.rad(11))), stred)
-	Zivly.jeviste(ram, ZIVLY[ukol] or "Vzduch", 12)
+	local stred = Vector3.new(0, 1.6, 0)
+	kamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 0.2, -1).Unit * (2.25 / math.tan(math.rad(11))), stred)
+	Zivly.jeviste(ram, ZIVLY[ukol] or "Vzduch", 10)
 	kvadr(pohled, "Ground", 0, -0.5, 4, 34, 1, 14, if MORE[ukol] then hex("3FA9E0") elseif ukol == "win" then hex("E2C27E") else hex("6CC453"))
 	for i = -2, 2 do
 		if not MORE[ukol] and i ~= 0 then

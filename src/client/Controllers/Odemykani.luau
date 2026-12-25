@@ -16,12 +16,12 @@ local Zvuky = require(script.Parent.Zvuky)
 
 local Odemykani = {}
 
-local W, H = 284, 62
+local W, H = 300, 60
 local TRVA = 5.2 -- sekund na ocich
 local NEJDELE = 30 -- na schovane tlacitko se dele neceka
 local KONFETY = { Styl.ZLATA, Styl.TYRKYS, Color3.fromHex("FF7AA8"), Color3.fromHex("8BF08B"), Styl.BILA }
 
--- Kde tlacitko je: vrstva, (ramecek,) jmeno. Ostatni jsou dlazdice dolni listy.
+-- Kde tlacitko je: vrstva, (ramecek,) jmeno. Ostatni jsou bunky dolni listy.
 local VPRAVO: { [string]: { string } } = {
 	Ukoly = { "DailyButton", "Tasks" },
 	Novinky = { "WhatsNewButton", "News" },
@@ -70,27 +70,18 @@ local function karticka(gui: ScreenGui, jmeno: string, vpravo: boolean): (TextBu
 	t.Text = ""
 	t.AutoButtonColor = false
 	t.Visible = false
-	Styl.zaoblit(t, 14)
+	Styl.zaoblit(t, Styl.ROH)
 	Styl.stin(t)
-	Styl.obtah(t, Styl.ZLATA, 3)
 	-- Spicka k tlacitku
-	local spicka = Styl.ram(t, "Pointer", 0, 0, 16, 16, Styl.ZLATA)
+	local spicka = Styl.ram(t, "Pointer", 0, 0, 14, 14, Styl.PANEL)
 	spicka.AnchorPoint = Vector2.new(0.5, 0.5)
-	spicka.Position = if vpravo then UDim2.new(1, 4, 0.5, 0) else UDim2.new(0.5, 0, 1, 4)
+	spicka.Position = if vpravo then UDim2.fromScale(1, 0.5) else UDim2.fromScale(0.5, 1)
 	spicka.Rotation = 45
-	spicka.ZIndex = 0
-	local kostka = Styl.ram(t, "Tile", 9, 9, 42, 42, Styl.KARTA, 11)
-	Styl.obtah(kostka, Styl.OKRAJ, 2)
-	Obrazky.ikona(kostka, popis.obrazek, UDim2.fromScale(0.5, 0.5), 34)
-	Styl.text(t, "Title", 60, 6, W - 70, 26, 21, Styl.ZLATA, Enum.TextXAlignment.Left).Text = popis.nazev
-	Styl.text(t, "Detail", 60, 32, W - 70, 22, 17, Styl.TEXT, Enum.TextXAlignment.Left).Text = popis.popis
-	local cedulka = Styl.ram(t, "New", 10, -10, 46, 20, Styl.CERVENA, 9)
-	cedulka.ZIndex = 3
-	cedulka.Rotation = -6
-	Styl.obtah(cedulka, Styl.OKRAJ, 2)
-	local nove = Styl.text(cedulka, "Text", 2, 0, 42, 19, 15)
-	nove.Text = Texty.ODEMCENO_NOVE
-	nove.ZIndex = 4
+	Obrazky.ikona(t, popis.obrazek, UDim2.fromOffset(32, H / 2), 40)
+	Styl.text(t, "Title", 62, 6, W - 62 - 64, 25, 20, Styl.TEXT, Enum.TextXAlignment.Left).Text = popis.nazev
+	Styl.text(t, "Detail", 62, 31, W - 62 - 12, 22, 17, Styl.TLUMENA, Enum.TextXAlignment.Left).Text = popis.popis
+	local nove = Styl.ram(t, "New", W - 12 - 46, 8, 46, 22, Styl.CERVENA, 7)
+	Styl.text(nove, "Text", 2, 0, 42, 22, 16).Text = Texty.ODEMCENO_NOVE
 	local mera = Instance.new("UIScale")
 	mera.Name = "Pop"
 	mera.Parent = t
@@ -167,7 +158,7 @@ function Odemykani.start()
 		if n.vpravo then
 			n.ram.Position = UDim2.fromOffset(roh.X - 16 * m, math.max(stred.Y, (H / 2 + 14) * m))
 		else
-			-- Nad dlazdici se houpe sipka rady, karticka stoji nad ni a nevyjede z obrazovky
+			-- Nad bunkou se houpe sipka rady, karticka stoji nad ni a nevyjede z obrazovky
 			local pul = W / 2 * m + 8
 			n.ram.Position = UDim2.fromOffset(math.clamp(stred.X, pul, math.max(pul, v.X - pul)), roh.Y - 48 * m)
 		end

@@ -253,13 +253,12 @@ local function cast(tvar: Enum.PartType, velikost: Vector3, umisteni: CFrame, ba
 	return dil
 end
 
--- Jmenovka mazlicka: tmava kosticka s nadechem jeho zivlu, stejna jako u partaka (Controllers/Partak). Barvy jsou
--- z client/Styl (PANEL, OKRAJ), ktery server nacist nemuze. Rozmer je v bodech, aby byla porad stejne citelna.
+-- Jmenovka mazlicka: tmava deska stejna jako u partaka (Controllers/Partak). Barva je PANEL z client/Styl, ktery
+-- server nacist nemuze. Rozmer je v bodech, aby byla porad stejne citelna.
 -- Kterou je prave videt, rozhoduje client/Jmenovky; polohu tabule (StudsOffset) cte i Prani.
-local STITEK_PANEL = Color3.fromHex("34163A")
-local STITEK_OKRAJ = Color3.fromHex("68417A")
+local STITEK_PANEL = Color3.fromHex("161B2E")
 
-local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color3)
+local function stitek(text: string, vyska: number, rodic: BasePart)
 	local tabule = Instance.new("BillboardGui")
 	tabule.Name = "PetTag"
 	tabule.Size = UDim2.fromOffset(240, 26)
@@ -274,17 +273,13 @@ local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color
 	deska.Position = UDim2.fromScale(0.5, 0.5)
 	deska.Size = UDim2.fromOffset(0, 22)
 	deska.AutomaticSize = Enum.AutomaticSize.X
-	deska.BackgroundColor3 = STITEK_PANEL:Lerp(zivel, 0.1)
+	deska.BackgroundColor3 = STITEK_PANEL
+	deska.BackgroundTransparency = 0.06
 	deska.BorderSizePixel = 0
 	deska.Parent = tabule
 	local roh = Instance.new("UICorner")
 	roh.CornerRadius = UDim.new(0, 7)
 	roh.Parent = deska
-	local obtah = Instance.new("UIStroke")
-	obtah.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	obtah.Thickness = 1.5
-	obtah.Color = STITEK_OKRAJ:Lerp(zivel, 0.45)
-	obtah.Parent = deska
 	local okraj = Instance.new("UIPadding")
 	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
 	okraj.Parent = deska
@@ -293,7 +288,7 @@ local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color
 	napis.AutomaticSize = Enum.AutomaticSize.X
 	napis.BackgroundTransparency = 1
 	napis.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
-	napis.TextSize = 14
+	napis.TextSize = 15
 	napis.TextColor3 = Color3.new(1, 1, 1)
 	napis.Text = text
 	napis.Parent = deska
@@ -333,7 +328,6 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 	end
 	local s = 1.04 * krok / StudsPets.KROK[1] -- zalozni koule
 	local napis = Texty.stitekTvora(faze, druh.jmeno, tvor.level)
-	local zivel = Druhy.BARVY_ELEMENTU[druh.elementy[1]]
 	-- Podle techto udaju klient pozna vymeneny model (Controllers/Efekty)
 	model:SetAttribute("Level", tvor.level)
 	model:SetAttribute("Faze", faze)
@@ -347,7 +341,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		-- Stitek nad nejvyssim dilem (nekdo ma hlavu nizko pod krunyrem nebo hrebenem)
 		local stred, rozmery = vzhled:GetBoundingBox()
 		local vrch = stred.Position.Y + rozmery.Y / 2
-		stitek(napis, vrch - hlavaVzhledu.Position.Y + 0.74, hlavaVzhledu, zivel)
+		stitek(napis, vrch - hlavaVzhledu.Position.Y + 0.74, hlavaVzhledu)
 		-- Polovina pudorysu: podle ni si mazlicci pri prochazce drzi odstup (Controllers/Prochazka)
 		model:SetAttribute("Polomer", math.max(rozmery.X, rozmery.Z) / 2)
 		-- Kam az telo saha od sveho stredu (x = do stran, y = dopredu, z = dozadu s ocasem): podle toho ho
@@ -387,7 +381,7 @@ local function postavitTvora(tvor: Data.Tvor, druh: Druhy.Druh, misto: CFrame, r
 		roh.Name = "Roh"
 	end
 
-	stitek(napis, s * 0.9, hlava, zivel)
+	stitek(napis, s * 0.9, hlava)
 	model.WorldPivot = misto
 	spocitatDily(model)
 	model.Parent = rodic

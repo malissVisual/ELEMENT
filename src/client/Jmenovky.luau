@@ -14,7 +14,7 @@ local DOSAH = 24 -- studu od postavy: dal uz jmeno nikoho nezajima
 local NEJVIC = 4
 local MEZERA = 6 -- px mezi cedulkami
 local NAVRAT = 12 -- schovana se vrati, az kdyz ma o tolik px vic mista (jinak by na hrane blikala)
-local PISMO = 5.6 -- px na znak pri velikosti textu 14
+local PISMO = 6.6 -- px na znak pri velikosti textu 15
 
 type Obdelnik = { x: number, y: number, w: number, h: number }
 

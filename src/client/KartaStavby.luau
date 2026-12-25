@@ -1,7 +1,7 @@
 --!strict
 -- Karty liste Build se zivou 3D stavbou (24. 12., navrh ve Figme "Build bar"). Kazda karta ma malou scenku:
 -- skutecny model stavby ze stejnych stavitelu jako na serveru, ve vybehu bydli mazlicek toho zivlu.
--- Pod ni jmeno a stitek s cenou, Built nebo zamkem, v rohu cas stavby. Vybrana karta se zvedne a ma zlaty ram.
+-- Pod ni jmeno a radek s cenou, Built nebo zamkem, v rohu cas stavby. Vybrana karta se zvedne a ma zlaty okraj.
 -- Modul nic neposila a sam nic nehybe: Stavba.luau vola hybat(), jen kdyz je lista videt.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +33,9 @@ local SKLON = 0.42 -- jak vysoko nad stavbou kamera stoji (vyska ku vzdalenosti)
 local VYKYV = 0.5 -- o kolik radianu se pohled na zive karte kyva do stran
 local KLID = 0.32 -- pohled na karte, ktera se zrovna nehybe
 local ZDVIH = 6 -- o kolik bodu se zvedne vybrana karta
+-- Karta je Styl.KARTA, barvu do ni dava jen obrazek nahore. Rozmery v bodech navrhu.
+local OKRAJ = 4 -- kolem obrazku
+local PATA = 46 -- jmeno a cena pod obrazkem
 
 ------------------------------------------------------------------------
 -- Modely staveb
@@ -113,7 +116,7 @@ end
 -- Obrazek zivlu za stavbou: vybeh ma svuj, ostatni stavby podle toho, k cemu jsou
 local ZIVLY: { [string]: string } = { zahon = "Zeme", arena = "Ohen", dojo = "Ohen", chovna = "Voda" }
 local function podlozit(rodic: GuiObject, typ: string, element: string?)
-	Zivly.karta(rodic, if typ == "habitat" then element or "Zeme" else ZIVLY[typ] or "Vzduch", 11)
+	Zivly.karta(rodic, if typ == "habitat" then element or "Zeme" else ZIVLY[typ] or "Vzduch", 8)
 end
 
 export type Nahled = {
@@ -244,19 +247,15 @@ export type Karta = {
 	t: TextButton,
 	typ: string,
 	element: string?,
-	barva: Color3,
 	nahled: Nahled,
 	okno: Frame,
 	jmeno: TextLabel,
-	cip: Frame,
-	cipZnak: Frame,
-	cipText: TextLabel,
+	cena: Frame,
+	cenaZnak: Frame,
+	cenaText: TextLabel,
 	cas: Frame, -- stitek s dobou stavby v levem hornim rohu
 	casText: TextLabel,
-	zivel: Frame?,
 	obtah: UIStroke,
-	stin: Color3,
-	vyska: number,
 	stred: Vector2, -- stred karty v liste (body navrhu)
 	muze: boolean,
 	duvod: string?, -- proc na kartu ted klepnout nejde
@@ -277,24 +276,13 @@ export type Podoba = {
 	muze: boolean,
 	duvod: string?,
 	vybrana: boolean?,
-	doporucena: boolean?, -- zivel, ktery vejce potrebuje: zlaty ram i bez vyberu
+	doporucena: boolean?, -- zivel, ktery vejce potrebuje: zeleny okraj
 	skryta: boolean?, -- hrac stavbu jeste neobjevil: jen tmavy obrys
 }
 
 local pocet = 0
 
--- Karta ma svetly odstin barvy stavby, dolu je o neco sytejsi
-local function obarvit(k: Karta)
-	local stary = k.t:FindFirstChild("Brick")
-	local g = if stary and stary:IsA("UIGradient") then stary else Instance.new("UIGradient")
-	g.Name = "Brick"
-	g.Rotation = 90
-	g.Color = ColorSequence.new(k.stin:Lerp(BILA, 0.15), k.stin)
-	Styl.podkladSeZmenil(k.t)
-	g.Parent = k.t
-end
-
-function KartaStavby.nova(rodic: Instance, jmeno: string, typ: string, element: string?, nazev: string, barva: Color3): Karta
+function KartaStavby.nova(rodic: Instance, jmeno: string, typ: string, element: string?, nazev: string): Karta
 	pocet += 1
 	local t = Instance.new("TextButton")
 	t.Name = jmeno
@@ -302,40 +290,33 @@ function KartaStavby.nova(rodic: Instance, jmeno: string, typ: string, element: 
 	t.Text = ""
 	t.AutoButtonColor = false
 	t.BorderSizePixel = 0
-	t.BackgroundColor3 = BILA -- barvu dava prechod v obarvit()
+	t.BackgroundColor3 = Styl.KARTA
 	t.ZIndex = 4
 	t.Visible = false
 	t.Parent = rodic
-	Styl.zaoblit(t, 14)
-	local obtah = Styl.obtah(t, Styl.OKRAJ, 3)
-	local okno = Styl.ram(t, "Preview", 0, 0, 100, 60)
+	Styl.zaoblit(t, Styl.ROH)
+	local obtah = Styl.obtah(t, Styl.OKRAJ, 3, true)
+	local okno = Styl.ram(t, "Preview", OKRAJ, OKRAJ, 100, 60, Styl.VNITREK, 8)
 	local nahled = KartaStavby.nahled(okno)
 	podlozit(okno, typ, element) -- model vznikne az v otevrene liste
-	local popis = Styl.text(t, "Name", 0, 0, 100, 20, 17)
-	Styl.obrys(popis, 2)
-	popis.ZIndex = 3
+	local popis = Styl.text(t, "Name", 0, 0, 100, 22, 17)
 	popis.Text = nazev
-	local cip = Styl.ram(t, "State", 0, 0, 90, 24, Styl.DRAHA, 8)
-	cip.ZIndex = 3
-	Styl.obtah(cip, Styl.OKRAJ, 1.5)
-	local obsah = Styl.ram(cip, "Content", 0, 0, 0, 0)
-	obsah.Size = UDim2.new(1, 0, 1, -2)
-	Styl.rada(obsah, 4)
-	local cipZnak = Styl.znak(obsah, "Zlato", 18, 1)
-	local cipText = Styl.volnyText(obsah, "Value", 22, 18, nil, 2)
-	Styl.obrys(cipText, 1.5)
-	-- Doba stavby: maly stitek nad obrazkem
-	local cas = Styl.ram(t, "BuildTime", 6, 8, 56, 20, Styl.DRAHA, 7)
-	cas.BackgroundTransparency = 0.2
+	local cena = Styl.ram(t, "State", 0, 0, 100, 20)
+	Styl.rada(cena, 4)
+	local cenaZnak = Styl.znak(cena, "Zlato", 18, 1)
+	local cenaText = Styl.volnyText(cena, "Value", 20, 17, nil, 2)
+	-- Doba stavby: maly stitek v rohu obrazku
+	local cas = Styl.ram(t, "BuildTime", OKRAJ + 4, OKRAJ + 4, 58, 20, Styl.DRAHA, 6)
+	cas.BackgroundTransparency = 0.15
 	cas.ZIndex = 3
 	cas.Visible = false
 	Styl.rada(cas, 3)
 	Styl.znak(cas, "Cas", 15, 1)
 	local casText = Styl.volnyText(cas, "Value", 20, 15, Styl.TEXT, 2)
 	local k: Karta = {
-		t = t, typ = typ, element = element, barva = Styl.KARTA:Lerp(barva, 0.4), nahled = nahled, okno = okno, jmeno = popis,
-		cip = cip, cipZnak = cipZnak, cipText = cipText, cas = cas, casText = casText, zivel = if element and typ ~= "ozdoba" then Obrazky.ikona(t, element, UDim2.fromOffset(0, 0), 20) else nil,
-		obtah = obtah, stin = BILA, vyska = 100, stred = Vector2.zero, muze = false, duvod = nil,
+		t = t, typ = typ, element = element, nahled = nahled, okno = okno, jmeno = popis,
+		cena = cena, cenaZnak = cenaZnak, cenaText = cenaText, cas = cas, casText = casText,
+		obtah = obtah, stred = Vector2.zero, muze = false, duvod = nil,
 		vybrana = false, najeto = false, zvednuto = 0, tresOd = 0, faze = pocet * 1.3,
 	}
 	t.MouseEnter:Connect(function()
@@ -353,30 +334,20 @@ function KartaStavby.nova(rodic: Instance, jmeno: string, typ: string, element: 
 	return k
 end
 
-local function umistit(k: Karta)
-	k.t.Position = UDim2.fromOffset(k.stred.X, k.stred.Y - ZDVIH * k.zvednuto)
+local function umistit(k: Karta, doStrany: number)
+	k.t.Position = UDim2.fromOffset(k.stred.X + doStrany, k.stred.Y - ZDVIH * k.zvednuto)
 end
 
--- Stavba nahore, pod ni jmeno a stitek s cenou
+-- Obrazek stavby nahore, pod nim jmeno a radek s cenou. x, y = stred karty.
 function KartaStavby.rozlozit(k: Karta, x: number, y: number, w: number, h: number)
 	k.stred = Vector2.new(x, y)
 	k.t.Size = UDim2.fromOffset(w, h)
-	if h ~= k.vyska then
-		k.vyska = h
-		obarvit(k)
-	end
-	umistit(k)
-	k.okno.Position = UDim2.fromOffset(3, 1)
-	k.okno.Size = UDim2.fromOffset(w - 6, h - 53)
-	k.jmeno.Position = UDim2.fromOffset(1, h - 53)
-	k.jmeno.Size = UDim2.fromOffset(w - 2, 20)
-	local sirka = math.min(w - 14, 116)
-	k.cip.Position = UDim2.fromOffset((w - sirka) / 2, h - 32)
-	k.cip.Size = UDim2.fromOffset(sirka, 24)
-	local zivel = k.zivel
-	if zivel then
-		zivel.Position = UDim2.fromOffset(w - 17, 18)
-	end
+	umistit(k, 0)
+	k.okno.Size = UDim2.fromOffset(w - 2 * OKRAJ, h - OKRAJ - PATA)
+	k.jmeno.Position = UDim2.fromOffset(OKRAJ, h - PATA + 2)
+	k.jmeno.Size = UDim2.fromOffset(w - 2 * OKRAJ, 22)
+	k.cena.Position = UDim2.fromOffset(OKRAJ, h - PATA + 23)
+	k.cena.Size = UDim2.fromOffset(w - 2 * OKRAJ, 20)
 end
 
 function KartaStavby.nastav(k: Karta, p: Podoba)
@@ -384,38 +355,32 @@ function KartaStavby.nastav(k: Karta, p: Podoba)
 	k.duvod = p.duvod
 	-- Tlacitko zustava aktivni i zamcene: s Active = false by klepnuti nic neudelalo a hrac by se nedozvedel proc
 	if p.vybrana and not k.vybrana then
-		Styl.poskocit(k.t, 1.12)
+		Styl.poskocit(k.t, 1.06)
 	end
 	k.vybrana = p.vybrana == true
-	local zlata = k.vybrana or p.doporucena == true
-	k.obtah.Color = if k.vybrana then Styl.VYBER elseif zlata then Styl.VYBER else Styl.OKRAJ
-	k.obtah.Thickness = if zlata then 3 else 2
+	k.obtah.Color = if k.vybrana then Styl.VYBER elseif p.doporucena then Styl.ZELENA else Styl.OKRAJ
 	local doba = p.cas or 0
 	k.cas.Visible = doba > 0 and not p.skryta
 	k.casText.Text = Texty.STAVBA_UI.cas(doba)
-	-- Karta, na kterou ted nejde klepnout, je ztlumena. Neobjevena stavba je jen obrys.
-	local barva = if p.skryta then k.barva:Lerp(Styl.VYPNUTA, 0.9) elseif p.muze or k.vybrana then k.barva else k.barva:Lerp(Styl.VYPNUTA, 0.65)
-	if barva ~= k.stin then
-		k.stin = barva
-		obarvit(k)
-	end
-	k.nahled.pohled.ImageColor3 = if p.skryta then STIN else BILA
+	-- Karta, na kterou ted nejde klepnout, ustoupi do pozadi. Neobjevena stavba je jen obrys.
+	local jasna = p.muze or k.vybrana
+	k.jmeno.TextColor3 = if jasna then Styl.TEXT else Styl.TLUMENA
+	k.nahled.pohled.ImageColor3 = if p.skryta then STIN elseif jasna then BILA else BILA:Lerp(Styl.INK, 0.35)
 	local obrazek = k.okno:FindFirstChild("ElementArt")
 	if obrazek and obrazek:IsA("ImageLabel") then
-		obrazek.ImageColor3 = if p.skryta then Styl.VYPNUTA else BILA:Lerp(Styl.INK, if k.vybrana then 0.3 elseif p.muze then 0.5 else 0.7) -- tlumeny, at je stavba citelna
+		obrazek.ImageColor3 = if p.skryta then Styl.VYPNUTA else BILA:Lerp(Styl.INK, if jasna then 0.15 else 0.55)
 	end
 	local cena = p.cena
 	local znak = p.znak or (if cena and cena > 0 then "Zlato" else nil)
-	k.cipZnak.Visible = znak ~= nil
+	k.cenaZnak.Visible = znak ~= nil
 	if znak then
-		Obrazky.nastav(k.cipZnak, znak)
+		Obrazky.nastav(k.cenaZnak, znak)
 	end
-	k.cipText.Text = if cena and cena > 0 then Styl.sCarkami(cena) else (p.popis or "")
-	k.cipText.TextColor3 = if p.malo then Styl.CHYBI elseif p.skryta then Styl.TLUMENA else Styl.TEXT
-	k.cip.BackgroundColor3 = if cena and p.muze and not p.malo and not p.skryta then Styl.ZELENA else Styl.DRAHA
+	k.cenaText.Text = if cena and cena > 0 then Styl.sCarkami(cena) else (p.popis or "")
+	k.cenaText.TextColor3 = if p.malo then Styl.CHYBI elseif cena and jasna then Styl.TEXT else Styl.TLUMENA
 end
 
--- Hrac klepl na kartu, ktera ted nejde: zatrese se
+-- Hrac klepl na kartu, ktera ted nejde: uhne do stran
 function KartaStavby.odmitnout(k: Karta)
 	k.tresOd = os.clock()
 end
@@ -431,7 +396,6 @@ function KartaStavby.hybat(k: Karta, dt: number, ziva: boolean, stavet: boolean)
 		if stavet then
 			stavelo = KartaStavby.ukaz(k.nahled, k.typ, k.element, 1, pomer)
 			KartaStavby.hybatNahled(k.nahled, t + k.faze, 1)
-			Styl.poskocit(k.t, 0.8)
 		end
 	else
 		KartaStavby.ukaz(k.nahled, k.typ, k.element, 1, pomer)
@@ -439,15 +403,17 @@ function KartaStavby.hybat(k: Karta, dt: number, ziva: boolean, stavet: boolean)
 	local pozor = k.vybrana or k.najeto
 	KartaStavby.hybatNahled(k.nahled, t + k.faze, if pozor then 2 elseif ziva then 1 else 0)
 	local cil = if k.vybrana then 1 elseif k.najeto and k.muze then 0.5 else 0
+	local tres = t - k.tresOd
 	if math.abs(cil - k.zvednuto) > 0.01 then
 		k.zvednuto += (cil - k.zvednuto) * (1 - math.exp(-dt * 16))
-		umistit(k)
+		umistit(k, 0)
 	elseif k.zvednuto ~= cil then
 		k.zvednuto = cil
-		umistit(k)
+		umistit(k, 0)
 	end
-	local tres = t - k.tresOd
-	k.t.Rotation = if tres < 0.35 then math.sin(tres * 55) * 4 * (1 - tres / 0.35) else 0
+	if tres < 0.45 then
+		umistit(k, if tres < 0.35 then math.sin(tres * 50) * 5 * (1 - tres / 0.35) else 0)
+	end
 	return stavelo
 end
 

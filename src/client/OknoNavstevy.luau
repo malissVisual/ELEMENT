@@ -1,8 +1,7 @@
 --!strict
--- Okno Islands (24. 12., prototyp navstev): karta kazdeho hrace na serveru se zivym mazlickem, tvari,
--- poctem srdci a druhu a tlacitkem Visit. Kdyz je hrac sam, pluje misto karet lodka a dve tlacitka radi,
--- co delat. Pod jednou radou karet je vlastni ostrov: partak u srdicka a kolik srdci chybi k dalsimu ramu.
--- Udaje cte z atributu hracu (Systems/Navstevy), plavbu posila zpravou Cestovat.
+-- Okno Islands: vlevo seznam ostrovu na serveru (prvni je vlastni), vpravo vybrany ostrov se srdickem
+-- a nejlepsim mazlickem, kolik srdci mu chybi k dalsimu ramu a jedina hlavni akce: Visit, u vlastniho
+-- ostrova Invite friends. Udaje cte z atributu hracu (Systems/Navstevy), plavbu posila zpravou Cestovat.
 -- Otevira se pres Okna.otevrit("Ostrovy"): rozcestnik u mola doma a clun v pristavu.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +12,6 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Navstevy = require(ReplicatedStorage.Shared.Navstevy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Texty = require(ReplicatedStorage.Shared.Texty)
-local Lodka = require(script.Parent.Lodka)
 local Obrazky = require(script.Parent.Obrazky)
 local Okna = require(script.Parent.Okna)
 local Pohyb = require(script.Parent.PohybMazlicka)
@@ -24,41 +22,17 @@ local Zivly = require(script.Parent.Zivly)
 local OknoNavstevy = {}
 
 type Hostitel = { id: number, jmeno: string, srdci: number, druhu: number, druh: string?, level: number }
-type Karta = {
-	ram: Frame,
-	scena: Frame,
-	pohled: ViewportFrame,
-	tvar: ImageLabel,
-	jmeno: TextLabel,
-	srdci: TextLabel,
-	druhu: TextLabel,
-	nej: TextLabel,
-	navstivit: Styl.Tlacitko,
-	id: number,
-	klic: string, -- co stoji ve scence (druh a faze)
-	herec: Scenka.Herec?,
-}
+type Radek = { t: TextButton, obtah: UIStroke, tvar: ImageLabel, znak: Frame, jmeno: TextLabel, srdci: TextLabel, id: number }
 
 local hrac = Players.LocalPlayer
 local hex = Color3.fromHex
-local RUZOVA = hex("A34D68")
-local W, H, MEZERA = 236, 160, 9
 -- Prahy ramu cedulky u srdicka, stejne jako RAMY v shared/Navstevy
 local STRIBRNY, ZLATY = 10, 50
-local BILA = Color3.new(1, 1, 1)
+local SEZNAM_W, RADEK_H = 264, 60
+local NEJDE = 2.5 -- sekund je videt, ze pozvanku nejde poslat
 
--- Zkusebni nabidka: karty s vymyslenymi hraci, dokud se okno nezavre
+-- Zkusebni nabidka: vymysleni hraci (zaporna id), dokud se okno nezavre
 local ukazka: { Hostitel }? = nil
-
--- Stitek s cislem a tmavym obrysem, at vystoupi z barevne karty
-local function cip(rodic: Instance, jmeno: string, x: number, y: number, w: number, h: number, barva: Color3, klic: string, velikost: number): TextLabel
-	local t = Styl.cip(rodic, jmeno, x, y, w, h, barva, klic, velikost)
-	local ram = t.Parent
-	if ram and ram:IsA("GuiObject") then
-		Styl.obtah(ram, Styl.OKRAJ, 2)
-	end
-	return t
-end
 
 local function cislo(p: Player, atribut: string): number
 	local v = p:GetAttribute(atribut)
@@ -70,10 +44,21 @@ local function udaje(p: Player): Hostitel
 	return { id = p.UserId, jmeno = p.DisplayName, srdci = cislo(p, "Srdce"), druhu = cislo(p, "Druhu"), druh = if typeof(druh) == "string" then druh else nil, level = level }
 end
 
+-- Na vlastnim ostrove stoji partak, bez nej nejlepsi mazlicek
+local function mojeUdaje(): Hostitel
+	local ja = udaje(hrac)
+	ja.jmeno = Texty.NAVSTEVY.muj
+	local partak = hrac:GetAttribute("PartakDruh")
+	if typeof(partak) == "string" then
+		ja.druh, ja.level = partak, cislo(hrac, "PartakLevel")
+	end
+	return ja
+end
+
 local function hostitele(): { Hostitel }
 	local vymysleni = ukazka
 	if vymysleni then
-		return vymysleni
+		return table.clone(vymysleni) -- okno si do seznamu pridava vlastni ostrov
 	end
 	local seznam: { Hostitel } = {}
 	for _, p in Players:GetPlayers() do
@@ -90,247 +75,191 @@ end
 function OknoNavstevy.ukazat()
 	local jmena: { string } = Texty.NAVSTEVY.zkusebni
 	ukazka = {
-		{ id = 0, jmeno = jmena[1], srdci = 128, druhu = 9, druh = "led", level = 10 },
-		{ id = 0, jmeno = jmena[2], srdci = 14, druhu = 5, druh = "lava", level = 6 },
-		{ id = 0, jmeno = jmena[3], srdci = 0, druhu = 1, druh = nil, level = 0 },
+		{ id = -101, jmeno = jmena[1], srdci = 128, druhu = 9, druh = "led", level = 10 },
+		{ id = -102, jmeno = jmena[2], srdci = 14, druhu = 5, druh = "lava", level = 6 },
+		{ id = -103, jmeno = jmena[3], srdci = 0, druhu = 1, druh = nil, level = 0 },
 	}
 	Okna.otevrit("Ostrovy")
+end
+
+type Scena = { ukazat: (h: Hostitel) -> (), hybat: (ted: number) -> () }
+
+-- Ostrov ve 3D: srdicko na sloupku, zacatek mola, palma a mazlicek (novacek ma jen vejce).
+-- Divak ma +X vlevo. Stavi se az s prvnim otevrenim okna.
+local function postavitScenu(jeviste: GuiObject): Scena
+	local pohled, kamera = Scenka.pohled(jeviste, 24)
+	local stred = Vector3.new(0, 3, 0)
+	kamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 4.08, -24.6), stred)
+	Scenka.kvadr(pohled, "Sea", 0, -1, 5, 60, 1, 34, hex("3FA3EC"))
+	Scenka.kvadr(pohled, "Sand", 0, -0.8, 1.5, 18, 1, 10, hex("FFE0A0"))
+	Scenka.kvadr(pohled, "Grass", 0, -0.5, 2, 15, 1, 8, hex("6CC25B"))
+	for i = 0, 3 do
+		Scenka.kvadr(pohled, "Plank", 6.4, 0.1, -2.6 + i * 1.3, 3.4, 0.3, 1.1, if i % 2 == 0 then hex("A9713F") else hex("96643E"))
+	end
+	Scenka.kvadr(pohled, "Trunk", -7.2, 2.4, 3.4, 0.7, 4.8, 0.7, hex("9A6B43"))
+	for i = 0, 2 do
+		Scenka.kvadr(pohled, "Leaf", -7.2, 4.9 + i * 0.25, 3.4, if i == 1 then 1.1 else 4.6 - i, 0.35, if i == 1 then 4.4 else 1.1, hex("3E9E52"))
+	end
+	local cedule = Navstevy.postavitSrdce(CFrame.identity)
+	cedule:PivotTo(CFrame.new(2, 0, 0.6))
+	cedule.Parent = pohled
+	-- Cislo na prkne se ve scence nekresli, proto je na nem jen srdicko
+	Navstevy.srdce(CFrame.new(2, 2.8, -0.2), 0.2).Parent = pohled
+	local srdicko = cedule:FindFirstChild("IslandHeart") :: Model?
+	local srdickoDoma = if srdicko then srdicko:GetPivot() else CFrame.identity
+	local mala: { Model } = {} -- srdicka, ktera stoupaji od sloupku, kdyz uz nejaka jsou
+	for i = 1, 3 do
+		mala[i] = Navstevy.srdce(CFrame.new(0, -20, 0), 0.13)
+	end
+	local herec: Scenka.Herec? = nil
+	local vejce: Model? = nil
+	local klic = ""
+	return {
+		ukazat = function(h: Hostitel)
+			Navstevy.napsatSrdce(cedule, h.srdci) -- podle poctu ma cedule drevo, stribro, nebo zlato
+			for i, m in mala do
+				m.Parent = if i <= h.srdci then pohled else nil
+			end
+			local faze = Druhy.faze(math.max(1, h.level))
+			local novy = if h.druh then `{h.druh}_{faze}` else "-"
+			if novy == klic then
+				return
+			end
+			klic = novy
+			if herec then
+				herec.model:Destroy()
+			end
+			if vejce then
+				vejce:Destroy()
+			end
+			herec = if h.druh then Scenka.tvor(pohled, h.druh, faze, 3.2 + faze * 0.45) else nil
+			vejce = if h.druh then nil else Scenka.vejce(pohled, "vzdusny", 2.6)
+		end,
+		hybat = function(ted: number)
+			if srdicko then
+				srdicko:PivotTo(srdickoDoma * CFrame.new(0, 0.18 * math.sin(ted * 2), 0) * CFrame.Angles(0, 0.35 * math.sin(ted * 1.3), 0))
+			end
+			for i, m in mala do
+				if m.Parent then
+					local u = (ted * 0.35 + i / 3) % 1
+					m:PivotTo(CFrame.new(2 + 1.9 * math.sin(i * 2.1 + ted * 0.8), 4.2 + 3 * u, -0.8))
+				end
+			end
+			if herec then
+				local poza, vyskok, otoceni = Pohyb.predstaveni(ted)
+				Scenka.hrej(herec, CFrame.new(-3.4, vyskok * herec.vyska, -0.6) * CFrame.Angles(0, otoceni - 0.25, 0), poza)
+			elseif vejce then
+				local naklon, skok = Scenka.kyvani(ted, 3)
+				vejce:PivotTo(CFrame.new(-3.4, skok, -0.6) * CFrame.Angles(0, 0, naklon))
+			end
+		end,
+	}
+end
+
+-- Kolik srdci chybi k dalsimu ramu a jak je pruh plny
+local function kRamu(h: Hostitel, muj: boolean): (string, number)
+	local T = Texty.NAVSTEVY
+	if h.srdci >= ZLATY then
+		return if muj then T.ramNejvyssi else T.ramy.zlaty, 1
+	elseif h.srdci >= STRIBRNY then
+		return T.kRamu(ZLATY - h.srdci, T.ramy.zlaty), (h.srdci - STRIBRNY) / (ZLATY - STRIBRNY)
+	end
+	return T.kRamu(STRIBRNY - h.srdci, T.ramy.stribrny), h.srdci / STRIBRNY
 end
 
 function OknoNavstevy.postavit()
 	local T = Texty.NAVSTEVY
 	local okno = Okna.nove("Ostrovy", "IslandsWindow", "Pristav", T.titul, 176)
 	local panel = okno.panel
-
-	-- Muj ostrov: srdce a druhy, at je s cim se porovnat
-	local muj = Styl.ram(panel, "Mine", 206, -14, 484, 36, Styl.VNITREK, 11)
-	Styl.obtah(muj, Styl.OKRAJ, 2)
-	local mujNadpis = Styl.text(muj, "Name", 12, 4, 200, 28, 19, Styl.TEXT, Enum.TextXAlignment.Left)
-	Styl.obrys(mujNadpis, 2)
-	mujNadpis.Text = T.muj
-	local mojeSrdce = cip(muj, "Hearts", 226, 4, 120, 28, RUZOVA, "Krizeni", 18)
-	local mojeDruhy = cip(muj, "Species", 354, 4, 120, 28, Styl.KARTA, "Kniha", 18)
+	local vybrany = hrac.UserId
+	local nejdeDo = 0
+	local prekreslit: () -> ()
 
 	------------------------------------------------------------------------
-	-- Karty
+	-- Vlevo seznam (x 16 az 280), pod nim pristav
 	------------------------------------------------------------------------
+	local deska = Styl.ram(panel, "Islands", 16, 48, SEZNAM_W, 284, Styl.VNITREK, 10)
 	local posuv = Instance.new("ScrollingFrame")
 	posuv.Name = "List"
-	posuv.Position = UDim2.fromOffset(12, 56)
-	posuv.Size = UDim2.fromOffset(740, 336)
+	posuv.Size = UDim2.fromScale(1, 1)
 	posuv.BackgroundTransparency = 1
 	posuv.BorderSizePixel = 0
-	posuv.ScrollBarThickness = 6
+	posuv.ScrollBarThickness = 5
 	posuv.ScrollBarImageColor3 = Styl.TLUMENA
 	posuv.ScrollingDirection = Enum.ScrollingDirection.Y
-	posuv.Parent = panel
+	posuv.Parent = deska
+	-- Kdyz je hrac sam, stoji pod jeho radkem, proc je seznam prazdny
+	local prazdno = Styl.ram(deska, "Alone", 0, 0, 240, 104)
+	prazdno.AnchorPoint = Vector2.new(0.5, 0.5)
+	prazdno.Position = UDim2.new(0.5, 0, 0.5, (RADEK_H + 8) / 2)
+	Obrazky.ikona(prazdno, "Pristav", UDim2.fromOffset(120, 24), 48)
+	Styl.text(prazdno, "Title", 0, 56, 240, 24, 19, Styl.TEXT).Text = T.sam
+	Styl.text(prazdno, "Text", 0, 82, 240, 20, 16, Styl.TLUMENA).Text = T.samPopis
 
-	local karty: { Karta } = {}
-	local function novaKarta(i: number): Karta
-		local ram = Styl.ram(posuv, "Island" .. i, 4 + (i - 1) % 3 * (W + MEZERA), 4 + (i - 1) // 3 * (H + 8), W, H, Styl.KARTA, 13)
-		Styl.obtah(ram, Styl.OKRAJ, 2)
-		local scena = Styl.ram(ram, "Stage", 8, 8, 96, 100, Color3.new(1, 1, 1), 11)
-		scena.ClipsDescendants = true
-		Styl.obtah(scena, Styl.OKRAJ, 2.5)
-		Zivly.jeviste(scena, "Vzduch", 11)
-		local pohled, kamera = Scenka.pohled(scena, 24)
-		local stred = Vector3.new(0, 1.15, 0)
-		kamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 1.2, -8), stred)
-		Scenka.kvadr(pohled, "Grass", 0, -0.5, 1, 7, 1, 5, hex("6CC25B"))
-		Scenka.kvadr(pohled, "Sand", 0, -0.7, 1, 9, 0.9, 7, hex("FFE0A0"))
+	local radky: { Radek } = {}
+	local function novyRadek(i: number): Radek
+		local t = Instance.new("TextButton")
+		t.Name = "Island" .. i
+		t.Text = ""
+		t.AutoButtonColor = false
+		t.BorderSizePixel = 0
+		t.BackgroundColor3 = Styl.KARTA
+		t.Position = UDim2.fromOffset(8, 8 + (i - 1) * (RADEK_H + 8))
+		t.Size = UDim2.fromOffset(SEZNAM_W - 24, RADEK_H)
+		t.Parent = posuv
+		Styl.zaoblit(t, 10)
+		local misto = Styl.ram(t, "Face", 8, 8, 44, 44, Styl.VNITREK, 8)
 		local tvar = Instance.new("ImageLabel")
-		tvar.Name = "Face"
-		tvar.BackgroundColor3 = Styl.VNITREK
-		tvar.BorderSizePixel = 0
-		tvar.Position = UDim2.fromOffset(4, 4)
-		tvar.Size = UDim2.fromOffset(36, 36)
-		tvar.ZIndex = 4
-		tvar.Parent = scena
-		Styl.zaoblit(tvar, 18)
-		Styl.obtah(tvar, Styl.BILA, 2)
-		local navstivit = Styl.tlacitko(ram, "Visit", 8, 114, 220, 38, Styl.ZELENA, 20, "Pristav", 26)
-		navstivit.napis.Text = T.navstivit
-		local k: Karta = {
-			ram = ram, scena = scena, pohled = pohled, tvar = tvar,
-			jmeno = Styl.text(ram, "Name", 112, 5, 118, 27, 20, Styl.TEXT, Enum.TextXAlignment.Left),
-			srdci = cip(ram, "Hearts", 112, 35, 56, 26, RUZOVA, "Krizeni", 15),
-			druhu = cip(ram, "Species", 172, 35, 58, 26, Styl.VNITREK, "Kniha", 15),
-			nej = Styl.text(ram, "Best", 112, 66, 118, 40, 18, Styl.ZLATA, Enum.TextXAlignment.Left),
-			navstivit = navstivit, id = math.huge, klic = "", herec = nil,
+		tvar.Name = "Photo"
+		tvar.BackgroundTransparency = 1
+		tvar.Size = UDim2.fromScale(1, 1)
+		tvar.Parent = misto
+		Styl.zaoblit(tvar, 8)
+		Obrazky.ikona(t, "Krizeni", UDim2.fromOffset(71, 43), 20)
+		local r: Radek = {
+			t = t, obtah = Styl.obtah(t, Styl.OKRAJ, 3, true), tvar = tvar,
+			znak = Obrazky.ikona(misto, "Pristav", UDim2.fromScale(0.5, 0.5), 30),
+			jmeno = Styl.text(t, "Name", 61, 7, 171, 24, 19, Styl.TEXT, Enum.TextXAlignment.Left),
+			srdci = Styl.text(t, "Hearts", 86, 33, 146, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left),
+			id = 0,
 		}
-		k.nej.TextWrapped = true
-		Styl.obrys(k.jmeno, 2)
-		Styl.obrys(k.nej, 1.8)
-		okno.prst(navstivit.t, function()
-			local id = k.id
-			okno.zavrit()
-			if id ~= 0 then
-				Sit.zprava("Cestovat"):FireServer("navsteva", id)
-			end
+		okno.prst(t, function()
+			vybrany = r.id
+			prekreslit()
 		end)
-		return k
+		return r
 	end
 
-	local function naplnit(k: Karta, h: Hostitel)
-		if k.id ~= h.id then
-			k.id = h.id
-			-- Zaporna id ma jen mistni zkouska se dvema klienty, tam zadna tvar neni
-			k.tvar.Image = if h.id > 0 then `rbxthumb://type=AvatarHeadShot&id={h.id}&w=150&h=150` else ""
-			k.tvar.Visible = h.id > 0
-		end
-		k.jmeno.Text = h.jmeno
-		k.srdci.Text = Styl.kratce(h.srdci)
-		k.druhu.Text = T.druhu(h.druhu, #Druhy.PORADI)
-		local druh = if h.druh then Druhy.najit(h.druh) else nil
-		k.nej.Text = if druh then T.nejlepsi(druh.jmeno, h.level) else T.zacina
-		local faze = Druhy.faze(math.max(1, h.level))
-		local klic = if druh then `{druh.id}_{faze}` else "-"
-		if klic ~= k.klic then
-			k.klic = klic
-			-- Karta ma barvu a jeviste zivel nejlepsiho mazlicka toho ostrova
-			Zivly.jeviste(k.scena, if druh then druh.elementy[1] else "Vzduch", 11)
-			local prvni = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[1]] else Styl.MODRA
-			local druha = if druh then Druhy.BARVY_ELEMENTU[druh.elementy[2] or druh.elementy[1]] else Styl.MODRA
-			Scenka.prechod(k.ram, Styl.KARTA:Lerp(prvni, 0.24), Styl.VNITREK:Lerp(druha, 0.25))
-			local stary = k.herec
-			if stary then
-				stary.model:Destroy()
-			end
-			k.herec = if druh then Scenka.tvor(k.pohled, druh.id, faze, 1.6 + faze * 0.25) else nil
-		end
-	end
+	local pristav = Styl.tlacitko(panel, "Harbor", 16, 344, SEZNAM_W, 40, Styl.MODRA, 19)
+	pristav.napis.Text = T.doPristavu
+	okno.prst(pristav.t, function()
+		okno.zavrit()
+		Sit.zprava("Cestovat"):FireServer("pristav")
+	end)
 
 	------------------------------------------------------------------------
-	-- Vlastni ostrov pod jednou radou karet. Pri vic nez trech hracich patri cele okno jim.
+	-- Vpravo vybrany ostrov (x 292 az 744): jeviste, pod nim srdce k ramu a hlavni akce
 	------------------------------------------------------------------------
-	local doma = Styl.ram(panel, "MyIsland", 16, 234, 728, 156, Styl.KARTA, 13)
-	Scenka.prechod(doma, Styl.KARTA:Lerp(Styl.AKCENT.Pristav, 0.21), Styl.VNITREK:Lerp(Styl.AKCENT.Pristav, 0.15))
-	Styl.obtah(doma, Styl.OKRAJ, 2)
-	doma.Visible = false
-	local domaScena = Styl.ram(doma, "Stage", 8, 8, 316, 136, Color3.new(1, 1, 1), 11)
-	domaScena.ClipsDescendants = true
-	Styl.obtah(domaScena, Styl.OKRAJ, 2.5)
-	Zivly.jeviste(domaScena, "Vzduch", 11)
-	local domaPohled, domaKamera = Scenka.pohled(domaScena, 24)
-	do
-		local stred = Vector3.new(0, 3.3, 0)
-		domaKamera.CFrame = CFrame.lookAt(stred + Vector3.new(0, 3.4, -20.5), stred)
-	end
-	cip(doma, "HeartIcon", 338, 12, 44, 40, RUZOVA, "Krizeni", 26).Visible = false
-	local domaPocet = Styl.text(doma, "Count", 392, 10, 324, 44, 32, Styl.TEXT, Enum.TextXAlignment.Left)
-	Styl.obrys(domaPocet, 2.5)
-	local domaKolik = Styl.text(doma, "Next", 338, 58, 378, 28, 20, Styl.ZLATA, Enum.TextXAlignment.Left)
-	Styl.obrys(domaKolik, 2)
-	local pruh = Styl.ram(doma, "Bar", 338, 90, 374, 22, Styl.VNITREK, 11)
-	Styl.obtah(pruh, Styl.OKRAJ, 2.5)
-	local vypln = Styl.ram(pruh, "Fill", 0, 0, 0, 22, RUZOVA, 11)
-	Styl.text(doma, "Tip", 338, 118, 378, 24, 17, Styl.TEXT, Enum.TextXAlignment.Left).Text = T.ramRada
+	local jeviste = Styl.ram(panel, "Stage", 292, 48, 452, 268, Styl.BILA, 10)
+	jeviste.ClipsDescendants = true
+	Zivly.jeviste(jeviste, "Vzduch", 10)
+	local scena: Scena? = nil
+	local nadpis = Styl.text(jeviste, "Title", 190, 10, 250, 30, 20, Styl.TEXT, Enum.TextXAlignment.Right)
+	nadpis.ZIndex = 3
+	local druhu = Styl.cip(jeviste, "Species", 12, 228, 84, 28, Styl.DRAHA, "Kniha", 16)
+	local nej = Styl.cip(jeviste, "Best", 286, 228, 154, 28, Styl.DRAHA, "Hnizdo", 16)
+	local nejStitek = nej.Parent :: Frame
+	nejStitek.ZIndex = 3;
+	(druhu.Parent :: Frame).ZIndex = 3
+	local nejZnak = nejStitek:FindFirstChild("Art") :: Frame
 
-	local cedule: Model? = nil
-	local srdicko: Model? = nil
-	local srdickoDoma = CFrame.identity
-	local mala: { Model } = {} -- srdicka, ktera stoupaji od cedulky, kdyz uz nejaka jsou
-	local domaHerec: Scenka.Herec? = nil
-	local domaKlic, domaSrdci = "", -1
+	local kolik = Styl.text(panel, "Next", 292, 334, 240, 22, 16, Styl.TEXT, Enum.TextXAlignment.Left)
+	local draha = Styl.ram(panel, "Bar", 292, 364, 240, 10, Styl.KARTA, 5)
+	local vypln = Styl.ram(draha, "Fill", 0, 0, 0, 10, Styl.AKCENT.Krizeni, 5)
 
-	local function domaPostavit()
-		Scenka.kvadr(domaPohled, "Grass", 0, -0.5, 2, 15, 1, 8, hex("6CC25B"))
-		Scenka.kvadr(domaPohled, "Sand", 0, -0.8, 1.5, 18, 1, 10, hex("FFE0A0"))
-		-- Zacatek mola vlevo (divak ma +X vlevo) a palma vpravo vzadu
-		for i = 0, 3 do
-			Scenka.kvadr(domaPohled, "Plank", 6.4, 0.1, -2.6 + i * 1.3, 3.4, 0.3, 1.1, if i % 2 == 0 then hex("A9713F") else hex("96643E"))
-		end
-		Scenka.kvadr(domaPohled, "Trunk", -6.6, 2.4, 3.4, 0.7, 4.8, 0.7, hex("9A6B43"))
-		for i = 0, 2 do
-			Scenka.kvadr(domaPohled, "Leaf", -6.6, 4.9 + i * 0.25, 3.4, if i == 1 then 1.1 else 4.6 - i, 0.35, if i == 1 then 4.4 else 1.1, hex("3E9E52"))
-		end
-		local nova = Navstevy.postavitSrdce(CFrame.identity)
-		nova:PivotTo(CFrame.new(2, 0, 0.6))
-		nova.Parent = domaPohled
-		cedule = nova
-		local s = nova:FindFirstChild("IslandHeart")
-		if s and s:IsA("Model") then
-			srdicko, srdickoDoma = s, s:GetPivot()
-		end
-		for i = 1, 3 do
-			mala[i] = Navstevy.srdce(CFrame.new(0, -20, 0), 0.13)
-		end
-	end
-
-	local function domaPrekreslit(ja: Hostitel)
-		if not cedule then
-			domaPostavit()
-		end
-		if ja.srdci ~= domaSrdci then
-			domaSrdci = ja.srdci
-			local dalsi = if ja.srdci < STRIBRNY then STRIBRNY elseif ja.srdci < ZLATY then ZLATY else nil
-			local od = if dalsi == ZLATY then STRIBRNY else 0
-			domaPocet.Text = T.srdci(Styl.kratce(ja.srdci))
-			domaKolik.Text = if dalsi then T.kRamu(dalsi - ja.srdci, if dalsi == ZLATY then T.ramy.zlaty else T.ramy.stribrny) else T.ramNejvyssi
-			local podil = if dalsi then (ja.srdci - od) / (dalsi - od) else 1
-			vypln.Visible = podil > 0
-			vypln.Size = UDim2.new(math.max(podil, 0.06), 0, 1, 0)
-			vypln.BackgroundColor3 = if dalsi then RUZOVA:Lerp(BILA, 0.2) else Styl.ZLATA
-			if cedule then
-				Navstevy.napsatSrdce(cedule, ja.srdci)
-			end
-			for i, m in mala do
-				m.Parent = if i <= ja.srdci then domaPohled else nil
-			end
-		end
-		-- Partak, bez nej nejlepsi mazlicek
-		local partak, level = hrac:GetAttribute("PartakDruh"), ja.level
-		local druh = if typeof(partak) == "string" then partak else ja.druh
-		if typeof(partak) == "string" then
-			level = cislo(hrac, "PartakLevel")
-		end
-		local faze = Druhy.faze(math.max(1, level))
-		local klic = if druh then `{druh}_{faze}` else "-"
-		if klic ~= domaKlic then
-			domaKlic = klic
-			if domaHerec then
-				domaHerec.model:Destroy()
-			end
-			domaHerec = if druh then Scenka.tvor(domaPohled, druh, faze, 2.8 + faze * 0.4) else nil
-		end
-	end
-
-	local function domaHybat(ted: number)
-		if srdicko then
-			srdicko:PivotTo(srdickoDoma * CFrame.new(0, 0.18 * math.sin(ted * 2), 0) * CFrame.Angles(0, 0.35 * math.sin(ted * 1.3), 0))
-		end
-		for i, m in mala do
-			if m.Parent then
-				local u = (ted * 0.35 + i / 3) % 1
-				m:PivotTo(CFrame.new(2 + 1.9 * math.sin(i * 2.1 + ted * 0.8), 4.2 + 3.4 * u, -0.8))
-			end
-		end
-		local h = domaHerec
-		if h then
-			local poza, vyskok, otoceni = Pohyb.predstaveni(ted)
-			Scenka.hrej(h, CFrame.new(-2.6, vyskok * h.vyska, -0.6) * CFrame.Angles(0, otoceni - 0.25, 0), poza)
-		end
-	end
-
-	------------------------------------------------------------------------
-	-- Nikdo jiny tu neni
-	------------------------------------------------------------------------
-	local sam = Styl.ram(panel, "Alone", 0, 0, 760, 400)
-	local more = Styl.ram(sam, "Ship", 16, 60, 330, 326, Color3.new(1, 1, 1), 12)
-	more.ClipsDescendants = true
-	Zivly.jeviste(more, "Vzduch", 12)
-	local morePohled, moreKamera = Scenka.pohled(more, 24)
-	local lod: Lodka.Lodka? = nil
-	local nadpis = Styl.text(sam, "Title", 364, 74, 380, 40, 26, Styl.ZLATA)
-	Styl.obrys(nadpis, 2.5)
-	nadpis.Text = T.sam
-	local popis = Styl.text(sam, "Text", 372, 120, 364, 84, 20, Styl.TEXT)
-	popis.TextWrapped = true
-	popis.Text = T.samPopis
-	local pozvat = Styl.tlacitko(sam, "Invite", 372, 222, 364, 70, Styl.ZELENA, 25, "Najit", 40)
-	pozvat.napis.Text = T.pozvat
+	local hlavni = Styl.tlacitko(panel, "Visit", 544, 328, 200, 56, Styl.ZELENA, 26)
 	local zveSe = false
-	okno.prst(pozvat.t, function()
+	local function pozvat()
 		if zveSe then
 			return
 		end
@@ -341,58 +270,91 @@ function OknoNavstevy.postavit()
 		local otevreno = ok and smi and pcall(function()
 			SocialService:PromptGameInvite(hrac)
 		end)
-		if not otevreno then
-			pozvat.napis.Text = T.pozvatNejde
-			task.wait(2)
-			pozvat.napis.Text = T.pozvat
-		end
 		zveSe = false
-	end)
-	local pristav = Styl.tlacitko(sam, "Harbor", 372, 306, 364, 70, Styl.MODRA, 25, "Pristav", 40)
-	pristav.napis.Text = T.pristav
-	okno.prst(pristav.t, function()
+		if not otevreno then
+			nejdeDo = os.clock() + NEJDE
+			prekreslit()
+		end
+	end
+	okno.prst(hlavni.t, function()
+		if vybrany == hrac.UserId then
+			pozvat()
+			return
+		end
+		local id, opravdu = vybrany, ukazka == nil
 		okno.zavrit()
-		if hrac:GetAttribute("VPristavu") ~= true then
-			Sit.zprava("Cestovat"):FireServer("pristav")
+		if opravdu then
+			Sit.zprava("Cestovat"):FireServer("navsteva", id)
 		end
 	end)
 
 	------------------------------------------------------------------------
-	local function prekreslit()
+	prekreslit = function()
 		local seznam = hostitele()
-		local ja = udaje(hrac)
-		mojeSrdce.Text = Styl.kratce(ja.srdci)
-		mojeDruhy.Text = T.druhu(ja.druhu, #Druhy.PORADI)
-		sam.Visible = #seznam == 0
-		posuv.Visible = #seznam > 0
-		doma.Visible = #seznam > 0 and #seznam <= 3
-		posuv.Size = UDim2.fromOffset(740, if doma.Visible then H + 16 else 336)
-		if doma.Visible then
-			domaPrekreslit(ja)
-		end
-		for i, h in seznam do
-			if not karty[i] then
-				karty[i] = novaKarta(i)
+		table.insert(seznam, 1, mojeUdaje())
+		-- Vybrany hrac odesel: zustane vlastni ostrov, Visit nikdy sam nepreskoci na nekoho jineho
+		local h = seznam[1]
+		for _, jeden in seznam do
+			if jeden.id == vybrany then
+				h = jeden
 			end
-			naplnit(karty[i], h)
 		end
-		for i, k in karty do
-			k.ram.Visible = i <= #seznam
-		end
-		posuv.CanvasSize = UDim2.fromOffset(0, 8 + math.ceil(#seznam / 3) * (H + 8))
-		if #seznam == 0 and not lod then
-			local nova = Lodka.postavit(morePohled, moreKamera, ja.druh or "vodni")
-			local vzor = hrac:GetAttribute("Vzor")
-			if typeof(vzor) == "string" and vzor ~= "" then
-				nova.vlajka(vzor)
+		vybrany = h.id
+
+		local vPristavu = hrac:GetAttribute("VPristavu") == true
+		pristav.t.Visible = not vPristavu
+		deska.Size = UDim2.fromOffset(SEZNAM_W, if vPristavu then 336 else 284)
+		posuv.CanvasSize = UDim2.fromOffset(0, 8 + #seznam * (RADEK_H + 8))
+		prazdno.Visible = #seznam == 1
+		for i, jeden in seznam do
+			local r = radky[i]
+			if not r then
+				r = novyRadek(i)
+				radky[i] = r
 			end
-			lod = nova
+			if r.id ~= jeden.id then
+				r.id = jeden.id
+				-- Zaporna id ma jen zkouska ve Studiu, tam zadna tvar neni
+				r.tvar.Image = if jeden.id > 0 then `rbxthumb://type=AvatarHeadShot&id={jeden.id}&w=150&h=150` else ""
+				r.znak.Visible = jeden.id <= 0
+			end
+			r.jmeno.Text = jeden.jmeno
+			r.srdci.Text = Styl.kratce(jeden.srdci)
+			local jeVybrany = jeden.id == vybrany
+			r.t.BackgroundColor3 = if jeVybrany then Styl.VYBRANA else Styl.KARTA
+			r.obtah.Color = if jeVybrany then Styl.VYBER else Styl.OKRAJ
+		end
+		for i, r in radky do
+			r.t.Visible = i <= #seznam
+		end
+
+		local muj = h.id == hrac.UserId
+		nadpis.Text = if muj then T.muj else Texty.ostrovHrace(h.jmeno)
+		druhu.Text = T.druhu(h.druhu, #Druhy.PORADI)
+		local druh = if h.druh then Druhy.najit(h.druh) else nil
+		nej.Text = if druh then T.nejlepsi(druh.jmeno, h.level) else T.zacina
+		Obrazky.nastav(nejZnak, if druh then druh.elementy[1] else "Hnizdo")
+		local popis, podil = kRamu(h, muj)
+		local nejde = muj and os.clock() < nejdeDo
+		kolik.Text = if nejde then T.pozvatNejde else popis
+		vypln.Visible = podil > 0
+		vypln.Size = UDim2.new(math.max(podil, 0.05), 0, 1, 0)
+		hlavni.napis.Text = if muj then T.pozvat else T.navstivit
+		Styl.zapnout(hlavni, not nejde, Styl.ZELENA)
+		if not scena then
+			scena = postavitScenu(jeviste)
+		end
+		if scena then
+			scena.ukazat(h)
 		end
 	end
 
 	okno.poZmene(function(otevrene: boolean)
 		if otevrene then
 			posuv.CanvasPosition = Vector2.zero
+			nejdeDo = 0
+			local prvni = hostitele()[1]
+			vybrany = if prvni then prvni.id else hrac.UserId
 			prekreslit()
 		else
 			ukazka = nil
@@ -410,23 +372,8 @@ function OknoNavstevy.postavit()
 			udajeKdy = ted
 			prekreslit()
 		end
-		if sam.Visible then
-			if lod then
-				lod.hybat(ted)
-			end
-			return
-		end
-		if doma.Visible then
-			domaHybat(ted)
-		end
-		local nahore, dole = posuv.AbsolutePosition.Y, posuv.AbsolutePosition.Y + posuv.AbsoluteSize.Y
-		for i, k in karty do
-			local y = k.scena.AbsolutePosition.Y
-			local h = k.herec
-			if h and k.ram.Visible and y < dole and y + k.scena.AbsoluteSize.Y > nahore then
-				local poza, vyskok, otoceni = Pohyb.predstaveni(ted + i * 3.7)
-				Scenka.hrej(h, CFrame.new(0, vyskok * h.vyska, 0) * CFrame.Angles(0, otoceni, 0), poza)
-			end
+		if scena then
+			scena.hybat(ted)
 		end
 	end)
 end

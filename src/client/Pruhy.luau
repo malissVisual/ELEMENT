@@ -11,12 +11,14 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local BlackwakeGui = require(script.Parent.BlackwakeGui)
 local Okna = require(script.Parent.Okna)
 
 local Pruhy = {}
 
 local NEJVYS = 2
 local MEZERA = 6 -- px mezi pruhy
+local RADA, POD_RADOU = 12, 66 -- pruh stoji vedle men, kdyz se tam vejde, jinak pod nimi (body navrhu)
 local KROK = 0.1 -- jak casto se rozhoduje (sekundy)
 
 export type Pruh = {
@@ -69,6 +71,16 @@ function Pruhy.ohlasit(p: Pruh, sekund: number, priprav: () -> (), vydrzi: numbe
 	table.insert(fronta, { pruh = p, zbyva = sekund, vyprsi = os.clock() + (vydrzi or 90), bezi = false, priprav = priprav })
 end
 
+-- Je prave videt nejaky pruh? Stitek lovu (Controllers/Lov) mu uvolni misto v horni rade.
+function Pruhy.nejaky(): boolean
+	for _, p in pruhy do
+		if p.videt and p.gui.Enabled then
+			return true
+		end
+	end
+	return false
+end
+
 function Pruhy.meritko(gui: ScreenGui): number
 	return math.clamp(math.min(gui.AbsoluteSize.X / 790, gui.AbsoluteSize.Y / 500), 0.72, 1)
 end
@@ -93,7 +105,7 @@ end
 local function cizi(gui: ScreenGui): (number, number)
 	local plocha = hrac:FindFirstChildOfClass("PlayerGui")
 	local pocet = 0
-	local dole = 66 * math.clamp(math.min(gui.AbsoluteSize.X / 790, gui.AbsoluteSize.Y / 500), 0.25, 1) -- horni lista HUDu
+	local dole = RADA * BlackwakeGui.meritkoHudu(gui)
 	local function pridat(jmenoGui: string, jmeno: string, posouva: boolean)
 		local g = plocha and plocha:FindFirstChild(jmenoGui)
 		local o = g and g:FindFirstChild(jmeno, true)
@@ -197,6 +209,8 @@ local function rozhodnout(dt: number)
 		local gui = prvniPruh.gui
 		local pocet, y = cizi(gui)
 		local m = Pruhy.meritko(gui)
+		local vlevo, vpravo = BlackwakeGui.horniMezera(gui)
+		local stred = gui.AbsoluteSize.X / 2
 		local vybrani: { Zajemce } = {}
 		for _, z in zajemci() do
 			if #vybrani < NEJVYS - pocet then
@@ -213,6 +227,10 @@ local function rozhodnout(dt: number)
 		end)
 		for _, z in vybrani do
 			local p, h = z.pruh, z.hlaska
+			local pul = p.ram.Size.X.Offset * m / 2
+			if stred - pul < vlevo or stred + pul > vpravo then
+				y = math.max(y, POD_RADOU * BlackwakeGui.meritkoHudu(gui))
+			end
 			if h and not h.bezi then
 				if zakryto(gui, p.ram.Size.X.Offset * m, p.ram.Size.Y.Offset * m, y) then
 					continue

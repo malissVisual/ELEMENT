@@ -2,7 +2,8 @@
 -- Vyber domova pro vylihnuteho nebo stehovaneho mazlicka zblizka (autor 24. 12.: pohled shora na cely ostrov je
 -- "too far", ma to byt "more in-game"). Kamera sleti nizko k habitatu s volnym mistem, nad mistem se vznasi
 -- skutecny mazlicek ve skutecne velikosti. Dalsi habitaty: sipky u kraju, prejeti prstem, klepnuti na sousedni
--- habitat, klavesy A a D nebo sipky, na ovladaci krizovy ovladac. Dole jedno velke tlacitko.
+-- habitat, klavesy A a D nebo sipky, na ovladaci krizovy ovladac. Dole jeden panel: zpet, kam se mazlicek stehuje
+-- a vpravo velke zelene Move in.
 -- Modul nic neposila serveru: seznam moznosti mu dava Stavba.luau a potvrzeni ji vraci. Vsechno, co tu
 -- ve svete vznikne (slozka workspace.HomePicker), vidi jen tento hrac a po zavreni to zmizi.
 local ContextActionService = game:GetService("ContextActionService")
@@ -48,14 +49,14 @@ local UHLY = { 20, -20, 45, -45, 75, -75, 110, -110, 145, -145, 180 } -- odkud s
 local PRILET, PRELET = 0.95, 0.7 -- sekundy: prvni prilet a let k dalsimu habitatu
 local DOSEDNUTI = 0.32
 local CEKAT = 1.5 -- jak dlouho po stisku cekat na odpoved serveru
-local SIRKA, VYSKA = 648, 80 -- lista dole (body navrhu)
+local SIRKA, VYSKA = 648, 88 -- panel dole (body navrhu): okraj 16, tlacitka 56
+local TLACITKO = 56
 local TECEK = 6 -- vic habitatu ukaze cislo
 local KLAVESY = "HomePicker"
 
 type Okno = {
 	lista: Frame,
 	mera: UIScale,
-	cedule: Frame,
 	komu: TextLabel,
 	znak: Frame,
 	jmeno: TextLabel,
@@ -291,11 +292,6 @@ local function obnovitListu()
 	if not o or not m then
 		return
 	end
-	local zivel = Druhy.BARVY_ELEMENTU[m.element :: Druhy.Element] or Styl.MODRA
-	local barva = zivel
-	if o.cedule.BackgroundColor3 ~= barva then
-		o.cedule.BackgroundColor3 = barva
-	end
 	Obrazky.nastav(o.znak, m.element)
 	o.jmeno.Text = Texty.habitatZivlu(Druhy.JMENA_ELEMENTU[m.element :: Druhy.Element] or m.element)
 	o.mist.Text = `{m.obyvatel}/{m.kapacita}`
@@ -307,9 +303,6 @@ local function obnovitListu()
 	end
 	local ceka = os.clock() < cekaDo or dosedaOd ~= nil
 	o.ano.t.BackgroundColor3 = if m.volny and not ceka then Styl.ZELENA else Styl.VYPNUTA
-	if o.ano.znak then
-		Obrazky.nastav(o.ano.znak, if m.volny then "Domu" else "Cas")
-	end
 	o.ano.napis.Text = if m.volny then Texty.STAVBA_UI.nastehovat else Texty.STAVBA_UI.brzy
 	local vic = #moznosti > 1
 	o.vlevo.t.Visible = vic
@@ -319,7 +312,7 @@ local function obnovitListu()
 	o.cislo.Text = `{i}/{#moznosti}`
 	for n, t in o.tecky do
 		t.Visible = vic and not cislem and n <= #moznosti
-		t.Position = UDim2.fromOffset(276 - (#moznosti - n + 1) * 16, 51)
+		t.Position = UDim2.fromOffset(426 - (#moznosti - n + 1) * 14 + 4, 22)
 		t.BackgroundColor3 = if n == i then Styl.ZLATA else Styl.VYBRANA
 	end
 end
@@ -329,22 +322,23 @@ local function rozlozit(bezpecna: GuiObject)
 	if not o then
 		return
 	end
-	local kraj = (o.lista.Parent :: ScreenGui).AbsolutePosition
-	local roh, v = bezpecna.AbsolutePosition - kraj, bezpecna.AbsoluteSize
+	local roh, v = bezpecna.AbsolutePosition - (o.lista.Parent :: ScreenGui).AbsolutePosition, bezpecna.AbsoluteSize
 	local klic = `{roh.X}:{roh.Y}:{v.X}:{v.Y}`
 	if klic == rozmery then
 		return
 	end
 	rozmery = klic
-	local m = math.clamp(math.min((v.X - 16) / SIRKA, v.Y / 470), 0.56, 1.1)
+	local m = math.clamp(math.min((v.X - 16) / SIRKA, v.Y / 420), 0.56, 1.2)
 	o.mera.Scale = m
+	Styl.dorovnat(o.lista, m)
 	o.lista.Position = UDim2.fromOffset(roh.X + v.X / 2, roh.Y + v.Y - 12)
 	-- Sipky maji i na uzkem telefonu pres 44 px
-	local ms = math.max(m, 0.72)
+	local ms = math.max(m, 0.8)
 	o.meraVlevo.Scale, o.meraVpravo.Scale = ms, ms
 	local y = roh.Y + v.Y * 0.46
-	o.vlevo.t.Position = UDim2.fromOffset(roh.X + 14 + 35 * ms, y)
-	o.vpravo.t.Position = UDim2.fromOffset(roh.X + v.X - 14 - 35 * ms, y)
+	local kraj = 14 + TLACITKO / 2 * ms
+	o.vlevo.t.Position = UDim2.fromOffset(roh.X + kraj, y)
+	o.vpravo.t.Position = UDim2.fromOffset(roh.X + v.X - kraj, y)
 end
 
 ------------------------------------------------------------------------
@@ -440,76 +434,51 @@ end
 function VyberDomova.start(gui: ScreenGui, svetPlocha: GuiButton, bezpecna: GuiObject, noveAkce: Akce)
 	akce = noveAkce
 	plocha = bezpecna
-	local lista = Styl.ram(gui, "HomePicker", 0, 0, SIRKA, VYSKA)
+	local lista = Styl.ram(gui, "HomePicker", 0, 0, SIRKA, VYSKA, Styl.PANEL, Styl.ROH)
 	lista.AnchorPoint = Vector2.new(0.5, 1)
 	lista.ZIndex = 5
+	lista.Active = true
 	lista.Visible = false
+	Styl.podlozka(lista)
+	Styl.stin(lista)
 	local mera = Instance.new("UIScale")
 	mera.Parent = lista
 
-	local zpet = Styl.tlacitko(lista, "Back", 0, 0, 118, VYSKA, Styl.MODRA, 20, "Vlevo", 30)
-	zpet.napis.Text = Texty.ZPET
-	Styl.nastred(zpet.t)
-	OvladaniStavby.stisk(zpet.t)
-	zpet.t.Activated:Connect(function()
+	local zpet = Styl.tlacitko(lista, "Back", 16, 16, TLACITKO, TLACITKO, Styl.MODRA, 20, "Vlevo", 26)
+	OvladaniStavby.prst(zpet.t, mera, function()
 		if not dosedaOd then
 			noveAkce.zpet()
 		end
 	end)
 
-	local karta = Styl.ram(lista, "Info", 128, 0, 290, VYSKA, Styl.PANEL, 14)
-	karta.Active = true
-	Styl.stin(karta)
-	Styl.obtah(karta, Styl.OKRAJ, 2)
-	local znak = Obrazky.ikona(karta, "Ohen", UDim2.fromOffset(34, 45), 42)
-	local jmeno = Styl.text(karta, "Habitat", 64, 13, 216, 26, 21, nil, Enum.TextXAlignment.Left)
-	local mistRadek = Styl.ram(karta, "Pets", 64, 43, 100, 26)
-	Styl.rada(mistRadek, 6, Enum.HorizontalAlignment.Left)
-	Styl.znak(mistRadek, "Sbirka", 22, 1)
-	local mist = Styl.volnyText(mistRadek, "Count", 26, 19, Styl.TLUMENA, 2)
-	local pruh = OvladaniStavby.pruh(karta, "Progress")
-	pruh.f.Position = UDim2.fromOffset(62, 44)
-	pruh.f.Size = UDim2.fromOffset(136, 24)
+	-- Uprostred (x 88 az 426): zivel, pod "A home for ..." jmeno habitatu, vpravo kolik je v nem mista
+	local znak = Obrazky.ikona(lista, "Ohen", UDim2.fromOffset(110, 44), 44)
+	local komu = Styl.text(lista, "Title", 144, 16, 178, 22, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
+	local jmeno = Styl.text(lista, "Habitat", 144, 40, 160, 28, 22, nil, Enum.TextXAlignment.Left)
+	local mistRadek = Styl.ram(lista, "Pets", 312, 40, 114, 28)
+	Styl.rada(mistRadek, 6, Enum.HorizontalAlignment.Right)
+	Styl.znak(mistRadek, "Sbirka", 24, 1)
+	local mist = Styl.volnyText(mistRadek, "Count", 28, 20, nil, 2)
+	local pruh = OvladaniStavby.pruh(lista, "Progress", 312, 43, 114)
 	local tecky: { Frame } = {}
 	for i = 1, TECEK do
-		local t = Styl.ram(karta, "Dot", 0, 51, 12, 12, Styl.VYBRANA, 3)
-		Styl.obtah(t, Styl.OKRAJ, 1.5)
-		tecky[i] = t
+		tecky[i] = Styl.ram(lista, "Dot", 0, 22, 10, 10, Styl.VYBRANA, 5)
 	end
-	local cislo = Styl.text(karta, "Number", 206, 43, 72, 26, 19, Styl.ZLATA, Enum.TextXAlignment.Right)
-	local cedule = Styl.ram(lista, "TitleTile", 138, -31, 270, 38, Styl.MODRA, 10)
-	cedule.Rotation = -1.5
-	cedule.ZIndex = 3
-	Styl.stin(cedule)
-	Styl.obtah(cedule, Styl.OKRAJ, 2)
-	local komu = Styl.text(cedule, "Title", 10, 0, 250, 33, 20)
-	Styl.obrys(komu, 2.2)
+	local cislo = Styl.text(lista, "Number", 354, 16, 72, 22, 16, Styl.TLUMENA, Enum.TextXAlignment.Right)
 
-	local ano = Styl.tlacitko(lista, "MoveIn", 428, 0, 220, VYSKA, Styl.ZELENA, 27, "Domu", 44)
-	Styl.nastred(ano.t)
-	OvladaniStavby.stisk(ano.t)
-	ano.t.Activated:Connect(potvrdit)
+	local ano = Styl.tlacitko(lista, "MoveIn", 442, 16, 190, TLACITKO, Styl.ZELENA, 26)
+	OvladaniStavby.prst(ano.t, mera, potvrdit)
 
-	-- Sipka uz ma meritko podle obrazovky (druhe by se nepouzilo), stisk proto ukaze barvou
 	local function sipkaKraje(nazev: string, klic: string, smer: number): (Styl.Tlacitko, UIScale)
-		local b = Styl.tlacitko(gui, nazev, 0, 0, 70, 86, Styl.MODRA, 20, klic, 44)
-		b.napis.Visible = false
+		local b = Styl.tlacitko(gui, nazev, 0, 0, TLACITKO, TLACITKO, Styl.PANEL, 20, klic, 26)
 		b.t.AnchorPoint = Vector2.new(0.5, 0.5)
 		b.t.ZIndex = 5
 		b.t.Visible = false
+		Styl.podlozka(b.t)
 		local meritko = Instance.new("UIScale")
 		meritko.Name = "Size"
 		meritko.Parent = b.t
-		b.t.MouseButton1Down:Connect(function()
-			b.t.BackgroundColor3 = Styl.VYBRANA
-		end)
-		local function pustit()
-			b.t.BackgroundColor3 = Styl.MODRA
-		end
-		b.t.MouseButton1Up:Connect(pustit)
-		b.t.MouseLeave:Connect(pustit)
-		b.t.Activated:Connect(function()
-			pustit()
+		OvladaniStavby.prst(b.t, meritko, function()
 			posunout(smer)
 		end)
 		return b, meritko
@@ -518,7 +487,7 @@ function VyberDomova.start(gui: ScreenGui, svetPlocha: GuiButton, bezpecna: GuiO
 	local vpravo, meraVpravo = sipkaKraje("NextHome", "Vpravo", 1)
 
 	okno = {
-		lista = lista, mera = mera, cedule = cedule, komu = komu, znak = znak, jmeno = jmeno, mistRadek = mistRadek, mist = mist,
+		lista = lista, mera = mera, komu = komu, znak = znak, jmeno = jmeno, mistRadek = mistRadek, mist = mist,
 		pruh = pruh, tecky = tecky, cislo = cislo, ano = ano, vlevo = vlevo, vpravo = vpravo, meraVlevo = meraVlevo, meraVpravo = meraVpravo,
 	}
 
@@ -592,7 +561,6 @@ function VyberDomova.ukaz(druh: Druhy.Druh, level: number, seznam: { Moznost })
 		mazlicekTed = nil
 		letet(PRILET)
 		o.lista.Visible = true
-		Styl.poskocit(o.ano.t, 0.7, 0.1)
 		ContextActionService:BindActionAtPriority(KLAVESY, klavesa, false, 3001,
 			Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight,
 			Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1, Enum.KeyCode.Return, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)

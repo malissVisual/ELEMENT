@@ -18,6 +18,7 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local DenNoc = require(script.Parent.DenNoc)
 local Namornici = require(script.Parent.Parent.Namornici)
 local Sceny = require(script.Parent.Parent.Sceny)
+local Styl = require(script.Parent.Parent.Styl)
 local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
 
 local Zivot = {}
@@ -29,7 +30,7 @@ local TEXT = Texty.BLACKWAKE.folk
 local BLIZKO = 110 -- studu od kamery: dal uz se nic nehybe
 local RADOST = 7 -- sekund oslavy prvniho v cili
 local BILA, SEDA, ORANZ = rgb(250, 250, 255), rgb(120, 134, 158), rgb(255, 148, 40)
-local INK, KREM, ZARE, SKLO = rgb(28, 29, 53), rgb(255, 245, 215), rgb(255, 208, 110), rgb(238, 226, 196)
+local INK, ZARE, SKLO = rgb(28, 29, 53), rgb(255, 208, 110), rgb(238, 226, 196)
 
 local model: Model? = nil
 local oslava = 0
@@ -62,23 +63,20 @@ local function postavaNova(rodic: Instance, kdo: string, kde: CFrame, meritko: n
 	bublina.Parent = kotva
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
-	text.BackgroundColor3 = KREM
-	text.FontFace = Sceny.FONT
-	text.TextColor3 = INK
+	text.FontFace = Styl.PISMO
+	text.TextColor3 = Styl.BILA
 	text.TextScaled = true
 	text.Text = ""
+	text.BorderSizePixel = 0
+	Styl.podlozka(text)
 	text.Parent = bublina
 	local okraj = Instance.new("UIPadding")
 	okraj.PaddingTop, okraj.PaddingBottom = UDim.new(0.18, 0), UDim.new(0.18, 0)
 	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0.05, 0), UDim.new(0.05, 0)
 	okraj.Parent = text
 	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0.35, 0)
+	roh.CornerRadius = UDim.new(0.16, 0)
 	roh.Parent = text
-	local obtah = Instance.new("UIStroke")
-	obtah.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	obtah.Color, obtah.Thickness = INK, 3
-	obtah.Parent = text
 	return { telo = telo, kde = kde, kdo = kdo, bublina = bublina, text = text, mluviDo = 0, dalsi = 0, poradi = 0, zdravil = false }
 end
 

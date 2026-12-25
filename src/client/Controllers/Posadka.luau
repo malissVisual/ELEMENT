@@ -87,12 +87,13 @@ function Posadka.start()
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = hrac:WaitForChild("PlayerGui")
-	local ram = Styl.ram(gui, "Toast", 0, 0, 392, 56, Styl.PANEL, 14)
-	Styl.obtah(ram, Styl.ZLATA, 2)
+	local ram = Styl.ram(gui, "Toast", 0, 0, 360, 60, Styl.PANEL, 10)
+	Styl.podlozka(ram)
+	Styl.stin(ram)
 	local pruh = Pruhy.novy(gui, ram, 0)
-	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(32, 28), 42)
-	local nadpis = Styl.text(ram, "Title", 62, 5, 320, 24, 19, nil, Enum.TextXAlignment.Left)
-	local popis = Styl.text(ram, "Reward", 62, 29, 320, 22, 18, Styl.ZLATA, Enum.TextXAlignment.Left)
+	local obrazek = Obrazky.misto(ram, UDim2.fromOffset(31, 30), 38)
+	local nadpis = Styl.text(ram, "Title", 60, 8, 288, 24, 20, Styl.TEXT, Enum.TextXAlignment.Left)
+	local popis = Styl.text(ram, "Reward", 60, 32, 288, 20, 16, Styl.TLUMENA, Enum.TextXAlignment.Left)
 	local cinkot = Instance.new("Sound")
 	cinkot.SoundId = "rbxassetid://9113849492" -- stejne zlato jako v Controllers/Zvuky
 	cinkot.Volume = 0.5

@@ -172,55 +172,25 @@ local function podoba(druh: string, krok: number, faze: number, napis: string, m
 		tabule.MaxDistance = if moje then 60 else 40 -- meri se od kamery, ta stoji asi 30 studu za hracem
 		tabule.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		tabule.Parent = hlava
-		-- Stejna kosticka s nadechem zivlu, jakou maji mazlicci ve vybehu (server/Tvorove.stitek)
-		local popis = Druhy.najit(druh)
-		local deska = Instance.new("Frame")
-		deska.Name = "Plate"
+		-- Tmava karticka stejna jako u mazlicku ve vybehu (server/Tvorove.stitek)
+		local vyskaDesky = if moje then 30 else 24
+		local deska = Styl.ram(tabule, "Plate", 0, 0, 0, vyskaDesky, nil, 7)
+		Styl.podlozka(deska)
 		deska.AnchorPoint = Vector2.new(0.5, 1)
 		deska.Position = UDim2.fromScale(0.5, 1)
-		deska.Size = UDim2.fromOffset(0, if moje then 28 else 22)
 		deska.AutomaticSize = Enum.AutomaticSize.X
-		deska.BackgroundColor3 = if popis then Styl.PANEL:Lerp(Druhy.BARVY_ELEMENTU[popis.elementy[1]], 0.1) else Styl.PANEL
-		deska.BorderSizePixel = 0
-		deska.Parent = tabule
-		Styl.zaoblit(deska, 7)
-		local obtah = Instance.new("UIStroke")
-		obtah.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		obtah.Thickness = 2
-		obtah.Color = Styl.OKRAJ
-		obtah.Parent = deska
-		local text = Instance.new("TextLabel")
-		text.Size = UDim2.fromOffset(0, 20)
-		text.AutomaticSize = Enum.AutomaticSize.X
-		text.BackgroundTransparency = 1
-		text.FontFace = Sceny.FONT
-		text.TextSize = 14
-		text.TextColor3 = Styl.TEXT
+		local text = Styl.volnyText(deska, "Text", if moje then 23 else 24, 15)
+		text.TextSize = 15
 		text.Text = napis
-		text.Parent = deska
-		Styl.citelny(text, 14)
 		local okraj = Instance.new("UIPadding")
-		okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
+		okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 		okraj.Parent = deska
 		if moje then
 			-- Tenky pruh XP do dalsi urovne vidi jen majitel
-			local pruh = Instance.new("Frame")
-			pruh.Name = "Xp"
-			pruh.AnchorPoint = Vector2.new(0.5, 0)
-			pruh.Position = UDim2.new(0.5, 0, 0, 20)
+			local pruh = Styl.ram(deska, "Xp", 0, 22, 0, 4, Styl.DRAHA, 2)
 			pruh.Size = UDim2.new(1, 0, 0, 4)
-			pruh.BackgroundColor3 = Styl.DRAHA
-			pruh.BorderSizePixel = 0
-			pruh.Parent = deska
-			local kulate = Instance.new("UICorner")
-			kulate.CornerRadius = UDim.new(1, 0)
-			kulate.Parent = pruh
-			local plno = Instance.new("Frame")
-			plno.BackgroundColor3 = Sceny.ZLATA
-			plno.BorderSizePixel = 0
+			local plno = Styl.ram(pruh, "Fill", 0, 0, 0, 4, Styl.ZELENA, 2)
 			plno.Size = UDim2.fromScale(0, 1)
-			plno.Parent = pruh
-			kulate:Clone().Parent = plno
 			vypln = plno
 		end
 	end
@@ -326,29 +296,29 @@ local function bojuje(hrac: Player): boolean
 	return Arena.bojuje(ostrov and ostrov:FindFirstChild("Obsah"))
 end
 
--- Napis, ktery nad partakem vyleti a zmizi
-local function vyletet(p: Parta, text: string, barva: Color3, sirka: number, vyska: number, nad: number)
+-- Misto nad hlavou partaka, `nad` = o kolik studu vys
+local function nadHlavou(p: Parta, nad: number): Vector3
+	return p.pos + Vector3.new(0, (if p.vozi then p.rameno.vyska else p.zem.vyska) + nad, 0)
+end
+
+-- Srdicko, ktere nad partakem vyleti a zmizi
+local function srdicko(p: Parta)
 	if not p.kresli then
 		return
 	end
-	local vrch = if p.vozi then p.rameno.vyska else p.zem.vyska
-	local kotva = Sceny.kotva(workspace, "BuddyText", p.pos + Vector3.new(0, vrch + nad, 0), 1.6)
+	local kotva = Sceny.kotva(workspace, "BuddyText", nadHlavou(p, 0.6), 1.6)
 	local tabule = Instance.new("BillboardGui")
-	tabule.Size = UDim2.fromScale(sirka, vyska)
+	tabule.Size = UDim2.fromScale(1.3, 1.3)
 	tabule.MaxDistance = 80
 	tabule.Parent = kotva
-	local napis = Instance.new("TextLabel")
-	napis.Size = UDim2.fromScale(1, 1)
-	napis.BackgroundTransparency = 1
-	napis.FontFace = Sceny.FONT
-	napis.TextScaled = true
-	napis.TextColor3 = barva
-	napis.TextStrokeColor3 = Sceny.TMAVA
-	napis.TextStrokeTransparency = 0.2
-	napis.Text = text
-	napis.Parent = tabule
+	local srdce = Instance.new("TextLabel")
+	srdce.Size = UDim2.fromScale(1, 1)
+	srdce.BackgroundTransparency = 1
+	srdce.TextScaled = true
+	srdce.Text = "❤️"
+	srdce.Parent = tabule
 	TweenService:Create(tabule, TweenInfo.new(1.4), { StudsOffset = Vector3.new(0, 1.8, 0) }):Play()
-	TweenService:Create(napis, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	TweenService:Create(srdce, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
 end
 
 local function trik(p: Parta, ktery: number)
@@ -357,7 +327,7 @@ local function trik(p: Parta, ktery: number)
 	if not p.jde then
 		p.stojiOd = p.trikOd -- spici se probudi
 	end
-	vyletet(p, "❤️", Sceny.BILA, 1.3, 1.3, 0.6)
+	srdicko(p)
 end
 
 -- Povyseni: jiskry a "Level 6!", pri dorusteni navic stejny rust jako ve vybehu (PohybMazlicka)
@@ -399,9 +369,10 @@ local function povysit(p: Parta, pred: number, ted: number)
 			model:SetAttribute("RosteOd", 0.78)
 			model:SetAttribute("Roste", ted)
 		end
-		vyletet(p, `{Texty.VYROSTL} {Texty.FAZE[faze]}`, Sceny.ZLATA, 7, 1.1, 2.4)
 	end
-	vyletet(p, Pravidla.uroven(p.level), Sceny.ZLATA, 4.5, 1.2, 1.2)
+	if p.kresli then
+		Efekty.cislo(nadHlavou(p, 1.2), if dorostl then `{Texty.VYROSTL} {Texty.FAZE[faze]}` else Pravidla.uroven(p.level), nil, "Posila")
+	end
 	Sceny.castice("BuddyLevel", p.pos + Vector3.new(0, 1.5, 0), {
 		barva = Sceny.ZLATA, pocet = if dorostl then 34 else 18, velikost = 0.6,
 		rychlost = NumberRange.new(6, 11), zivot = NumberRange.new(0.6, 1), rozptyl = 180, tiha = 12,
@@ -584,8 +555,8 @@ local function vestHru(h: Hra, ted: number)
 	end
 	if h.krok == 0 and t >= HRA.pozdrav then
 		h.krok = 1
-		vyletet(a, "❤️", Sceny.BILA, 1.3, 1.3, 0.6)
-		vyletet(b, "❤️", Sceny.BILA, 1.3, 1.3, 0.6)
+		srdicko(a)
+		srdicko(b)
 	elseif h.krok == 1 and t >= HRA.zaver then
 		h.krok = 2
 		trik(a, 1)
@@ -887,7 +858,9 @@ local function prehled(ted: number, kamera: Camera)
 	local stojici: { Parta } = {}
 	for hrac, p in party do
 		if p.kresli and p.cekaXp > 0 then
-			vyletet(p, Pravidla.zisk(p.cekaXp), Color3.fromRGB(140, 236, 255), 3, 0.8, 0.3)
+			if not p.cekaPred then -- o povyseni rekne svou karticku povysit
+				Efekty.cislo(nadHlavou(p, 0.3), Pravidla.zisk(p.cekaXp))
+			end
 			p.cekaXp = 0
 		end
 		local pred = p.cekaPred
@@ -944,7 +917,7 @@ local function vyhody()
 	end
 end
 
--- Kde je partak hrace a jeho hlava (bublina s pranim). nil = zrovna neni videt.
+-- Kde je partak hrace a jeho hlava (karticka s pranim). nil = zrovna neni videt.
 function Partak.kde(hrac: Player): (Model?, BasePart?)
 	local p = party[hrac]
 	if not p or not p.kresli then
@@ -1005,8 +978,7 @@ local function pridalSe(staty: Pravidla.Staty)
 		local druh = Druhy.najit(tostring(ja:GetAttribute("PartakDruh")))
 		local postava = ja.Character
 		if druh and postava and not Okna.jeOtevrene() then
-			Efekty.cislo(postava:GetPivot().Position + Vector3.new(0, 4.5, 0), Pravidla.pridalSe(druh.jmeno, staty),
-				Druhy.BARVY_ELEMENTU[druh.elementy[1]], nil, 3.6, "Sbirka")
+			Efekty.cislo(postava:GetPivot().Position + Vector3.new(0, 4.5, 0), Pravidla.pridalSe(druh.jmeno, staty), 3.6, "Sbirka")
 			return
 		end
 		task.wait(0.4)

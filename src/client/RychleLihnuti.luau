@@ -1,7 +1,7 @@
 --!strict
 -- Lihnuti druhu, ktery uz hrac v kolekci ma (24. 12., autor: "scena jen u novych mazlicku"). Zadna kamera ani
 -- pruhy, hrac dal bezi a stavi. Asi vterina ve svete: vejce v hnizde se zatrese a praskne, jiskra v barve zivlu
--- preleti do vybehu, tam v oblacku vyskoci mlade a nahore se na chvili ukaze kostka "Aqualing hatched!".
+-- preleti do vybehu, tam v oblacku vyskoci mlade a nahore se na chvili ukaze pruh "Puddlefin hatched!".
 -- Vola Controllers/Lihnuti, a jen u majitele. Bezet jich muze vic naraz, kazde ma svou slozku.
 -- Vsechno je jen na pohled. Skutecny mazlicek je do vyskoku mistne pruhledny a vzdycky se zase ukaze.
 local Players = game:GetService("Players")
@@ -19,6 +19,7 @@ local Obrazky = require(script.Parent.Obrazky)
 local Pruhy = require(script.Parent.Pruhy)
 local Sceny = require(script.Parent.Sceny)
 local Styl = require(script.Parent.Styl)
+local Zivly = require(script.Parent.Zivly)
 
 local RychleLihnuti = {}
 
@@ -37,7 +38,7 @@ type Strep = { dil: BasePart, odkud: CFrame, v: Vector3, toceni: number, velikos
 
 local nahoda = Random.new()
 
-type Toast = { pruh: Pruhy.Pruh, ram: Frame, obtah: UIStroke, obrazek: Frame, nadpis: TextLabel }
+type Toast = { pruh: Pruhy.Pruh, dlazdice: Frame, obrazek: Frame, nadpis: TextLabel }
 local toast: Toast? = nil
 
 local function postavitToast(): Toast?
@@ -50,22 +51,21 @@ local function postavitToast(): Toast?
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = -1
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local ram = Styl.ram(gui, "Toast", 0, 0, 320, 54, Styl.PANEL, 12)
-	Styl.stin(ram)
-	local obtah = Styl.obtah(ram, Styl.ZLATA, 2)
+	local ram = Styl.ram(gui, "Toast", 0, 0, 264, 56, Styl.PANEL, 10)
+	Styl.podlozka(ram)
+	local dlazdice = Styl.ram(ram, "Tile", 6, 6, 44, 44, Styl.VNITREK, 8)
 	local t: Toast = {
 		pruh = Pruhy.novy(gui, ram, 0),
-		ram = ram,
-		obtah = obtah,
-		obrazek = Obrazky.misto(ram, UDim2.fromOffset(32, 27), 44),
-		nadpis = Styl.text(ram, "Title", 62, 9, 246, 34, 21, nil, Enum.TextXAlignment.Left),
+		dlazdice = dlazdice,
+		obrazek = Obrazky.misto(dlazdice, UDim2.fromOffset(22, 22), 42),
+		nadpis = Styl.text(ram, "Title", 62, 12, 190, 32, 20, nil, Enum.TextXAlignment.Left),
 	}
 	gui.Parent = plocha
 	toast = t
 	return t
 end
 
--- Kostka nahore. Vic vylihnuti po sobe se seradi do fronty (client/Pruhy).
+-- Pruh nahore. Vic vylihnuti po sobe se seradi do fronty (client/Pruhy).
 function RychleLihnuti.ohlasit(druh: Druhy.Druh)
 	local t = toast or postavitToast()
 	if not t then
@@ -73,7 +73,7 @@ function RychleLihnuti.ohlasit(druh: Druhy.Druh)
 	end
 	Pruhy.ohlasit(t.pruh, TOAST, function()
 		t.nadpis.Text = Texty.vylihlSe(druh.jmeno)
-		t.obtah.Color = Druhy.BARVY_ELEMENTU[druh.elementy[1]] or Styl.ZLATA
+		Zivly.karta(t.dlazdice, druh.elementy[1], 8)
 		Obrazky.portret(t.obrazek, druh.id, false, 1)
 		Styl.poskocit(t.obrazek, 1.5, 0.1)
 	end, VYDRZI)

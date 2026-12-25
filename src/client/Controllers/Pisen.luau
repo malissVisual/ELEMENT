@@ -5,9 +5,9 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Obrazky = require(script.Parent.Parent.Obrazky)
 local Okna = require(script.Parent.Parent.Okna)
 local OknoPlachty = require(script.Parent.Parent.OknoPlachty)
+local PravaLista = require(script.Parent.Parent.PravaLista)
 local Styl = require(script.Parent.Parent.Styl)
 local Zvuky = require(script.Parent.Zvuky)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -18,7 +18,6 @@ local Texty = require(ReplicatedStorage.Shared.Texty)
 local Pisen = {}
 
 local hrac = Players.LocalPlayer
-local FONT = Styl.PISMO
 
 -- Zvuky z knihovny Roblox (Pro Sound Effects). Hlas 1 = vedouci, 2 = druhy hrac, 3 = vodni kolo, 0 = spatna deska.
 local HLASY: { [number]: { zvuk: string, hlasitost: number } } = {
@@ -28,37 +27,32 @@ local HLASY: { [number]: { zvuk: string, hlasitost: number } } = {
 	[3] = { zvuk = "rbxassetid://9120914507", hlasitost = 0.7 },
 }
 
-local function zaoblit(prvek: GuiObject, polomer: number)
-	local roh = Instance.new("UICorner")
-	roh.CornerRadius = UDim.new(0, polomer)
-	roh.Parent = prvek
+-- Vetsi plocha pro prst: neviditelny pruh nad tlacitkem, ktery dela totez. Pod tlacitkem jsou dlazdice menu.
+local function proPrst(tlacitko: GuiButton, akce: () -> (), nahore: number)
+	local p = Instance.new("TextButton")
+	p.Name = "Dotyk1"
+	p.Text = ""
+	p.BackgroundTransparency = 1
+	p.AutoButtonColor = false
+	p.Position = UDim2.fromOffset(0, -nahore)
+	p.Size = UDim2.new(1, 0, 0, nahore)
+	p.Parent = tlacitko
+	p.Activated:Connect(akce)
 end
 
--- Vetsi plocha pro prst: neviditelne pruhy nad a pod tlacitkem (a po stranach), ktere delaji totez.
--- Na iPhonu 16 ma plocha meritko asi 0,66: tlacitko vysoke 36 meri na obrazovce 23 px, s pruhy 40.
-local function proPrst(tlacitko: GuiButton, akce: () -> (), nahore: number, dole: number, strany: number)
-	local function pruh(jmeno: string, pozice: UDim2, velikost: UDim2)
-		local p = Instance.new("TextButton")
-		p.Name = jmeno
-		p.Text = ""
-		p.BackgroundTransparency = 1
-		p.AutoButtonColor = false
-		p.Position = pozice
-		p.Size = velikost
-		p.ZIndex = tlacitko.ZIndex
-		p.Parent = tlacitko
-		p.Activated:Connect(akce)
-	end
-	if nahore > 0 then
-		pruh("Dotyk1", UDim2.new(0, -strany, 0, -nahore), UDim2.new(1, 2 * strany, 0, nahore))
-	end
-	if dole > 0 then
-		pruh("Dotyk2", UDim2.new(0, -strany, 1, 0), UDim2.new(1, 2 * strany, 0, dole))
-	end
-	if strany > 0 then
-		pruh("Dotyk3", UDim2.new(0, -strany, 0, 0), UDim2.new(0, strany, 1, 0))
-		pruh("Dotyk4", UDim2.new(1, 0, 0, 0), UDim2.new(0, strany, 1, 0))
-	end
+-- Tlacitko, ktere je siroke podle napisu (jmena hracu jsou ruzne dlouha)
+local function podleNapisu(rodic: Instance, jmeno: string, barva: Color3, nejmene: number, poradi: number): Styl.Tlacitko
+	local b = Styl.tlacitko(rodic, jmeno, 0, 0, 0, 56, barva, 26)
+	b.t.LayoutOrder = poradi
+	b.t.AutomaticSize = Enum.AutomaticSize.X
+	b.obsah.AutomaticSize = Enum.AutomaticSize.X
+	local okraj = Instance.new("UIPadding")
+	okraj.PaddingLeft, okraj.PaddingRight = UDim.new(0, 20), UDim.new(0, 20)
+	okraj.Parent = b.obsah
+	local mez = Instance.new("UISizeConstraint")
+	mez.MinSize = Vector2.new(nejmene, 0)
+	mez.Parent = b.obsah
+	return b
 end
 
 -- Plocha pres celou obrazovku se stejnym meritkem, jake ma HUD
@@ -79,65 +73,19 @@ local function plochaVMeritku(gui: ScreenGui): Frame
 	return plocha
 end
 
--- Tlacitko Sails. V pristavu stoji pod tlacitkem Home, doma patri do sloupce malych tlacitek vpravo
--- (ukoly, novinky, plachty) a ukaze se s prvni vyhranou plachtou. Okno je v client/OknoPlachty.
-local function postavitPlachty(rodic: Instance, plochaHudu: Frame)
+-- Tlacitko Sails v prave liste (client/PravaLista): v pristavu vzdycky, doma s prvni vyhranou plachtou
+local function postavitPlachty()
 	OknoPlachty.postavit()
-	local function otevritOkno()
-		Okna.otevrit("Plachty")
-	end
-
-	local otevrit = Instance.new("TextButton")
-	otevrit.Name = "Sails"
-	otevrit.AnchorPoint = Vector2.new(1, 0)
-	otevrit.Position = UDim2.new(1, -16, 0, 70)
-	otevrit.Size = UDim2.fromOffset(150, 36)
-	otevrit.BackgroundColor3 = Styl.PANEL
-	otevrit.FontFace = FONT
-	otevrit.TextSize = 17
-	otevrit.TextColor3 = Styl.TEXT
-	otevrit.Visible = false
-	otevrit.Parent = plochaHudu
-	zaoblit(otevrit, 12)
-	Styl.citelny(otevrit, 17)
-	Styl.podlozka(otevrit)
-	Obrazky.vedle(otevrit, "Plachty", 24)
-	otevrit.Activated:Connect(otevritOkno)
-	proPrst(otevrit, otevritOkno, 0, 28, 0) -- nad nim je tlacitko Home, plocha roste dolu
-
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "SailsButton"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = -1
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = rodic
-	local doma = Styl.tlacitko(gui, "Sails", 0, 0, 58, 58, Styl.PANEL, 18, "Plachty", 48)
-	Styl.podlozka(doma.t)
-	doma.t.AnchorPoint = Vector2.new(1, 0)
-	doma.t.Visible = false
-	local mera = Instance.new("UIScale")
-	mera.Parent = doma.t
-	doma.t.Activated:Connect(function()
-		Zvuky.hrat("klik")
-		otevritOkno()
-	end)
-
-	local vsech = #Molo.vsechny()
-	task.spawn(function()
-		while true do
-			local v = gui.AbsoluteSize
-			local m = math.clamp(math.min(v.X / 790, v.Y / 500), 0.25, 1) -- stejne jako Hud
-			local mam = #OknoPlachty.mam()
-			otevrit.Text = Texty.plachty(mam, vsech)
-			local kamera = workspace.CurrentCamera
-			-- Pod oknem ani v souboji (vlastni kamera) nema co delat
-			otevrit.Visible = hrac:GetAttribute("VPristavu") == true and not Okna.jeOtevrene() and kamera ~= nil and kamera.CameraType == Enum.CameraType.Custom
-			-- Treti pod dennimi ukoly a novinkami (Ukoly, Novinky: stejne meritko a rozestup 72)
-			mera.Scale = math.max(m, 0.77)
-			doma.t.Position = UDim2.new(1, -16 * m, 0, 74 * m + 144 * mera.Scale)
-			doma.t.Visible = mam > 0 and Okna.volno()
-			task.wait(0.25)
+	PravaLista.bunka(4, "SailsButton", "Sails", "Plachty", function(): boolean
+		if hrac:GetAttribute("VPristavu") ~= true then
+			return Okna.volno() and #OknoPlachty.mam() > 0
 		end
+		-- Pod oknem ani v souboji (vlastni kamera) nema co delat
+		local kamera = workspace.CurrentCamera
+		return not Okna.jeOtevrene() and kamera ~= nil and kamera.CameraType == Enum.CameraType.Custom
+	end, function()
+		Zvuky.hrat("klik")
+		Okna.otevrit("Plachty")
 	end)
 end
 
@@ -148,9 +96,10 @@ function Pisen.start()
 	gui.Name = "Harbor"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = -1 -- pod okny HUDu
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = hrac:WaitForChild("PlayerGui")
 	local plocha = plochaVMeritku(gui)
-	postavitPlachty(gui.Parent :: Instance, plocha)
+	postavitPlachty()
 
 	-- Tony: jeden prehravac na hlas, vyska podle desky
 	local vystup = Instance.new("AudioDeviceOutput")
@@ -169,41 +118,23 @@ function Pisen.start()
 	end
 	-- Vyzvy u clunu (navsteva) a u vlajky (poslech): jedno tlacitko nad menu ve stylu hry.
 	-- Klavesa nebo ovladac spusti stejnou vyzvu pres ProximityPrompt (styl Custom, kreslime ji sami).
-	local akce = Instance.new("TextButton")
-	akce.Name = "Prompt"
-	akce.AnchorPoint = Vector2.new(0.5, 1)
-	akce.Position = UDim2.new(0.5, 0, 1, -104)
-	akce.Size = UDim2.fromOffset(330, 50)
-	akce.BackgroundColor3 = Styl.ZELENA
-	akce.FontFace = FONT
-	akce.TextSize = 21
-	akce.TextColor3 = Color3.new(1, 1, 1)
-	akce.Visible = false
-	akce.Parent = plocha
-	zaoblit(akce, 14)
+	local vyzvy = Styl.ram(plocha, "Prompts", 0, 0, 0, 56)
+	vyzvy.AnchorPoint = Vector2.new(0.5, 1)
+	vyzvy.Position = UDim2.new(0.5, 0, 1, -104)
+	vyzvy.AutomaticSize = Enum.AutomaticSize.X
+	Styl.rada(vyzvy, 8)
+	local akce = podleNapisu(vyzvy, "Prompt", Styl.ZELENA, 180, 1)
+	akce.t.Visible = false
 
 	-- U clunu na mole je vedle vyzvy jeste tlacitko do okna Islands se vsemi ostrovy (Controllers/Navstevy)
-	local ostrovy = Instance.new("TextButton")
-	ostrovy.Name = "Islands"
-	ostrovy.AnchorPoint = Vector2.new(0, 1)
-	ostrovy.Position = UDim2.new(0.5, 173, 1, -104)
-	ostrovy.Size = UDim2.fromOffset(142, 50)
-	ostrovy.BackgroundColor3 = Styl.MODRA
-	ostrovy.FontFace = FONT
-	ostrovy.TextSize = 21
-	ostrovy.TextColor3 = Styl.TEXT
-	ostrovy.Text = Texty.NAVSTEVY.ostrovy
-	ostrovy.Visible = false
-	ostrovy.Parent = plocha
-	zaoblit(ostrovy, 14)
-	Styl.citelny(ostrovy, 21)
-	Styl.lem(ostrovy, 50)
-	Obrazky.vedle(ostrovy, "Najit", 28)
+	local ostrovy = podleNapisu(vyzvy, "Islands", Styl.MODRA, 120, 2)
+	ostrovy.napis.Text = Texty.NAVSTEVY.ostrovy
+	ostrovy.t.Visible = false
 	local function otevritOstrovy()
 		Okna.otevrit("Ostrovy")
 	end
-	ostrovy.Activated:Connect(otevritOstrovy)
-	proPrst(ostrovy, otevritOstrovy, 12, 0, 0)
+	ostrovy.t.Activated:Connect(otevritOstrovy)
+	proPrst(ostrovy.t, otevritOstrovy, 16)
 
 	-- Prehrat melodii majitele vlajky (jen mne, server o tom nevi)
 	local hrajeUkazka = false
@@ -247,15 +178,15 @@ function Pisen.start()
 	-- Na navsteve je nad menu jeste pruh hosta (Controllers/Navstevy): vyzva stoji nad nim
 	hrac:GetAttributeChangedSignal("PruhHosta"):Connect(function()
 		local pruh = hrac:GetAttribute("PruhHosta")
-		akce.Position = UDim2.new(0.5, 0, 1, -104 - (if typeof(pruh) == "number" then pruh else 0))
+		vyzvy.Position = UDim2.new(0.5, 0, 1, -104 - (if typeof(pruh) == "number" then pruh else 0))
 	end)
 
 	local aktivni: ProximityPrompt? = nil
 	-- Pri rybareni je na stejnem miste tlacitko prutu, vyzva pocka
 	local function srovnat()
 		local ted = if hrac:GetAttribute("Rybari") == true then nil else aktivni
-		akce.Visible = ted ~= nil
-		ostrovy.Visible = ted ~= nil and Config.PROTOTYP.NAVSTEVY and ted.Name == "Visit"
+		akce.t.Visible = ted ~= nil
+		ostrovy.t.Visible = ted ~= nil and Config.PROTOTYP.NAVSTEVY and ted.Name == "Visit"
 	end
 	hrac:GetAttributeChangedSignal("Rybari"):Connect(srovnat)
 	ProximityPromptService.PromptShown:Connect(function(prompt)
@@ -266,14 +197,14 @@ function Pisen.start()
 		end
 		if vlastni then
 			aktivni = prompt
-			akce.Text = prompt.ActionText
+			akce.napis.Text = prompt.ActionText
 			srovnat()
 			return
 		end
 		local kdo = majitel(prompt)
 		local jmenoMajitele = if kdo then kdo.DisplayName else "?"
 		aktivni = prompt
-		akce.Text = if prompt.Name == "PlaySong" then Texty.poslechnout(jmenoMajitele)
+		akce.napis.Text = if prompt.Name == "PlaySong" then Texty.poslechnout(jmenoMajitele)
 			elseif kdo == hrac then Texty.PLOUT_DOMU
 			else Texty.navstivit(jmenoMajitele)
 		srovnat()
@@ -301,8 +232,8 @@ function Pisen.start()
 			end
 		end
 	end
-	akce.Activated:Connect(spustit)
-	proPrst(akce, spustit, 12, 0, 0) -- pod vyzvou jsou dlazdice menu
+	akce.t.Activated:Connect(spustit)
+	proPrst(akce.t, spustit, 16)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, kdo)
 		if prompt.Name == "PlaySong" and kdo == hrac then
 			zahrat(tostring(prompt:GetAttribute("Vzor") or ""))
