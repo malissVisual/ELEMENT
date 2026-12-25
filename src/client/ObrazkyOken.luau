@@ -4,11 +4,11 @@
 -- okno misto desky kresli obycejny ram a misto obrazku stavby jeji zivy 3D model.
 local ObrazkyOken = {}
 
-ObrazkyOken.DESKA = "" -- deska.png, napr. "rbxassetid://123"
-local VELKE_1 = "" -- stavby_velke_1.png (Fire, Water)
-local VELKE_2 = "" -- stavby_velke_2.png (Earth, Air)
-local VELKE_3 = "" -- stavby_velke_3.png (dojo, farma, arena, chovna)
-local MALE = "" -- stavby_male.png
+ObrazkyOken.DESKA = "rbxassetid://133203360122756" -- deska.png, napr. "rbxassetid://123"
+local VELKE_1 = "rbxassetid://75730826488969" -- stavby_velke_1.png (Fire, Water)
+local VELKE_2 = "rbxassetid://111802650566125" -- stavby_velke_2.png (Earth, Air)
+local VELKE_3 = "rbxassetid://133161366443886" -- stavby_velke_3.png (dojo, farma, arena, chovna)
+local MALE = "rbxassetid://126605608168249" -- stavby_male.png
 
 -- Deska je bila, ma seriznuty levy horni a pravy dolni roh (REZ px) a barvi se pres ImageColor3
 ObrazkyOken.REZ = 32

@@ -1,6 +1,6 @@
 """Slozi sablony hladkych mazlicku pro hru: src/shared/PetiModely/<id druhu>.model.json
 
-Vstupy: builds/modely/<druh>/ (dily.json a glb z tools/blender/peti_*.py) a tools/blender/nahrane.json s cisly
+Vstupy: builds/modely-bloky/<druh>/ (dily.json a glb z tools/blender/pevni/<druh>.py) a tools/blender/nahrane.json s cisly
 nahranych siti: { "Cindrake": { "textura": 123, "Baby": { "Body": { "sit": 456, "rozmer": [x, y, z] }, ... }, ... } }.
 Bez nahranych siti druh vynecha a hra ho dal stavi z kostek.
 Pouziti: py -3 -I tools/peti_modely.py [--zkouska SLOZKA]   (zkouska: vsech deset druhu s vymyslenymi cisly mimo src)
@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 KOREN = Path(__file__).resolve().parents[1]
-MODELY = KOREN / 'builds/modely'
+MODELY = KOREN / 'builds/modely-bloky'
 DRUHY = {'Cindrake': 'ohnivy', 'Puddlefin': 'vodni', 'Mossback': 'zemni', 'Zephyrl': 'vzdusny', 'Magmaw': 'lava',
          'Frostnip': 'led', 'Vapurr': 'para', 'Voltail': 'blesk', 'Bloomtail': 'priroda', 'Dunerake': 'pisek'}
 PODOBY = ['Baby', 'Junior', 'Adult', 'Max']
