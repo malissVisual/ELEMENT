@@ -9,16 +9,15 @@ local TweenService = game:GetService("TweenService")
 
 local Gemy = require(script.Parent.Gemy)
 local Styl = require(script.Parent.Styl)
-local Zivly = require(script.Parent.Zivly)
 local Zvuky = require(script.Parent.Controllers.Zvuky)
 
 local Okna = {}
 
-local SIRKA, VYSKA = 760, 400
+local SIRKA, VYSKA = 760, 400 -- sirku si okno muze zvolit vetsi (Okna.nove)
 local PRESAH_X, HLAVA, PATA = 8, 34, 8 -- o kolik plocha okna precniva pres panel (vlevo a vpravo, nahore, dole)
-local CELKEM = 474 -- vyska vcetne hlavicky nad horni hranou a zlateho ramu (bez medailonu v rozich)
+local CELKEM = VYSKA + HLAVA + PATA
 local PRST = 44 -- px na obrazovce
-local NAHORE, DOLE = 78, 112 -- misto pro pocitadla a dlazdice Hud, kdyz se tam okno vejde
+local OKRAJ_X, OKRAJ_Y, NEJVIC = 24, 20, 1.6 -- volne misto kolem okna a nejvetsi meritko
 
 type Dotyk = { t: GuiButton, plocha: TextButton, smer: number }
 export type Okno = {
@@ -28,11 +27,10 @@ export type Okno = {
 	jeOtevrene: () -> boolean,
 	zavrit: () -> (),
 }
-type Zaznam = { gui: ScreenGui, panel: Frame, mera: UIScale, dotyky: { Dotyk }, posluchaci: { (boolean) -> () } }
+type Zaznam = { gui: ScreenGui, sirka: number, panel: Frame, mera: UIScale, dotyky: { Dotyk }, posluchaci: { (boolean) -> () } }
 
 local okna: { [string]: Zaznam } = {}
 local otevrene: string? = nil
-local pres = false -- okno zabira i misto pocitadel a dlazdic
 local animace: Tween? = nil
 local posluchaci: { (jmeno: string?) -> () } = {}
 
@@ -43,10 +41,9 @@ local function velikostDotyku(d: Dotyk, m: number)
 	d.plocha.Position = UDim2.fromOffset((w - pw) / 2, if d.smer < 0 then h - ph elseif d.smer > 0 then 0 else (h - ph) / 2)
 end
 
--- Pod oknem svet ztmavne, aby oko melo jedine misto, kam koukat. Vrstva lezi pod Hud: pocitadla
--- a dolni dlazdice zustanou videt a jde jimi okno prepnout. Klepnuti vedle okna ho zavre.
--- Kdyz okno zabira i misto Hud (telefon), lezi vrstva i nad nim a nad joystickem: jinak by klepnuti vlevo spolkl.
-local STIN_POD, STIN_NAD = -2, 2
+-- Pod oknem svet i hlavni obrazovka ztmavnou, aby oko melo jedine misto, kam koukat. Klepnuti vedle okna
+-- ho zavre. Vrstva lezi nad Hud a nad joystickem, jinak by klepnuti vlevo spolkl.
+local STIN_NAD = 2
 local prepnout: (jmeno: string?) -> ()
 local stin: TextButton? = nil
 local stinPohyb: Tween? = nil
@@ -61,7 +58,7 @@ local function ztmavit(ano: boolean)
 		gui.Name = "WindowShade"
 		gui.ResetOnSpawn = false
 		gui.ScreenInsets = Enum.ScreenInsets.None -- i pod vyrezem telefonu
-		gui.DisplayOrder = if pres then STIN_NAD else STIN_POD
+		gui.DisplayOrder = STIN_NAD
 		local novy = Instance.new("TextButton")
 		novy.Name = "Shade"
 		novy.Size = UDim2.fromScale(1, 1)
@@ -86,7 +83,7 @@ local function ztmavit(ano: boolean)
 	plocha.Visible = ano
 	plocha.BackgroundTransparency = 1
 	if ano then
-		local t = TweenService:Create(plocha, TweenInfo.new(0.18), { BackgroundTransparency = 0.38 })
+		local t = TweenService:Create(plocha, TweenInfo.new(0.18), { BackgroundTransparency = 0.25 })
 		stinPohyb = t
 		t:Play()
 	end
@@ -98,28 +95,18 @@ local function prizpusobit(z: Zaznam): number
 	if v.X < 1 or v.Y < 1 then
 		return 1
 	end
-	local m = math.min((v.X - 24) / SIRKA, (v.Y - NAHORE - DOLE) / CELKEM, 1.35)
-	local stred = (NAHORE + v.Y - DOLE) / 2
-	pres = m < 0.9
-	if pres then
-		m = math.clamp(math.min((v.X - 8) / (SIRKA + 60), (v.Y - 4) / (CELKEM + 8)), 0.3, 1.35)
-		stred = v.Y / 2
-	end
-	z.panel.Position = UDim2.new(0.5, 0, 0, stred + (HLAVA - PATA) / 2 * m)
+	local m = math.clamp(math.min((v.X - OKRAJ_X) / (z.sirka + 2 * PRESAH_X), (v.Y - OKRAJ_Y) / CELKEM), 0.3, NEJVIC)
+	z.panel.Position = UDim2.new(0.5, 0, 0, v.Y / 2 + (HLAVA - PATA) / 2 * m)
 	Styl.dorovnat(z.panel, m)
-	local vrstva = stin and stin.Parent
-	if vrstva and vrstva:IsA("ScreenGui") then
-		vrstva.DisplayOrder = if pres then STIN_NAD else STIN_POD
-	end
 	for _, d in z.dotyky do
 		velikostDotyku(d, m)
 	end
-	-- Zlato, jidlo a gemy v okne jen tehdy, kdyz zakryva pocitadla nahore. Dvakrat totez je sum navic.
+	-- Okno zakryva pocitadla nahore, proto ma zlato, jidlo a gemy vlastni
 	for _, rodic in { z.panel, z.panel:FindFirstChild("Main") or z.panel } do
 		for _, jmeno in { "Gold", "Food", "Gems" } do
 			local cip = rodic:FindFirstChild(jmeno)
 			if cip and cip:IsA("GuiObject") then
-				cip.Visible = pres and (jmeno ~= "Gems" or Gemy.videt())
+				cip.Visible = jmeno ~= "Gems" or Gemy.videt()
 			end
 		end
 	end
@@ -132,7 +119,7 @@ end
 
 -- Zakryva otevrene okno pocitadla a dlazdice Hud?
 function Okna.zakryva(): boolean
-	return otevrene ~= nil and pres
+	return otevrene ~= nil
 end
 
 -- Smi byt u praveho okraje male tlacitko (ukoly, novinky) a muze se samo otevrit okno? Ne pri stavbe,
@@ -208,31 +195,26 @@ end
 Players.LocalPlayer:GetAttributeChangedSignal("VPristavu"):Connect(Okna.zavrit)
 
 -- Postavi prazdne okno: panel s nadpisem a krizkem. klic = obrazek nadpisu (Obrazky.vzory).
-function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string, sirkaTitulu: number): Okno
+-- sirka v bodech navrhu 760 az 960 (sirsi okno je na telefonu mensi, proto jen kdyz ji obsah vyuzije).
+function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string, sirkaTitulu: number, sirka: number?): Okno
+	local w = sirka or SIRKA
 	local gui = Instance.new("ScreenGui")
 	gui.Name = nazevGui
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 4 -- nad Hud, pod kartou rustu (Krmeni)
 	gui.Enabled = false
-	local panel = Styl.ram(gui, "Panel", 0, 0, SIRKA, VYSKA, Styl.PANEL, 28)
+	local panel = Styl.ram(gui, "Panel", 0, 0, w, VYSKA, Styl.PANEL, Styl.ROH_OKNA)
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Active = true -- klik do panelu neprojde do sveta
 	-- Plocha okna presahuje panel, nahore lezi nadpis a krizek
-	local plochaOkna = Styl.ram(panel, "Plocha", -PRESAH_X, -HLAVA, SIRKA + 2 * PRESAH_X, VYSKA + HLAVA + PATA, Styl.PANEL, 28)
+	local plochaOkna = Styl.ram(panel, "Plocha", -PRESAH_X, -HLAVA, w + 2 * PRESAH_X, CELKEM, Styl.PANEL, Styl.ROH_OKNA)
 	plochaOkna.ZIndex = -1
 	Styl.stin(plochaOkna, 2.4)
-	panel:SetAttribute("NaObrazku", true)
-	panel.BackgroundTransparency = 1
-	Zivly.pozadi(plochaOkna, Zivly.OKNA[klic] or "Voda", 28, 0.25, 0)
-	-- Obrazek zivlu je videt v zahlavi a kolem okraje. Obsah lezi na klidne tmave plose, aby byl prehledny.
-	local klid = Styl.ram(plochaOkna, "Calm", PRESAH_X, HLAVA + 34, SIRKA, VYSKA - 34, Styl.INK, 18)
-	klid.BackgroundTransparency = 0.22
-	Zivly.ram(plochaOkna, 0.23, 1)
 	local mera = Instance.new("UIScale")
 	mera.Parent = panel
-	Styl.hlavicka(panel, SIRKA, klic, popis, sirkaTitulu)
-	local z: Zaznam = { gui = gui, panel = panel, mera = mera, dotyky = {}, posluchaci = {} }
+	Styl.hlavicka(panel, w, klic, popis, sirkaTitulu)
+	local z: Zaznam = { gui = gui, sirka = w, panel = panel, mera = mera, dotyky = {}, posluchaci = {} }
 
 	local function prst(t: GuiButton, akce: () -> (), smer: number?)
 		local plocha = Instance.new("TextButton")
@@ -280,7 +262,7 @@ function Okna.nove(jmeno: string, nazevGui: string, klic: string, popis: string,
 		t.Activated:Connect(klik) -- ovladac vybira samotne tlacitko, mys a prst jeho plochu
 	end
 
-	local krizek = Styl.tlacitko(panel, "Close", 704, -16, 40, 40, Styl.KRIZEK, 23, "Krizek", 20)
+	local krizek = Styl.tlacitko(panel, "Close", w - 52, -20, 44, 44, Styl.KRIZEK, 23, "Krizek", 18)
 	krizek.t.ZIndex = 6
 	prst(krizek.t, Okna.zavrit, -1)
 

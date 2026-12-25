@@ -174,7 +174,7 @@ local function napisRuiny(model: Model, misto: CFrame, text: string)
 	local popis = Instance.new("TextLabel")
 	popis.Size = UDim2.fromScale(1, 1)
 	popis.BackgroundTransparency = 1
-	popis.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+	popis.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 	popis.TextScaled = true
 	popis.TextColor3 = Color3.fromRGB(226, 232, 214)
 	popis.Text = text

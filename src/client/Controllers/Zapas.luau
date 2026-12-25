@@ -50,7 +50,7 @@ local KONFETY = {
 	Color3.fromRGB(140, 230, 120),
 	Color3.fromRGB(214, 140, 255),
 }
-local FONT = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+local FONT = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 local POMER_STITKU = 0.28 -- vyska pruhu zivotu se jmenem vuci jeho sirce
 local SPECH = 2.4 -- hrac uz vybral dalsi utok: zbytek tahu se dohraje rychleji
 local SPECH_NASTUPU = 7 -- klepnuti pri nastupu

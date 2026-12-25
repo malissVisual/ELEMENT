@@ -319,7 +319,6 @@ function OknoNavstevy.postavit()
 	local more = Styl.ram(sam, "Ship", 16, 60, 330, 326, Color3.new(1, 1, 1), 12)
 	more.ClipsDescendants = true
 	Zivly.jeviste(more, "Vzduch", 12)
-	Zivly.ramJeviste(more)
 	local morePohled, moreKamera = Scenka.pohled(more, 24)
 	local lod: Lodka.Lodka? = nil
 	local nadpis = Styl.text(sam, "Title", 364, 74, 380, 40, 26, Styl.ZLATA)

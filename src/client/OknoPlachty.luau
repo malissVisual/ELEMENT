@@ -53,7 +53,6 @@ function OknoPlachty.postavit()
 	local scena = Styl.ram(panel, "Ship", 16, 60, 330, 326, Color3.new(1, 1, 1), 12)
 	scena.ClipsDescendants = true
 	Zivly.jeviste(scena, "Vzduch", 12)
-	Zivly.ramJeviste(scena)
 	local pohled, kamera = Scenka.pohled(scena, 24)
 	local lod: Lodka.Lodka? = nil -- postavi se az s prvnim otevrenim
 	local stav = Styl.ram(scena, "Status", 10, 286, 310, 32, Styl.DRAHA, 10)

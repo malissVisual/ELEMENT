@@ -26,7 +26,7 @@ local UtokEfekt = require(script.Parent.Parent.UtokEfekt)
 local Prijezd = {}
 local player = Players.LocalPlayer
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
-local FONT = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+local FONT = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 local CREAM = Color3.fromRGB(255, 247, 217)
 
 local LAUGH = Lov.SAIL + 0.2

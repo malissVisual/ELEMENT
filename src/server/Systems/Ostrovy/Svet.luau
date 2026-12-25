@@ -313,7 +313,7 @@ function Svet.postavitOstrov(index: number, stred: CFrame, rodic: Instance): Sta
 	napis.Name = "Napis"
 	napis.Size = UDim2.fromScale(1, 1)
 	napis.BackgroundTransparency = 1
-	napis.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+	napis.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 	napis.TextScaled = true
 	napis.TextColor3 = Color3.new(1, 1, 1)
 	napis.Text = Texty.VOLNY_OSTROV

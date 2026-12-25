@@ -47,7 +47,6 @@ function Novinky.start()
 	-- Jeviste s nazvem verze, pod nim listovani
 	local scena = Styl.ram(okno.panel, "Stage", 16, 60, 330, 268, Color3.new(1, 1, 1), 12)
 	scena.ClipsDescendants = true
-	Zivly.ramJeviste(scena)
 	local stitek = Styl.ram(scena, "Caption", 10, 224, 310, 34, Styl.DRAHA, 11)
 	stitek.BackgroundTransparency = 0.15
 	stitek.ZIndex = 5

@@ -86,7 +86,6 @@ function OknoKrizeni.postavit(sluzby: Sluzby): () -> ()
 	local jeviste = Styl.ram(panel, "Den", 14, 56, W, H, nil, 16)
 	jeviste.ClipsDescendants = true
 	Zivly.jeviste(jeviste, "Vzduch", 16)
-	Zivly.ramJeviste(jeviste)
 	local pohled, kamera = Scenka.pohled(jeviste, FOV)
 	pohled.ZIndex = 1
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3.6, -24.6), Vector3.new(0, 2, -4.4))

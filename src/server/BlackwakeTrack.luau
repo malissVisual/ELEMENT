@@ -16,7 +16,7 @@ local Track = {}
 local v, cf, rot, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local piece, C = D.piece, D.colors
 local teal = rgb(20, 118, 127)
-local font = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+local font = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 
 local function line(parent: Instance, name: string, content: string, color: Color3, y: number, height: number): TextLabel
 	local text = Instance.new("TextLabel")

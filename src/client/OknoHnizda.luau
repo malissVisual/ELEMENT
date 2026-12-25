@@ -73,7 +73,6 @@ function OknoHnizda.postavit(sluzby: Sluzby): () -> ()
 	local obloha = Styl.ram(panel, "TowerTop", 14, 56, W, H, nil, 16)
 	obloha.ClipsDescendants = true
 	Zivly.jeviste(obloha, "Vzduch", 16)
-	Zivly.ramJeviste(obloha)
 	local pohled, kamera = Scenka.pohled(obloha, 24)
 	pohled.ZIndex = 2
 	-- Zed veze pres celou sirku

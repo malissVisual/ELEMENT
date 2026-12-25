@@ -292,7 +292,7 @@ local function stitek(text: string, vyska: number, rodic: BasePart, zivel: Color
 	napis.Size = UDim2.new(0, 0, 1, 0)
 	napis.AutomaticSize = Enum.AutomaticSize.X
 	napis.BackgroundTransparency = 1
-	napis.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+	napis.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 	napis.TextSize = 14
 	napis.TextColor3 = Color3.new(1, 1, 1)
 	napis.Text = text

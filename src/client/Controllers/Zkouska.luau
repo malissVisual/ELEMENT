@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Sit = require(game:GetService("ReplicatedStorage").Shared.Sit)
+local Okna = require(script.Parent.Parent.Okna)
 local Styl = require(script.Parent.Parent.Styl)
 
 local Zkouska = {}
@@ -98,6 +99,15 @@ function Zkouska.start()
 	UserInputService.InputBegan:Connect(function(vstup: InputObject, zpracovano: boolean)
 		if not zpracovano and vstup.KeyCode == Enum.KeyCode.T then
 			prepnout()
+		end
+	end)
+	-- Zkouska vzhledu: atribut hrace OtevriOkno = jmeno okna (client/Okna), prazdny text okno zavre
+	Players.LocalPlayer:GetAttributeChangedSignal("OtevriOkno"):Connect(function()
+		local jmeno = Players.LocalPlayer:GetAttribute("OtevriOkno")
+		if typeof(jmeno) == "string" and jmeno ~= "" then
+			Okna.otevrit(jmeno)
+		else
+			Okna.zavrit()
 		end
 	end)
 	for _, p in PRIKAZY do

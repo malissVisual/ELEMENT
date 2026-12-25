@@ -324,7 +324,7 @@ local function postavitTabuli(rodic: Instance)
 		t.BackgroundTransparency = 1
 		t.Position = UDim2.fromScale(0.04, y)
 		t.Size = UDim2.fromScale(0.92, vyska)
-		t.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+		t.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 		t.TextScaled = true
 		t.TextColor3 = barva
 		t.TextStrokeColor3 = INK

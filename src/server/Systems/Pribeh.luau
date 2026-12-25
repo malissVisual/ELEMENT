@@ -21,7 +21,7 @@ local Pribeh = {}
 local JMENO = "Trophies"
 local KAMEN = Color3.fromRGB(76, 80, 90)
 local ZLATA = Color3.fromRGB(255, 214, 90)
-local FONT = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+local FONT = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 -- Kde na zadni zdi podstavce stoji (x vzhledem ke stredu areny). Koruna zdi ma mezi 1 a 3 mezeru.
 local MISTA_X = { -6.5, -3.5, -0.5, 5.5 }
 local VRCH_ZDI = 3.1

@@ -118,7 +118,7 @@ local function postavitX(ostrov: Ostrovy.Ostrov, m: CFrame, krokNaZacatku: numbe
 	local napis = Instance.new("TextLabel")
 	napis.Size = UDim2.fromScale(1, 1)
 	napis.BackgroundTransparency = 1
-	napis.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+	napis.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 	napis.TextScaled = true
 	napis.TextColor3 = rgb(255, 223, 75)
 	napis.TextStrokeColor3 = rgb(20, 32, 57)

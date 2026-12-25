@@ -1,12 +1,10 @@
 --!strict
--- Obrazky vzhledu podle zivlu (24. 12., autor vybral smer A): zlaty ram s medailony, pozadi oken a karet, lesk
--- tlacitek, lista dole. Kresli je tools/blender/ui_zivly.py a ui_ram.py, sklada tools/ui_dily.py, zdroje jsou
--- v art/ui-zivly. Ramecky a tlacitka jsou uprostred pruhledne, barvu pod nimi dava prvek sam.
+-- Obrazky zivlu: pozadi karet mazlicku a 3D scenek, uvodni obrazovka. Okna sama jsou klidna (docs/Nas styl UI),
+-- zlaty ram a medailony z 24. 12. uz se nepouzivaji. Zdroje jsou v art/ui-zivly.
 local ContentProvider = game:GetService("ContentProvider")
 
 local Zivly = {}
 
-local RAM = "rbxassetid://117471167163609"
 local DILY = "rbxassetid://95711851372714"
 local KARTY = "rbxassetid://94928520355632"
 local POZADI: { [string]: string } = {
@@ -19,15 +17,8 @@ Zivly.UVOD_LEVY = "rbxassetid://108317826152858"
 Zivly.UVOD_PRAVY = "rbxassetid://84160166463185"
 Zivly.UVOD_PETI = "rbxassetid://137061106324774" -- nahore logo, pod nim 2 x 2 mazlicci
 
--- Zivel okna podle obrazku v jeho nadpisu
-Zivly.OKNA = {
-	Souboj = "Ohen", Dojo = "Ohen", Krystal = "Ohen", Farma = "Zeme", Fajfka = "Zeme", bobule = "Zeme", Obchod = "Zeme",
-	Sbirka = "Voda", Krizeni = "Voda", Pristav = "Voda", Passy = "Voda", Hrad = "Vzduch", Plachty = "Vzduch", Kniha = "Vzduch",
-} :: { [string]: string }
-
 type Vyrez = { x: number, y: number, w: number, h: number, roh: number }
 local VYREZY: { [string]: Vyrez } = {
-	karta = { x = 0, y = 0, w = 512, h = 512, roh = 90 },
 	mena = { x = 0, y = 520, w = 384, h = 128, roh = 62 },
 }
 local KDE_KARTA = { Ohen = Vector2.new(0, 0), Voda = Vector2.new(512, 0), Zeme = Vector2.new(0, 512), Vzduch = Vector2.new(512, 512) } :: { [string]: Vector2 }
@@ -59,15 +50,6 @@ function Zivly.dil(rodic: GuiObject, druh: string, meritko: number, presah: numb
 	return o
 end
 
--- Zlaty ram okna. Vnitrni hrana dreva lezi 150 bodu obrazku od kraje.
-function Zivly.ram(rodic: GuiObject, meritko: number, vrstva: number): ImageLabel
-	local o = obrazek(rodic, "ElementFrame", RAM, math.floor(146 * meritko), vrstva)
-	o.ScaleType = Enum.ScaleType.Slice
-	o.SliceCenter = Rect.new(330, 330, 694, 694)
-	o.SliceScale = meritko
-	return o
-end
-
 local function zaoblit(o: Instance, polomer: number)
 	local roh = Instance.new("UICorner")
 	roh.CornerRadius = UDim.new(0, polomer)
@@ -78,8 +60,8 @@ end
 function Zivly.pozadi(rodic: GuiObject, zivel: string, polomer: number, zatemneni: number, vrstva: number): ImageLabel
 	local o = obrazek(rodic, "ElementArt", POZADI[zivel] or POZADI.Voda, 0, vrstva)
 	o.ScaleType = Enum.ScaleType.Crop
-	o.ImageColor3 = Color3.new(1, 1, 1):Lerp(Color3.new(0.1, 0.05, 0.12), zatemneni)
-	zaoblit(o, polomer)
+	o.ImageColor3 = Color3.new(1, 1, 1):Lerp(Color3.new(0.05, 0.06, 0.12), zatemneni)
+	zaoblit(o, math.min(polomer, 10))
 	return o
 end
 
@@ -96,25 +78,12 @@ function Zivly.jeviste(prvek: GuiObject, zivel: string, polomer: number, zatemne
 	prvek.BackgroundTransparency = 0
 	prvek:SetAttribute("NaObrazku", true)
 	Zivly.nastavPozadi(o, zivel)
-	o.ImageColor3 = Color3.new(1, 1, 1):Lerp(Color3.new(0.1, 0.05, 0.12), zatemneni or 0)
+	o.ImageColor3 = Color3.new(1, 1, 1):Lerp(Color3.new(0.05, 0.06, 0.12), zatemneni or 0)
 	return o
 end
 
--- Zlaty ram kolem hlavniho jeviste okna. Lezi vedle nej, protoze jeviste obsah orezava.
-function Zivly.ramJeviste(jeviste: GuiObject)
-	local f = Instance.new("Frame")
-	f.Name = "StageFrame"
-	f.BackgroundTransparency = 1
-	f.Active = false
-	f.Position = jeviste.Position
-	f.Size = jeviste.Size
-	f.ZIndex = jeviste.ZIndex + 1
-	f.Parent = jeviste.Parent
-	Zivly.dil(f, "karta", 0.32, 7, 1)
-end
-
--- Karta v barve zivlu: obrazek, dole ztmaveny pod jmeno, a zlaty ramecek. Opakovane volani jen vymeni zivel.
-function Zivly.karta(prvek: GuiObject, zivel: string, polomer: number, ramecek: number?): ImageLabel
+-- Karta v barve zivlu: obrazek, dole ztmaveny pod jmeno, bez ramecku (vybranou kartu oznaci Styl.obtah). Opakovane volani jen vymeni zivel.
+function Zivly.karta(prvek: GuiObject, zivel: string, polomer: number): ImageLabel
 	local prechod = prvek:FindFirstChild("Sky")
 	if prechod then
 		prechod:Destroy() -- Scenka.prechod by obrazek obarvil
@@ -128,18 +97,15 @@ function Zivly.karta(prvek: GuiObject, zivel: string, polomer: number, ramecek: 
 		o = obrazek(prvek, "ElementArt", KARTY, 0, 0)
 		o.ImageRectSize = Vector2.new(512, 512)
 		o.ScaleType = Enum.ScaleType.Crop
-		zaoblit(o, polomer)
+		zaoblit(o, math.min(polomer, 10))
 		local stin = Instance.new("UIGradient")
 		stin.Rotation = 90
 		stin.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
 			ColorSequenceKeypoint.new(0.6, Color3.new(0.92, 0.92, 0.92)),
-			ColorSequenceKeypoint.new(1, Color3.new(0.3, 0.26, 0.34)),
+			ColorSequenceKeypoint.new(1, Color3.new(0.3, 0.3, 0.38)),
 		})
 		stin.Parent = o
-		if ramecek then
-			Zivly.dil(prvek, "karta", ramecek, math.floor(20 * ramecek + 0.5), 3)
-		end
 	end
 	o.ImageRectOffset = KDE_KARTA[zivel] or KDE_KARTA.Voda
 	o.Visible = true
@@ -157,7 +123,7 @@ end
 
 -- Nacte obrazky dopredu, aby okna pri prvnim otevreni neblikla prazdna. Vola client/Uvod.
 function Zivly.nacist()
-	local vsechny = { RAM, DILY, KARTY }
+	local vsechny = { DILY, KARTY }
 	for _, zdroj in POZADI do
 		table.insert(vsechny, zdroj)
 	end

@@ -111,7 +111,7 @@ function Krajina.rozcesti(domov: CFrame, rodic: Instance)
 			local jmeno = Instance.new("TextLabel")
 			jmeno.Size = UDim2.fromScale(1, 1)
 			jmeno.BackgroundTransparency = 1
-			jmeno.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+			jmeno.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 			jmeno.TextScaled = true
 			jmeno.TextColor3 = rgb(52, 40, 34)
 			jmeno.Text = Config.OSTROVY[ostrov].jmeno
@@ -402,7 +402,7 @@ function Krajina.habitat(rodic: Instance, misto: CFrame, h: Stavby.Habitat, napi
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+	text.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 	text.TextScaled = true
 	text.TextColor3 = Color3.new(1, 1, 1)
 	text.Text = napis
