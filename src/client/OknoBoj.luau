@@ -1,5 +1,6 @@
 --!strict
--- Okno Battle (24. 12.): vyber tymu. Nahore arena, kde proti sobe stoji hracuv tym a tym soupere z pribehu,
+-- Okno Battle (24. 12.): vyber mista a tymu. V hlavicce jsou zalozky dungeonu a krale (docs/Dungeony), v pruhu cesta
+-- deseti pater vybraneho mista. Pod nim arena, kde proti sobe stoji hracuv tym a tym dalsiho soupere,
 -- prvni dva na sebe rvou, ostatni cekaji za nimi. Pod nimi jsou tri mista tymu 1, 2, 3 (klepnuti mazlicka
 -- vynda) a stejne karty soupere. Dole tlacitko Best team a rada mazlicku od nejlepsi sance (klepnuti prida).
 -- Male kostky na karte: cislo soupere, zelena s + = vyhoda zivlu, cervena s - = nevyhoda (vypocet serveru).
@@ -9,12 +10,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Arena = require(ReplicatedStorage.Shared.Arena)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Sit = require(ReplicatedStorage.Shared.Sit)
 local Stavenist = require(ReplicatedStorage.Shared.Stavenist)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Trenink = require(ReplicatedStorage.Shared.Trenink)
+local Zony = require(ReplicatedStorage.Shared.Zony)
 local CestaPribehu = require(script.Parent.Controllers.CestaPribehu)
 local Gemy = require(script.Parent.Gemy)
 local Obrazky = require(script.Parent.Obrazky)
@@ -30,6 +33,9 @@ export type Stav = {
 	arena: unknown,
 	arenaZdarma: boolean?,
 	patro: number,
+	dungeony: { number },
+	kralPadl: boolean,
+	zony: { number },
 	kral: number?,
 	tvorove: { { id: number, druh: string, level: number, utoky: { [string]: number }?, sloty: { string }?, trenink: Trenink.Stupne? } },
 	dojo: unknown, -- Training Dojo (nil = nestoji)
@@ -42,6 +48,31 @@ local W, H = 732, 214
 local ctiStav: (() -> Stav?)? = nil
 local bojuje: { number } = {}
 local hrac = Players.LocalPlayer
+local vybrany: number? = nil -- misto z Boj.DUNGEONY v otevrene zalozce
+local chtene: number? = nil -- misto, u jehoz brany hrac okno prave otevira
+local prepnoutHned: (() -> ())? = nil -- otevrene okno prejde na `chtene` hned
+
+-- Okno se priste otevre na tomhle miste (vyzva u brany, Controllers/ArenaVyzva)
+function OknoBoj.vybrat(dungeon: number)
+	chtene = dungeon
+	if prepnoutHned then
+		prepnoutHned()
+	end
+end
+
+-- Ktera zalozka se ma ukazat po otevreni okna. Kral bojuje v arene, takze jeji brana po klici z Farmlandu vede k nemu.
+local function vychozi(s: Stav): number
+	local brana = chtene
+	chtene = nil
+	if brana then
+		return if brana == 1 and Boj.dohrany(1, s) and Boj.otevreny(Boj.KRAL, s, s.zony) then Boj.KRAL else brana
+	end
+	local ted = vybrany
+	if ted and not Boj.dohrany(ted, s) and Boj.otevreny(ted, s, s.zony) then
+		return ted
+	end
+	return Boj.doporuceny(s, s.zony) or (if s.kralPadl then Boj.KRAL else ted or 1)
+end
 
 -- Pro radu po souboji (client/PruhSouboje): posledni stav hrace a id mazlicku, se kterymi sel do areny
 function OknoBoj.souboj(): (Stav?, { number })
@@ -84,15 +115,30 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	pohled.ZIndex = 1
 	kamera.CFrame = CFrame.lookAt(Vector3.new(0, 3.2, -20), Vector3.new(0, 1.55, 0))
 
-	-- Cesta pribehem v hlavicce okna, dalsi etapa v pruhu nad arenou
-	local cesta = Styl.ram(panel, "Path", 200, -14, 490, 40)
+	-- Zalozky mist v hlavicce okna: podobenka strazce, nebo zamek
+	local cesta = Styl.ram(panel, "Places", 200, -16, 490, 44)
 	cesta.ZIndex = 3
-	local _, ukazCestu = CestaPribehu.postavit(cesta, 490)
+	type Zalozka = { b: Styl.Tlacitko, portret: Frame }
+	local zalozky: { Zalozka } = {}
+	for i, d in Boj.DUNGEONY do
+		local b = Styl.tlacitko(cesta, "Place" .. i, (i - 1) * 124, 0, 118, 44, Styl.KARTA, 16)
+		b.t.ZIndex = 3
+		b.napis.Text = d.jmeno
+		local portret = Obrazky.misto(b.obsah, UDim2.new(), 28)
+		portret.AnchorPoint = Vector2.zero
+		portret.LayoutOrder = 1
+		zalozky[i] = { b = b, portret = portret }
+	end
+	-- Pruh nad arenou: vlevo cesta deseti pater, vpravo jedna kratka veta. U krale klice nebo koruny a veta pres zbytek.
 	local nahore = Styl.ram(arena, "StageBar", 0, 0, W, 36, Styl.INK)
 	nahore.BackgroundTransparency = 0.25
 	nahore.ZIndex = 3
-	-- Jen jedna veta pres celou sirku: jmeno strazce v ni uz je a dva texty vedle sebe byly na telefonu necitelne
-	local pribeh = Styl.text(nahore, "Story", 16, 5, W - 32, 28, 23, Styl.TEXT)
+	local patra = Styl.ram(nahore, "Path", 12, 0, 400, 36)
+	patra.ZIndex = 3
+	local ukazCestu = CestaPribehu.postavit(patra, 400)
+	local odznaky = Styl.ram(nahore, "Badges", 12, 0, 160, 36)
+	odznaky.ZIndex = 3
+	local pribeh = Styl.text(nahore, "Story", 424, 5, W - 436, 28, 21, Styl.TEXT)
 
 	-- Mista obou tymu: poradi nastupu, podoba, uroven a dole kostky se zivly
 	local function misto(prvek: GuiObject, i: number): Misto
@@ -202,6 +248,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	local zmenaOd = -10
 	local karty: { Karta } = {}
 	local otisk = ""
+	local klicOdznaku = ""
 	local klicSoupere = ""
 	local klicOdhadu = ""
 	local nejlepsiIds: { number } = {}
@@ -303,10 +350,25 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		if not okno.jeOtevrene() or not s then
 			return
 		end
-		local stoji = s.arena ~= nil
+		local dungeon = vybrany or vychozi(s)
+		vybrany = dungeon
+		local vArene = Arena.MODELY[dungeon] == "Arena"
+		local stoji = s.arena ~= nil or not vArene
 		bezAreny.Visible = not stoji
 		pas.Visible = stoji
-		nahore.Visible, cesta.Visible, hrana.Visible, pravyZivel.Visible = stoji, stoji, stoji, stoji
+		nahore.Visible, hrana.Visible, pravyZivel.Visible = stoji, stoji, stoji
+		-- Kdo jeste nema arenu ani dalsi ostrov, vidi jen ruinu areny bez zalozek
+		cesta.Visible = s.arena ~= nil or Zony.ostrovu(s.zony) > 1
+		for i, z in zalozky do
+			local otevreno = Boj.otevreny(i, s, s.zony)
+			z.b.t.BackgroundColor3 = if i == dungeon then Styl.VYBRANA else Styl.KARTA
+			z.b.obtah.Color = if i == dungeon then Styl.VYBER else Styl.OKRAJ
+			if otevreno then
+				Obrazky.portretPozdeji(z.portret, Boj.etapa(math.min(i * Boj.PATER, Boj.POCET_PATER)).druh, 3)
+			else
+				Obrazky.nastav(z.portret, "Zamek")
+			end
+		end
 		bojovat.t.Visible = stoji
 		sance.Visible = stoji and #s.tvorove > 0
 		for i = 1, Boj.TYM do
@@ -318,7 +380,7 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			dil.Transparency = if stoji then 1 else 0
 		end
 		proti.Visible = stoji and #s.tvorove > 0
-		if s.arena == nil then
+		if not stoji then
 			-- Arena se nekupuje: hrac ji objevi jako ruinu. Tlacitko do Build ma jen stary profil se stavbou v zasobe.
 			titulAreny.Text = if s.arenaZdarma then Texty.arenaChybi(0) else Texty.ARENA_RUINA
 			popisAreny.Text = if s.arenaZdarma then Texty.ARENA_POPIS else Texty.ARENA_RUINA_POPIS
@@ -338,17 +400,50 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 			obsadit(1, if hledac then { { klic = `{hledac.id}:{hledac.druh}:{faze}`, druh = hledac.druh, faze = faze, vyska = 2.7 + faze * 0.3 } } else {})
 			return
 		end
-		local patro = math.min(s.patro + 1, Boj.POCET_PATER)
+		local otevreno = Boj.otevreny(dungeon, s, s.zony)
+		local patro = Boj.dalsi(dungeon, s)
 		local korun = s.kral or 0
-		local koruna = Boj.koruna(s.patro, korun)
+		local koruna = if dungeon == Boj.KRAL then Boj.koruna(s.kralPadl, korun) else 0
 		local odveta = if koruna > 0 and korun < Boj.KORUN then Boj.odveta(koruna) else nil
 		local souperi = Boj.tymSoupere(patro, if koruna > 0 then koruna else nil)
 		local hlavni = souperi[#souperi]
 		local etapa = Boj.etapa(patro)
-		pribeh.Text = if koruna == 0 then etapa.uvod
-			elseif odveta then Texty.odvetaUvod(koruna, odveta.zlato, Gemy.kolik(odveta.gemy))
-			else Texty.ODVETA_HOTOVO
-		ukazCestu(s.patro, korun)
+		patra.Visible, odznaky.Visible = dungeon ~= Boj.KRAL, dungeon == Boj.KRAL
+		if dungeon == Boj.KRAL then
+			-- Tri klicove dirky, po vyhre nad kralem koruny z odvet
+			local klice: { string } = {}
+			for i = 1, Boj.KRAL - 1 do
+				klice[i] = if Boj.dohrany(i, s) then "1" else "0"
+			end
+			local novyKlic = if s.kralPadl then `k{korun}` else table.concat(klice)
+			if novyKlic ~= klicOdznaku then
+				klicOdznaku = novyKlic
+				vycistit(odznaky)
+				for i = 1, if s.kralPadl then Boj.KORUN else Boj.KRAL - 1 do
+					if s.kralPadl then
+						Styl.znak(odznaky, if i <= korun then "Koruna" else "KorunaNe", 26, i).Position = UDim2.fromOffset((i - 1) * 31, 5)
+					else
+						CestaPribehu.klic(odznaky, UDim2.fromOffset(18 + (i - 1) * 46, 18), 34, CestaPribehu.BARVY[i], klice[i] == "1")
+					end
+				end
+				for _, prvek in odznaky:GetDescendants() do
+					if prvek:IsA("GuiObject") then
+						prvek.ZIndex += 3
+					end
+				end
+			end
+			pribeh.Position, pribeh.Size = UDim2.fromOffset(176, 5), UDim2.fromOffset(W - 188, 28)
+			pribeh.Text = if not otevreno then Texty.DUNGEON.klice
+				elseif koruna == 0 then etapa.uvod
+				elseif odveta then Texty.odvetaUvod(koruna, odveta.zlato, Gemy.kolik(odveta.gemy))
+				else Texty.ODVETA_HOTOVO
+		else
+			ukazCestu(dungeon, s.dungeony[dungeon])
+			pribeh.Position, pribeh.Size = UDim2.fromOffset(424, 5), UDim2.fromOffset(W - 436, 28)
+			pribeh.Text = if not otevreno then Texty.DUNGEON.most(Boj.DUNGEONY[dungeon].jmeno)
+				elseif Boj.dohrany(dungeon, s) then Texty.DUNGEON.hotovo
+				else etapa.jmeno or Texty.DUNGEON.patro(etapa.patro, Boj.PATER)
+		end
 		strazceNalepka.Visible = etapa.strazce
 		local klic = `{patro}:{koruna}`
 		if klic ~= klicSoupere then
@@ -506,10 +601,10 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 		sance.BackgroundColor3 = if odhad >= 0.1 then Styl.ZELENA elseif odhad >= -0.2 then Styl.ZALOZKA else Styl.CERVENA
 		Styl.zapnout(nejlepsi, table.concat(tym, ",") ~= table.concat(nejlepsiIds, ","), Styl.VYLEPSENI)
 
-		-- Dokud na arene pracuje stavbar, server souboj nezacne
-		local hotova = Stavenist.slouzi(s.arena :: any)
-		bojovat.napis.Text = if hotova then Texty.BOJOVAT else Texty.STAVENISTE.stavi
-		Styl.zapnout(bojovat, #tym > 0 and hotova, Styl.ZELENA)
+		-- Dokud na arene pracuje stavbar, server v ni souboj nezacne; zamcene misto odmitne vzdy
+		local hotova = not vArene or Stavenist.slouzi(s.arena :: any)
+		bojovat.napis.Text = if not otevreno then Texty.DUNGEON.zamceno elseif hotova then Texty.BOJOVAT else Texty.STAVENISTE.stavi
+		Styl.zapnout(bojovat, #tym > 0 and hotova and otevreno, Styl.ZELENA)
 	end
 
 	for i, m in moje do
@@ -540,14 +635,32 @@ function OknoBoj.postavit(dejStav: () -> Stav?, stavetArenu: () -> ()): () -> ()
 	end)
 	prst(bojovat.t, function()
 		local s = dejStav()
-		if #tym > 0 and s and Stavenist.slouzi(s.arena :: any) then
+		if #tym > 0 and s and vybrany and bojovat.t.Active then
 			bojuje = table.clone(tym)
-			Sit.zprava("SoubojStart"):FireServer(tym)
+			Sit.zprava("SoubojStart"):FireServer(tym, vybrany)
 		end
 	end, 1)
 
+	for i, z in zalozky do
+		prst(z.b.t, function()
+			vybrany = i
+			Styl.poskocit(z.portret, 1.15)
+			kreslit()
+		end, -1)
+	end
+
+	prepnoutHned = function()
+		local s = dejStav()
+		if s and okno.jeOtevrene() then
+			vybrany = vychozi(s)
+			kreslit()
+		end
+	end
+
 	okno.poZmene(function(otevrene: boolean)
 		if otevrene then
+			local s = dejStav()
+			vybrany = if s then vychozi(s) else nil
 			for _, na in herci do
 				for i, herec in na do
 					herec.od = os.clock() + (i - 1) * 0.12

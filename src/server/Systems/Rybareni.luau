@@ -75,8 +75,7 @@ end
 
 local function bojuje(hrac: Player): boolean
 	local ostrov = Ostrovy.ostrovHrace(hrac)
-	local arena = ostrov and ostrov.obsah:FindFirstChild("Arena")
-	return arena ~= nil and arena:FindFirstChild(Arena.JMENO_SOUBOJE) ~= nil
+	return ostrov ~= nil and Arena.bojuje(ostrov.obsah)
 end
 
 local function zaneprazdnen(hrac: Player): boolean

@@ -1207,7 +1207,7 @@ function Hud.start()
 		local povrch = model:GetPivot()
 		for o = 1, #Config.OSTROVY do
 			local mistni = Pozemky.stred(povrch, o):PointToObjectSpace(kde)
-			if Vector2.new(mistni.X, mistni.Z).Magnitude <= Obrys.breh(o, mistni.X, mistni.Z) then
+			if Vector2.new(mistni.X, mistni.Z).Magnitude <= Obrys.breh(o, mistni.X, mistni.Z) or Obrys.kPoloostrovu(o, mistni.X, mistni.Z) <= Obrys.ZRICENINA.polomer then
 				return o
 			end
 		end

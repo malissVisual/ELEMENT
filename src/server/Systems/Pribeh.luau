@@ -1,6 +1,6 @@
 --!strict
--- Trofeje z pribehu (napad autora N6, 20. 12.). Etapy, strazci a odmeny jsou v Shared.Boj a souboj
--- pocita Systems/Souboje. Tady se postup ukazuje ve svete: na korune zadni zdi areny stoji ctyri
+-- Dungeony ve svete (docs/Dungeony): zriceniny na Blossomu a Frostu a trofeje v arene. Patra, strazci a odmeny jsou
+-- v Shared.Boj a souboj pocita Systems/Souboje. Zricenina stoji, jakmile hrac ostrov ma. Trofeje: na korune zadni zdi areny stoji ctyri
 -- podstavce, a za kazdeho porazeneho strazce (a nakonec krale) na jeden pribude zlaty pohar s kamenem
 -- v barve strazce a jeho jmenem. Vidi je majitel i navsteva, takze je co ukazat.
 -- Trofeje jsou vlastni model vedle modelu Arena: prestavi se jen pri zmene postupu nebo mista areny.
@@ -10,6 +10,8 @@ local Arena = require(ReplicatedStorage.Shared.Arena)
 local Boj = require(ReplicatedStorage.Shared.Boj)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Studs = require(ReplicatedStorage.Shared.Studs)
+local Zriceniny = require(ReplicatedStorage.Shared.Zriceniny)
+local Zony = require(ReplicatedStorage.Shared.Zony)
 local Data = require(script.Parent.Data)
 local Ostrovy = require(script.Parent.Ostrovy)
 local Tvorove = require(script.Parent.Tvorove)
@@ -25,11 +27,11 @@ local MISTA_X = { -6.5, -3.5, -0.5, 5.5 }
 local VRCH_ZDI = 3.1
 
 -- Strazci v poradi, v jakem je hrac potka
-local strazci: { { patro: number, etapa: Boj.Etapa } } = {}
+local strazci: { Boj.Etapa } = {}
 for patro = 1, Boj.POCET_PATER do
 	local etapa = Boj.etapa(patro)
 	if etapa.strazce then
-		table.insert(strazci, { patro = patro, etapa = etapa })
+		table.insert(strazci, etapa)
 	end
 end
 
@@ -89,7 +91,7 @@ local function trofej(model: Model, misto: CFrame, etapa: Boj.Etapa, ziskana: bo
 	obrys.Parent = popis
 end
 
-local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
+local function trofeje(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local stare = ostrov.obsah:FindFirstChild(JMENO)
 	local arena = ostrov.obsah:FindFirstChild("Arena")
 	if not arena or not arena:IsA("Model") then
@@ -101,7 +103,11 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local misto = arena:GetPivot() -- stred areny na trave, otoceny s arenou
 	local p = misto.Position
 	local _, uhel = misto:ToOrientation()
-	local podpis = `{Boj.porazenychStrazcu(data.patro)}|{data.kral}|{math.round(p.X * 10)},{math.round(p.Y * 10)},{math.round(p.Z * 10)},{math.round(math.deg(uhel))}`
+	local ziskane: { string } = {}
+	for i, etapa in strazci do
+		ziskane[i] = if Boj.dohrany(etapa.dungeon, data) then "1" else "0"
+	end
+	local podpis = `{table.concat(ziskane)}|{data.kral}|{math.round(p.X * 10)},{math.round(p.Y * 10)},{math.round(p.Z * 10)},{math.round(math.deg(uhel))}`
 	if stare and stare:GetAttribute("Podpis") == podpis then
 		return
 	end
@@ -111,21 +117,35 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 	local model = Instance.new("Model")
 	model.Name = JMENO
 	model:SetAttribute("Podpis", podpis)
-	model:SetAttribute("Ziskano", Boj.porazenychStrazcu(data.patro))
+	model:SetAttribute("Ziskano", Boj.klicu(data.dungeony) + (if data.kralPadl then 1 else 0))
 	model:SetAttribute("Korun", data.kral)
 	local z = Arena.STRANA / 2 - 0.8
-	for i, s in strazci do
+	for i, etapa in strazci do
 		local x = MISTA_X[i]
 		if x then
-			trofej(model, misto * CFrame.new(x, VRCH_ZDI, z), s.etapa, data.patro >= s.patro, i, if s.etapa.kral then data.kral else 0)
+			trofej(model, misto * CFrame.new(x, VRCH_ZDI, z), etapa, ziskane[i] == "1", i, if etapa.kral then data.kral else 0)
 		end
 	end
 	model.WorldPivot = misto
 	model.Parent = ostrov.obsah
 end
 
+-- Zriceniny se neprestavuji: stoji porad na stejnem miste, prestavba by prerusila souboj
+local function zriceniny(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
+	for dungeon = 2, Boj.KRAL - 1 do
+		local stara = ostrov.obsah:FindFirstChild(Arena.MODELY[dungeon])
+		local ma = Zony.ma(data.zony, dungeon)
+		if ma and not stara then
+			Zriceniny.postavit(ostrov.obsah, ostrov.povrch, dungeon)
+		elseif not ma and stara then
+			stara:Destroy() -- zkusebni profil, ktery ostrov uz nema
+		end
+	end
+end
+
 function Pribeh.start()
-	Tvorove.pridatStavitele(postavit)
+	Tvorove.pridatStavitele(trofeje)
+	Tvorove.pridatStavitele(zriceniny)
 end
 
 return Pribeh

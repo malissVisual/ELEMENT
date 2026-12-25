@@ -13,6 +13,7 @@ local Druhy = require(ReplicatedStorage.Shared.Druhy)
 local Texty = require(ReplicatedStorage.Shared.Texty)
 local Utoky = require(ReplicatedStorage.Shared.Utoky)
 local Gemy = require(script.Parent.Gemy)
+local CestaPribehu = require(script.Parent.Controllers.CestaPribehu)
 local Obrazky = require(script.Parent.Obrazky)
 local Pohyb = require(script.Parent.PohybMazlicka)
 local RadaSouboje = require(script.Parent.RadaSouboje)
@@ -43,6 +44,9 @@ export type Konec = {
 	koruna: number?,
 	rada: RadaSouboje.Rada?,
 	dojo: boolean, -- hrac ma Training Dojo
+	klic: boolean, -- prvni vyhra nad strazcem dungeonu dala klic
+	postup: Boj.Postup?, -- posledni zprava Stav; vyhra z tohoto souboje v ni jeste byt nemusi
+	zony: { number },
 }
 export type Panel = {
 	ukazat: (k: Konec) -> (),
@@ -246,22 +250,27 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 	local function kreslitPostup(k: Konec)
 		vycistit(postup)
 		novyDilek, novyDilekMera = nil, nil
-		local konecPribehu = k.patro >= Boj.POCET_PATER
-		local korun = if not konecPribehu or k.titul then 0 else k.koruna or Boj.KORUN
+		local tahle = Boj.etapa(k.patro)
+		local stary: Boj.Postup = k.postup or { dungeony = { 0, 0, 0 }, kralPadl = false }
+		local ted: Boj.Postup = { dungeony = table.clone(stary.dungeony), kralPadl = stary.kralPadl or tahle.kral }
+		if not tahle.kral then
+			ted.dungeony[tahle.dungeon] = math.max(ted.dungeony[tahle.dungeon] or 0, tahle.patro)
+		end
+		local korun = if not tahle.kral or k.titul then 0 else k.koruna or Boj.KORUN
 		local ma, celkem = 0, 0
-		if konecPribehu then
+		if tahle.kral then
 			ma, celkem = korun, Boj.KORUN
 			postupText.Text = T.koruny(ma, celkem)
 		else
-			ma, celkem = Boj.vKapitole(k.patro)
-			postupText.Text = `{Boj.KAPITOLY[Boj.etapa(k.patro).kapitola].jmeno} {ma}/{celkem}`
+			ma, celkem = ted.dungeony[tahle.dungeon], Boj.PATER
+			postupText.Text = `{Boj.DUNGEONY[tahle.dungeon].jmeno} {ma}/{celkem}`
 		end
 		for i = 1, celkem do
 			local prvek: Frame
-			if konecPribehu or i == celkem then
+			if tahle.kral or i == celkem then
 				prvek = Styl.znak(postup, if i <= ma then "Koruna" else "KorunaNe", 18, i)
 			else
-				prvek = Styl.ram(postup, "Step" .. i, 0, 0, 26, 9, if i <= ma then Styl.ZLATA else Styl.VYPNUTA, 4)
+				prvek = Styl.ram(postup, "Step" .. i, 0, 0, 10, 9, if i <= ma then Styl.ZLATA else Styl.VYPNUTA, 4)
 				prvek.LayoutOrder = i
 				Styl.obtah(prvek, Styl.OKRAJ, 1.5)
 			end
@@ -270,16 +279,27 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 			end
 		end
 
-		local dalsiPatro = math.min(k.patro + 1, Boj.POCET_PATER)
-		local koruna = if konecPribehu then Boj.koruna(Boj.POCET_PATER, korun) else 0
+		-- Kam dal: stejne misto, jinak prvni otevrene, jinak misto za mostem (jen jeho jmeno), nakonec koruny krale
+		local kam: number? = if Boj.dohrany(tahle.dungeon, ted) then Boj.doporuceny(ted, k.zony) else tahle.dungeon
+		local zamcene = false
+		if not kam and not ted.kralPadl then
+			for i = 2, Boj.KRAL - 1 do
+				if not kam and not Boj.dohrany(i, ted) then
+					kam, zamcene = i, true
+				end
+			end
+		end
+		local dalsiPatro = Boj.dalsi(kam or Boj.KRAL, ted)
+		-- O korunu se hraje dal jen po souboji s kralem (odjinud neni jiste, kolik jich hrac ma)
+		local koruna = if tahle.kral and not kam then Boj.koruna(true, korun) else 0
 		local souper = Boj.souper(dalsiPatro, if koruna > 0 then koruna else nil)
 		local etapa, druh = Boj.etapa(dalsiPatro), Druhy.najit(souper.druh)
-		local sampion = konecPribehu and korun >= Boj.KORUN
+		local sampion = tahle.kral and not kam and korun >= Boj.KORUN
 		Obrazky.portret(dalsiPortret, souper.druh, false, if etapa.strazce then math.max(3, Druhy.faze(souper.level)) else Druhy.faze(souper.level))
 		dalsiNapis.Visible = not sampion
-		dalsiJmeno.Text = if sampion then T.sampion else etapa.jmeno or (if druh then druh.jmeno else "?")
+		dalsiJmeno.Text = if sampion then T.sampion elseif zamcene then Texty.ZRICENINY[etapa.dungeon] else etapa.jmeno or (if druh then druh.jmeno else "?")
 		dalsiJmeno.TextColor3 = if etapa.strazce then Styl.ZLATA else Styl.TEXT
-		dalsiRada.Visible = not sampion
+		dalsiRada.Visible = not sampion and not zamcene
 		dalsiLevel.Text = `Lv {souper.level}`
 		if druh then
 			Obrazky.nastav(dalsiZivel1, druh.elementy[1])
@@ -468,6 +488,11 @@ function VysledekSouboje.postavit(rodic: Frame, y: number): Panel
 				local druhVejce = Boj.etapa(k.patro).druh -- strazce dava vejce sveho druhu
 				pridat(0, Texty.BOJ.vejce, {}, function(f: Frame)
 					Obrazky.portret(f, druhVejce, true)
+				end)
+			end
+			if k.klic then
+				pridat(0, Texty.DUNGEON.klic, {}, function(f: Frame)
+					CestaPribehu.klic(f, UDim2.fromScale(0.5, 0.5), 34, CestaPribehu.BARVY[Boj.etapa(k.patro).dungeon], true)
 				end)
 			end
 			kreslitPostup(k)

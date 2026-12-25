@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Arena = require(ReplicatedStorage.Shared.Arena)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
@@ -144,7 +145,7 @@ local function ozdobyBudovy(budova: Instance, kde: Vector3)
 		return
 	end
 	local faze = (stred.X * 0.17 + stred.Z * 0.23) % DVE_PI
-	if budova.Name == "Arena" then
+	if table.find(Arena.MODELY, budova.Name) then
 		local poradi = 0
 		for _, d in budova:GetChildren() do
 			if d.Name == "ArenaFlame" and d:IsA("BasePart") then
@@ -239,7 +240,7 @@ local function prehled(kde: Vector3)
 						if domov then
 							ozdobyHabitatu(domov, kde)
 						end
-					elseif slozka.Name == "Arena" or slozka.Name == "BreedingDen" then
+					elseif table.find(Arena.MODELY, slozka.Name) or slozka.Name == "BreedingDen" then
 						ozdobyBudovy(slozka, kde)
 					end
 				end
@@ -308,7 +309,7 @@ local function hybat(z: Zaznam, ted: number, tvar: boolean, svit: boolean)
 			local m = 1 + 0.16 * math.sin(tvarCas * 9 + f) + 0.06 * math.sin(tvarCas * 23 + f * 2)
 			-- Pri souboji (v arene stoji podoby bojovniku, model Fight) hori ohne vys a divoceji
 			local rodic = dil.Parent
-			z.boj = rodic ~= nil and rodic.Name == "Arena" and rodic:FindFirstChild("Fight") ~= nil
+			z.boj = rodic ~= nil and rodic:FindFirstChild(Arena.JMENO_SOUBOJE) ~= nil
 			z.vyska = m
 			if z.boj then
 				z.vyska = m * (1.65 + 0.3 * math.sin(tvarCas * 14 + f))

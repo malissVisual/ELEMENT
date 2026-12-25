@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Krajina = require(ReplicatedStorage.Shared.Krajina)
 local Mosty = require(ReplicatedStorage.Shared.Mosty)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Ploty = require(ReplicatedStorage.Shared.Ploty)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Prekazky = require(ReplicatedStorage.Shared.Prekazky)
@@ -607,7 +608,8 @@ local function postavit(data: Data.DataHrace, ostrov: Ostrovy.Ostrov)
 		local stary = slozka:FindFirstChild(jmeno)
 		local ma = Stavby.ma(data.zony, o)
 		if ma and not stary then
-			local mezery = { 180 } -- na dalsi ostrovy prichazi most z rozcesti ze strany -Z (plot Farmlandu stavi Svet)
+			-- Na dalsi ostrovy prichazi most z rozcesti ze strany -Z, bokem vede lavka ke zricenine (plot Farmlandu stavi Svet)
+			local mezery = { 180, Obrys.ZRICENINA.uhel[o] % 360 }
 			Ploty.obvod(slozka, Pozemky.stred(ostrov.povrch, o), o, Ploty.OSTROVY[o] or Ploty.OSTROVY[1], mezery).Name = jmeno
 		elseif not ma and stary then
 			stary:Destroy()

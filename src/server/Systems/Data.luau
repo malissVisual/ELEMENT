@@ -92,7 +92,7 @@ export type DataHrace = {
 	dalsiId: number,
 	startHotov: boolean, -- hrac uz dostal prvni vejce zdarma (stary profil zacatek preskoci)
 	nese: string, -- id druhu vejce, ktere postava nese v naruci ("" = nic)
-	pribeh: number, -- 1 = patro se pocita v etapach pribehu (Shared.Boj); profil bez znacky je z doby veze
+	pribeh: number, -- 2 = postup je v `dungeony` a `kralPadl`; 1 = jen `patro` ve 13 etapach; profil bez znacky je z doby veze
 	lov: number, -- poradi posledniho lovu (Shared.Lov), ze ktereho uz hrac vejce dostal (0 = zadny)
 	lovParta: number?, -- posledni lov, za ktery hraci zaplatila posadka (Systems/Parkour); nil = jeste zadny
 	partak: number, -- id mazlicka, ktery chodi s hracem (Systems/Partak), 0 = zadny
@@ -113,8 +113,10 @@ export type DataHrace = {
 	nakupy: { string }, -- ID uz zpracovanych nakupu za Robuxy (ochrana proti dvojimu pripsani)
 	nasbirano: number, -- zlato k vybrani mimo habitaty (zbytek ze starsich verzi)
 	vyberOd: number, -- os.time(), odkdy se pocita dalsi vydelek
-	patro: number, -- nejvyssi porazene patro veze (0 = zadne)
-	kral: number, -- koruny z odvet krale (0 az Boj.KORUN); pocitaji se az po dohranem pribehu
+	dungeony: { number }, -- posledni porazene patro v kazdem dungeonu (0 az Boj.PATER), poradi jako Boj.DUNGEONY
+	kralPadl: boolean, -- hrac uz porazil krale
+	patro: number, -- kolik souperu uz hrac poprve porazil, vzdy Boj.vyhranych(data)
+	kral: number, -- koruny z odvet krale (0 az Boj.KORUN); pocitaji se az po vyhre nad kralem
 	jidlo: number,
 	novinky: string?, -- posledni verze update logu, kterou hrac videl (Systems/Novinky)
 	ukoly: Ukoly.Zaznam?, -- denni ukoly a razitka (prototyp, Systems/Ukoly); nil = jeste nezacaly
@@ -217,7 +219,7 @@ local function noveData(): DataHrace
 		dalsiId = 1,
 		startHotov = false,
 		nese = "",
-		pribeh = 1,
+		pribeh = 2,
 		lov = 0,
 		poklad = Poklady.nacist(nil),
 		partak = 0,
@@ -234,6 +236,8 @@ local function noveData(): DataHrace
 		nakupy = {},
 		nasbirano = 0,
 		vyberOd = os.time(),
+		dungeony = { 0, 0, 0 },
+		kralPadl = false,
 		patro = 0,
 		kral = 0,
 		jidlo = 0,
@@ -604,16 +608,27 @@ local function opravit(ulozene: any): DataHrace
 		if typeof(ulozene.nasbirano) == "number" then
 			data.nasbirano = math.max(0, ulozene.nasbirano)
 		end
-		if typeof(ulozene.patro) == "number" and ulozene.patro == ulozene.patro then
-			local patro = math.max(0, math.floor(ulozene.patro))
-			-- Profil z doby veze (10 pater a boss) nema znacku pribeh: patra se prepocitaji na etapy pribehu
-			if ulozene.pribeh ~= 1 then
-				patro = Boj.PREVOD_VEZE[math.min(patro, #Boj.PREVOD_VEZE)] or 0
+		if ulozene.pribeh == 2 then
+			local patra = if typeof(ulozene.dungeony) == "table" then ulozene.dungeony else {}
+			for i = 1, #data.dungeony do
+				local patro = patra[i]
+				if typeof(patro) == "number" and patro == patro then
+					data.dungeony[i] = math.clamp(math.floor(patro), 0, Boj.PATER)
+				end
 			end
-			data.patro = math.clamp(patro, 0, Boj.POCET_PATER)
+			data.kralPadl = ulozene.kralPadl == true
+		elseif typeof(ulozene.patro) == "number" and ulozene.patro == ulozene.patro then
+			local etap = math.max(0, math.floor(ulozene.patro))
+			-- Profil z doby veze (10 pater a boss) nema znacku pribeh: patra se nejdriv prepocitaji na 13 etap
+			if ulozene.pribeh ~= 1 then
+				etap = Boj.PREVOD_VEZE[math.min(etap, #Boj.PREVOD_VEZE)] or 0
+			end
+			local postup = Boj.zPribehu(etap)
+			data.dungeony, data.kralPadl = postup.dungeony, postup.kralPadl
 		end
-		-- Koruny z odvet krale ma jen ten, kdo pribeh dohral; stary profil bez pole zacina od nuly
-		if typeof(ulozene.kral) == "number" and ulozene.kral == ulozene.kral and data.patro >= Boj.POCET_PATER then
+		data.patro = Boj.vyhranych(data)
+		-- Koruny z odvet krale ma jen ten, kdo ho porazil; stary profil bez pole zacina od nuly
+		if typeof(ulozene.kral) == "number" and ulozene.kral == ulozene.kral and data.kralPadl then
 			data.kral = math.clamp(math.floor(ulozene.kral), 0, Boj.KORUN)
 		end
 		if typeof(ulozene.novinky) == "string" then

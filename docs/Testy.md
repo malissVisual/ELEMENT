@@ -484,6 +484,8 @@ Nápady autora N5b a N5d z 20. 12. ([[Nápady]]). Klientské soubory `Controller
 
 ## T35 Příběh se strážci
 
+Od 0.45.0 platí místo kroků 1, 3, 5 a 6 [[#T75 Tři dungeony a král (0.45.0)|T75]].
+
 Nápad autora N6. Etapy a strážci jsou v `shared/Boj.luau` (`Boj.etapa`, `Boj.nazev`), souboj v `server/Systems/Souboje.luau`, trofeje v `server/Systems/Pribeh.luau`. Postup je v profilu jako `patro` (číslo poslední vyhrané etapy, 0 až 13) se značkou `pribeh = 1`.
 
 1. Okno Battle píše u další etapy kapitolu a zkoušku (`Farmland 2/4 · Trial 2`), u čtvrté, osmé a dvanácté etapy jméno strážce (`Old Thornback · Guardian of Farmland`), u třinácté `The Ember King · The Old Tower`.
@@ -1207,3 +1209,19 @@ Zaškrtnuté kroky prošly v Play 25. 12. s jedním hráčem na PC a zkušebním
 7. [ ] **Cedulka a bublina Snack?** u stejného mazlíčka: bublina má přednost.
 8. [ ] **Telefon a dva hráči:** cizí parťák, cizí ostrov s mazlíčky, výkon.
 9. [ ] **Hlazení velkého mazlíčka** přes roh s domečkem a **rychlé líhnutí**: mazlíček se nechá hladit, jméno se ukáže až s ním. Opraveno jen ve zdroji.
+
+## T75 Tři dungeony a král (0.45.0)
+
+Návrh je v [[Dungeony]], čísla pater v `shared/Boj.luau`. Nahrazuje kroky 1, 3, 5 a 6 z T35. Postup je v profilu jako `dungeony = { 0..10, 0..10, 0..10 }`, `kralPadl` a značka `pribeh = 2`; `patro` je jen počet poražených soupeřů (0 až 31). Zaškrtnuté kroky prošly výpočtem nebo ve zdroji, Play na dungeonech ještě neproběhl.
+
+1. [x] **Obtížnost (výpočet):** patra rostou plynule, Old Thornback, Lady Petalwing, Frostjaw a král jsou stejně silní jako dřív.
+2. [x] **Místo pro zříceniny (výpočet):** nejbližší cizí věc je 41 studů od poloostrova.
+3. [ ] **Nový hráč** vyhraje patra 1 až 10 v aréně. Na desátém dostane vejce, trofej a klíč.
+4. [ ] **Zamčené místo:** bez ostrova Blossom je u jeho záložky zámek, tlačítko `Locked` a věta o mostu. Server souboj nezačne.
+5. [ ] **Zřícenina** na Blossom i na Frost: přes plot vede mezera a lávka, u brány svítí výzva `Battle`, okno se otevře na správné záložce a boj proběhne uvnitř. Kameře nic nestojí ve výhledu.
+6. [ ] **Král** má v záložce tři klíčové dírky. Bez tří klíčů nejde vyzvat, s nimi bojuje v aréně.
+7. [ ] **Prohra:** jde hned bojovat znovu.
+8. [ ] **Opakování:** po desátém patře se opakuje strážce za desetinu zlata, bez vejce a klíče. Odvety krále dávají koruny jako dřív.
+9. [ ] **Starý profil** (`pribeh = 1`): `patro` 4 → 10/10 na Farmlandu, 6 → 10, 5, 0, 13 → všechno a poražený král, `kral` zůstane. Uložit, odejít, vrátit se: nic se nepřepočítá podruhé.
+10. [ ] **Telefon:** čtyři záložky, cesta deseti pater a věta v pruhu jsou čitelné a jdou trefit prstem.
+11. [ ] **Dva hráči:** host vidí zříceniny, souboj v nich i trofeje.

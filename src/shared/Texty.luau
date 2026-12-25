@@ -276,7 +276,7 @@ local Texty = {
 	RADA_KUP_VEJCE = "Open the Shop and buy your first egg!",
 	RADA_LIHNE_SE = "Your egg is hatching. Tap the seed bag above your farm and plant Berries meanwhile!",
 	RADA_VYLIHNI = "Your egg is ready! Open Nests, press Hatch! and pick a habitat.",
-	RADA_BOJUJ = "Your pet is ready to fight! Open Battle and win your first trial.",
+	RADA_BOJUJ = "Your pet is ready to fight! Open Battle and win your first fight.",
 	RADA_ZASAD = "Your baby needs food. Tap the seed bag above your farm and plant Berries!",
 	RADA_ROSTE = "Your crops are growing. Collect your gold meanwhile!",
 	RADA_SKLID = "Your crops are ready. Tap the crop above your farm to harvest!",
@@ -552,7 +552,7 @@ local Texty = {
 	-- Arena: hrac ji objevi jako ruinu (driv si ji kupoval), bez ni se ve vezi nebojuje
 	ARENA = "Arena",
 	ARENA_STOJI = "Built",
-	KARTA_ARENY = "Pick your team at the gate and take on the next trial.",
+	KARTA_ARENY = "Pick your team at the gate and take on the next floor.",
 	STAVBA_ARENA = "Move your Arena, or walk to its gate to battle.",
 	arenaChybi = function(cena: number): string
 		return if cena > 0 then `Build an Arena to battle · {cena} gold` else "Your Arena is waiting · Free to build"
@@ -563,6 +563,7 @@ local Texty = {
 		return if cena > 0 then `Your pet is ready to fight. Open Build and add an Arena ({cena} gold)!` else "Your pet is ready to fight. Open Build and place your free Arena!"
 	end,
 	VYZVA_BOJ = "Battle",
+	ZRICENINY = { [2] = "Blossom Ruins", [3] = "Frost Ruins" } :: { [number]: string },
 	-- Chovna: budova na krizeni, kterou si hrac koupi a postavi. Okno Breed se otevira u ni nebo ze sbirky.
 	CHOVNA = "Breeding Den",
 	KARTA_CHOVNY = "Two pets meet here and leave an egg to collect.", -- jeden radek karty i na telefonu
@@ -727,7 +728,7 @@ local Texty = {
 	-- Dokud je jeskyne zavrena, o gemech se nemluvi (client/Gemy)
 	JESKYNE_NEJDRIV = "Open the cave",
 	JESKYNE_RADA = "Open the cave at the end of Farmland. It makes your nests faster!",
-	GEMY_RADA = "Your mine digs gems. Win trials and hatch new species for more.",
+	GEMY_RADA = "Your mine digs gems. Win battles and hatch new species for more.",
 	balicekGemu = function(gemy: number, robux: number): string
 		return `+{gemu(gemy)}\n{robux} Robux`
 	end,
@@ -1102,7 +1103,19 @@ function Texty.radaMostTady(ostrov: string): string
 	return `You are at the bridge signs! Step up to the {ostrov} sign and pay: the next part builds itself.`
 end
 
-Texty.PRIBEH_HOTOV = "Every guardian bows to you. Challenge the Ember King again any time!"
+-- Dungeony (docs/Dungeony): pruh okna Battle a panel po vyhre. Kratce, stoji vedle cesty deseti pater.
+Texty.DUNGEON = {
+	patro = function(patro: number, celkem: number): string
+		return `Floor {patro} of {celkem}`
+	end,
+	hotovo = "Cleared! Fight the boss again?",
+	most = function(ostrov: string): string
+		return `Build the bridge to {ostrov}`
+	end,
+	klice = "The King hides behind three locks. Beat the boss of each place!",
+	zamceno = "Locked",
+	klic = "Key",
+}
 -- Odveta krale (T42): veta v okne Battle a radek po vyhre
 function Texty.odvetaUvod(koruna: number, zlato: number, gemy: number): string
 	return `The King is back and stronger. Win crown {koruna}: {zlato} gold{if gemy > 0 then ` and {gemy} gems` else ""}!`
@@ -1599,7 +1612,7 @@ Texty.RADY = {
 	PLEVEL = "Clear your old farm\nCut the weeds to open it.\nvypleto",
 	LIHNE = "Your egg is hatching\nAny second now! Clear some junk.\n",
 	VYLIHNI = "Your egg is ready!\nOpen Nests and press Hatch!\nmazlicku",
-	BOJUJ = "Win your first trial\nOpen Battle and pick your team.\npatro",
+	BOJUJ = "Win your first fight\nOpen Battle and pick your team.\npatro",
 	NAKRM = "Feed your baby\nTap its habitat or open Pets.\nvyvoj",
 	SKLID = "Harvest your crops\nTap the crop above your farm.\njidlo",
 	ROSTE = "Crops are growing\nCollect your gold meanwhile.\n",
@@ -1619,13 +1632,16 @@ Texty.RADY = {
 	OZDOBY = "Decorate your island\nOpen Build and pick a decoration.\nozdob",
 	POZDRAVY = "Someone is here!\nTap the hand on the right to wave.\n",
 	-- Po prvnim souboji: dalsi cil pribehu a co delat, kdyz je vsechno ostatni hotove
-	zkouska = function(cislo: number, souper: string?): string
-		local cil = if souper then `Beat {souper}` else `Win trial {cislo}`
+	zkouska = function(misto: string, patro: number, souper: string?): string
+		local cil = if souper then `Beat {souper}` else `Win {misto} floor {patro}`
 		return `{cil}\nYour team is ready. Open Battle!\npatro`
 	end,
-	pripravit = function(cislo: number, souper: string?): string
-		local cil = if souper then `Beat {souper}` else `Win trial {cislo}`
+	pripravit = function(misto: string, patro: number, souper: string?): string
+		local cil = if souper then `Beat {souper}` else `Win {misto} floor {patro}`
 		return `{cil}\nLearn moves in the Dojo or breed.\npatro`
+	end,
+	zriceniny = function(ostrov: string): string
+		return `Find the {ostrov} Ruins\nBuild the bridge to {ostrov}.\n`
 	end,
 	KORUNA = "Win a crown\nChallenge the Ember King again!\nkral",
 	druhy = function(chybi: number): string

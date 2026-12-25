@@ -1,117 +1,186 @@
 --!strict
 -- Pravidla souboju a krizeni: ciste vypocty, pouziva je server (a klient pro nahled).
+local Config = require(script.Parent.Config)
 local Druhy = require(script.Parent.Druhy)
 local Trenink = require(script.Parent.Trenink)
+local Zony = require(script.Parent.Zony)
 
 local Boj = {}
 
 Boj.CENA_KRIZENI = 200
 
--- Pribeh (napad autora N6, 20. 12.: "storymode s bossy, at mazlicci k necemu jsou"). Byvala vez
--- s deseti patry a bossem je ted cesta pres tri ostrovy: kazda kapitola ma tri zkousky a strazce
--- ostrova se jmenem, na konci ceka kral ve stare vezi. Poradi a sila zkousek zustaly jako u pater,
--- strazci jsou navic. Postup je dal v profilu jako data.patro (cislo posledni vyhrane etapy);
--- profil z doby veze se pri nacteni prepocita pres Boj.PREVOD_VEZE.
--- zivoty = nasobek zivotu proti stejnemu druhu na stejnem levelu. Od 24. 12. se bojuje tym proti tymu,
--- vzdy jeden na jednoho (zadani autora): cisla nize patri poslednimu souperi etapy, pomocniky pred nim ma
--- Boj.POMOCNICI. Simulace (prepis do Pythonu nad temito cisly): prvni tri zkousky jdou s jednim
--- mazlickem urovne 1 az 3, Old Thornback se dvema urovne 4, krale porazi tri krizenci urovne 9 az 10
--- s utoky z dojo podle vyberu zivlu v prumeru v 50 az 75 % pokusu, jeden sam nikdy.
+-- Dungeony (autor schvalil 24. 12., docs/Dungeony): tri mista po deseti patrech a kral. Kazde misto ma vlastni postup
+-- (profil `dungeony`), na desatem patre ceka strazce: poprve da vejce sveho druhu, trofej a klic. Kral pusti jen
+-- se tremi klici. Uvnitr hry je kazdy souper jedno cislo: 10 * (dungeon - 1) + patro, kral je 31.
+-- Do 24. 12. to byla jedna rada 13 etap; stare profily prevadi Boj.zPribehu, profily z doby veze jeste pred tim
+-- Boj.PREVOD_VEZE.
+-- zivoty = nasobek zivotu proti stejnemu druhu na stejnem levelu. Bojuje tym proti tymu, vzdy jeden na jednoho:
+-- `pred` jsou pomocnici v poradi nastupu, hlavni souper jde posledni. Simulace 25. 12. (prepis do Pythonu): strazci
+-- a kral jsou stejne silni jako driv. Nejlepsi tym bez utoku z dojo porazi Old Thornbacka na urovni 1 az 2 (dva
+-- mazlicci), Lady Petalwing na 6, Frostjawa na 7 a krale na 9 az 10. Mezi nimi patra rostou plynule.
+export type Pomocnik = { druh: string, level: number, zivoty: number }
 export type Etapa = {
 	druh: string,
 	level: number,
 	zivoty: number,
-	kapitola: number,
-	strazce: boolean, -- strazce ostrova nebo kral: korunka, vetsi podoba, vejce jeho druhu
-	kral: boolean?, -- posledni etapa
+	pred: { Pomocnik },
+	dungeon: number, -- poradi v Boj.DUNGEONY
+	patro: number, -- 1 az Boj.PATER, kral 1
+	strazce: boolean, -- strazce mista nebo kral: korunka, vetsi podoba, vejce jeho druhu
+	kral: boolean,
 	jmeno: string?, -- jmeno strazce
-	uvod: string, -- jedna veta pred soubojem (okno Battle)
+	uvod: string, -- jedna veta pri nastupu soupere
 	porazen: string?, -- kratka veta po prvni vyhre nad strazcem (stoji na radku s odmenou, na telefonu se musi vejit)
 	zlato: number,
 }
-export type Kapitola = { jmeno: string, podtitul: string }
 
-Boj.KAPITOLY = {
-	{ jmeno = "Farmland", podtitul = "The Overgrown Path" },
-	{ jmeno = "Blossom", podtitul = "The Petal Court" },
-	{ jmeno = "Frost", podtitul = "The Frozen Stair" },
-	{ jmeno = "The Old Tower", podtitul = "Heart of the Isles" },
-} :: { Kapitola }
-
-local ETAPY: { Etapa } = {
-	{ druh = "zemni", level = 1, zivoty = 0.5, kapitola = 1, strazce = false, zlato = 60, uvod = "A grumpy Mossback blocks the garden path." },
-	{ druh = "ohnivy", level = 2, zivoty = 0.55, kapitola = 1, strazce = false, zlato = 120, uvod = "Something is scorching the berry fields." },
-	{ druh = "vodni", level = 3, zivoty = 0.55, kapitola = 1, strazce = false, zlato = 180, uvod = "A Puddlefin splashes everyone who walks by." },
-	{ druh = "zemni", level = 4, zivoty = 1, kapitola = 1, strazce = true, zlato = 300, jmeno = "Old Thornback", uvod = "Old Thornback has guarded Farmland for a hundred years. Air pets shake him.", porazen = "Old Thornback bows!" },
-	{ druh = "vzdusny", level = 4, zivoty = 0.9, kapitola = 2, strazce = false, zlato = 300, uvod = "Petals swirl. A Zephyrl wants a race." },
-	{ druh = "pisek", level = 5, zivoty = 0.75, kapitola = 2, strazce = false, zlato = 360, uvod = "A Dunerake buried the bridge in sand." },
-	{ druh = "para", level = 6, zivoty = 0.95, kapitola = 2, strazce = false, zlato = 420, uvod = "Warm mist hides the blossom trees." },
-	{ druh = "priroda", level = 7, zivoty = 1.4, kapitola = 2, strazce = true, zlato = 700, jmeno = "Lady Petalwing", uvod = "Lady Petalwing rules the Petal Court. Earth and Air break her guard.", porazen = "Lady Petalwing yields!" },
-	{ druh = "led", level = 8, zivoty = 1.2, kapitola = 3, strazce = false, zlato = 540, uvod = "The first frost bites." },
-	{ druh = "blesk", level = 9, zivoty = 1.25, kapitola = 3, strazce = false, zlato = 600, uvod = "Lightning dances over the ice." },
-	{ druh = "lava", level = 10, zivoty = 1.3, kapitola = 3, strazce = false, zlato = 660, uvod = "The ice is melting. Something hot waits ahead." },
-	{ druh = "led", level = 10, zivoty = 1.75, kapitola = 3, strazce = true, zlato = 1100, jmeno = "Frostjaw", uvod = "Frostjaw sleeps under the glacier. Fire and Earth wake him.", porazen = "Frostjaw melts away!" },
-	{ druh = "lava", level = 10, zivoty = 1.95, kapitola = 4, strazce = true, kral = true, zlato = 1500, jmeno = "The Ember King", uvod = "The Ember King waits in the heart of the old tower. Bring Water and Air.", porazen = "The Ember King kneels!" },
-}
-
--- Pomocnici, kteri nastupuji pred hlavnim souperem etapy (poradi = poradi nastupu). Strazce a kral jdou posledni.
 Boj.TYM = 3 -- nejvic mazlicku v tymu
-export type Pomocnik = { druh: string, level: number, zivoty: number }
-Boj.POMOCNICI = {
-	{},
-	{ { druh = "zemni", level = 1, zivoty = 0.35 } },
-	{ { druh = "ohnivy", level = 2, zivoty = 0.4 } },
-	{ { druh = "vodni", level = 3, zivoty = 0.45 }, { druh = "ohnivy", level = 3, zivoty = 0.45 } },
-	{ { druh = "ohnivy", level = 4, zivoty = 0.7 } },
-	{ { druh = "vzdusny", level = 4, zivoty = 0.6 }, { druh = "zemni", level = 5, zivoty = 0.7 } },
-	{ { druh = "vodni", level = 5, zivoty = 0.75 }, { druh = "ohnivy", level = 5, zivoty = 0.75 } },
-	{ { druh = "zemni", level = 6, zivoty = 0.85 }, { druh = "vodni", level = 6, zivoty = 0.85 } },
-	{ { druh = "vodni", level = 7, zivoty = 0.95 }, { druh = "vzdusny", level = 7, zivoty = 0.95 } },
-	{ { druh = "vzdusny", level = 8, zivoty = 1 }, { druh = "para", level = 8, zivoty = 1 } },
-	{ { druh = "ohnivy", level = 9, zivoty = 1.15 }, { druh = "pisek", level = 9, zivoty = 1.05 } },
-	{ { druh = "vodni", level = 10, zivoty = 1.25 }, { druh = "vzdusny", level = 10, zivoty = 1.25 } },
-	{ { druh = "para", level = 10, zivoty = 1.25 }, { druh = "blesk", level = 10, zivoty = 1.25 } },
-} :: { { Pomocnik } }
+Boj.PATER = 10
+Boj.KRAL = 4 -- kral je ctvrte misto s jedinym souperem
+-- Poradi je soucast profilu. Misto cislo n lezi na ostrove cislo n (Config.OSTROVY), kral bojuje v arene doma.
+Boj.DUNGEONY = {
+	{ jmeno = "Farmland" },
+	{ jmeno = "Blossom" },
+	{ jmeno = "Frost" },
+	{ jmeno = "King" },
+} :: { { jmeno: string } }
 
-Boj.POCET_PATER = #ETAPY -- 13 etap; jmeno zustalo z doby veze
+type Radek = { any }
+-- druh, level, zivoty, zlato, uvod, pomocnici
+local PATRA: { { Radek } } = {
+	{
+		{ "zemni", 1, 0.5, 40, "A grumpy Mossback blocks the garden path.", {} },
+		{ "ohnivy", 1, 0.6, 45, "Something is scorching the berry fields.", {} },
+		{ "vodni", 1, 0.45, 50, "A Puddlefin splashes everyone who walks by.", { { "zemni", 1, 0.35 } } },
+		{ "ohnivy", 2, 0.55, 55, "Smoke rises from the old barn.", { { "zemni", 1, 0.35 } } },
+		{ "zemni", 2, 0.6, 60, "This Mossback naps on the only road.", { { "vodni", 2, 0.35 } } },
+		{ "vodni", 3, 0.55, 65, "The well is bubbling. Somebody lives in it!", { { "ohnivy", 2, 0.4 } } },
+		{ "vzdusny", 3, 0.7, 70, "A Zephyrl stole all the scarecrow hats.", { { "vodni", 2, 0.4 } } },
+		{ "vodni", 3, 0.6, 80, "Three rascals guard the mill pond.", { { "zemni", 3, 0.4 }, { "ohnivy", 3, 0.35 } } },
+		{ "ohnivy", 4, 0.75, 90, "One last guard. The gate is right behind it.", { { "vzdusny", 3, 0.4 }, { "vodni", 3, 0.45 } } },
+		{ "zemni", 4, 1, 300, "Old Thornback has guarded Farmland for a hundred years. Air pets shake him.", { { "vodni", 3, 0.45 }, { "ohnivy", 3, 0.45 } }, "Old Thornback", "Old Thornback bows!" },
+	},
+	{
+		{ "vzdusny", 4, 0.9, 120, "Petals swirl. A Zephyrl wants a race.", { { "ohnivy", 4, 0.7 } } },
+		{ "vodni", 5, 0.95, 130, "The garden pond has a new boss.", { { "zemni", 4, 0.65 } } },
+		{ "pisek", 5, 0.7, 140, "A Dunerake buried the bridge in sand.", { { "vzdusny", 4, 0.6 }, { "zemni", 5, 0.7 } } },
+		{ "priroda", 5, 0.75, 150, "The roses here bite back.", { { "vzdusny", 5, 0.6 }, { "ohnivy", 5, 0.65 } } },
+		{ "blesk", 6, 0.8, 160, "Sparks jump between the lanterns.", { { "zemni", 5, 0.7 }, { "vodni", 5, 0.7 } } },
+		{ "para", 6, 0.95, 170, "Warm mist hides the blossom trees.", { { "vodni", 5, 0.75 }, { "ohnivy", 5, 0.75 } } },
+		{ "pisek", 6, 1.05, 180, "Somebody built a sand castle in the ruins.", { { "vzdusny", 6, 0.75 }, { "vodni", 6, 0.75 } } },
+		{ "para", 7, 1.1, 190, "The tea house is steaming a bit too much.", { { "ohnivy", 6, 0.8 }, { "vzdusny", 6, 0.85 } } },
+		{ "pisek", 7, 1.2, 200, "The last knight of the Petal Court.", { { "zemni", 6, 0.8 }, { "ohnivy", 6, 0.85 } } },
+		{ "priroda", 7, 1.4, 700, "Lady Petalwing rules the Petal Court. Earth and Air break her guard.", { { "zemni", 6, 0.85 }, { "vodni", 6, 0.85 } }, "Lady Petalwing", "Lady Petalwing yields!" },
+	},
+	{
+		{ "led", 7, 1.15, 200, "The first frost bites.", { { "vodni", 7, 0.9 }, { "vzdusny", 7, 0.9 } } },
+		{ "led", 8, 1.2, 215, "Snowballs fly from behind the wall.", { { "vodni", 7, 0.95 }, { "vzdusny", 7, 0.95 } } },
+		{ "priroda", 8, 1.4, 230, "A Bloomtail that never feels cold.", { { "zemni", 8, 1 }, { "vodni", 8, 1 } } },
+		{ "blesk", 9, 1.1, 245, "The northern lights are crackling.", { { "vzdusny", 8, 1 }, { "para", 8, 1 } } },
+		{ "blesk", 9, 1.25, 260, "Lightning dances over the ice.", { { "vzdusny", 8, 1 }, { "para", 8, 1 } } },
+		{ "pisek", 9, 1.2, 275, "A sandstorm in the snow? Strange.", { { "zemni", 9, 1 }, { "para", 9, 1 } } },
+		{ "lava", 9, 1.3, 290, "Something hot sleeps under the stairs.", { { "ohnivy", 9, 1.15 }, { "pisek", 9, 1.05 } } },
+		{ "lava", 10, 1.3, 305, "The ice is melting. Hurry!", { { "ohnivy", 9, 1.15 }, { "pisek", 9, 1.05 } } },
+		{ "led", 10, 1.5, 320, "You can hear Frostjaw snoring.", { { "vodni", 10, 1.15 }, { "priroda", 10, 1.05 } } },
+		{ "led", 10, 1.75, 1100, "Frostjaw sleeps under the glacier. Fire and Earth wake him.", { { "vodni", 10, 1.25 }, { "vzdusny", 10, 1.25 } }, "Frostjaw", "Frostjaw melts away!" },
+	},
+	{
+		{ "lava", 10, 1.95, 1500, "The Ember King has waited for you. Bring Water and Air.", { { "para", 10, 1.25 }, { "blesk", 10, 1.25 } }, "The Ember King", "The Ember King kneels!" },
+	},
+}
+local ETAPY: { Etapa } = {}
+for dungeon, patra in PATRA do
+	for patro, r in patra do
+		local pred: { Pomocnik } = {}
+		for i, p in r[6] do
+			pred[i] = { druh = p[1], level = p[2], zivoty = p[3] }
+		end
+		table.insert(ETAPY, {
+			druh = r[1], level = r[2], zivoty = r[3], zlato = r[4], uvod = r[5], pred = pred, jmeno = r[7], porazen = r[8],
+			dungeon = dungeon, patro = patro, strazce = r[7] ~= nil, kral = dungeon == Boj.KRAL,
+		})
+	end
+end
 
--- Cislo etapy, kterou ma za sebou hrac, ktery ve stare vezi (10 pater a boss) vyhral patro n.
+Boj.POCET_PATER = #ETAPY -- 31, zaroven cislo krale
+
+-- Postup hrace: posledni porazene patro v kazdem dungeonu a jestli uz padl kral
+export type Postup = { dungeony: { number }, kralPadl: boolean }
+
+-- Cislo etapy (1 az 13), kterou ma za sebou hrac, ktery ve stare vezi (10 pater a boss) vyhral patro n.
 -- Strazce, pres ktereho by se k dalsi etape nedostal, se pocita jako porazeny.
 Boj.PREVOD_VEZE = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13 }
+
+-- Postup z doby jedne rady 13 etap (strazci na 4, 8 a 12, kral 13): porazeny strazce = cele misto s klicem,
+-- rozdelane zkousky pomerne (0, 2, 5 nebo 7 pater)
+function Boj.zPribehu(etap: number): Postup
+	local dungeony: { number } = {}
+	for i = 1, Boj.KRAL - 1 do
+		dungeony[i] = math.floor(math.clamp(etap - 4 * (i - 1), 0, 4) * Boj.PATER / 4)
+	end
+	return { dungeony = dungeony, kralPadl = etap >= 13 }
+end
+
+function Boj.klicu(dungeony: { number }): number
+	local pocet = 0
+	for i = 1, Boj.KRAL - 1 do
+		if (dungeony[i] or 0) >= Boj.PATER then
+			pocet += 1
+		end
+	end
+	return pocet
+end
+
+-- Kolik souperu uz hrac poprve porazil (0 az Boj.POCET_PATER)
+function Boj.vyhranych(p: Postup): number
+	local pocet = if p.kralPadl then 1 else 0
+	for i = 1, Boj.KRAL - 1 do
+		pocet += p.dungeony[i] or 0
+	end
+	return pocet
+end
+
+-- Je tohle misto uz cele dobojovane?
+function Boj.dohrany(dungeon: number, p: Postup): boolean
+	if dungeon == Boj.KRAL then
+		return p.kralPadl
+	end
+	return (p.dungeony[dungeon] or 0) >= Boj.PATER
+end
+
+-- Smi hrac dovnitr? Misto na dalsim ostrove chce ten ostrov, kral tri klice.
+function Boj.otevreny(dungeon: number, p: Postup, zony: { number }): boolean
+	if dungeon == Boj.KRAL then
+		return p.kralPadl or Boj.klicu(p.dungeony) >= Boj.KRAL - 1
+	end
+	return Zony.ma(zony, dungeon)
+end
+
+-- Cislo soupere, na ktereho je v danem miste rada. Po poslednim patre se opakuje strazce (nebo kral).
+function Boj.dalsi(dungeon: number, p: Postup): number
+	if dungeon == Boj.KRAL then
+		return Boj.POCET_PATER
+	end
+	return Boj.PATER * (dungeon - 1) + math.min((p.dungeony[dungeon] or 0) + 1, Boj.PATER)
+end
+
+-- Kam ma hrac jit bojovat: prvni otevrene nedobojovane misto. nil = vsechno otevrene uz vyhral.
+function Boj.doporuceny(p: Postup, zony: { number }): number?
+	for dungeon in Boj.DUNGEONY do
+		if Boj.otevreny(dungeon, p, zony) and not Boj.dohrany(dungeon, p) then
+			return dungeon
+		end
+	end
+	return nil
+end
 
 function Boj.etapa(patro: number): Etapa
 	return ETAPY[math.clamp(patro, 1, #ETAPY)]
 end
 
--- Kolikata je etapa ve sve kapitole a kolik jich kapitola ma
-function Boj.vKapitole(patro: number): (number, number)
-	local etapa = Boj.etapa(patro)
-	local poradi, celkem = 0, 0
-	for i, e in ETAPY do
-		if e.kapitola == etapa.kapitola then
-			celkem += 1
-			if i <= patro then
-				poradi += 1
-			end
-		end
-	end
-	return poradi, celkem
-end
-
 -- Jmeno soupere nad jeho hlavou v arene (strazce jmenem, jinak nil = druh a level)
 function Boj.jmenoSoupere(patro: number): string?
 	return Boj.etapa(patro).jmeno
-end
-
--- Kolik strazcu (vcetne krale) uz hrac porazil; trofeje v arene
-function Boj.porazenychStrazcu(patro: number): number
-	local pocet = 0
-	for i, e in ETAPY do
-		if e.strazce and i <= patro then
-			pocet += 1
-		end
-	end
-	return pocet
 end
 
 -- Odveta krale (T42): po prvni vyhre nad kralem ho hrac muze vyzvat znovu. Kazda poprve vyhrana odveta
@@ -130,8 +199,8 @@ Boj.KORUN = #ODVETY
 
 -- O kterou korunu hrac prave hraje: 0 = krale jeste neporazil (bezny pribeh), jinak 1 az Boj.KORUN.
 -- Se vsemi korunami se opakuje posledni odveta (uz jen za ctvrtinu zlata krale).
-function Boj.koruna(patro: number, korun: number): number
-	if patro < Boj.POCET_PATER then
+function Boj.koruna(kralPadl: boolean, korun: number): number
+	if not kralPadl then
 		return 0
 	end
 	return math.clamp(korun + 1, 1, Boj.KORUN)
@@ -209,14 +278,14 @@ function Boj.poskozeni(utocnik: Bojovnik, obrance: Bojovnik, typ: string, nahoda
 	return math.max(1, math.floor(zaklad * nahoda)), nasobek
 end
 
--- Tym soupere v dane etape pribehu (1 az Boj.POCET_PATER) v poradi nastupu, posledni je hlavni souper.
+-- Tym soupere podle jeho cisla (1 az Boj.POCET_PATER) v poradi nastupu, posledni je hlavni souper.
 -- koruna = odveta krale (Boj.koruna), nil = bezny pribeh.
 function Boj.tymSoupere(patro: number, koruna: number?): { Bojovnik }
 	local etapa = Boj.etapa(patro)
 	local odveta = if koruna and etapa.kral then ODVETY[koruna] else nil
 	local navic = if odveta then odveta.zivoty else 1
 	local tym: { Bojovnik } = {}
-	for _, p in Boj.POMOCNICI[math.clamp(patro, 1, #ETAPY)] do
+	for _, p in etapa.pred do
 		table.insert(tym, Boj.bojovnik(Druhy.najit(p.druh) :: Druhy.Druh, p.level, p.zivoty * navic))
 	end
 	table.insert(tym, Boj.bojovnik(Druhy.najit(etapa.druh) :: Druhy.Druh, etapa.level, etapa.zivoty * navic))
@@ -366,8 +435,21 @@ function Boj.nejlepsiTym(tvorove: { Clen }, jeho: { Bojovnik }): ({ number }, nu
 	return nejlepsi, if velikost > 0 then nejvic else -1
 end
 
-function Boj.odmena(patro: number): number
-	return Boj.etapa(patro).zlato
+-- Zlato za vyhru. Opakovana vyhra dava min: strazce desetinu (jde porazit porad dokola), kral ctvrtinu.
+function Boj.odmena(patro: number, poprve: boolean): number
+	local etapa = Boj.etapa(patro)
+	return if poprve then etapa.zlato else math.floor(etapa.zlato / (if etapa.kral then 4 else 10))
+end
+
+-- Gemy za prvni vyhru. Zkousky je davaji jen na 3., 6. a 9. patre, dohromady tedy stejne jako driv za 13 etap.
+function Boj.gemy(patro: number): number
+	local etapa = Boj.etapa(patro)
+	if etapa.kral then
+		return Config.GEMY.ZA_BOSSE
+	elseif etapa.strazce then
+		return Config.GEMY.ZA_STRAZCE
+	end
+	return if etapa.patro % 3 == 0 then Config.GEMY.ZA_PATRO else 0
 end
 
 -- Jaky druh vznikne z dvou elementu

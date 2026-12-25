@@ -20,7 +20,10 @@ type Stav = {
 	farma: { { plodina: string, zbyva: number } },
 	zahony: { any },
 	objevene: { [string]: boolean },
-	patro: number,
+	patro: number, -- kolik souperu hrac poprve porazil
+	dungeony: { number },
+	kralPadl: boolean,
+	zony: { number },
 	kral: number?,
 	ozdoby: { any }?, -- nil = server je jeste neposlal
 }
@@ -28,7 +31,7 @@ type Stav = {
 local PREDSTAVENI = 20 -- sekund na ocich, pak se rada v teto navsteve uz nevrati
 local ZKOUSKA = 60 -- po tehle dobe rada k souboji pusti ke slovu i ostatni cile
 local JISTOTA = 0.1 -- jaky dil zivotu ma tymu po vyhre podle odhadu zbyt, aby ho rada poslala do boje (asi 88 % vyher)
-local ZACATECNIK = 3 -- do ktere etapy pribehu se veci predstavuji
+local ZACATECNIK = 7 -- do kolika vyhranych pater se veci predstavuji
 local OZDOBA_OD = 40 -- zlata: nejlevnejsi ozdoba (Shared.Dekorace)
 
 local Rady = Texty.RADY
@@ -69,13 +72,17 @@ local function stacina(s: Stav, patro: number): boolean
 	return vysloTymu
 end
 
--- Dalsi zkouska pribehu, kdyz na ni hrac nejspis ma
+-- Dalsi patro dungeonu, kdyz na nej hrac nejspis ma
 function RadyNovinek.zkouska(s: Stav): (string?, string?)
-	local patro = s.patro + 1
-	if s.patro == 0 or patro > Boj.POCET_PATER or not stacina(s, patro) then
+	local dungeon = if s.patro == 0 then nil else Boj.doporuceny(s, s.zony)
+	if not dungeon then
 		return nil, nil
 	end
-	local text = Rady.zkouska((Boj.vKapitole(patro)), Boj.jmenoSoupere(patro))
+	local cislo = Boj.dalsi(dungeon, s)
+	if not stacina(s, cislo) then
+		return nil, nil
+	end
+	local text = Rady.zkouska(Boj.DUNGEONY[dungeon].jmeno, Boj.etapa(cislo).patro, Boj.jmenoSoupere(cislo))
 	if (videna[text] or 0) > ZKOUSKA then
 		return nil, nil
 	end
@@ -164,9 +171,15 @@ end
 
 -- Vsichni mazlicci jsou dospeli a nic jineho neceka: dlouhy cil, at rada nikdy nezmizi bez nahrady
 function RadyNovinek.dlouhyCil(s: Stav): (string?, string?)
-	if s.patro < Boj.POCET_PATER then
-		local patro = s.patro + 1
-		return Rady.pripravit((Boj.vKapitole(patro)), Boj.jmenoSoupere(patro)), "Souboj"
+	local dungeon = Boj.doporuceny(s, s.zony)
+	if dungeon then
+		local cislo = Boj.dalsi(dungeon, s)
+		return Rady.pripravit(Boj.DUNGEONY[dungeon].jmeno, Boj.etapa(cislo).patro, Boj.jmenoSoupere(cislo)), "Souboj"
+	end
+	for i = 2, Boj.KRAL - 1 do
+		if not Boj.dohrany(i, s) then
+			return Rady.zriceniny(Boj.DUNGEONY[i].jmeno), "Souboj" -- vsechno otevrene je vyhrane, dal vede jen most
+		end
 	end
 	if (s.kral or 0) < Boj.KORUN then
 		return Rady.KORUNA, "Souboj"

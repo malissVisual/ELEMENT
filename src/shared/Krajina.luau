@@ -12,6 +12,7 @@ local Mosty = require(script.Parent.Mosty)
 local Obrys = require(script.Parent.Obrys)
 local Stavby = require(script.Parent.Stavby)
 local Vybehy = require(script.Parent.Vybehy)
+local Zriceniny = require(script.Parent.Zriceniny)
 local Krajina = {}
 local rgb = Color3.fromRGB
 local drevo = rgb(130, 77, 52)
@@ -130,6 +131,7 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 	local polomer = Obrys.DALSI
 	Studs.kruh(model, "Shore", stred, polomer + Obrys.PLAZ_DALSICH, -20, -1, breh)
 	Studs.kruh(model, "Ground", stred, polomer, -3, 0, zem)
+	Zriceniny.poloostrov(model, domov, index, breh, zem)
 	for i, stupne in Obrys.STROMY_DALSICH do
 		local smer = stred * CFrame.Angles(0, math.rad(stupne), 0)
 		-- Stromy v pruhu u brehu, kde se nestavi (Obrys.OKRAJ) a kam nedosahnou prekazky parcel:
@@ -167,7 +169,7 @@ function Krajina.ostrov(domov: CFrame, index: number, nahled: boolean): Model
 	Ozdoby.lucerna(model, stred * CFrame.new(3.6, 0, uLucerny))
 	Ozdoby.kvetiny(model, stred, function(_sx: number, _sz: number): number
 		return polomer
-	end, { 180 }, vzhled, index)
+	end, { 180, Obrys.ZRICENINA.uhel[index] }, vzhled, index)
 	Dominanty.postavit(model, stred, index) -- tresen na Blossomu, jezirko na Frostu
 	if nahled then
 		for _, p in model:GetDescendants() do

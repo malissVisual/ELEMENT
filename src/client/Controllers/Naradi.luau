@@ -433,7 +433,7 @@ end
 -- Plati tedy "bliz vyhrava": u prekazky, ktera lezi bliz nez dvere, zustava vyzva uklidu.
 -- Uklid to nerozbije: o par kroku dal od dveri jde prekazka odklidit jako vzdy.
 -- Vyzva, kterou hrac prave drzi, se nevypina. Server o tom nevi a nic se neposila.
-local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDen", "DenDoor" }, { "TrainingDojo", "DojoDoor" } }
+local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "DungeonBlossom", "DungeonDoor" }, { "DungeonFrost", "DungeonDoor" }, { "BreedingDen", "DenDoor" }, { "TrainingDojo", "DojoDoor" } }
 local U_DVERI = 6
 local potlacene: { [ProximityPrompt]: boolean } = {}
 local drzena: ProximityPrompt? = nil

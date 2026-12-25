@@ -2,8 +2,8 @@
 -- Souboje (dny 14 az 18): tahovy souboj proti pocitaci. Od 24. 12. (zadani autora) jde tym az tri mazlicku
 -- proti tymu soupere, vzdy jeden na jednoho: kdo padne, toho vystrida dalsi v poradi, vitezi zustanou zivoty
 -- i stavy. Prohra je az po padu posledniho. Tym si hrac vybira v okne Battle a je v profilu (data.tym).
--- Od 20. 12. (napad autora N6) jde
--- o pribeh: tri kapitoly se zkouskami a strazcem ostrova, na konci kral (etapy v Shared.Boj).
+-- Bojuje se ve trech dungeonech po deseti patrech a proti krali (Shared.Boj, docs/Dungeony). Kam hrac smi, na kolikatem
+-- patre je a co za vyhru dostane, rozhoduje server; klient posila jen cislo dungeonu a tym.
 -- Cely souboj pocita server, klient jen posila, jaky utok chce.
 -- Souboj je videt v arene (zadani autora 20. 12.): na pisku stoji podoba mazlicka a proti ni souper
 -- z pribehu (model Fight v modelu Arena). Vidi je majitel i host. Kazdy tah zapise server do atributu
@@ -29,8 +29,8 @@ local Ukoly = require(script.Parent.Ukoly)
 local Souboje = {}
 
 type Souboj = {
-	patro: number,
-	koruna: number, -- odveta krale: o kterou korunu se hraje (0 = bezny pribeh)
+	patro: number, -- cislo soupere (Boj.etapa)
+	koruna: number, -- odveta krale: o kterou korunu se hraje (0 = nehraje se o korunu)
 	mujTym: { Utoky.Bojovnik },
 	jehoTym: { Utoky.Bojovnik },
 	muj: number, -- kolikaty z tymu prave bojuje
@@ -51,12 +51,10 @@ local nahoda = Random.new()
 -- souboj a konec si pamatujeme, at jdou podoby postavit znovu, kdyz hrac arenu behem souboje presune.
 type Podoby = { model: Model?, souboj: Souboj, konec: string }
 local podoby: { [Player]: Podoby } = {}
--- Souper je o neco vetsi nez stejne stary mazlicek hrace a s kazdym patrem roste, boss je obr
--- Souper zkousky roste s etapou nejvys na 1,055 (etapa 11): strazce a kral musi byt vzdy vetsi nez zkouska pred nimi
+-- Souper je o neco vetsi nez stejne stary mazlicek hrace a s kazdym patrem roste. Strazce a kral jsou vzdy vetsi.
 local SOUPER_ZA_PATRO = 0.005
 local MERITKO_STRAZCE = 1.14
 local MERITKO_KRALE = 1.18
-local GEMY_ZA_STRAZCE = 3
 local GEMY_MISTO_VEJCE = 5 -- kdyz vejce strazce neni kam dat (plna hnizda i naruc)
 
 local function uklidit(hrac: Player)
@@ -68,13 +66,13 @@ local function uklidit(hrac: Player)
 end
 
 -- Kdo je v tymech, pro klienty (Controllers/Zapas): podoba, zivoty a jmeno nad hlavou
-local function zapisTymu(tym: { Utoky.Bojovnik }, etapa: Boj.Etapa?, patro: number): string
+local function zapisTymu(tym: { Utoky.Bojovnik }, etapa: Boj.Etapa?): string
 	local clenove: { { [string]: any } } = {}
 	for i, b in tym do
 		local krok, faze = Tvorove.krokVzhledu(b.level)
 		local hlavni = etapa ~= nil and i == #tym and etapa.strazce
 		if etapa then
-			krok *= if hlavni then (if etapa.kral then MERITKO_KRALE else MERITKO_STRAZCE) else 1 + SOUPER_ZA_PATRO * patro
+			krok *= if hlavni then (if etapa.kral then MERITKO_KRALE else MERITKO_STRAZCE) else 1 + SOUPER_ZA_PATRO * etapa.patro
 		end
 		clenove[i] = { druh = b.druh, level = b.level, max = b.maxZivoty, krok = krok, faze = faze, boss = hlavni, jmeno = if hlavni and etapa then etapa.jmeno else nil }
 	end
@@ -112,16 +110,16 @@ local function ukazat(hrac: Player, zaznam: Podoby)
 	zaznam.model = nil
 	local souboj = zaznam.souboj
 	local ostrov = Ostrovy.ostrovHrace(hrac)
-	local arena = ostrov and ostrov.obsah:FindFirstChild("Arena")
+	local etapa = Boj.etapa(souboj.patro)
+	local arena = ostrov and ostrov.obsah:FindFirstChild(Arena.MODELY[etapa.dungeon])
 	if not arena or not arena:IsA("Model") then
 		return
 	end
-	local etapa = Boj.etapa(souboj.patro)
 	local model = Arena.kolbiste(arena)
 	model:SetAttribute("Majitel", hrac.UserId)
 	model:SetAttribute("Patro", souboj.patro)
-	model:SetAttribute("TymJa", zapisTymu(souboj.mujTym, nil, souboj.patro))
-	model:SetAttribute("TymSouper", zapisTymu(souboj.jehoTym, etapa, souboj.patro))
+	model:SetAttribute("TymJa", zapisTymu(souboj.mujTym, nil))
+	model:SetAttribute("TymSouper", zapisTymu(souboj.jehoTym, etapa))
 	model:SetAttribute("Zacatek", souboj.tahu == 0) -- nastup jen na zacatku, ne po presunu areny
 	model:SetAttribute("Tah", 0)
 	model:SetAttribute("Konec", zaznam.konec) -- po presunu areny uz muze byt dobojovano: klient porazeneho neukaze
@@ -136,11 +134,6 @@ local function ukazat(hrac: Player, zaznam: Podoby)
 			end
 		end)
 	end)
-end
-
--- Patro, na ktere hrac prave utoci (po bossovi se boss opakuje)
-local function dalsiPatro(data: Data.DataHrace): number
-	return math.min(data.patro + 1, Boj.POCET_PATER)
 end
 
 -- Co souper udela pristi tah: jeho zvlastni utok, kdyz je nabity a padne, jinak jeden ze dvou beznych
@@ -236,13 +229,16 @@ local function vybratTym(hrac: Player, ids: unknown): Data.DataHrace?
 	return data
 end
 
-local function zacit(hrac: Player, ids: unknown)
-	if souboje[hrac] then
+local function zacit(hrac: Player, ids: unknown, dungeon: unknown)
+	if souboje[hrac] or typeof(dungeon) ~= "number" or not Boj.DUNGEONY[dungeon] then
 		return
 	end
 	local data = vybratTym(hrac, ids)
-	if not data or not Stavenist.slouzi(data.arena) then
-		return -- bez postavene areny se nebojuje (zadani autora 20. 12.), ani dokud na ni stavi stavbar
+	if not data or not Boj.otevreny(dungeon, data, data.zony) then
+		return -- zricenina chce svuj ostrov, kral tri klice
+	end
+	if Arena.MODELY[dungeon] == "Arena" and not Stavenist.slouzi(data.arena) then
+		return -- bez postavene areny se v ni nebojuje (zadani autora 20. 12.), ani dokud na ni stavi stavbar
 	end
 	local utoky = Utoky.zapnuto()
 	local mujTym: { Utoky.Bojovnik } = {}
@@ -261,8 +257,8 @@ local function zacit(hrac: Player, ids: unknown)
 	if #mujTym == 0 then
 		return
 	end
-	local patro = dalsiPatro(data)
-	local koruna = Boj.koruna(data.patro, data.kral)
+	local patro = Boj.dalsi(dungeon, data)
+	local koruna = if dungeon == Boj.KRAL then Boj.koruna(data.kralPadl, data.kral) else 0
 	local jehoTym = Boj.tymSoupere(patro, if koruna > 0 then koruna else nil) :: any
 	local souboj: Souboj = {
 		patro = patro,
@@ -306,25 +302,30 @@ end
 -- Souper padl: odmeny, zaznam postupu a posledni tah pro klienty
 local function vyhrat(hrac: Player, data: Data.DataHrace, souboj: Souboj, zprava: { [string]: any })
 	souboje[hrac] = nil
-	local odmena = Boj.odmena(souboj.patro)
-	local poprve = souboj.patro > data.patro
+	local etapa = Boj.etapa(souboj.patro)
+	local poprve = if etapa.kral then not data.kralPadl else etapa.patro > (data.dungeony[etapa.dungeon] or 0)
+	local odmena = Boj.odmena(souboj.patro, poprve)
 	-- Odveta krale: korunu a plnou odmenu da jen prvni vyhra v dane odvete
 	local odveta = if not poprve and souboj.koruna == data.kral + 1 then Boj.odveta(souboj.koruna) else nil
 	if odveta then
 		odmena = odveta.zlato
-	elseif not poprve then
-		odmena = math.floor(odmena / 4) -- opakovana vyhra dava min
 	end
 	Data.pridatZlato(hrac, odmena)
 	zprava.konec = "vyhra"
 	zprava.odmena = odmena
 	if poprve then
-		data.patro = souboj.patro
-		-- Gemy jsou vzacne: jen za etapu vyhranou poprve
-		local etapa = Boj.etapa(souboj.patro)
-		local gemy = if etapa.kral then Config.GEMY.ZA_BOSSE elseif etapa.strazce then GEMY_ZA_STRAZCE else Config.GEMY.ZA_PATRO
-		Data.pridatGemy(hrac, gemy)
-		zprava.gemy = gemy
+		if etapa.kral then
+			data.kralPadl = true
+		else
+			data.dungeony[etapa.dungeon] = etapa.patro
+			zprava.klic = etapa.strazce
+		end
+		data.patro = Boj.vyhranych(data)
+		local gemy = Boj.gemy(souboj.patro) -- gemy jsou vzacne: jen poprve
+		if gemy > 0 then
+			Data.pridatGemy(hrac, gemy)
+			zprava.gemy = gemy
+		end
 		zprava.titul = etapa.porazen
 		-- Porazeny strazce da vejce sveho druhu. Odmena nesmi propadnout: s plnymi hnizdy ho hrac dostane
 		-- do naruce (data.nese, do veze ho polozi Systems/Start, az bude misto) a s plnou naruci gemy navic.

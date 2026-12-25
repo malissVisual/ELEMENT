@@ -2063,3 +2063,11 @@ Zadání od Zeda nad commitem 71d389d. Play s jedním klientem na PC ve vlastní
 - **Nezávislá kontrola** našla čtyři chyby, všechny opravené: parťák po povýšení obíhal hráče, radostný skok neměl výšku, velký mazlíček se u domečku nenechal hladit, jméno viselo nad ještě skrytým mláďetem. První dvě opravy ukázal Play při povýšení, druhé dvě jsou ověřené jen ve zdroji.
 - **Neověřeno:** skutečný telefon, dva hráči, [[Testy#T74 Plynulí mazlíčci a klid ve výběhu (stále 0.44.1)|T74]] kroky 7 až 9.
 - **První další krok:** tři dungeony podle [[Dungeony]].
+
+### Tři dungeony a král za tři klíče, 0.45.0 · 25. 12. 01:42 (Claude, jen zdroj, autor hrál)
+- **Výsledek:** místo 13 etap jsou tři dungeony po deseti patrech. Na Blossom a Frost stojí na nových poloostrovech zahradní dvůr s červenou bránou a ledová pevnost. Okno Battle má záložky míst a krále se třemi klíči. Staré profily se jednou převedou.
+- **Důkaz:** `282 souboru, 0 nalezu`, build `LocalTest-014233`. Simulace obtížnosti všech 31 soupeřů přečtená z hotového `Boj.luau`: strážci a král jako dřív, mezi nimi plynule. Výpočet mapy: 41 studů volno. Obě zříceniny vykreslené v Blenderu zvenku i z pohledu kamery souboje.
+- **Nezávislá kontrola** nenašla nic, co by hráče zastavilo. Opravené drobnosti: výzva u brány přepne i otevřené okno, chybějící typ `klic`, hlasité moře ve zřícenině, host za zadní zdí zříceniny přestal být hostem.
+- **Neověřeno:** celé v Play, tedy souboj ve zříceninách, okno na telefonu i převod uloženého profilu. Strict typy nekontroloval žádný nástroj.
+- **Pozor při zveřejnění:** vypnout všechny staré servery, jinak by starý server posunul patra v novém profilu.
+- **První další krok:** [[Testy#T75 Tři dungeony a král (0.45.0)|T75]] kroky 3 až 11.

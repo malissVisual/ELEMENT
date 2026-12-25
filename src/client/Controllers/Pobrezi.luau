@@ -94,12 +94,12 @@ local function postavit(model: Model, i: number): Kruh
 	local hladina = CFrame.new(0, -Config.OSTROV.VYSKA_TRAVY, 0) -- hladina pod travou
 	local barvy = BARVY[i] or BARVY[1]
 	local function deska(jmeno: string, dal: number, posunX: number, vrch: number, barva: Color3): Model
-		local dosah = (if i == 1 then Obrys.NEJVETSI + Obrys.PLAZ else Obrys.DALSI + Obrys.PLAZ_DALSICH) + dal + 4
+		local dosah = (if i == 1 then Obrys.NEJVETSI + Obrys.PLAZ else Obrys.ZRICENINA.dal + Obrys.ZRICENINA.polomer) + dal + 4
 		return Studs.obrys(slozka, jmeno, povrch * hladina * CFrame.new(posunX, 0, 0), function(x: number, z: number): boolean
 			local mx = x + posunX
 			-- U mola a privazaneho clunu je hlubsi voda: melcina by prosla trupem lodi
 			local za = if i == 1 and z < 0 and math.abs(mx) < 20 then math.min(dal, PENA) else dal
-			return mx * mx + z * z <= (Obrys.breh(i, mx, z) + za) ^ 2
+			return mx * mx + z * z <= (Obrys.breh(i, mx, z) + za) ^ 2 or Obrys.kPoloostrovu(i, mx, z) <= Obrys.ZRICENINA.polomer + za
 		end, dosah, -0.3, vrch, barva)
 	end
 	-- Pruhy melciny jsou proti pene posunute o pul dilu, at jejich boky nelezi v jedne rovine

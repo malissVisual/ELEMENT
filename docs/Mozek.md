@@ -57,7 +57,7 @@ Při „pokračuj“ ověř nejprve stav v kódu a poslední záznam v deníku. 
 | Ostrov a příjem | `server/Systems/Ostrovy/`, `Tvorove.luau` vejce, krmení a křížení, `Vydelek.luau` výpočet výdělku (i mimo hru), `Farma.luau` plodiny |
 | Stavba | `client/Stavba.luau` kamera, náhled půdorysu a karta stavby, `shared/Stavby.luau` pravidla umístění a velikosti, `shared/Obrys.luau` tvar ostrova, `server/Systems/Budovy.luau` stavba, přesun a vylepšení, `shared/Krajina.luau` vzhled, `client/Controllers/Prochazka.luau` procházení mazlíčků. Profil má `habitaty` (id, živel, úroveň, ostrov, x, z, zlato) a `zahony`. `shared/Pozemky.luau` zůstává kvůli převodu starých profilů a polohám ostrovů. |
 | Profil | `server/Systems/Data.luau` vytváří a opravuje profil v `Hraci_v1`. Nové údaje patří do typu, výchozího profilu i načítání. Po změně označ profil přes `Data.zmeneno`. |
-| Věž a passy | `server/Systems/Souboje.luau` tahy a odměny, `Passy.luau` vlastnictví |
+| Dungeony a passy | `server/Systems/Souboje.luau` tahy a odměny, `shared/Zriceniny.luau` a `Pribeh.luau` zříceniny a trofeje ([[Dungeony]]), `Passy.luau` vlastnictví |
 | Zvuky okolí | `client/Controllers/Okoli.luau` moře, louka a jeskyně podle místa a denní doby |
 | Obrazovky | `client/Controllers/Hud.luau` zobrazuje stav. Vzhled je v `client/Styl.luau` (barvy, tlačítka, text), `client/Zivly.luau` (rám a pozadí živlů) a `client/IkonyAtlas.luau` (ikony), pravidla v [[Náš styl UI]]. Události jsou v `shared/Sit.luau`, anglické zprávy v `shared/Texty.luau`. |
 

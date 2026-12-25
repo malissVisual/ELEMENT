@@ -223,6 +223,8 @@ local function poslatStav(hrac: Player)
 		prijem = celkem,
 		jidlo = data.jidlo,
 		patro = data.patro,
+		dungeony = data.dungeony,
+		kralPadl = data.kralPadl,
 		kral = data.kral,
 		farma = farma,
 		objevene = data.objevene,

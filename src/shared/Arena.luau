@@ -31,7 +31,10 @@ Arena.POHLED_NEJDAL = 9
 -- Podoby Max by se odsud nevesly: kamera poodstoupi pred branu a klient ji divakovi schova
 Arena.POHLED_MAX = 13
 Arena.VYSKA_MAX = 6 -- od teto vysky bojovnika
-Arena.BRANA = { GatePost = true, Lintel = true, LintelCap = true, Sword = true, SwordHilt = true }
+Arena.BRANA = { GatePost = true, Lintel = true, LintelCap = true, Sword = true, SwordHilt = true, GateDecor = true }
+-- Kde se ktery dungeon (Boj.DUNGEONY) bojuje: model v obsahu ostrova. Zriceniny (Shared.Zriceniny) maji stejny pudorys
+-- i branu jako arena, takze bojovnici, kamera i kontroly nize plati pro vsechny. Kral bojuje v arene.
+Arena.MODELY = { "Arena", "DungeonBlossom", "DungeonFrost", "Arena" }
 Arena.JMENA_BOJOVNIKU = { "Mine", "Foe" }
 
 -- Podoba jednoho bojovnika: druh, krok mrizky (velikost), faze rustu a jestli je to boss veze
@@ -235,6 +238,19 @@ function Arena.kolbiste(model: Model): Model
 	souboj.WorldPivot = model:GetPivot()
 	CollectionService:AddTag(souboj, Arena.STITEK_SOUBOJE)
 	return souboj
+end
+
+-- Bezi na tomhle ostrove souboj? obsah = slozka Obsah ostrova
+function Arena.bojuje(obsah: Instance?): boolean
+	if obsah then
+		for _, jmeno in Arena.MODELY do
+			local model = obsah:FindFirstChild(jmeno)
+			if model and model:FindFirstChild(Arena.JMENO_SOUBOJE) then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- Postavi podobu jednoho bojovnika na jeho misto: i = 1 mazlicek hrace (vlevo od brany), 2 souper (vpravo)

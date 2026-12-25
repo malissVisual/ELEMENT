@@ -1,7 +1,7 @@
 --!strict
 -- Sdilene nastaveni hry (cisla, ceny, casy)
 local Config = {
-	VERZE = "0.44.1",
+	VERZE = "0.45.0",
 
 	-- Prototyp (autor 24. 12.: "nejdriv prototyp a pak hardenovat"). Vypinace novinek: false = novinka se vubec nespusti.
 	-- Co si autor necha, to se zpevni. Zbytek se smaze i s vypinacem.
@@ -103,7 +103,8 @@ local Config = {
 
 	-- Gemy: vzacna mena na vylepseni hradu. Ve hre jich je malo, hlavni zdroj maji byt Robuxy.
 	GEMY = {
-		ZA_PATRO = 1, -- za kazde poprve porazene patro veze
+		ZA_PATRO = 1, -- za kazde treti patro dungeonu porazene poprve (Boj.gemy)
+		ZA_STRAZCE = 3, -- za prvni vyhru nad strazcem dungeonu
 		ZA_BOSSE = 5, -- za prvni vyhru nad bossem
 		ZA_NOVY_DRUH = 1, -- za prvni vylihnuti noveho druhu
 		ZA_ZONU = 1, -- za dokonceny uklid zony

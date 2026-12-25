@@ -69,10 +69,12 @@ local STRAZCU: { Utok } = {
 	{ id = "royal_inferno", jmeno = "Royal Inferno", popis = "", ucinek = "", znak = "Plamen", jak = "horeni", vsechny = true, zasahy = { 0.75 }, ceka = 3, horeni = 0.14, od = 1, cena = 0 },
 }
 
--- Zvlastni utok soupere podle etapy pribehu (Shared.Boj). Zkousky prvni kapitoly zadny nemaji.
-local SOUPERU: { [number]: string } = {
-	[4] = "thorn_crash", [5] = "gale_flurry", [6] = "stone_guard", [7] = "ember_rush", [8] = "petal_drain",
-	[9] = "bubble_shield", [10] = "meteor_drop", [11] = "quake_slam", [12] = "frost_barrage", [13] = "royal_inferno",
+-- Zvlastni utok soupere podle jeho cisla (Shared.Boj). V prvnim dungeonu ho ma jen strazce, dal kazdy hlavni souper
+-- podle sveho druhu. Strazci a kral maji vlastni.
+local SOUPERU: { [number]: string } = { [10] = "thorn_crash", [20] = "petal_drain", [30] = "frost_barrage", [31] = "royal_inferno" }
+local PODLE_DRUHU: { [string]: string } = {
+	vodni = "bubble_shield", vzdusny = "gale_flurry", pisek = "stone_guard", para = "ember_rush", led = "bubble_shield",
+	blesk = "meteor_drop", lava = "quake_slam", priroda = "stone_guard",
 }
 
 local podleId: { [string]: Utok } = {}
@@ -209,7 +211,7 @@ function Utoky.doSouboje(utoky: { [string]: number }?, sloty: { string }?): { Na
 end
 
 function Utoky.soupere(patro: number): string?
-	return SOUPERU[patro]
+	return SOUPERU[patro] or (if patro > Boj.PATER then PODLE_DRUHU[Boj.etapa(patro).druh] else nil)
 end
 
 -- Jeden utok. `nahoda` da rozptyl a sanci na omraceni. jeSouper = utok pocitace: naucitelne utoky ma slabsi

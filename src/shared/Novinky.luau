@@ -6,6 +6,17 @@ export type Vydani = { verze: string, nazev: string, den: string, zmeny: { Zmena
 
 local Novinky: { Vydani } = {
 	{
+		verze = "0.45.0",
+		nazev = "Three Dungeons",
+		den = "Dec 25",
+		zmeny = {
+			{ ikona = "Souboj", nazev = "30 floors to climb", popis = "Three dungeons with ten floors each. Every floor you beat for the first time pays gold." },
+			{ ikona = "Arena", nazev = "Ruins on Blossom and Frost", popis = "Cross the path to a garden court and an ice fortress. You fight right inside them!" },
+			{ ikona = "Zamek", nazev = "Three keys for the King", popis = "Each boss guards a key, an egg and a trophy. Bring all three keys to face the Ember King." },
+			{ ikona = "Koruna", nazev = "Your wins are safe", popis = "Bosses you already beat stay beaten, and you keep your crowns." },
+		},
+	},
+	{
 		verze = "0.44.1",
 		nazev = "Castle by the Sea",
 		den = "Dec 24",

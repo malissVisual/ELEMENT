@@ -73,6 +73,8 @@ local function prekazky(): { Kruh }
 		for ostrov = 2, #Config.OSTROVY do
 			local stred = Pozemky.stred(domov, ostrov)
 			pridat(stred.Position, Obrys.DALSI + Obrys.PLAZ_DALSICH + 2)
+			local r = Obrys.ZRICENINA
+			pridat((stred * CFrame.Angles(0, math.rad(r.uhel[ostrov]), 0)) * Vector3.new(0, 0, r.dal), r.polomer + 2)
 			pridat(stred * Vector3.new(0, 0, 84), 30) -- obri tresen a ledova hora (Shared.Dominanty)
 			local dx, dz, _, daleko = Pozemky.smer(ostrov)
 			local pul = (daleko - Obrys.DALSI) / 2

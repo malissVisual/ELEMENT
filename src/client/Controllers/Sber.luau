@@ -53,7 +53,7 @@ local KLIK_DOSAH = 32 -- z jake dalky plati klik primo na farmu (domek, zahon, r
 -- ne podle vzdalenosti (nalez z 20. 12.: u dveri areny otocene k farme otevrelo E farmu misto Battle).
 -- Proto plati "bliz vyhrava" jako v Controllers/Naradi: vyzva farmy je zapnuta jen tehdy, kdyz je hraci
 -- nejbliz ze vsech (dvere veze, areny a chovny, prekazky, branky vybehu, ostatni farmy).
-local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "BreedingDen", "DenDoor" }, { "TrainingDojo", "DojoDoor" } }
+local DVERE = { { "Lihen", "NestDoor" }, { "Arena", "ArenaDoor" }, { "DungeonBlossom", "DungeonDoor" }, { "DungeonFrost", "DungeonDoor" }, { "BreedingDen", "DenDoor" }, { "TrainingDojo", "DojoDoor" } }
 local U_DVERI = 6 -- kdo stoji takhle blizko dveri budovy, tomu vyzva farmy nesviti vubec
 local KOLIK: { [string]: number } = { bobule = 3, meloun = 4, dyne = 5, kukurice = 6, hvezda = 7 } -- kolik obrazku vyleti po sklizni
 local BARVA_PLUS: { [string]: Color3 } = { Zlato = rgb(255, 214, 90), Jidlo = rgb(255, 150, 170) }

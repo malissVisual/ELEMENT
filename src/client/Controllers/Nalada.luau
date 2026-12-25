@@ -164,6 +164,11 @@ local function kdeJsem(oko: Vector3)
 			local stred = if i == 1 then povrch.Position else Pozemky.stred(povrch, i).Position
 			local dal = v(stred.X - oko.X, 0, stred.Z - oko.Z).Magnitude
 			local kraj = if i == 1 then Obrys.S_PLAZI else Obrys.DALSI + Obrys.PLAZ_DALSICH
+			if i > 1 then
+				-- Poloostrov se zriceninou patri k ostrovu
+				local mistni = Pozemky.stred(povrch, i):PointToObjectSpace(oko)
+				dal = math.min(dal, Obrys.kPoloostrovu(i, mistni.X, mistni.Z) + kraj - Obrys.ZRICENINA.polomer)
+			end
 			local w = 1 - hladce((dal - kraj + 12) / 45)
 			local jmeno = OSTROVY[i]
 			if jmeno == "farma" then

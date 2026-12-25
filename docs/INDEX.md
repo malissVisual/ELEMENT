@@ -13,7 +13,7 @@ Začni ve [[STAV]]. Ostatní otevři, jen když je potřebuješ.
 
 ## Vzhled a hratelnost
 - [[Náš styl UI]]: barvy, díly, písmo a dotyk. Otevři před každou změnou oken a tlačítek.
-- [[Dungeony]]: schválený návrh tří dungeonů a krále. Otevři před prací na soubojích.
+- [[Dungeony]]: tři dungeony a král, data a místa v kódu. Otevři před prací na soubojích.
 - [[Druhý počítač]]: jak hru přenést a upravovat z jiného PC.
 - [[Tempo a souboje]]: výpočty růstu a obtížnosti. Část čísel zastarala, platí kód.
 - [[Řeč ostrovů]]: obrysy ostrovů, siluety, chování a zvuk.

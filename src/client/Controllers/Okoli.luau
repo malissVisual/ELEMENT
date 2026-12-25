@@ -38,7 +38,10 @@ local function uBrehu(oko: Vector3): number
 			local povrch = model:GetPivot()
 			for i in Config.OSTROVY do
 				local m = (if i == 1 then povrch else Pozemky.stred(povrch, i)):PointToObjectSpace(oko)
-				local dovnitr = Obrys.breh(i, m.X, m.Z) - math.sqrt(m.X * m.X + m.Z * m.Z)
+				local dovnitr = math.max(
+					Obrys.breh(i, m.X, m.Z) - math.sqrt(m.X * m.X + m.Z * m.Z),
+					Obrys.ZRICENINA.polomer - Obrys.kPoloostrovu(i, m.X, m.Z)
+				)
 				if dovnitr > 0 then
 					return math.max(MORE_UVNITR, 1 - dovnitr / DOSAH_MORE)
 				end

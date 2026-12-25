@@ -55,6 +55,7 @@ type Zprava = {
 	vejce: string?,
 	vRuce: boolean?, -- vejce strazce se neveslo do hnizd, hrac ho nese
 	titul: string?, -- veta po prvni vyhre nad strazcem
+	klic: boolean?, -- prvni vyhra nad strazcem dungeonu dala klic
 	koruna: number?, -- odveta krale: tahle vyhra dala korunu s timto cislem
 }
 export type Napojeni = {
@@ -514,6 +515,7 @@ function PruhSouboje.postavit(napojeni: Napojeni)
 			mujTym = z.mujTym, jehoTym = z.jehoTym, muj = z.muj, jeho = z.jeho,
 			odmena = z.odmena or 0, gemy = Gemy.kolik(z.gemy), vejce = z.vejce, vRuce = z.vRuce, titul = z.titul, koruna = z.koruna,
 			rada = rada, dojo = stav ~= nil and stav.dojo ~= nil,
+			klic = z.klic == true, postup = stav, zony = if stav then stav.zony else {},
 		})
 		preskocit.Visible = vysledek.bezi()
 		vyskaDole = KONEC

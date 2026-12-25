@@ -31,6 +31,21 @@ Obrys.DALSI = 62 -- ostrovy Blossom a Frost zustavaji kulate (svet 1: 52)
 -- od okraje travy je stred kmene. Stavi je Krajina.ostrov, vyhybaji se jim prekazky parcel (Zony).
 Obrys.STROMY_DALSICH = { 27, 55, 85, 116, 154, 206, 244, 275, 305, 333 }
 Obrys.KMEN_OD_OKRAJE = 4.6
+-- Poloostrov se zriceninou (Shared.Zriceniny) u ostrovu Blossom a Frost. uhel ve stupnich (0 = +Z, 90 = +X) miri
+-- mezi dva stromy dozadu od rozcesti, dal = stred od stredu ostrova, polomer = s brehem, trava = bez nej.
+-- Vypocet 25. 12.: nejblizsi cizi vec (druhy poloostrov) je 41 studu daleko.
+Obrys.ZRICENINA = { uhel = { [2] = 79.5, [3] = -79.5 } :: { [number]: number }, dal = 81, polomer = 18.5, trava = 16.5 }
+
+-- Jak daleko je bod od stredu poloostrova (nekonecno, kdyz ostrov zadny nema)
+function Obrys.kPoloostrovu(ostrov: number, x: number, z: number): number
+	local r = Obrys.ZRICENINA
+	local stupne = r.uhel[ostrov]
+	if not stupne then
+		return math.huge
+	end
+	local dx, dz = x - math.sin(math.rad(stupne)) * r.dal, z - math.cos(math.rad(stupne)) * r.dal
+	return math.sqrt(dx * dx + dz * dz)
+end
 
 -- Polomer travy ve smeru bodu (x, z)
 function Obrys.polomer(ostrov: number, x: number, z: number): number

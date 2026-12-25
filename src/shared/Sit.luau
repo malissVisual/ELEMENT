@@ -32,7 +32,7 @@ local JMENA = {
 	"Nakrmit", -- klient -> server: (idTvora)
 	"Krizit", -- klient -> server: (idTvoraA, idTvoraB) zacit krizeni v chovne
 	"VyzvednoutVejce", -- klient -> server: hotove vejce z chovny poslat do volneho hnizda veze
-	"SoubojStart", -- klient -> server: (seznam id mazlicku v poradi nastupu) zacit souboj
+	"SoubojStart", -- klient -> server: (seznam id mazlicku v poradi nastupu, cislo dungeonu z Boj.DUNGEONY) zacit souboj
 	"Tym", -- klient -> server: (seznam id mazlicku) tym do areny; plati atribut hrace Tym "3,1,2" (Systems/Souboje)
 	"SoubojUtok", -- klient -> server: ("zakladni", "element" nebo id nauceneho utoku z Shared.Utoky)
 	"Dojo", -- klient -> server: (id mazlicka, id utoku, id vymeneneho utoku nebo nil) naucit, vylepsit nebo dat do slotu; server -> klient: (id mazlicka, id utoku, uroven, "novy" | "vys" | "slot") (Systems/Dojo)

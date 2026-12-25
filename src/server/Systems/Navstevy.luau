@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Blackwake = require(ReplicatedStorage.Shared.Blackwake)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Druhy = require(ReplicatedStorage.Shared.Druhy)
+local Obrys = require(ReplicatedStorage.Shared.Obrys)
 local Pozemky = require(ReplicatedStorage.Shared.Pozemky)
 local Pravidla = require(ReplicatedStorage.Shared.Navstevy)
 local Rozlozeni = require(ReplicatedStorage.Shared.Rozlozeni)
@@ -51,8 +52,8 @@ end
 -- Stoji bod na nekterem z ostrovu souostrovi, jehoz domovsky ostrov ma povrch `povrch`?
 local function naZemi(povrch: CFrame, bod: Vector3): boolean
 	for o = 1, #Config.OSTROVY do
-		local d = bod - Pozemky.stred(povrch, o).Position
-		if d.X * d.X + d.Z * d.Z < NA_ZEMI * NA_ZEMI then
+		local d = Pozemky.stred(povrch, o):PointToObjectSpace(bod)
+		if d.X * d.X + d.Z * d.Z < NA_ZEMI * NA_ZEMI or Obrys.kPoloostrovu(o, d.X, d.Z) < Obrys.ZRICENINA.polomer then
 			return true
 		end
 	end

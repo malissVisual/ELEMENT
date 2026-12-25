@@ -90,7 +90,8 @@ local function jde(data: Data.DataHrace, p: Pravidla.Predloha): boolean
 		return Config.PROTOTYP.SKALKY and data.startHotov and data.nese == ""
 	elseif druh == "win" then
 		-- Vyhra jen s mazlickem, ktery na dalsiho soupere dorostl (jinak by ukol zavrel cestu k truhle dne)
-		return data.arena ~= nil and data.patro < Boj.POCET_PATER and odLevelu(data, Boj.etapa(data.patro + 1).level) >= 1
+		local dungeon = Boj.doporuceny(data, data.zony)
+		return data.arena ~= nil and dungeon ~= nil and odLevelu(data, Boj.etapa(Boj.dalsi(dungeon, data)).level) >= 1
 	elseif druh == "breed" then
 		return data.chovna ~= nil and odLevelu(data, Druhy.LEVEL_KRIZENI) >= 2
 	elseif druh == "hunt" then

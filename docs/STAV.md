@@ -1,6 +1,6 @@
 # Stav
 
-**25. 12. 2026, verze 0.44.1 „Castle by the Sea“, hotová v kódu a commitnutá.** UI je celé ve vzhledu podle živlů. Sestavení k hraní: `builds/zivot/LocalTest-011446.rbxl`. Rozcestník: [[INDEX]].
+**25. 12. 2026, verze 0.45.0 „Three Dungeons“, hotová v kódu a commitnutá. Dungeony ještě nikdo nehrál.** Sestavení k hraní: `builds/zivot/LocalTest-014233.rbxl`. Poslední verze ověřená v Play je 0.44.1 (`LocalTest-011446.rbxl`). Rozcestník: [[INDEX]].
 
 ## Hotové (Play, 1 hráč na PC)
 - Hradba srostlá s ostrovem, kopání, panel úkolů vlevo (Q), zkratky, šipky jen na začátku hry.
@@ -15,8 +15,12 @@
 - Mazlíčci chodí plynule: parťák vedle hráče i na schodech, domácí ve výběhu v každém snímku. Lehají na tlapky, velcí obcházejí domeček. Cedulky se jmény jsou tmavé a nikdy přes sebe (`client/Jmenovky`). Vnitřky oken mají obrázky živlů, láva už v noci nepřesvítí mazlíčky.
 - Starý profil po načtení o nic nepřišel (zkušební profily 0.30 až 0.44, ne skutečné uložení na Roblox).
 
+## Hotové jen ve zdroji (bez Play)
+- Tři dungeony po deseti patrech a král za tři klíče ([[Dungeony]]). Zříceniny stojí na poloostrovech u Blossom a Frost, okno Battle má čtyři záložky. Staré profily se převedou.
+
 ## Zbývá do vydání
-- Skutečný telefon, dva hráči, průchod od začátku po krále bez passů (etapy 11 až 13 nikdo nedohrál).
+- **Při zveřejnění 0.45.0 vypnout všechny staré servery** (Creator Dashboard, Shut Down All Servers). Starý server by profil z nové verze přečetl špatně a posunul v něm patra.
+- Skutečný telefon, dva hráči, průchod od začátku po krále bez passů (Frost a krále nikdo nedohrál).
 - Neověřeno: ovladač, odchod hráče uprostřed boje, Reduced Motion, křížení a trénink s Max od začátku do konce.
 - ID pro pass Collect All a balíčky gemů, konečný název, ikona a náhledy. Zveřejňuje autor.
 
@@ -34,7 +38,7 @@
 - **Další ostrovy přidávají místo, ne sílu. Vejce jen za herní zlato.**
 - **O cenách, odměnách a výsledku boje rozhoduje server.**
 
-- **Dungeony (autor schválil 24. 12.):** tři po deseti patrech: aréna na Farmlandu, zřícenina na Blossom a na Frost. Další se otevře s ostrovem. Boss na 10. patře dá vejce, trofej a klíč, král pustí jen se třemi klíči. Po prohře jde bojovat hned. Staré profily si nechají poražené bosse. Vzhled okna: podle [[Náš styl UI]]. Podrobný návrh a co se dotkne kódu: [[Dungeony]].
+- **Dungeony (autor schválil 24. 12.):** tři po deseti patrech, jdou hrát v libovolném pořadí: aréna na Farmlandu, zřícenina na Blossom a na Frost. Další se otevře s ostrovem. Boss na 10. patře dá vejce, trofej a klíč, král pustí jen se třemi klíči. Po prohře jde bojovat hned. Staré profily si nechají poražené bosse. Vzhled okna: podle [[Náš styl UI]]. Podrobný návrh a co se dotkne kódu: [[Dungeony]].
 - **Hladké modely:** autor nechce kostičkované. Nové se dělají v Blenderu (`tools/blender`), nahrání na Roblox až po jeho souhlasu. Když šablona druhu v `src/shared/PetiModely` chybí, hra postaví starý model z kostek.
 
 ## Známé chyby
@@ -42,6 +46,6 @@
 - Samovolná sklizeň z 20. 12. se nikdy nezopakovala a příčina není doložená. Nejspíš to byl klik, kterým se hráč vrátil do okna hry. Takový klik teď nesklidí, v Play to ale ověřené není.
 
 ## Další krok
-1. Postavit tři dungeony podle [[Dungeony]] (autor je schválil, kód ještě není).
+1. [[Testy]] T75 kroky 3 až 11: zahrát dungeony v Play, hlavně souboj v obou zříceninách, záložky na telefonu a starý profil.
 2. [[Testy]] T73 kroky 6 až 8 a T74 kroky 7 až 9 (zbylá okna, skutečný telefon, dva hráči).
 3. [[Testy]] T68 kroky 14 a 15, T69 kroky 13 až 16, T70 kroky 7 a 8, T71 krok 9.

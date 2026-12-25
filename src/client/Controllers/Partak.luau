@@ -323,9 +323,7 @@ end
 local function bojuje(hrac: Player): boolean
 	local ostrovy = workspace:FindFirstChild("Ostrovy")
 	local ostrov = ostrovy and ostrovy:FindFirstChild("Ostrov_" .. tostring(hrac:GetAttribute("Ostrov")))
-	local obsah = ostrov and ostrov:FindFirstChild("Obsah")
-	local arena = obsah and obsah:FindFirstChild("Arena")
-	return arena ~= nil and arena:FindFirstChild(Arena.JMENO_SOUBOJE) ~= nil
+	return Arena.bojuje(ostrov and ostrov:FindFirstChild("Obsah"))
 end
 
 -- Napis, ktery nad partakem vyleti a zmizi

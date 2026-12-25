@@ -170,8 +170,7 @@ local function vlna(hrac: Player, data: Data.DataHrace, h: Hra, povrch: CFrame, 
 end
 
 local function bojuje(ostrov: Ostrovy.Ostrov): boolean
-	local arena = ostrov.obsah:FindFirstChild("Arena")
-	return arena ~= nil and arena:FindFirstChild(Arena.JMENO_SOUBOJE) ~= nil
+	return Arena.bojuje(ostrov.obsah)
 end
 
 local function zemrela(hrac: Player, data: Data.DataHrace, h: Hra, p: Prisera)

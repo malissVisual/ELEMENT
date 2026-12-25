@@ -455,6 +455,9 @@ local function pustitRybu(ted: number, kamera: Camera, oko: Vector3)
 	for _ = 1, 6 do
 		local uhel = math.rad(nahoda:NextNumber(35, 145) + (if nahoda:NextNumber() < 0.5 then 180 else 0))
 		local sx, sz = math.sin(uhel), math.cos(uhel)
+		if not o.domaci and math.abs(sx) > 0.9 then
+			continue -- timhle smerem lezi poloostrov se zriceninou (Obrys.ZRICENINA)
+		end
 		local breh = if o.domaci then Obrys.polomer(1, sx, sz) + Obrys.PLAZ else BREH_DALSICH
 		local dal = breh + nahoda:NextNumber(5, 14)
 		local bod = (o.stred * CFrame.new(sx * dal, 0, sz * dal)).Position
